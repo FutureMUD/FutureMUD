@@ -259,8 +259,14 @@ It uses:
 
 If the rolled outcome is at or below the fail threshold, the craft enters the failure branch.
 
+The stock skill seeders set the target expression for `CraftOutcomeCheck` to `1.5 * variable`, where `variable` is the effective value of the recipe's check trait. This expression is world data. Changing it also affects custom crafts that use the check. Updating a recipe or installing a new server binary alone leaves the world's expression in place.
+
+With the standard Skill Check template, add the difficulty modifier after evaluating the expression. Divide by 100 and clamp to the range 0–1 to get the single-roll chance `p`. The template grades a run of like results on up to three rolls. A `MinorFail` threshold spoils a batch on the first miss. A `Fail` threshold needs two consecutive misses at the start of the check, so the batch succeeds with probability `1 - (1 - p)²`. A `MajorFail` threshold requires three. Missing-trait failures and situational bonuses or penalties can change these results.
+
+At skill 60 with no other modifiers, the target is 90 on Normal and 80 on Hard. With `Fail` these yield 99% and 96% success respectively. The threshold controls spoilage. The recipe's difficulty also applies to the independent quality check and to the improvement rules. See [stock recipe grades](../Seeding/Seeders/ItemSeeder.md#recipe-difficulty-and-training).
+
 ### Free skill checks
-`FreeSkillChecks` are extra improvement rolls using the same trait and difficulty after the main outcome check has happened.
+`FreeSkillChecks` are extra improvement rolls using the same outcome check, trait and difficulty after the main roll. Their results cannot overturn the batch decision.
 
 ### Quality check
 Reference product quality is determined by combining:

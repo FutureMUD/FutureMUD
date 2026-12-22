@@ -71,7 +71,7 @@ public class ItemSeederClothingOutfitManifestTests
 	[DataRow("earlymodern")]
 	[DataRow("medieval renaissance")]
 	[TestCategory("Integration")]
-	public void SelectedEra_OutfitReferencesAreActuallySeeded(string eras)
+	public void SelectedEra_FulfilsOutfitAndRecipeToolDependencies(string eras)
 	{
 		using var context = BuildContext();
 		context.Accounts.Add(new Account
@@ -99,6 +99,19 @@ public class ItemSeederClothingOutfitManifestTests
 			seeder.GetCapturedManifestEntriesForTesting().Any(x => x.EntityType == "tag" &&
 				x.StableKey == "Functions / Material Functions / Leather Commodity / Rawhide Cord"),
 			"The rawhide cord bundle needs its own leaf tag, which a stock foundation does not include.");
+		// A tag in the taxonomy is insufficient. In this era or combination of eras,
+		// at least one installed item must supply the tag or a descendant of it.
+		var selected = eras.Split(' ').ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var toolRequirements = CompiledRecipeCatalogue.Select(selected, false)
+			.SelectMany(recipe => recipe.Tools.OfType<CatalogueTagRecipeTool>()
+				.Select(tool => (tool.Tag, recipe.Metadata.StableKey)))
+			.DistinctBy(x => x.Tag, StringComparer.OrdinalIgnoreCase)
+			.ToArray();
+		Assert.IsTrue(toolRequirements.Length > 0);
+		foreach (var (tag, recipe) in toolRequirements)
+			Assert.IsTrue(seeder.CapturedToolTagsForTesting.Contains(tag),
+				$"No item in {eras} supplies '{tag}' for {recipe}.");
+
 		var outfits = new Dictionary<string, IReadOnlyList<ItemSeeder.ClothingOutfitManifestTestData>>
 		{
 			["antiquity"] = ItemSeeder.AntiquityOutfitManifestSpecsForTesting,

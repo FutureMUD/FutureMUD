@@ -311,6 +311,10 @@ Again, the choices you make here can be fixed later so don't stress it too great
                     AddCheck(check, new TraitExpression { Name = $"{check.DescribeEnum(true)}", Expression = "50" }, 7,
                         Difficulty.Impossible);
                     break;
+                case CheckType.CraftOutcomeCheck:
+                    AddCheck(check, new TraitExpression { Expression = CraftOutcomeExpression }, 1,
+                        Difficulty.Impossible);
+                    break;
                 case CheckType.HideCheck:
                 case CheckType.SneakCheck:
                 case CheckType.PalmCheck:
@@ -392,7 +396,6 @@ Again, the choices you make here can be fixed later so don't stress it too great
                 case CheckType.StrangleCheck:
                 case CheckType.WrenchAttackCheck:
                 case CheckType.OrganStabilisationCheck:
-                case CheckType.CraftOutcomeCheck:
                 case CheckType.CraftQualityCheck:
                 case CheckType.TendWoundCheck:
                 case CheckType.RelocateBoneCheck:

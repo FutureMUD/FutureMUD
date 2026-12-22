@@ -9,10 +9,10 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
-		new("craft", "household/preindustrial_household_ward_basin", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_ward_basin"], ItemSeederOwnershipPolicy.StockAggregate, "c91a12a4b9327e3c99b28146df8f05e1cdd717bee2a40c8b03e369c1d1c898e1"),
-		new("craft", "staples/boiled_liver", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_boiled_liver"], ItemSeederOwnershipPolicy.StockAggregate, "ecb6850063c6917b2022909376d93826393297181e8b9dfd67ceb0b256b56a55"),
-		new("craft", "staples/onion_and_bread_soup", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_onion_and_bread_soup"], ItemSeederOwnershipPolicy.StockAggregate, "025aeddb8ecaecccdb950911cfaee46a385090248f38e6ec11f507e5285440e6"),
-		new("craft", "staples/soft_boiled_egg", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_soft_boiled_egg"], ItemSeederOwnershipPolicy.StockAggregate, "36a4dca5c6e39a0b8ebcc2926d0660df129a9d80fc622da5b667605a6dd20bc5"),
+		new("craft", "household/preindustrial_household_ward_basin", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_ward_basin"], ItemSeederOwnershipPolicy.StockAggregate, "e582ca89cdb7aeb29fde5da9c08f522c542ac073a4a86dbdfd023b995f1ac611"),
+		new("craft", "staples/boiled_liver", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_boiled_liver"], ItemSeederOwnershipPolicy.StockAggregate, "73c046d77447dc6d660eaa5d6d9a24e2d1a6baf8a0ae074a69fb697c3cc29755"),
+		new("craft", "staples/onion_and_bread_soup", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_onion_and_bread_soup"], ItemSeederOwnershipPolicy.StockAggregate, "f74bb70118f3b0c365bb851ec31f0442ae4efcdd63d16a5d149f5803e65f403a"),
+		new("craft", "staples/soft_boiled_egg", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_soft_boiled_egg"], ItemSeederOwnershipPolicy.StockAggregate, "236ba71637273ab804f946aab0fcf7b76b80f4eba5b3ffd59663a9c126aab833"),
 		new("item", "adjacent_antiquity_beaded_linen_girdle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "89135a2079e4ceb18c79e4e51765454ff006ba74f9953c80f6e02350d4b02343"),
 		new("item", "adjacent_antiquity_hooded_wool_cloak", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4516692ecca9b73143f091eae6e28ecb55ef48367f85a943b324b8f641c3c16d"),
 		new("item", "adjacent_antiquity_linen_bead_apron", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "31141a692f48b2ad29389992a1d9e1580be6e2ee9ecc3056a9cfb4cbd702bd5d"),

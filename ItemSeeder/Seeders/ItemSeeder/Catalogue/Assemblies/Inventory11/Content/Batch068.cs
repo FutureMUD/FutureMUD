@@ -9,6 +9,10 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch068() =>
 	[
+		new("prog", "CrWhyKAncSurIns33TBla-420", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a82e8fe089e89f1a08d3f9278ff74549b1d101b8485a63c08149c426c5c366b2"),
+		new("prog", "CrWhyKAncTabMak26TCar-320", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "71eddaa9c2338353a90715eba9e431b051ed272b21fd9ce2992a1babb47d86ef"),
+		new("prog", "CrWhyKAncTexPro3TSpi-161", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae0557c96d9e45f3ed430dcad264c0daa3671c501552c63eb0c3bf544f74bbc0"),
+		new("prog", "CrWhyKAncTexPro3TTai-510", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0230287905265b94f5ad04da0546de1d1aec2fd65a35d374b2618debbfeaa03b"),
 		new("prog", "CrWhyKAncToo17TBla-420", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a3930940fd91b9c88a0325804df81aa7bae194fd0b1647dae14a145511694c5"),
 		new("prog", "CrWhyKAncToo17TBon-2215", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d415d1109cad92ba48fed09202077004555402f520c9d30654bdff5dee7f559a"),
 		new("prog", "CrWhyKAncToo17TMas-1016", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2b894ba6bb38c31b2d7ecb1a95a04da57d28ada622b04329f074b32e984e76c"),
@@ -25,10 +29,12 @@ public static partial class Inventory11Stock
 		new("prog", "CrWhyKMedFooPro94TThr-3910", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c467c3fdc62e7b84a3e9750363d5ba9ed54262bdf4e2cb557899de6e7720ed83"),
 		new("prog", "CrWhyKMedMedandApoCra91TApo-3810", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "99bec36a0429b99650dcc89b222c45ae59850794bed0154bccb78bf3959f4f88"),
 		new("prog", "CrWhyKMedResStoCra128TCar-310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "29dc351870f2f787d18644aae7df7c7a8074624c53d7330f09bac6d0be32ad47"),
+		new("prog", "CrWhyKMedResStoCra128TScr-2910", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a3cefdfd066c06076e899512134d53823921061c709b5d2e9ea8d7cea4d32ee"),
 		new("prog", "CrWhyKMinCoo143TCoo-720", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "65280f16ffd52085fe29269bcc48a65857f09f41c7e22aeaf629c99b70917f11"),
 		new("prog", "CrWhyKOilPre107TMil-4020", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "55317dfa0dd2597dafcce03c1057b39d404de505df2f12154185d67782cef197"),
 		new("prog", "CrWhyKPorCoo145TCoo-710", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0cafad77cf6993dafbc7e49a6404d2f5a03e0c722366fd4062e272937cf63d6c"),
 		new("prog", "CrWhyKRenFinIteCra141TCar-315", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce3d6c4e20af4acbf884a0feb78a58dafa349e5d8f72885f7136dc8f2625772b"),
+		new("prog", "CrWhyKRenFinIteCra141TLac-3015", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6662f4a7949f0f2a44d6c6cdf1660085871c6e490948e8dbb6bae6553ee1a9e8"),
 		new("prog", "CrWhyKRomTex6TTai-550", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0056aa77a2ad08c721f5a2e38e5e0aaa2753517614f607cdde071ff03348298"),
 		new("prog", "CrWhyKScySarHouCra47TCar-320", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a2dce2cd06135b5898103eaff7b5bae7605442688df1611d024a5f0f713a8dd"),
 		new("prog", "CrWhyTBas-235", "crafts", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d7f439bbcf3840f9196c87436055c8239ea6c5eb5854fc0a01e125220db8ba8"),
@@ -43,11 +49,5 @@ public static partial class Inventory11Stock
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Soup_preindustrial_food_bean_and_leek_soup", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9445736bfa2554f01de27720bbc2522013f9e59927273389ee9d6fd43b4d02c6"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Soup_preindustrial_food_fish_rice_congee", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "371645ee96a27c822014bea0ef17f00f9cadadaba9c6d3435252c31fc33b6ebb"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Stew_preindustrial_food_soured_milk_stew", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7cea46d906201b1a8c48a1449c743d11d3d81c39a88701692a2e2aafe976f274"),
-		new("tag", "Era", "vehicles", ["antiquity", "earlymodern", "medieval", "renaissance", "revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "f65ef39161fb7fde8e32eb203ce23381c9973f9c9347dbf91f6c5a06b5338749"),
-		new("tag", "Era / Medieval Era", "vehicles", ["antiquity", "earlymodern", "medieval", "renaissance", "revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5a48ff6be2665e387cf980176e0b474bb15311f9a522412c0651642605ff83d"),
-		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Fish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bea722752ed2fd6ea5b8a20297f6d2c2f31b0ebfb00a77f978adedc2d0005c76"),
-		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Scope / Early Modern", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1bb0e251518dd356d6ae1a3564b31e6d6dd066f383ff558d8a01726776c601d"),
-		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7921d5a50c1ff9c64e5c29848b1f66050f36b95d9a02a4385fe31912ef8f4c8a"),
-		new("tag", "Functions / Animal Equipment", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3e20ec810bfe71d52680f36447c25b676b229707d4b475249de0a6d2cde40b4"),
 	];
 }

@@ -41,6 +41,7 @@ public static partial class Inventory11Stock
 		new("prog", "CrApKHouSto87TMas-1025", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d1e26cc0141f7f78e82a682f91b2784c0eedc70d91d57bd638f99e038dff961"),
 		new("prog", "CrApKMedFooPro94TCoo-715", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bdce1d0d076c40e72d8a6c46debf72b8cc9f3e3a032ffb44131ce336fa433cb"),
 		new("prog", "CrApKMedIndFou68TCar-320", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b94ef418126f2a6492762318ff1bde0210ec16f4b9cd0c3d4c2333fd4308dc0"),
+		new("prog", "CrApKMedResStoCra128TArm-1910", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e5e9ee6ee80fa2e300cdaed8bed9c128fe38132408493097274b0c4e37cb92e"),
 		new("prog", "CrApKPerTex11TTai-530", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7f3e9e3071fac04594a399cd4d2ebd6a0da20870599ac7c88eb4a3150cd071f"),
 		new("prog", "CrApKPerTex11TTai-545", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "59d0ca87a387c6d1fff0044f99113cb34fbd43c853e1fbb64b528b6a1623df81"),
 		new("prog", "CrApKPunTex10TTai-535", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec07392ff9138fc257fdc7dc9ab90bc7a6d36f1d589bdc3fdf8c1571d5c3359c"),
@@ -48,6 +49,5 @@ public static partial class Inventory11Stock
 		new("prog", "CrApKRenandEarModJew140TScr-2915", "crafts", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "50d175a0d04d6f6f4a7d81e5af1dacbd7f21f4e204f022ee68e8532053ba5dea"),
 		new("prog", "CrApKRomTex6TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0d1639b76d7c6a613160e2ee783734433488f618fa689716ce611aa07f4b16a"),
 		new("prog", "CrUseKAnaTex13TTai-540", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2533283caa7276952df494f120f7867ee0e65e7e594366141785bab615d91087"),
-		new("prog", "CrUseKAncHidandLea52TLea-625", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9767af2dfc5afa189e1692e68da979f863dde2d94a2f49e1101452fda6a5a03a"),
 	];
 }

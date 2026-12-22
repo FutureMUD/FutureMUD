@@ -9,7 +9,7 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
-		new("craft", "staples/salted_fish_side", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_salted_fish_side"], ItemSeederOwnershipPolicy.StockAggregate, "896cde3429c1390b3df049bf6875f5f085d1d2cbcd940006be7c179ac3b96014"),
+		new("craft", "staples/salted_fish_side", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_salted_fish_side"], ItemSeederOwnershipPolicy.StockAggregate, "da8bb4e570bedcd70e97f8e1b4fdf8e9933037b8d96f374def5f86a1002a6fac"),
 		new("item", "adjacent_antiquity_belted_wool_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f29d9d6c8864075c7c73bc711e095b250fea3633a83df9961f113fb13d479619"),
 		new("item", "adjacent_antiquity_heavy_felt_winter_cap", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5943a2b93a38084b5aecee2849f83c0a6ba7a5da738bd94b4c9557685730898f"),
 		new("item", "adjacent_antiquity_priestly_linen_veil", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a084707333abc2ba459aa070f64ef93bb40b23771ead9b216962dcf94c7cd0ce"),

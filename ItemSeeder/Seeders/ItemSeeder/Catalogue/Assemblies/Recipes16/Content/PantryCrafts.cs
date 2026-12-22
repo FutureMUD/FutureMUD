@@ -25,7 +25,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a round hearth-baked wheat loaf in preparation",
 			Gate = CatalogueRecipeGates.BreadAndPastryBaking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -60,8 +60,8 @@ public static partial class Recipes16Stock
 			Action = "baking a coarse maslin loaf",
 			ActiveCraftItemSdesc = "a coarse maslin loaf in preparation",
 			Gate = CatalogueRecipeGates.BreadAndPastryBaking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Normal,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -98,7 +98,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a squat brown barley loaf in preparation",
 			Gate = CatalogueRecipeGates.BreadAndPastryBaking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -134,8 +134,8 @@ public static partial class Recipes16Stock
 			Action = "griddling a coarse barley flatbread",
 			ActiveCraftItemSdesc = "a coarse barley flatbread in preparation",
 			Gate = CatalogueRecipeGates.BreadAndPastryBaking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -170,8 +170,8 @@ public static partial class Recipes16Stock
 			Action = "baking a caraway rye bread",
 			ActiveCraftItemSdesc = "a caraway rye bread in preparation",
 			Gate = CatalogueRecipeGates.BreadAndPastryBaking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Normal,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -208,8 +208,8 @@ public static partial class Recipes16Stock
 			Action = "shaping a braid of raw bread dough",
 			ActiveCraftItemSdesc = "a braid of raw bread dough in preparation",
 			Gate = CatalogueRecipeGates.BreadAndPastryBaking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Normal,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -244,8 +244,8 @@ public static partial class Recipes16Stock
 			Action = "baking an egg-glazed festival loaf",
 			ActiveCraftItemSdesc = "an egg-glazed festival loaf in preparation",
 			Gate = CatalogueRecipeGates.BreadAndPastryBaking20,
-			Difficulty = Difficulty.Normal,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Hard,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -280,8 +280,8 @@ public static partial class Recipes16Stock
 			Action = "baking a meagre husk loaf",
 			ActiveCraftItemSdesc = "a meagre husk loaf in preparation",
 			Gate = CatalogueRecipeGates.BreadAndPastryBaking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -317,8 +317,8 @@ public static partial class Recipes16Stock
 			Action = "frying a plate of fried bread scraps",
 			ActiveCraftItemSdesc = "a plate of fried bread scraps in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -353,8 +353,8 @@ public static partial class Recipes16Stock
 			Action = "cooking a bowl of barley porridge",
 			ActiveCraftItemSdesc = "a bowl of barley porridge in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -390,7 +390,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a bowl of barley and leek soup in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -426,7 +426,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a bowl of barley and mushroom soup in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -461,8 +461,8 @@ public static partial class Recipes16Stock
 			Action = "cooking a bowl of cabbage and leek broth",
 			ActiveCraftItemSdesc = "a bowl of cabbage and leek broth in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -499,7 +499,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a bowl of cabbage and onion stew in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -536,7 +536,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a serving of boiled cabbage wedges in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -572,7 +572,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a serving of boiled chard with garlic in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -609,7 +609,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a serving of brown lentil pottage in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -646,7 +646,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a bowl of lentil and mushroom stew in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -682,7 +682,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a bowl of chickpea and lentil stew in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -719,7 +719,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a serving of boiled chickpeas in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -755,7 +755,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a bowl of onion soup in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -790,8 +790,8 @@ public static partial class Recipes16Stock
 			Action = "cooking a bowl of onion and bread soup",
 			ActiveCraftItemSdesc = "a bowl of onion and bread soup in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Normal,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -826,8 +826,8 @@ public static partial class Recipes16Stock
 			Action = "cooking a bowl of soft rice porridge",
 			ActiveCraftItemSdesc = "a bowl of soft rice porridge in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -862,8 +862,8 @@ public static partial class Recipes16Stock
 			Action = "cooking a dish of saffron rice",
 			ActiveCraftItemSdesc = "a dish of saffron rice in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking20,
-			Difficulty = Difficulty.Normal,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Hard,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -899,8 +899,8 @@ public static partial class Recipes16Stock
 			Action = "roasting a bowl of roasted chestnuts",
 			ActiveCraftItemSdesc = "a bowl of roasted chestnuts in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -934,8 +934,8 @@ public static partial class Recipes16Stock
 			Action = "roasting a serving of roasted carrots with herbs",
 			ActiveCraftItemSdesc = "a serving of roasted carrots with herbs in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Normal,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -971,7 +971,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a soft-boiled egg in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1006,7 +1006,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a hard-boiled egg in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1040,8 +1040,8 @@ public static partial class Recipes16Stock
 			Action = "frying a fresh-herb omelette",
 			ActiveCraftItemSdesc = "a fresh-herb omelette in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Normal,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1077,8 +1077,8 @@ public static partial class Recipes16Stock
 			Action = "frying a cheese-filled omelette",
 			ActiveCraftItemSdesc = "a cheese-filled omelette in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Normal,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1113,8 +1113,8 @@ public static partial class Recipes16Stock
 			Action = "cooking a bowl of broth-poached eggs",
 			ActiveCraftItemSdesc = "a bowl of broth-poached eggs in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1148,8 +1148,8 @@ public static partial class Recipes16Stock
 			Action = "churning a pat of fresh butter",
 			ActiveCraftItemSdesc = "a pat of fresh butter in preparation",
 			Gate = CatalogueRecipeGates.DairyWorkCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1182,8 +1182,8 @@ public static partial class Recipes16Stock
 			Action = "draining a wrapped cheese-curd portion",
 			ActiveCraftItemSdesc = "a wrapped cheese-curd portion in preparation",
 			Gate = CatalogueRecipeGates.DairyWorkCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1219,7 +1219,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a pressed fresh cheese in preparation",
 			Gate = CatalogueRecipeGates.DairyWorkCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1253,7 +1253,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a wedge of brined white cheese in preparation",
 			Gate = CatalogueRecipeGates.DairyWorkCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1288,7 +1288,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a dish of baked fresh cheese in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1323,7 +1323,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a bowl of fruit and fresh cheese in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1357,7 +1357,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a crisp fried fish fillet in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1394,7 +1394,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a grilled fish fillet in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1430,7 +1430,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a pan-fried whole fish in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1465,8 +1465,8 @@ public static partial class Recipes16Stock
 			Action = "cooking a bowl of boiled eel coils",
 			ActiveCraftItemSdesc = "a bowl of boiled eel coils in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Normal,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1502,8 +1502,8 @@ public static partial class Recipes16Stock
 			Action = "drying a salted side of fish",
 			ActiveCraftItemSdesc = "a salted side of fish in preparation",
 			Gate = CatalogueRecipeGates.HarvestPreservesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1537,7 +1537,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a plate of boiled liver in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1573,7 +1573,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a carved joint of roast pork in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1610,7 +1610,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a carved joint of roast goat in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1646,7 +1646,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a pot of salted pork in preparation",
 			Gate = CatalogueRecipeGates.HarvestPreservesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1680,8 +1680,8 @@ public static partial class Recipes16Stock
 			Action = "braising a dish of saffron chicken",
 			ActiveCraftItemSdesc = "a dish of saffron chicken in preparation",
 			Gate = CatalogueRecipeGates.KitchenStaplesCooking20,
-			Difficulty = Difficulty.Normal,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.Hard,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1717,8 +1717,8 @@ public static partial class Recipes16Stock
 			Action = "drying a string of dried apple rings",
 			ActiveCraftItemSdesc = "a string of dried apple rings in preparation",
 			Gate = CatalogueRecipeGates.HarvestPreservesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1750,8 +1750,8 @@ public static partial class Recipes16Stock
 			Action = "drying a bundle of dried pear slices",
 			ActiveCraftItemSdesc = "a bundle of dried pear slices in preparation",
 			Gate = CatalogueRecipeGates.HarvestPreservesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1783,8 +1783,8 @@ public static partial class Recipes16Stock
 			Action = "drying a string of dried figs",
 			ActiveCraftItemSdesc = "a string of dried figs in preparation",
 			Gate = CatalogueRecipeGates.HarvestPreservesCooking10,
-			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Difficulty = Difficulty.VeryEasy,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1817,7 +1817,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a serving of pickled cabbage in preparation",
 			Gate = CatalogueRecipeGates.HarvestPreservesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [
@@ -1852,7 +1852,7 @@ public static partial class Recipes16Stock
 			ActiveCraftItemSdesc = "a serving of pickled onions in preparation",
 			Gate = CatalogueRecipeGates.HarvestPreservesCooking10,
 			Difficulty = Difficulty.Easy,
-			Threshold = Outcome.MinorFail,
+			Threshold = Outcome.Fail,
 			FreeChecks = 5,
 			FailPhase = 3,
 			Phases = [

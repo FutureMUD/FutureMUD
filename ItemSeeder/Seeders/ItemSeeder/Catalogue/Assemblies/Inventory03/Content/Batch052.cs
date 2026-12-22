@@ -26,7 +26,7 @@ public static partial class Inventory03Stock
 		new("item", "medieval_wool_brat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b23771af85a9980359cca161721587547d0b9f65300f814f759aaaddfeb7dd0d"),
 		new("item", "medieval_wool_work_pellote", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eee3c384ce5724b1bf6a3584e2279c8350b33c2dcc7ab111b0e51577ff7c4872"),
 		new("item", "medieval_writing_blank_parchment_writ", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "928728377eb5800bc24cfd9ec7b1f6c8c1f8e1fb8c0ba371ddaed875548ca7f5"),
-		new("item", "medieval_writing_bronze_pen_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "42b6baf353fbb0c48a6a4bdca56e638a4e351953148efcc1549d8f1fe15fafd8"),
+		new("item", "medieval_writing_bronze_pen_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f84e21e3197e8e07b163f8dda9cf26dc7527a00dcfecc33ba25dfd4dc43c0774"),
 		new("item", "medieval_writing_loose_scroll_label_tabs", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa913aa182e51e274c1fcb31ea0fb4477ea27fa1a96130c00010db4c2e0bd65e"),
 		new("item", "medieval_writing_parchment_pounce_bag", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1b21422ea97b1d609b67de0b5ddddc1ee1ade33d7e4a62102a8bbdeda5556e9"),
 		new("item", "medieval_writing_plastered_ostracon", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbc526a73aa21225ff56f1b6a173e2680422c84a94643ca52012a800b5c26734"),

@@ -17,11 +17,13 @@ This collection is intended for Damnatio Memoriae and can be used by other world
 
 | Selection | What to look for |
 | --- | --- |
-| 2,039 item prototypes | Household storage and seating, lighting and heat, writing and seals, market packaging, craftspeople's tools, dress, civic and devotional objects, infirmary supplies and food |
-| 2,047 crafts | Ingredients, vessels, tools, recipes and trade-specific knowledge, including fresh pasta, broth, bread, fruit must, preserving and workshop production |
+| 2,040 item prototypes | Household storage and seating, lighting and heat, writing and seals, market packaging, craftspeople's tools, dress, civic and devotional objects, infirmary supplies and food |
+| 2,068 crafts | Ingredients, vessels, tools, recipes and trade-specific knowledge, including fresh pasta, broth, bread, fruit must, preserving and workshop production |
 | 38 outfit templates | Town and field workers, courtiers, notaries, printers, scholars, lay households, clergy, religious orders, hospital workers and a Jewish prayer leader |
 | 57 catalogue liquids | Kitchen stocks, sauces, fruit juices, oils and drinks |
-| 7 vehicle graphs | Market cart, covered wagon, city carriage, farm wain, winter sledge, timber wagon and river punt. Their 16 associated part prototypes are additional to the 2,039 selected items. |
+| 7 vehicle graphs | Market cart, covered wagon, city carriage, farm wain, winter sledge, timber wagon and river punt. Their 16 associated part prototypes are additional to the 2,040 selected items. |
+
+The selection includes 20 maintenance recipes and the grooved sharpening whetstone they can service. Look for the whetstone recipe under Household Stonework. It uses Masonry, a stone chisel and a hammer. Its collection key remains `Residual Stock/prepare grooved sharpening whetstone`. See [trade selection and upgrades](ItemSeeder.md#trade-selection-and-upgrades) before rerunning an older installation.
 
 **World building is still required.** This installs definitions. It does not put items in rooms, stock shops, set local prices or seasonal availability, teach player characters, dress NPCs or enable vehicle piloting. Curate everyday access separately from costly court, imported and liturgical goods. The service books provide writing surfaces for local texts. Devotional objects carry no automatic spiritual authority. Inkwells hold liquid and the writing implements use the engine's existing writing mechanics. A full vessel cannot be consumed as the empty vessel for a new drink.
 
@@ -39,7 +41,7 @@ On a prepared copy, the following 16 kinds of equipment were sufficient to start
 
 For example, allow 600 g of oak to light the workshop hearth and provide a way to replenish fuel. Supply apple juice, goat's milk, milk, olive oil, red wine, water, white wine and white wine vinegar from the wider world. A filled vessel is a separate resource from an empty one. Some recipes need a specifically tagged commodity pile. The offal dish calls for meat with the full `Materials / Animal Product / Butchery Output / Offal` pile tag. A pile of untagged meat will not do.
 
-Of the 2,039 selected items, 1,963 are direct products of selected recipes. The other 76 include public installations, printing equipment, trade goods, toys and workshop stock. Plan where to place or import these. None of those 76 is consumed as a required exact item ingredient. Some serve as tools. Check actual availability and operating costs in the local economy.
+Of the 2,040 selected items, 1,964 are direct products of selected recipes. The other 76 include public installations, printing equipment, trade goods, toys and workshop stock. Plan where to place or import these. None of those 76 is consumed as a required exact item ingredient. Some serve as tools. Check actual availability and operating costs in the local economy.
 
 ### Historical scope
 

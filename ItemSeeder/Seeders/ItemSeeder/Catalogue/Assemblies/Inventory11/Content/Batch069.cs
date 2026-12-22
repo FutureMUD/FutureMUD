@@ -9,6 +9,12 @@ public static partial class Inventory11Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("tag", "Era", "vehicles", ["antiquity", "earlymodern", "medieval", "renaissance", "revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "f65ef39161fb7fde8e32eb203ce23381c9973f9c9347dbf91f6c5a06b5338749"),
+		new("tag", "Era / Medieval Era", "vehicles", ["antiquity", "earlymodern", "medieval", "renaissance", "revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5a48ff6be2665e387cf980176e0b474bb15311f9a522412c0651642605ff83d"),
+		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Fish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bea722752ed2fd6ea5b8a20297f6d2c2f31b0ebfb00a77f978adedc2d0005c76"),
+		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Scope / Early Modern", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1bb0e251518dd356d6ae1a3564b31e6d6dd066f383ff558d8a01726776c601d"),
+		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7921d5a50c1ff9c64e5c29848b1f66050f36b95d9a02a4385fe31912ef8f4c8a"),
+		new("tag", "Functions / Animal Equipment", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3e20ec810bfe71d52680f36447c25b676b229707d4b475249de0a6d2cde40b4"),
 		new("tag", "Functions / Household Items / Household Religious Items / Incense Fuel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e52fb6e69bf45b6a8c7d6cbf102c22674aa3f2fa7a4f7fe52e4e639c6159c48d"),
 		new("tag", "Functions / Joining / Sewing", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "67f81c07ec82898e3823afb1912b58d050343086f43d830fc4cd56485e4f6507"),
 		new("tag", "Functions / Material Functions / Hot Fire", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4eb6821d3a943c27531eda88d0e67cf8138e80a34da02a5cda600cd81c80770"),

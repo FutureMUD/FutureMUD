@@ -22,7 +22,7 @@ public class BlindFightingSeederTests
 	[TestMethod]
 	public void EnsureBlindFighting_ExistingHaggleCheck_PreservesItAndCreatesSeparateCheck()
 	{
-		using var context = Context();
+		using var context = SkillCheckSeederFixture.CreateContext();
 		SeedCombatSkills(context);
 		var haggle = new Check
 		{
@@ -54,8 +54,8 @@ public class BlindFightingSeederTests
 	[DataRow(true)]
 	public void FreshSkillFoundations_DeferBlindFightingUntilCombatCanBindItsSkill(bool useSkillPackage)
 	{
-		using var context = Context();
-		SeedSkillChecks(context, useSkillPackage);
+		using var context = SkillCheckSeederFixture.CreateContext();
+		SkillCheckSeederFixture.SeedChecks(context, useSkillPackage);
 		Assert.IsFalse(context.Checks.Any(x => x.Type == (int)CheckType.BlindFightingCheck));
 		SeedCombatSkills(context);
 
@@ -83,7 +83,7 @@ public class BlindFightingSeederTests
 	[TestMethod]
 	public void ExistingSkill_IsReusedWithoutReplacingItsBuilderConfiguration()
 	{
-		using var context = Context();
+		using var context = SkillCheckSeederFixture.CreateContext();
 		var skill = new TraitDefinition
 		{
 			Name = "blind fighting",
@@ -115,7 +115,7 @@ public class BlindFightingSeederTests
 	[DataRow("min(80, variable) + 5")]
 	public void ExistingCheck_IsPreservedAndDoesNotInventASkill(string formula)
 	{
-		using var context = Context();
+		using var context = SkillCheckSeederFixture.CreateContext();
 		var check = new Check
 		{
 			Type = (int)CheckType.BlindFightingCheck,
@@ -142,7 +142,7 @@ public class BlindFightingSeederTests
 	[TestMethod]
 	public void Rerun_AfterBuilderRenamesSkillAndChangesFormula_PreservesBoth()
 	{
-		using var context = Context();
+		using var context = SkillCheckSeederFixture.CreateContext();
 		SeedCombatSkills(context);
 		CombatSeeder.EnsureBlindFighting(context);
 		var skill = context.TraitDefinitions.Include(x => x.Expression)
@@ -163,57 +163,7 @@ public class BlindFightingSeederTests
 		Assert.IsFalse(context.TraitDefinitions.Any(x => x.Name == CombatSeeder.BlindFightingSkillName));
 	}
 
-	private static FuturemudDatabaseContext Context()
-	{
-		var context = new FuturemudDatabaseContext(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
-			.UseInMemoryDatabase(Guid.NewGuid().ToString(), x => x.EnableNullChecks(false)).Options);
-		context.AddRange(new TraitDefinition { Name = "Body", Alias = "body", Type = (int)TraitType.Attribute },
-			new TraitDefinition { Name = "Intellect", Alias = "intellect", Type = (int)TraitType.Attribute },
-			new TraitDefinition { Name = "Spirit", Alias = "spirit", Type = (int)TraitType.Attribute });
-		foreach (var name in new[]
-		         {
-			         "Medicine", "Perception", "Stealth", "Security", "Athletics", "Survival", "Armour Use",
-			         "Riding", "Driving", "Seafaring", "Veterancy", "Poisoning", "Meteorology", "Groom",
-			         "Literacy", "Handwriting", "Tattoo", "Law"
-		         })
-		{
-			context.TraitDefinitions.Add(new TraitDefinition
-			{
-				Name = name,
-				Type = (int)TraitType.Skill,
-				Expression = new TraitExpression { Name = $"{name} Skill Cap", Expression = "70" }
-			});
-		}
-		context.AddRange(new FutureProg { FunctionName = "AlwaysTrue" }, new FutureProg { FunctionName = "AlwaysFalse" },
-			new Improver { Name = "Skill Improver" }, new TraitDecorator { Name = "General Skill" },
-			new TraitDecorator { Name = "Veterancy Skill" });
-		context.SaveChanges();
-		SeedTemplates(context);
-		return context;
-	}
-
-	private static IReadOnlyDictionary<string, CheckTemplate> SeedTemplates(FuturemudDatabaseContext context) =>
-		(IReadOnlyDictionary<string, CheckTemplate>)typeof(SkillSeederBase)
-			.GetMethod("SeedCheckTemplates", BindingFlags.NonPublic | BindingFlags.Static)!
-			.Invoke(null, [context, true])!;
-
 	private static void SeedCombatSkills(FuturemudDatabaseContext context) =>
 		typeof(CombatSeeder).GetMethod("SeedUniversalSkills", BindingFlags.NonPublic | BindingFlags.Instance)!
 			.Invoke(new CombatSeeder(), [context, new Dictionary<string, string> { ["parryoption"] = "no" }]);
-
-	private static void SeedSkillChecks(FuturemudDatabaseContext context, bool useSkillPackage)
-	{
-		var answers = new Dictionary<string, string> { ["branching"] = "yes" };
-		if (useSkillPackage)
-		{
-			var skills = context.TraitDefinitions.Where(x => x.Type == (int)TraitType.Skill)
-				.ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
-			typeof(SkillPackageSeeder).GetMethod("SeedChecks", BindingFlags.NonPublic | BindingFlags.Instance)!
-				.Invoke(new SkillPackageSeeder(), [context, answers, SeedTemplates(context), skills]);
-			return;
-		}
-
-		typeof(SkillSeeder).GetMethod("SeedChecks", BindingFlags.NonPublic | BindingFlags.Instance)!
-			.Invoke(new SkillSeeder(), [context, answers]);
-	}
 }

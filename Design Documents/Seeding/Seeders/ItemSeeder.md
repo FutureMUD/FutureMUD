@@ -2,7 +2,7 @@
 
 Open the dedicated [ItemSeeder.sln](../../../ItemSeeder.sln) for the optional installer, catalogue, developer tools, and item tests. Operators first prepare a world with Database Seeder and then connect FutureMUD Item Seeder to that world. Primary Production ships with Item Seeder and is disabled. Agriculture ships with Database Seeder.
 
-ItemSeeder uses one era-independent, typed C# catalogue for items, recipes and specialised graphs. Fixed variants are authored records. Era, module, readiness, evidence and dependency metadata determine admission; they do not select different authoring formats. No Python generator, TSV parser, external ownership manifest or SQL sidecar is required to build or run the installer. See the [implementation results](../ItemSeeder_Unified_Catalogue_Completion_Results.md) for qualification evidence and remaining platform limits. Earlier [stages 1â€“2](../ItemSeeder_Unified_Catalogue_Stage12_Results.md) and [first stage 3 batch](../ItemSeeder_Unified_Catalogue_Stage3_Results.md) are historical checkpoints.
+ItemSeeder uses one era-independent, typed C# catalogue for items, recipes and specialised graphs. Fixed variants are authored records. Era, module, readiness, evidence and dependency metadata determine admission; they do not select different authoring formats. No Python generator, TSV parser, external ownership manifest or SQL sidecar is required to build or run the installer. See the [implementation results](../ItemSeeder_Unified_Catalogue_Completion_Results.md) for qualification evidence and remaining platform limits. Earlier [stages 1–2](../ItemSeeder_Unified_Catalogue_Stage12_Results.md) and [first stage 3 batch](../ItemSeeder_Unified_Catalogue_Stage3_Results.md) are historical checkpoints.
 
 ## Start here to add content
 
@@ -11,7 +11,7 @@ The authority is [Catalogue](../../../ItemSeeder/Seeders/ItemSeeder/Catalogue). 
 | Content | Authoritative definition | Selection/application |
 | --- | --- | --- |
 | Ordinary historical items and aliases | `Assemblies/Historical*/Content` and `HistoricalSpecs*/Content`, `CatalogueItemDefinition` and explicit spec/alias records | Owning `Compiled*Catalogue` selection; common item writer |
-| Industrial ordinary items and price evidence | `Assemblies/Industrial01`â€“`Industrial04/Content`, `CatalogueItemDefinition` and `CataloguePriceEvidenceDefinition` | Existing technology-profile binding, dependency and ownership validation |
+| Industrial ordinary items and price evidence | `Assemblies/Industrial01`–`Industrial04/Content`, `CatalogueItemDefinition` and `CataloguePriceEvidenceDefinition` | Existing technology-profile binding, dependency and ownership validation |
 | Medical and repair | `Assemblies/Medical/Content`, explicit item records | `CompiledStockCatalogue` projection and medical prerequisite validation |
 | Recipes | `Assemblies/Recipes*/Content`, `CatalogueRecipeDefinition` | Explicit `CompiledRecipeSelection*` batches; typed recipe XML writer and common craft persistence |
 | Recipe access gates and selector programs | `Assemblies/Contracts/CatalogueRecipeGates.cs`, `NativeCatalogueRecipeGates.cs`, `Assemblies/RecipeSupport/Content` | Shared gate/program/knowledge ownership writers |
@@ -79,9 +79,38 @@ The original native installer suppresses a second tall leather arrow-quiver defi
 
 The Mirandola collection includes twenty workshop maintenance recipes. They use existing skill gates, real materials or tools and a condition repair input. The basket, document satchel and sewing chest are restricted to their medieval prototypes. Shared working tools gain wear through the selected historic hand-tool definitions. Inspect an existing world's revisions, component links and ability to service the items before upgrading live instances. The generic installer supplies recipes and prototypes. Employment requirements, ownership, purchasing and staffing are separate setting choices.
 
+## Recipe difficulty and training
+
+Active stock recipes use `Outcome.Fail` for spoilage. Set `Difficulty` on each typed recipe according to the work required. A change of colour or decorative motif alone generally leaves the grade unchanged. Minimum skills and required knowledge control access independently. Keep the single-roll target positive at the recipe's entry skill under the intended check system.
+
+The following progression uses the [standard craft check](../../Crafting/Crafting_System_Runtime_and_Extensibility.md#skill-and-quality-model) and a classic improver with ten points per difficulty step and no offset. The training column is the next boundary. A character at or above that skill stops gaining from work at that grade. Personal caps, delays and improvement conditions still apply.
+
+| Difficulty | Work examples | Training below | Success at skill 60 |
+| --- | --- | ---: | ---: |
+| Extremely Easy | Cut bandage rolls, fold an envelope | 30 | 100% |
+| Very Easy | Trim a quill, weave a bread basket | 40 | 100% |
+| Easy | Rule rag paper, bake a hearth loaf | 50 | 100% |
+| Normal | Forge a chisel, weave a market basket | 60 | 99% |
+| Hard | Make a hand saw or textile shears | 70 | 96% |
+| Very Hard | Bind a large parchment codex, make a fine warded lock | 80 | 91% |
+| Extremely Hard | Make a twisted-stem goblet, carve a pulpit | 90 | 81.51% |
+| Insane | Bind a choir antiphonary, build a screw press | 100 | 64% |
+
+The skill seeders own the outcome expression. Item Seeder owns each recipe's grade and failure threshold. When updating an existing world, inspect both. Verify any shop replacement yields and intermediate input allowances independently after changing either. Builder-edited recipes retain their existing ownership protection.
+
+### Trade selection and upgrades
+
+Choose the trade from the work involved. A cabinet that holds armour uses Carpentry, while fitting the armour itself uses Armourcrafting. The medieval and Renaissance finishing recipes keep their original knowledge and minimum skill requirements of 10 and 15 respectively. The knowledge can be shared by several trades. Each recipe supplies its own skill, tools and work phases.
+
+For a trade that some worlds combine with another skill, list the specialist first in `CheckTraitChoices` followed by the appropriate broader trade. For example, a warded lock uses Locksmithing where available and Blacksmithing on a world without a separate locksmith skill. The installer selects the first configured trait, including package aliases. It binds the craft check, listing, permission and failure message to that same trait. This choice applies to the whole world. A character without the specialist skill cannot switch to the broader skill when both exist.
+
+Check that an item in the selected eras can supply each required tool tag. The tag tree alone cannot establish this. The block carving knife, leather creaser and whetstone are shared by Medieval and Renaissance installations. The bronze and iron medieval penknives also supply the generic `Knife` tag. The era integration tests check tool availability against the items admitted by each selection.
+
+The historical prefixes `Residual Stock/` and `General craftwork/` remain part of the stable keys for collection membership and ownership. Keep `UseExplicitStableReference` enabled when changing the displayed category. Reinstalling updates owned stock in place and preserves builder customisations. Check workers' skills, access and available tools before upgrading a world that uses these recipes. The current Mirandola collection selects the grooved sharpening whetstone from this group. It requires Masonry, a stone chisel and a hammer.
+
 ## Inventory, distribution and verification
 
-`Seeded_Item_Manifest.json` is an inspection/provenance export, not a runtime parser input. The compiled inventory spans all supported eras. It includes 44,478 identities across 23,624 items, 14,171 crafts, 2,614 components, 1,808 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
+`Seeded_Item_Manifest.json` is an inspection and provenance export. The compiled inventory spans all supported eras. It includes 44,621 identities across 23,624 items, 14,191 crafts, 2,614 components, 1,931 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
 
 After changing catalogue definitions, run `--export-compiled-item-inventory`, rebuild, run `--capture-item-manifest-in-memory`, and run `--check-item-manifest`. The first command writes checked-in bounded inventory C# from the selected definitions; the second captures the inspection JSON with the current source fingerprint. These are explicit developer refresh operations, not build or installation prerequisites. Review both diffs and source/identity parity. Relational capture uses the protected `FUTUREMUD_ITEM_MANIFEST_CONNECTION_STRING` environment variable; positional credentials are rejected.
 

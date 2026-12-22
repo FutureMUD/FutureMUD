@@ -9,6 +9,10 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "CrWhyKPunFoo62", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "693c6aa35a25611c3989eb3bb3de95b47839976fbab7757955df26088f948901"),
+		new("prog", "CrWhyKRomTex6TTai-535", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "38ebfb2fa157016e5df30a8ddb4735fca27b06d23368b071b8654d11bee0bccd"),
+		new("prog", "CrWhyKRusandWilWor89TBas-2310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e5cab0b97c0848e993c6cbc591c769112611de96cb62fcb745df87cd79fb3aa"),
+		new("prog", "CrWhyTLea-65", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0cc5b87cdab6ca270a410a8cf55cd37515933fe7b420d6a69cc3807fb377054e"),
 		new("prog", "ItemSeederAntiquityFood_stuffed_flatbread", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cabcc7c25019cf4a0fa1b45b6692dced1cc05899ae064319b386ffd4f40912c6"),
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Intermediate_Intermediate_medieval_food_cameline_sauce_spice_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d4781958a7f804e6d01146ec98e28017dea547eaff8082181575c7fcf63b538"),
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Fish_medieval_food_almond_thickened_fasting_sauce_fish", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb33c95672f692095fcaa93c98015f4c1f7545d3d1abe01105ea80cb95ab18ae"),
@@ -45,9 +49,5 @@ public static partial class Inventory14Stock
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3c6482bd3fb966aba2cc0cb302929a4d4873ce1cbec2f766cae2de01decedd5"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Meat", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a03cf0ad177e8b64170963ecfd3e023b63e81d589fd4de3f8e8916f2404f3e6"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Poultry", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "25d4637f3d16103956970da0e64d0ef9245f48765a0616282681b2e0d26d4e08"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Grain Cleaning Stock", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "163cfba4cf157750722b1bd98ddf333fc2b8dc73c971d543361bc6e244075571"),
-		new("vehicle", "vehicle_earlymodern_ship_of_the_line", "vehicles", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "12c060abf5466b0826eef19ee320fadac32a22d0460e986fe07f5cf6b8ea45b7"),
-		new("vehicle", "vehicle_renaissance_carrack", "vehicles", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "79da945564759b21df8eaed553e30b15411ec4475598d574ec392077f2a14146"),
-		new("vehicle", "vehicle_revolution_coal_wagon", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "71c652b34faf7fc39d6be1d316422933d194df4fb3a90eecd0575af06b0bc72b"),
 	];
 }

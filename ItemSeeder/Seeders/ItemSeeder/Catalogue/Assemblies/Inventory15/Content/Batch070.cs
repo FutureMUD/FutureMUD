@@ -9,6 +9,11 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("tag", "Functions / Tools / Primary Production Tools / Tatara Furnace", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9f9565304435cca18b5165f8444ac24b8a85451a52c9636f78ef7c6e2cc5d923"),
+		new("tag", "Functions / Tools / Textilecraft Tools / Dyeing Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a78f838f2900f9f396bceb155c39ef9d1aa90a486de6311d3a1e8965c703da8e"),
+		new("tag", "Functions / Tools / Textilecraft Tools / Loom", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "94fe3d46c635710669373237a96ec85ac22bdec381b504735c1a6a1c75e1fea9"),
+		new("tag", "Functions / Tools / Textilecraft Tools / Spinning Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "868249b742efe9f742281638733650da3fb9f062bfe813e080ebd8d711aeda8f"),
+		new("tag", "Market", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0e9fbb5dca44960946a93aa68578a6095bc8963c481a1f4d56035adaad36b83"),
 		new("tag", "Market / Religious Goods", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfebcfa1f9c93c80ae90f2eb192ffc3a60f986170286f58cacc1deff6e7c906b"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Fish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e272263a8b5cebddd0c685e887b570a0579fa9d5eeba301ceaed37072271a46b"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Salted Meat Commodity", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ffd2694dbf7c374fb42db006f229d5f7d14c0c2f121e69bb14190bb51f05a21"),

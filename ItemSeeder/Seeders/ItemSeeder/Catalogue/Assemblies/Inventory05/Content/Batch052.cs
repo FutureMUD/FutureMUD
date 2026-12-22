@@ -32,7 +32,7 @@ public static partial class Inventory05Stock
 		new("item", "medieval_writing_clay_document_envelope", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6ed2961a1f90adf773251bacdc64ac091b16d538bad07195bff94b2f86c17a5"),
 		new("item", "medieval_writing_clay_seal_tablet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c9abcdb2c678333e675b1d04d0c4242c1dd5483c0da6bf1dc7dd14435dbcfc4"),
 		new("item", "medieval_writing_fine_calligraphy_brush", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ec0d64277ea59c910b823cef5593f77efe6f237813310e97909d752dfcb8e2d"),
-		new("item", "medieval_writing_iron_pen_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a3dd4045ef53f704782e2df4da5bfbb14ad81c1246bde03b0f8d7294833972f5"),
+		new("item", "medieval_writing_iron_pen_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd76e29d95a6c1d0c1062840f24d87cc6704b58a1fb7fa023ade51d89e8a2af6"),
 		new("item", "medieval_writing_jade_inkstone", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ad5a44aaa409950bbbe12ae2766a5d21f05515568c01a344634e5b0ae85044e"),
 		new("item", "medieval_writing_lead_bulla_blank", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef094be70343f7e37cf2db5c00137936418ef32ca44e0261717165bf083bbc16"),
 		new("item", "medieval_writing_locking_archive_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "19eb0d23b373c5f3de8cad882816bb8a2eff64b473fad5dee626ca588e800d29"),

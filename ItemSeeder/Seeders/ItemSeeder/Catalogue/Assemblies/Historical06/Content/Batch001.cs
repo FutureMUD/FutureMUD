@@ -2480,7 +2480,8 @@ public static partial class Historical06Stock
 		Material = "bronze",
 		Tags = [
 				"Market / Writing Materials / Writing Implements",
-				"Functions / Tools / Scribing Tools / Pen Knife"
+				"Functions / Tools / Scribing Tools / Pen Knife",
+				"Functions / Separation / Cutting / Knife"
 			],
 		Components = [
 				"Holdable",
@@ -2510,7 +2511,8 @@ public static partial class Historical06Stock
 		Material = "wrought iron",
 		Tags = [
 				"Market / Writing Materials / Writing Implements",
-				"Functions / Tools / Scribing Tools / Pen Knife"
+				"Functions / Tools / Scribing Tools / Pen Knife",
+				"Functions / Separation / Cutting / Knife"
 			],
 		Components = [
 				"Holdable",

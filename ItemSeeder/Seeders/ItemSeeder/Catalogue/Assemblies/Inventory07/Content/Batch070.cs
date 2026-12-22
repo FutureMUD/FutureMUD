@@ -9,6 +9,10 @@ public static partial class Inventory07Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "CrWhyTCar-35", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "433d809ff7c66148d78bb7da8a88669382335a9a8d39d3134d70c5794b51d74a"),
+		new("prog", "HasCarpentry", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "02143fcab88ab0411de4035119ca573886d4ec6af1f4f8a7c09b0802d97c9b24"),
+		new("prog", "HasForestry", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "2dac62a98334e0cb0880deebc95891ef26cc0cbb5e56b097ddb1f3a455447ae7"),
+		new("prog", "HasMilling", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "dc7f1aff8d8fd0752f7cd37559335d9528f009a7552eaab33af36f0695206451"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Intermediate_Intermediate_earlymodern_food_pulled_sugar_decoration_ribbon", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f36bd0c0c5caa105415a57fc5b0edac7414a0ae2f262d2d0a4ac0b88274721cb"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Intermediate_Intermediate_earlymodern_food_soaking_salt_cod_bundle", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6deb925d6325dd4788d4cdfab4b816641c1cc6f5f2d6f0207ff27624d006af6b"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Condiment_earlymodern_food_company_mango_like_chutney_toast", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6c8390a0ed234aa88155e05ba7b601d932bb811d912e560b27b920ede452644"),
@@ -45,9 +49,5 @@ public static partial class Inventory07Stock
 		new("tag", "Functions / Material Functions / Primary Production", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "84d4a520a56243d1e7f3b85a74e381d4c054b9fc4a6defab11e0119e1cf70baf"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Chalcopyrite Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dba64b35f50bc39f9ae82bee7c9eda4e8dd135a5af34dc48a166d31daf5d2583"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Lime Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe2bc9bb8bf18d4cd6a05ef04dcb1fa4db0cff4886813a12467359cec463aabb"),
-		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Turquoise Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1a217e46bec39f00b27123b68695c5a982003227bcce6082aafbb2734cf60200"),
-		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Azurite Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e25586f848c544ba205878a307076392d065877e33f71be203c3eaa0e94d9a9d"),
-		new("tag", "Functions / Tools / Agricultural Tools / Beekeeping Tools / Bee Smoke Pot", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "71d966248f76562a9890b9f6e6bdb547c3b938f61b87bf11dc6668c3b6be910a"),
-		new("tag", "Functions / Tools / Foodmaking Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "82edfdad696589f4ca7baf3fb41a3a1fe0b4a41d2fca4d6d60115a3c6c3958b9"),
 	];
 }

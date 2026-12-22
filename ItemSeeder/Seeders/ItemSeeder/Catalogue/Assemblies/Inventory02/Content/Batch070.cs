@@ -9,6 +9,13 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Vegetable_medieval_food_buddhist_mock_duck_roll", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b894c80862747fc5ce9e7f1578394f6fc682a0d95940bee87ea5e956e6af732"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_brining_cheese_wheel", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8e3b1787a3a0ab090ce19fb864e4ee2a208f57bb593892e3c222ffdb8d5ff65"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_maize_dumpling_dough", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "412122584b59c70c5052d0181acfc17bb61dc954d16d5c9f28a76dfb9616c8bf"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Dairy_preindustrial_food_buttered_grain", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1a39bf838cf644cfdeb8e5e1d9cea2d53dd9cf387cb01ae9a2b11c50228b520d"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Fish_preindustrial_food_barley_crusted_fried_fish", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "567ccdaff8037573d1d79435080bb327814f93e166333b03c1c06042d1e9cebd"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Grain_preindustrial_food_army_grain_ration_disc", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "150ea840cd99540b35553ddc155aed5115e89a762b201e623638964f105a00e2"),
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Soup_preindustrial_food_yoghurt_and_greens_broth", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c220e2b2a6b5ff33d0cf5c37540942de7c236626bbd02a886f59acfe6dc18767"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Sweet_preindustrial_food_honey_grain_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e8465ca9cf8a69c5687c8d5f0217ed167e15bc9ed7568fe9532eff270e8c441"),
 		new("tag", "Era / Early Modern Era", "vehicles", ["antiquity", "earlymodern", "medieval", "renaissance", "revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea9fb57f0cd8b5c3f78c946425d1f624f9f271018b0db7cea7414d9b259d5b40"),
 		new("tag", "Era / Nuclear Era", "vehicles", ["antiquity", "earlymodern", "medieval", "renaissance", "revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "2967d3b658f9d8690dbf18640f653ec5830e9e555cce1c4b611d2f62a977f696"),
@@ -42,7 +49,5 @@ public static partial class Inventory02Stock
 		new("tag", "Materials / Natural Materials / Food / Pulse Crop", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5905a6f8e6f816729e6fe29df8b1a001babae1c91686a5d2ea013ec6e598d69"),
 		new("vehicle", "vehicle_revolution_delivery_tricycle", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "01f5944f033cf0508e89b9db6e1421fadfe6e1f4efa769dda8efb215d4bb374d"),
 		new("vehicle", "vehicle_revolution_hearse", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c5ceb18da332c0afeee95dcb905d92ac65c8872616b036f1f6cafe02d1a1286"),
-		new("vehicle", "vehicle_revolution_lifeboat", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "62b4055fcbf865739664fa9c3d44a3868cf1a3d3c27d95d05cb2cbe47f37ab11"),
-		new("vehicle", "vehicle_revolution_pilot_cutter", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "8934ccca8a36ff783b7724a7c8d75dccc9445ec44a7cf580703c9bf7ff0e81ae"),
 	];
 }

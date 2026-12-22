@@ -9,6 +9,12 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrWhyKPriProHisComWor2TSme-930", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9fba84f1f7968f202dd4f1db64f3101b75a61f274eb757619a9fe290633d9be"),
+		new("prog", "CrWhyKPunHouCra46TPot-220", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4df9b3c8f8d7f5a0cb281530501f321a9d018aa190c1293633c3c565c391518"),
+		new("prog", "CrWhyKPunTex10TTai-540", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac7a8bf02ca529c31a7805f6ae9437d06dab6dfbf3f8c834aedff160b73f34ea"),
+		new("prog", "CrWhyKRenandEarModLoc139TBla-415", "crafts", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "640aaca233ca98958b26ed7da3a96fa6309d8c15411ad35b98dd40b1b47eefb3"),
+		new("prog", "CrWhyKScySarFoo66", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ba5a6700511cd23f07cb0f7527b0017a4331e735117f18b12acf56e33560a0e"),
+		new("prog", "CrWhyKToo95TBla-430", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "127130b23fedf6b0dfc09882b2efef6e2fbaca86128cf4087865719fbe6e63f6"),
 		new("prog", "CrWhyKVesandRob132TTai-510", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbfcd15e20c53851ccf6053dbb6af5255db93c67cc91013f0c4ccbb4481e2087"),
 		new("prog", "CrWhyKWesAfrCoaCoo115TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "297554043c31fd6a4e1c4a2c2bfaa27afb63d13c02306807e56bf33fee13607b"),
 		new("prog", "HasConstruction", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "121aff88f59ca33dbeeedbbf76e5f4453453788ab30ac8d51d7ab837f1d329af"),
@@ -43,11 +49,5 @@ public static partial class Inventory10Stock
 		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Poultry", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de05431368bede24a8c4bb9ba398706181d5c3373ea4b0ddfef57f4f0335dfbe"),
 		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9d71a0271bf21e84ee6dab7bc7c15dca30d8bc6fe882b5a078b0a3c29b305ea"),
 		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Shellfish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "73e851d69b0354622d5a2ff627314519cba9562db19c0dcc92fda7ba7c9586d7"),
-		new("tag", "Functions / Material Functions / Leather Commodity", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ec69d1046776d3fa3bfb7dfc645b858b8afd4e85a708a09853621c6d88ac2c1"),
-		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Coral Lime Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e5e695d0b8209da7524c2b331195313330a384a6ef8d66551a8f0c439ea374b"),
-		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Limestone Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1f22950c290383e55a81faa52ed1ac038144775a4c3d7334e1fb94a7c3b7512"),
-		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Alum Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "81d119a4072a4797a7cb2e0a64d06b38b8bcf4dae6ae0e5e2d82ed25c2d0f997"),
-		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Lapis Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fa0c8f0fb5277ab2ac652d06a929780c7bec60d87ec372eb8e7710b5372bb2c"),
-		new("tag", "Functions / Tools / Construction Tools / Wheelbarrow", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd156bee0d7c6875f695e7c79a2a48f720dc7bdc32664ed9ea9c2a7186a9b89b"),
 	];
 }

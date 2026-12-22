@@ -9,6 +9,10 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch072() =>
 	[
+		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Grain", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ea4582b6689ad178aeab1914fd443ebba6c0ca55a7cd6f246e45bbb6c257beb"),
+		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8974955534b4613f35a6a1f1237115b8d41049588c683b5717a5afd059c72dc3"),
+		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed4272aac1caa19c613b50eb0f8703344224515c63fb5aaa27e43c176f548367"),
+		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Fruit", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe6231abc8b8601c08547bdb43f23d66f9a8493bb1a5966a5d219e09e38fa9e6"),
 		new("tag", "Functions / Household Items / Leisure Goods", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0fe4f927004201513d30e35858fa3308b0f46e023f1111b1678e5aa535ec47d"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Pigment Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2d5339d1975e95b5e9fa95c3f4dd9e4422f4d27a0bdbd11c9754c65326881e7"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Salt Resource", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5119985748d2f8f814358a5aa56af0e947e1c19f46b1140034e756fb147bab2"),

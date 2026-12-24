@@ -20,11 +20,10 @@ public class SimpleWriting : LateInitialisingItem, IWriting, ILazyLoadDuringIdle
         Language = author.CurrentWritingLanguage;
         Script = author.CurrentScript;
         Style = author.WritingStyle;
-        LiteracySkill = author.GetTrait(gameworld.Traits.Get(gameworld.GetStaticLong("LiteracySkillId")))?.Value ?? 0.0;
-        HandwritingSkill =
-            author.GetTrait(gameworld.Traits.Get(gameworld.GetStaticLong("HandwritingSkillId")))?.Value ?? 0.0;
-        ForgerySkill = author.GetTrait(gameworld.Traits.Get(gameworld.GetStaticLong("ForgerySkillId")))?.Value ?? 0.0;
-        LanguageSkill = author.GetTrait(Language.LinkedTrait)?.Value ?? 0.0;
+		LiteracySkill = WritingFactory.AuthorSkill(gameworld, author, "LiteracySkillId");
+		HandwritingSkill = WritingFactory.AuthorSkill(gameworld, author, "HandwritingSkillId");
+		ForgerySkill = WritingFactory.AuthorSkill(gameworld, author, "ForgerySkillId");
+		LanguageSkill = WritingFactory.AuthorSkill(author, Language.LinkedTrait);
         DocumentLength = (int)(Text.RawTextLength() * Script.DocumentLengthModifier);
         gameworld.SaveManager.AddInitialisation(this);
     }

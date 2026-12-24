@@ -302,10 +302,10 @@ The generic parser also supports these extra variables:
 | `&himself` | reflexive pronoun |
 | `&male` | gender class word |
 | `&race` | race name |
-| `&culture` | culture name |
+| `&culture` | culture name, using the actor's culture when rendering their body |
 | `&ethnicity` | ethnicity name |
 | `&ethnicgroup` | ethnic group |
-| `&personword` | culture person word |
+| `&personword` | culture person word for the apparent gender, using the actor's culture when rendering their body |
 | `&age` | age category |
 | `&height` | exact height string via the unit manager |
 | `&tattoos` | tattoo summary, or blank |

@@ -109,7 +109,16 @@ public class SparInvitationProposal : Proposal
 
         Applicant.CombatTarget = Supplicant;
         Supplicant.CombatTarget = Applicant;
-        Supplicant.Engage(Applicant);
+        // Engage rejects an existing target. The pair have already joined the friendly
+        // combat, so initialise range and strategies without initiating a hostile attack.
+        if (Supplicant is ICharacter fighter && Applicant is ICharacter)
+        {
+            fighter.EstablishMutualEngagement(Applicant);
+        }
+        else
+        {
+            Supplicant.Engage(Applicant);
+        }
     }
 
     /// <summary>
@@ -129,9 +138,11 @@ public class SparInvitationProposal : Proposal
     /// </summary>
     public override void Expire()
     {
-        Supplicant.OutputHandler.Handle(
-            new EmoteOutput(new Emote("@ decline|declines $1's invitation to spar.", Supplicant, Supplicant,
-                Applicant)));
+		// A prior invitation must not narrate a decline in a later fight or another room.
+		if (!CombatExpired && Supplicant.Combat is null && Supplicant.ColocatedWith(Applicant))
+		{
+			Reject();
+		}
     }
 
     /// <summary>

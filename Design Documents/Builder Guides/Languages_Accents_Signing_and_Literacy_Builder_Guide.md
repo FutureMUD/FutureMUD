@@ -88,6 +88,8 @@ A **script** defines a writing system. A **writing** is one inscription or passa
 3. **Language and comprehension.** For an ordinary physical writing, a reader needs literacy, the script and a successful writing comprehension check. A known related language can provide a more difficult reading route. The author’s proficiency, the handwriting style and the reader’s skills can affect the result. An administrator’s ability to read everything is a poor guide to a passenger’s experience.
 4. **Ability to write here.** The writer selects a known script and language, holds a usable implement and chooses a reachable writable surface with room for the entry. A book needs an accessible page. Changing the spoken language does not change the writing language.
 
+When a writer finishes an entry, it records their language, literacy, handwriting and forgery skill values. Graffiti also records drawing skill. A skill that is unset, missing from the world or unknown to the writer contributes zero. This preserves the world's literacy policy and the script and language requirements above. For example, a world with universal literacy can leave `LiteracySkillId` at zero.
+
 Use `show scripts` to find installed scripts. `script edit new "<name>" "<knowledge>"` creates one. Use `script edit <name>`, `script show <name>` and `script close` to maintain it.
 
 | After `script set` | What changes |

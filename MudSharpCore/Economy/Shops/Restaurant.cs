@@ -1744,14 +1744,30 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 				serviceEmployee.Body.Take(item);
 			}
 
-			if (!serviceEmployee.Body.CanPut(item, containerItem, null, 0, true))
+			bool placed;
+			try
 			{
-				ReturnOrDisposeKitchenContainer(containerAllocation);
+				placed = TryPutPreparedItem(serviceEmployee, item, containerItem);
+			}
+			catch
+			{
+				if (ComponentItemTransfer.IsDetached(containerItem))
+				{
+					if (container.Contents.Any()) MoveToKitchen(containerItem);
+					else ReturnOrDisposeKitchenContainer(containerAllocation);
+				}
+				throw;
+			}
+
+			if (!placed)
+			{
+				if (ComponentItemTransfer.IsDetached(containerItem))
+				{
+					ReturnOrDisposeKitchenContainer(containerAllocation);
+				}
 				reason = "The employee could not put the prepared item into the configured serving or packaging container.";
 				return false;
 			}
-
-			serviceEmployee.Body.Put(item, containerItem, null, 0, null, false);
 		}
 		else
 		{
@@ -1760,6 +1776,12 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			item.Location?.Extract(item);
 			item.Drop(null);
 			container.Put(null, item, allowMerge: false);
+		}
+
+		if (!ComponentItemTransfer.IsDetached(containerItem))
+		{
+			reason = "The serving or packaging container changed hands during preparation.";
+			return false;
 		}
 
 		if (!container.Contents.Contains(item))
@@ -1778,6 +1800,42 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		packaged = containerItem;
 		reason = string.Empty;
 		return true;
+	}
+
+	internal static bool TryPutPreparedItem(ICharacter employee, IGameItem item, IGameItem container)
+	{
+		// Both newly made and reserved plates are detached. Give the employee a reachable
+		// work surface for the native put, then hand it back to the allocation owner.
+		if (employee.Location is not { } kitchen || !ComponentItemTransfer.IsDetached(container))
+		{
+			return false;
+		}
+
+		bool OnWorkSurface() => !container.Deleted && !container.Destroyed &&
+			container.InInventoryOf is null && container.ContainedIn is null &&
+			ReferenceEquals(ComponentItemTransfer.DirectLocationOf(container), kitchen);
+
+		container.RoomLayer = employee.RoomLayer;
+		var leaveForRecovery = false;
+		try
+		{
+			container.InsertAtSource(employee, newStack: true);
+			if (!OnWorkSurface() || !employee.Body.CanPut(item, container, null, 0, false) ||
+			    !OnWorkSurface()) return false;
+			employee.Body.Put(item, container, null, 0, allowLesserAmounts: false);
+			return OnWorkSurface();
+		}
+		catch
+		{
+			// A hook can fail after the meal has already moved. Keep the filled plate reachable.
+			leaveForRecovery = ReferenceEquals(item.ContainedIn, container);
+			throw;
+		}
+		finally
+		{
+			// Room.Extract only updates room membership. Get also clears the item's spatial record.
+			if (!leaveForRecovery && OnWorkSurface()) container.Get(null);
+		}
 	}
 
 	private void MoveToKitchen(IGameItem item)

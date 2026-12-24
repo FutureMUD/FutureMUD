@@ -501,15 +501,26 @@ public class EmploymentWorkerAI : PathingAIBase
 			return false;
 		}
 
+		// The restaurant moves one room at a time. A worker arriving at the kitchen
+		// needs a task tick there before idle routing sends them back to the shopfront.
 		var host = ActiveEmploymentHost(character);
 		if (host is null)
 		{
 			return false;
 		}
 
-		if (host is RestaurantShop restaurant && restaurant.TryHandleNpcService(character, _capabilities))
+		if (host is RestaurantShop restaurant)
 		{
-			return true;
+			character.RemoveAllEffects<RestaurantServiceTrip>();
+			if (restaurant.TryHandleNpcService(character, _capabilities))
+			{
+				if (character.Movement is not null)
+				{
+					character.AddEffect(new RestaurantServiceTrip(character, restaurant.Id));
+				}
+
+				return true;
+			}
 		}
 
 		return TryClaimOrAdvanceTask(character, host);
@@ -1115,6 +1126,12 @@ public class EmploymentWorkerAI : PathingAIBase
 			// Arrival can fire before the next task tick. Stay with the assigned work
 			// until it needs travel or is handed off, even for a step with no destination.
 			return target is not null && !SameRoom(target, worker.Location) ? target : null;
+		}
+
+		if (TaskingEnabled && host is IRestaurant restaurant &&
+		    worker.AffectedBy<RestaurantServiceTrip>(x => x.RestaurantId == restaurant.Id))
+		{
+			return null;
 		}
 
 		var workplace = PrimaryWorkRoom(host);

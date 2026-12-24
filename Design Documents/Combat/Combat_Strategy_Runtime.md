@@ -42,6 +42,10 @@ Every strategy exposes:
 
 Returning `null` intentionally idles the combatant for a short combat tick. The audit goal is to reserve that for genuine blockers, manual-control decisions, or fully unavailable actions rather than missed fallback logic.
 
+When two characters accept a spar, their initial distance and strategies follow the same rules as mutual engagement. A colocated pair begins in melee unless both prefer a ranged start and neither has a hold on the other. Each uses their own preferred strategy for that distance. In melee, either participant can retain aim only at the opponent with a weapon that can fire in melee.
+
+Target acquisition can raise `NoNaturalTargets` and end a spar immediately through an NPC truce response. Status checks return false when the character has left that combat. The original turn must not remove a participant twice, use a replacement target for cleanup, or schedule another turn for a departed character.
+
 Automatic position management uses `ICharacterCombatSettings.PreferToStandOverAttacking`, which defaults to `true`. When true, a combatant who can stand and afford the standing move does so before automatic attack selection. When false, the shared strategy pipeline tries the strategy's normal attack selection first; a real attack is used from the current position, while no attack or a `TooExhaustedMove` falls back to standing. If standing is unavailable, the normal attack pipeline still runs. Manual position management disables both automatic standing choices. Builders and players configure this with `combat config upright <true|false>`.
 
 A deliberate `stand` or other posture change in combat takes a turn. If the fight ends before the action, or the action is blocked by opposition, injury, movement, or exhaustion, the player gets one explanation. Automatic position selection stays quiet when it cannot proceed. An absent, helpless, or exhausted response leaves the move unopposed. An active response from an opponent still in the fight prevents the change. An aborted posture change costs no stamina.
@@ -216,6 +220,8 @@ If it discovers it has no viable clinch attacks but has viable normal melee atta
 ### GrappleForControl
 
 A clinch strategy that attempts `InitiateGrapple` and then extends the grapple across available limbs. Once multiple limbs are controlled, it may attempt takedowns unless trip intentions are forbidden.
+
+Takedowns normally bring both combatants down. A `TakedownMove` attack with a standing finish releases the attacker's hold before a successful throw so the target's fall does not pull the thrower down. A failed check still brings both down. Target displacement, damage, costs and arena rules are unchanged. The optional `Standing` value in the attack's `AdditionalInfo` survives edits and cloning. Missing or unrecognised values retain the standard finish.
 
 `grapple` toggles the grappling stance and `grapple control` selects it explicitly. Starting and extending grapples support helpless or absent responses, dodge, counter-grapple, and magical defense. The move checks that the opponent is still within reach and that the same hold and any selected limb are still available before it applies control. An unusable response or interruption cancels that attempt. Automatic grappling stays quiet when a move cannot go ahead.
 

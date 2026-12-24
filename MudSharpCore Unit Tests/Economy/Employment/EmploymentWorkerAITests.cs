@@ -1114,6 +1114,35 @@ public class EmploymentWorkerAITests
 	}
 
 	[TestMethod]
+	public void EmploymentWorkerAI_RestaurantArrivalWaitsForServiceOnlyAtTheAssignedHost()
+	{
+		var currency = Currency();
+		var front = Room(37, "dining room").Object;
+		var kitchen = Room(38, "kitchen").Object;
+		var inn = new Mock<IRestaurant>();
+		inn.SetupGet(x => x.Id).Returns(42);
+		inn.SetupGet(x => x.EmploymentHostType).Returns(EmploymentHostType.Shop);
+		inn.SetupGet(x => x.ShopfrontRooms).Returns([front]);
+		var state = new EmploymentHostState(inn.Object);
+		inn.SetupGet(x => x.Employment).Returns(state);
+		inn.SetupGet(x => x.TaskBoard).Returns(state.TaskBoard);
+		inn.SetupGet(x => x.EmploymentContracts).Returns(() => state.EmploymentContracts);
+		var world = Gameworld(shops: [inn.Object], currencies: [currency.Object]);
+		var server = Character(39, "Server", world.Object, kitchen);
+		state.Hire(server.Object, Offer(currency.Object, EmploymentRole.Server, EmploymentAuthority.ManageDeliveryRoutes), null);
+		var ai = LoadAI(world.Object);
+		RestaurantServiceTrip? trip = new(server.Object, inn.Object.Id);
+		server.Setup(x => x.AffectedBy(It.IsAny<Predicate<RestaurantServiceTrip>>()))
+			.Returns((Predicate<RestaurantServiceTrip> matches) => trip is not null && matches(trip));
+
+		Assert.IsNull(ai.ResolvePathTarget(server.Object), "Allow the server to collect a prepared dish before returning.");
+		trip = new RestaurantServiceTrip(server.Object, 99);
+		Assert.AreSame(front, ai.ResolvePathTarget(server.Object), "A trip at another restaurant cannot block this host.");
+		trip = null;
+		Assert.AreSame(front, ai.ResolvePathTarget(server.Object), "Once the trip ends the normal workplace applies again.");
+	}
+
+	[TestMethod]
 	public void EmploymentWorkerAI_LongPlanYieldsAndContinuesWithoutReplayingEarlierSteps()
 	{
 		var currency = Currency();

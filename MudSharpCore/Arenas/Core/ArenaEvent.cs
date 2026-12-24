@@ -498,6 +498,8 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         Gameworld.ArenaBettingService.Settle(this, Outcome ?? ArenaOutcome.Aborted, WinningSides ?? Array.Empty<int>());
         ResolvedAt = DateTime.UtcNow;
         Changed = true;
+		// Cleanup runs later. Do not let an arena spar schedule another blow after the result.
+		DisengageParticipantCombats(friendlyBoutsOnly: true);
         AnnounceArenaOutcome();
     }
 
@@ -1674,7 +1676,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 		       Arena.NpcStablesRooms.Contains(location);
 	}
 
-    private void DisengageParticipantCombats()
+    private void DisengageParticipantCombats(bool friendlyBoutsOnly = false)
     {
         List<ICharacter> participantsInCombat = _participants
             .Select(x => x.ActiveCharacter)
@@ -1689,6 +1691,15 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
             {
                 continue;
             }
+
+			if (friendlyBoutsOnly &&
+			    (!combat.Friendly || !IsArenaBoutCombat(participant) ||
+			     combat.Combatants.Any(x => x is not ICharacter fighter ||
+			                                 !Arena.ArenaRooms.Contains(fighter.Location) ||
+			                                 !TryGetParticipantSideIndex(fighter, out _))))
+			{
+				continue;
+			}
 
             try
             {

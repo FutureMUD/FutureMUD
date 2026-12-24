@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Body.Traits;
 using MudSharp.Character;
 using MudSharp.Character.Name;
 using MudSharp.Commands.Modules;
@@ -56,6 +57,46 @@ public class HistoricalAuthorshipTests
 		};
 		internal IWriting Writing(bool composite) => composite ? new CompositeWriting(Model(true), World.Object) :
 			new SimpleWriting(Model(false), World.Object);
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void CreateWriting_UnsetOrRetiredSkills_CapturesOnlyResolvedAuthorValues(bool composite)
+	{
+		var fixture = new Fixture();
+		var traits = new All<ITraitDefinition>();
+		var handwriting = Mock.Of<ITraitDefinition>(x => x.Id == 12L);
+		var drawing = Mock.Of<ITraitDefinition>(x => x.Id == 13L);
+		traits.Add(handwriting);
+		traits.Add(drawing);
+		fixture.World.SetupGet(x => x.Traits).Returns(traits);
+		fixture.World.Setup(x => x.GetStaticLong("LiteracySkillId")).Returns(0L);
+		fixture.World.Setup(x => x.GetStaticLong("HandwritingSkillId")).Returns(12L);
+		fixture.World.Setup(x => x.GetStaticLong("ForgerySkillId")).Returns(999L);
+		fixture.World.Setup(x => x.GetStaticLong("DrawingTraitId")).Returns(13L);
+		fixture.World.Setup(x => x.GetStaticInt("DocumentLengthDrawingScribble")).Returns(1);
+		var author = new Mock<ICharacter>();
+		author.SetupGet(x => x.Id).Returns(107L);
+		author.SetupGet(x => x.CurrentWritingLanguage).Returns(fixture.Language.Object);
+		author.SetupGet(x => x.CurrentScript).Returns(fixture.Script.Object);
+		author.Setup(x => x.GetTrait(null!)).Throws(new AssertFailedException("A missing trait has no owner scope."));
+		author.Setup(x => x.GetTrait(handwriting)).Returns(Mock.Of<ITrait>(x => x.Value == 42.5));
+		author.Setup(x => x.GetTrait(fixture.Language.Object.LinkedTrait)).Returns(Mock.Of<ITrait>(x => x.Value == 61.0));
+
+		IWriting entry = composite
+			? new CompositeWriting(fixture.World.Object, author.Object, Mock.Of<IWritingImplement>(), "Two sacks", "a note")
+			: new SimpleWriting(fixture.World.Object, author.Object, "Two sacks");
+
+		Assert.AreEqual(0.0, entry.LiteracySkill);
+		Assert.AreEqual(42.5, entry.HandwritingSkill);
+		Assert.AreEqual(0.0, entry.ForgerySkill);
+		Assert.AreEqual(61.0, entry.LanguageSkill);
+		if (entry is CompositeWriting graffiti)
+		{
+			Assert.AreEqual(0.0, graffiti.DrawingSkill);
+			author.Verify(x => x.GetTrait(drawing), Times.Once);
+		}
 	}
 
 	[TestMethod]

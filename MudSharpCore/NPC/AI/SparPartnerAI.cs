@@ -242,19 +242,23 @@ public class SparPartnerAI : ArtificialIntelligenceBase
 
     public bool CheckForSpar(ICharacter npc, ICharacter invitee)
     {
-        if (!CanAccept(npc, invitee))
+        var invitation = npc.EffectsOfType<IProposalEffect>().LastOrDefault(x =>
+            x.Proposal is SparInvitationProposal proposal &&
+            ReferenceEquals(proposal.Applicant, invitee) && ReferenceEquals(proposal.Supplicant, npc));
+        if (invitation is null || !CanAccept(npc, invitee))
         {
             return false;
         }
 
         npc.AddEffect(new BlockingDelayedAction(npc, perceiver =>
             {
-                if (!CanAccept(npc, invitee, true))
+                if (!npc.EffectsOfType<IProposalEffect>().Contains(invitation) ||
+                    !npc.ColocatedWith(invitee) || npc.Combat is not null ||
+                    invitation.Proposal is not SparInvitationProposal { CombatExpired: false } offer ||
+                    invitee.Combat?.Friendly == false ||
+                    offer.Combat is not null && !ReferenceEquals(offer.Combat, invitee.Combat) ||
+                    !CanAccept(npc, invitee, true))
                 {
-                    if (!string.IsNullOrWhiteSpace(RefuseEmote))
-                    {
-                        npc.OutputHandler.Handle(new EmoteOutput(new Emote(RefuseEmote, npc, npc, invitee)));
-                    }
                     return;
                 }
 
@@ -263,8 +267,9 @@ public class SparPartnerAI : ArtificialIntelligenceBase
                     npc.OutputHandler.Handle(new EmoteOutput(new Emote(EngageEmote, npc, npc, invitee)));
                 }
 
-                npc.EffectsOfType<IProposalEffect>()
-                   .FirstOrDefault(x => x.Proposal is SparInvitationProposal)?.Proposal.Accept();
+                // Consume only this offer. Its timeout must not decline an already accepted bout.
+                npc.RemoveEffect(invitation);
+                offer.Accept();
             }, "preparing to accept a spar invitation", new[] { "general", "combat-engage" }, null),
             TimeSpan.FromMilliseconds(Dice.Roll(EngageDelayDiceExpression)));
 

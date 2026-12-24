@@ -72,6 +72,18 @@ public class TakedownMove : WeaponAttackMove
 
     public override string Description => "Performing a takedown";
 
+	internal static bool FollowsTargetDown(IWeaponAttack attack, Outcome roll) =>
+		attack is not ITakedownAttack { StandingFinish: true } || !roll.IsPass();
+
+	internal static void ReleaseThrowingHold(ICharacter attacker, ICharacter target)
+	{
+		// A retained hold makes the grappler kneel as soon as the opponent falls.
+		if (GrappleCombat.GetHold(attacker, target) is { } hold)
+		{
+			attacker.RemoveEffect(hold, true);
+		}
+	}
+
     public override CombatMoveResult ResolveMove(ICombatMove defenderMove)
     {
 		using var commandExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterMove(this);
@@ -119,10 +131,19 @@ public class TakedownMove : WeaponAttackMove
                 ("degree", formulaDegree), ("quality", quality));
 
         if (!CanContinueCommand()) return RefusedContinuationResult();
+		var followsTargetDown = FollowsTargetDown(Attack, attackRoll.Outcome);
+		if (!followsTargetDown)
+		{
+			ReleaseThrowingHold(Assailant, CharacterTarget);
+			if (!CanContinueCommand()) return RefusedContinuationResult();
+		}
         ApplyOwnedMutation(CharacterTarget, () => CharacterTarget.DoCombatKnockdown(attackRoll.Outcome.SuccessDegrees(),
             VehicleCombatDisplacementType.Throw));
         if (!CanContinueCommand()) return RefusedContinuationResult();
-        Assailant.DoCombatKnockdown();
+		if (followsTargetDown)
+		{
+			Assailant.DoCombatKnockdown();
+		}
         if (!CanContinueCommand()) return RefusedContinuationResult();
         Gameworld.Scheduler.DelayScheduleType(CharacterTarget, ScheduleType.Combat,
             TimeSpan.FromMilliseconds(Gameworld.GetStaticDouble("TakedownReelTime")));

@@ -292,7 +292,14 @@ public partial class Character
                 return false;
             }
 
+            // NoNaturalTargets can synchronously accept a truce and retire this combatant.
+            var combat = Combat;
             AcquireTarget();
+            if (!ReferenceEquals(Combat, combat))
+            {
+                return false;
+            }
+
             if (CombatTarget == null)
             {
                 // Incapacitated or controlled opponents may be unable to acquire a target while
@@ -716,54 +723,7 @@ public partial class Character
         }
     }
 
-    private void EngageMutually()
-    {
-        bool grappling = EffectsOfType<IGrappling>().Any(x => x.Target == CombatTarget) ||
-                        EffectsOfType<IBeingGrappled>().Any(x => x.Grappling.Owner == CombatTarget);
-        bool ranged = false;
-        if (!CombatTarget.ColocatedWith(this))
-        {
-            ranged = true;
-        }
-        else if (!grappling && CombatSettings.PreferredRangedMode.IsRangedStartDesiringStrategy() &&
-                 CombatTarget.CombatSettings.PreferredRangedMode.IsRangedStartDesiringStrategy())
-        {
-            ranged = true;
-        }
-
-        if (ranged)
-        {
-            MeleeRange = false;
-            CombatTarget.MeleeRange = false;
-            CombatStrategyMode = CombatSettings.PreferredRangedMode;
-            CombatTarget.CombatStrategyMode = CombatTarget.CombatSettings.PreferredRangedMode;
-        }
-        else
-        {
-            MeleeRange = true;
-            CombatTarget.MeleeRange = true;
-            CombatStrategyMode = CombatSettings.PreferredMeleeMode;
-            CombatTarget.CombatStrategyMode = CombatTarget.CombatSettings.PreferredMeleeMode;
-            if (grappling && CombatTarget is ICharacter chTarget)
-            {
-                AddEffect(new ClinchEffect(this, chTarget));
-                chTarget.AddEffect(new ClinchEffect(chTarget, this));
-            }
-
-            if (Aim != null && (Aim.Target != CombatTarget || !Aim.Weapon.WeaponType.FireableInMelee))
-            {
-                Aim?.ReleaseEvents();
-                Aim = null;
-            }
-
-            if (CombatTarget.Aim != null && (CombatTarget.Aim.Target != CombatTarget ||
-                                             !CombatTarget.Aim.Weapon.WeaponType.FireableInMelee))
-            {
-                CombatTarget.Aim?.ReleaseEvents();
-                CombatTarget.Aim = null;
-            }
-        }
-    }
+    private void EngageMutually() => this.EstablishMutualEngagement(CombatTarget);
 
     public override bool TakeOrQueueCombatAction(ISelectedCombatAction action)
     {

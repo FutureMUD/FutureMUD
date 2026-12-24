@@ -164,6 +164,8 @@ public class WeaponAttack : CombatAction, IWeaponAttack
     {
         switch ((BuiltInCombatMoveType)attack.MoveType)
         {
+			case BuiltInCombatMoveType.TakedownMove:
+				return new TakedownAttack(attack, gameworld);
 			case BuiltInCombatMoveType.BackstabAttack:
 			case BuiltInCombatMoveType.BackstabAttackUnarmed:
 				return new BackstabAttack(attack, gameworld);
@@ -216,6 +218,8 @@ public class WeaponAttack : CombatAction, IWeaponAttack
     {
         switch (type)
         {
+			case BuiltInCombatMoveType.TakedownMove:
+				return new TakedownAttack(gameworld);
 			case BuiltInCombatMoveType.BackstabAttack:
 			case BuiltInCombatMoveType.BackstabAttackUnarmed:
 				return new BackstabAttack(gameworld, type);

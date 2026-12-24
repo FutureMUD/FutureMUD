@@ -54,7 +54,8 @@ public class SparCombat : CombatBase
         {
             combatant.CombatTarget = null;
             combatant.AcquireTarget();
-            if (combatant.CombatTarget == null && !combatant.CheckCombatStatus())
+            if (ReferenceEquals(combatant.Combat, this) && combatant.CombatTarget == null &&
+                !combatant.CheckCombatStatus() && ReferenceEquals(combatant.Combat, this))
             {
                 LeaveCombat(combatant);
             }

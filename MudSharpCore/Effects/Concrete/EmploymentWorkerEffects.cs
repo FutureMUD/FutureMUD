@@ -50,6 +50,15 @@ internal sealed class EmploymentWorkerTaskContextEffect : Effect, IEffectSubtype
 	protected override string SpecificEffectType => "EmploymentWorkerTaskContext";
 }
 
+/// <summary>Keep a service trip's arrival available to the restaurant until the next work tick.</summary>
+internal sealed class RestaurantServiceTrip(IPerceivable owner, long restaurantId) : Effect(owner), IEffectSubtype
+{
+	public long RestaurantId { get; } = restaurantId;
+	protected override string SpecificEffectType => "RestaurantServiceTrip";
+	public override string Describe(IPerceiver voyeur) =>
+		$"On a service trip for restaurant #{RestaurantId.ToString("N0", voyeur)}.";
+}
+
 internal sealed class EmploymentWorkerHostEvaluationEffect : Effect, IEffectSubtype
 {
 	public EmploymentWorkerHostEvaluationEffect(IPerceivable owner, IEmploymentHost host)

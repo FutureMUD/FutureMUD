@@ -594,7 +594,7 @@ The table below covers every current concrete AI file in `MudSharpCore/NPC/AI`.
 | `SelfCareAI` | Yes | Performs self-preservation tasks such as responding to bleeding | Reactive health-maintenance helper |
 | `SemiAggressiveAI` | Yes | Selective aggression plus movement/pathing | Aggressive classification |
 | `ShopkeeperAI` | Yes | Shop staff behavior, buyer reaction, and restocking response | Shop-system integration |
-| `SparPartnerAI` | Yes | Accepts or refuses spar invitations and engages accordingly | Training/combat-social niche |
+| `SparPartnerAI` | Yes | Tracks the specific challenger's invitation during its delay, rechecks eligibility and consumes the pending offer on acceptance. Old invitations expire silently after separation or entry into combat. | Training and friendly combat |
 | `StealthAI` | Yes | Hiding/sneaking cadence and stealth posture behavior | Tick-driven stealth utility |
 | `TerritorialWanderer` | Yes | Territory-seeking and territory-maintaining wanderer AI | Also used by spawner open-territory placement |
 | `TrackingAggressorAI` | Yes | Aggression AI that can track enemies over distance | Aggressive classification and pathing-heavy |

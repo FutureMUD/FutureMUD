@@ -6,6 +6,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
+using MudSharp.Body.Position.PositionStates;
 using MudSharp.Body.Traits;
 using MudSharp.Character;
 using MudSharp.Combat;
@@ -86,6 +87,25 @@ public class GrappleEscapeTests
 			Output.Verify(x => x.Send(GrappleCombat.HoldEndedMessage, true, false), Times.Once);
 			Output.Verify(x => x.Send(It.IsAny<IOutput>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
 		}
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void StandingFinish_ReleasesTheHoldBeforeTheOpponentsPostureChanges(bool release)
+	{
+		var fixture = new HoldFixture();
+		fixture.Holder.SetupProperty(x => x.PositionState, PositionStanding.Instance);
+		fixture.Victim.SetupProperty(x => x.PositionState, PositionStanding.Instance);
+		var hold = fixture.StartHold();
+		if (release) TakedownMove.ReleaseThrowingHold(fixture.Holder.Object, fixture.Victim.Object);
+
+		fixture.Victim.Object.PositionState = PositionSprawled.Instance;
+		fixture.Victim.Raise(x => x.OnPositionChanged += null, fixture.Victim.Object);
+
+		Assert.AreEqual(release, fixture.Holder.Object.PositionState.Upright);
+		Assert.AreSame(release ? null : hold, GrappleCombat.GetHold(fixture.Holder.Object, fixture.Victim.Object));
+		fixture.Body.Verify(x => x.RemoveEffect(hold.TargetEffect, true), release ? Times.Once() : Times.Never());
 	}
 
 	[TestMethod]

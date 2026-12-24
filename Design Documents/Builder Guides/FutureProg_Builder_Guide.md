@@ -298,6 +298,21 @@ Submit and approve the project. With the survey selected, `prog execute WhyWater
 
 If the worksite reports a reservation after a crew disappears, find the recorded active project and check both rooms before clearing anything. On ordinary cancellation the release prog handles this. Completion rechecks the route because a map edit or an independently connected washhouse can invalidate yesterday's plan.
 
+## Check a roster before assigning an NPC
+
+Start with the people enrolled for the job. Check eligibility, current duty and availability separately. A character may have the right appointment while off duty, or be on duty and occupied with an escort.
+
+| Query or action | Use |
+| --- | --- |
+| `isenforcermode(character, authority)`, `isonpatrol(character)` | Check the named jurisdiction's duty effect or membership of any current patrol. |
+| `isavailableforpatrol(character)` | Test personal readiness for dispatch. Check legal authority, role and AI separately. |
+| `patrolready(authority, routeId)`, `setpatrolready(authority, routeId, ready)` | Read or explicitly set the owned route's readiness. Restrict the setter to trusted callers. |
+| `isdoorguard(character)` | Check the native door-opening mode. A separate `guard` action can defend an exit from the guard's current side. |
+| `haswounds(character)`, `isdragging(character)` | Check for any current wound or for leading or helping a drag. |
+| `startarenaexhibition(challenger, eventTypeId, opponent, combatantClassId)` | Register a local player and NPC for a suitable one-on-one exhibition. Check for a positive event ID before announcing success. |
+
+See [staffing a patrol](Justice_System_Builder_Guide.md#staff-a-patrol-and-report-the-case) and [local exhibition challenges](../Combat/Combat_Arenas_System.md#local-exhibition-challenges) for the setup and lifecycle.
+
 ## Patterns from existing worlds
 
 Follow an example name to its [source listing in the appendix](#appendix-original-futureprogs).

@@ -11,6 +11,22 @@ public sealed class ArenaNpcPreparationEffect : Effect
 {
     private readonly List<ArenaNpcItemSnapshot> _items = new();
 
+	// Registration may move the NPC before preparation runs. Persist the
+	// pre-staging location once so withdrawal and recovery have the same origin.
+	internal static ArenaNpcPreparationEffect RememberOrigin(ICharacter npc, long eventId, bool resurrectOnReturn)
+	{
+		var existing = npc.CombinedEffectsOfType<ArenaNpcPreparationEffect>()
+			.FirstOrDefault(x => x.EventId == eventId);
+		if (existing is not null)
+		{
+			return existing;
+		}
+
+		var effect = new ArenaNpcPreparationEffect(npc, eventId, resurrectOnReturn);
+		npc.AddEffect(effect);
+		return effect;
+	}
+
     public ArenaNpcPreparationEffect(ICharacter owner, long eventId, bool resurrectOnReturn)
         : base(owner)
     {

@@ -179,6 +179,10 @@ showpatrols "Alderbridge Bench"
 
 New routes allow all times of day. To limit coverage, use `time <times-of-day>`; inspect `legalauthority patrols "Alderbridge Bench"` before opening the route. Route `priority` controls allocation when routes compete for enforcers. Reserve distinct staff for court jobs if the Watch post must stay staffed. A ready route can still wait for a suitable enforcer or a matching event.
 
+For an `ArmedPatrol` circuit, the end of the shift or clearing `ready` calls the patrol back to muster. Let an active arrest or escort finish. Use `showpatrols` to follow the return and `showenforcers` to check the free pool. Paused, occupied and unavailable officers cannot fill dispatch slots. Clearing readiness leaves the officers' appointments in place.
+
+For a staff roll call, `patrolready(authority, routeId)` reads the flag and `setpatrolready(authority, routeId, ready)` sets it explicitly. The setter returns false if the route belongs to a different authority or cannot be found. Gate any command that calls it with your own staff permission check. Use `isenforcermode(character, authority)` to check duty and `isavailableforpatrol(character)` to check personal availability. Check legal eligibility with `isenforcer` separately.
+
 | Strategy | What to configure |
 | --- | --- |
 | `ArmedPatrol` | Add multiple road or market nodes in the order to visit. Supply weapons that match the patrol equipment plan and accessible keys. Verify the route starts and guards can walk the circuit. |

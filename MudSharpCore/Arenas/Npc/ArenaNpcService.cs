@@ -126,17 +126,8 @@ public class ArenaNpcService : IArenaNpcService
             throw new ArgumentNullException(nameof(combatantClass));
         }
 
-        ArenaNpcPreparationEffect? effect = npc.CombinedEffectsOfType<ArenaNpcPreparationEffect>()
-                        .FirstOrDefault(x => x.EventId == arenaEvent.Id);
-        if (effect is null)
-        {
-            effect = new ArenaNpcPreparationEffect(npc, arenaEvent.Id, combatantClass.ResurrectNpcOnDeath);
-            npc.AddEffect(effect);
-        }
-        else
-        {
-            effect.ClearCapturedItems();
-        }
+		var effect = ArenaNpcPreparationEffect.RememberOrigin(npc, arenaEvent.Id, combatantClass.ResurrectNpcOnDeath);
+		effect.ClearCapturedItems();
         effect.MarkPreparing();
 
         if (!arenaEvent.EventType.BringYourOwn && npc.Body is not null)

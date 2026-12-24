@@ -283,6 +283,14 @@ Treat the following as **storage shape suggestions**; map to existing EF convent
 - Hooks receive a context map (event, arena, side, combatant, cause, etc.) using existing **ProgVariableTypes**.
 - Shared arena-oriented FutureProg helpers now include `arenarating(character, combatantClass)`, `isanimal(character)`, and `emptycharacters()` for stock template authoring.
 
+### Local exhibition challenges
+
+`startarenaexhibition(challenger, eventTypeId, opponent, combatantClassId)` returns the new event ID on success and zero when the pairing cannot proceed. The challenger must be a player in an observation room and the opponent an NPC in the same venue's stables. Both must be free to participate, with no other active event entry. Have the caller select a suitable reserve and check any local fitness or access rules first.
+
+Use an unscheduled, fee-free, bring-your-own event with two open sides of one entrant each. Both sides must accept the class and the second must accept NPCs. Provide a positive registration window and time limit, allow surrender and choose an elimination mode other than death. Ordinary sign-up and class checks apply to each entrant. A failure during registration aborts that new event. The helper reserves the registration, preparation and contest time plus a minute for cleanup when checking for conflicts with scheduled registrations.
+
+Staging records the NPC's original room and layer before the first move. Withdrawal, cancellation and normal cleanup use that origin. Completing an already cleaned event leaves returned participants in place. Friendly bouts retain the ordinary injury and recovery rules.
+
 
 ## 17) Implementation Plan (tasks for Codex)
 1. Define repository‑conformant abstractions for: Arena, Event Type, Event Instance, Combatant Class, Room Set, Scoring/Elimination strategies, Betting Book & Models, Performance Record.  

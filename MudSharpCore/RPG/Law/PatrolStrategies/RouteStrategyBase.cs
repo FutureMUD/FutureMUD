@@ -18,6 +18,86 @@ public abstract class RouteStrategyBase : PatrolStrategyBase
     {
     }
 
+	public override void HandlePatrolTick(IPatrol patrol)
+	{
+		// Finish a warning or escort before standing down. A returning patrol should
+		// reach muster even if the next watch starts before it arrives.
+		if (patrol.ActiveEnforcementTarget is not null)
+		{
+			PatrolTickActiveEnforcement(patrol);
+			return;
+		}
+
+		var leader = patrol.PatrolLeader;
+		if (patrol.PatrolPhase == PatrolPhase.Return)
+		{
+			if (leader.Movement is null && (leader.Location != patrol.OriginLocation || RegroupAtMuster(patrol)))
+			{
+				PatrolTickReturnPhase(patrol);
+			}
+
+			return;
+		}
+
+		// Use the dispatch clock, including for a circuit that crosses zones.
+		var zone = patrol.LegalAuthority.EnforcementZones.FirstOrDefault();
+		if (!patrol.PatrolRoute.IsReady || zone is null || !patrol.PatrolRoute.TimeOfDays.Contains(zone.CurrentTimeOfDay))
+		{
+			foreach (var member in patrol.PatrolMembers)
+			{
+				member.RemoveAllEffects<FollowingPath>(fireRemovalAction: true);
+			}
+
+			patrol.CompletePatrol();
+			patrol.LastArrivedTime = RuntimeClock.UtcNow;
+			patrol.Changed = true;
+			return;
+		}
+
+		var phase = patrol.PatrolPhase;
+		var next = patrol.NextMajorNode;
+		base.HandlePatrolTick(patrol);
+		if (patrol.PatrolPhase != phase || patrol.NextMajorNode != next)
+		{
+			patrol.Changed = true;
+		}
+	}
+
+	// A shift can end before the party is formed, or the officers can be
+	// separated on reload. Reaching muster with just the leader is not enough.
+	private static bool RegroupAtMuster(IPatrol patrol)
+	{
+		var assembled = true;
+		foreach (var member in patrol.PatrolMembers)
+		{
+			if (member.Location == patrol.OriginLocation && member.Movement is null)
+			{
+				continue;
+			}
+
+			assembled = false;
+			if (member.Movement is not null || member.AffectedBy<FollowingPath>())
+			{
+				continue;
+			}
+
+			if (member.Location is not null && member.State.IsAble() && !member.State.IsInStatis() &&
+			    member.Combat is null && TryBeginPatrolPath(member, patrol.OriginLocation, 50.0,
+				    PathSearch.PathIncludeUnlockableDoors(member)))
+			{
+				continue;
+			}
+
+			if (RuntimeClock.UtcNow - patrol.LastArrivedTime > TimeSpan.FromMinutes(3))
+			{
+				patrol.AbortPatrol();
+				return false;
+			}
+		}
+
+		return assembled;
+	}
+
     protected override void PatrolTickPatrolPhase(IPatrol patrol)
     {
         if (patrol.ActiveEnforcementTarget != null)

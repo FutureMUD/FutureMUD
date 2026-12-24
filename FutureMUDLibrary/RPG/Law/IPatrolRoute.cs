@@ -22,6 +22,7 @@ namespace MudSharp.RPG.Law
         void Delete();
         IPatrolStrategy PatrolStrategy { get; }
         bool IsReady { get; }
+		void SetReady(bool ready);
         bool ShouldBeginPatrol();
         string WhyCannotBeginPatrol();
     }

@@ -21,6 +21,40 @@ namespace MudSharp_Unit_Tests.Arenas;
 [TestClass]
 public class ArenaNpcServiceTests
 {
+	[TestMethod]
+	public void ReturnNpc_RegistrationThenInterruptedPreparation_RestoresOriginalRoomAndLayerOnce()
+	{
+		var world = new Mock<IFuturemud>();
+		var service = new ArenaNpcService(world.Object);
+		var origin = Mock.Of<IRoom>();
+		var waitingRoom = Mock.Of<IRoom>();
+		var npc = new Mock<ICharacter>();
+		npc.SetupGet(x => x.Gameworld).Returns(world.Object);
+		npc.SetupGet(x => x.Location).Returns(origin);
+		npc.SetupGet(x => x.RoomLayer).Returns(RoomLayer.OnRooftops);
+		npc.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		var effects = new List<ArenaNpcPreparationEffect>();
+		npc.Setup(x => x.CombinedEffectsOfType<ArenaNpcPreparationEffect>()).Returns(() => effects);
+		npc.Setup(x => x.AddEffect(It.IsAny<IEffect>())).Callback<IEffect>(effect => effects.Add((ArenaNpcPreparationEffect)effect));
+		var arena = new Mock<ICombatArena>();
+		arena.SetupGet(x => x.WaitingRooms).Returns([waitingRoom]);
+		var bout = new Mock<IArenaEvent>();
+		bout.SetupGet(x => x.Id).Returns(29);
+		bout.SetupGet(x => x.Arena).Returns(arena.Object);
+		bout.SetupGet(x => x.EventType).Returns(Mock.Of<IArenaEventType>(x => x.BringYourOwn));
+
+		ArenaNpcPreparationEffect.RememberOrigin(npc.Object, 29, false);
+		npc.SetupGet(x => x.Location).Returns(waitingRoom);
+		npc.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
+		service.PrepareNpc(npc.Object, bout.Object, 0, Mock.Of<ICombatantClass>());
+		Assert.AreEqual(1, effects.Count);
+		Assert.AreSame(origin, effects.Single().OriginalLocation);
+		service.ReturnNpc(npc.Object, bout.Object, false, false);
+
+		npc.Verify(x => x.Teleport(origin, RoomLayer.OnRooftops, false, false), Times.Once);
+		npc.Verify(x => x.RemoveEffect(effects.Single(), true), Times.Once);
+	}
+
     [TestMethod]
     public void ReturnNpc_RestoreGet_DoesNotUseIgnoreFreeHands()
     {

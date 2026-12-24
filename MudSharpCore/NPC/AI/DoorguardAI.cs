@@ -766,7 +766,8 @@ public class DoorguardAI : ArtificialIntelligenceBase
 
         if (exit.Exit.Door?.IsOpen == true)
         {
-            if (doorguard.Location.Characters.SelectNotNull(x => x.Movement).Any(x => x.Exit == exit))
+            // A visitor who knocked from outside can still be crossing from the opposite side.
+            if (FollowingPath.HasOtherWalkers(doorguard, exit))
             {
                 doorguard.AddEffect(new DoorguardCloseDoor(doorguard,
                     perceivable => { CloseDoorIfStillOpen(doorguard, mover, exit); },

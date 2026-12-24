@@ -246,7 +246,7 @@ public partial class Body
                         return;
                     }
 
-                    List<ILock> locks = lockable.Locks.ToList();
+                    var locks = LocksToUnlock(lockable);
                     List<IGameItem> keysRequired = new();
                     foreach (IKey key in ExternalItems.SelectMany(x => x.ShallowAccessibleItems(Actor))
                                                      .SelectNotNull(x => x.GetItemType<IKey>()))
@@ -319,6 +319,11 @@ public partial class Body
             EventType.CharacterOpenedItemWitness, openable.Parent);
     }
 
+	private static List<ILock> LocksToUnlock(ILockable lockable) =>
+		lockable is IDoor door
+			? door.LocksIncludingBuiltIn().Where(x => x.IsLocked).ToList()
+			: lockable.Locks.ToList();
+
     public bool CouldOpen(IOpenable openable)
     {
         if (!Actor.CanManipulateItem(openable.Parent).Truth)
@@ -343,7 +348,13 @@ public partial class Body
                     return false;
                 }
 
-                List<ILock> locks = lockable.Locks.ToList();
+                var locks = LocksToUnlock(lockable);
+                if (lockable is IDoor && locks.Count == 0)
+                {
+                    // A lock override can block the door independently of any keys.
+                    return false;
+                }
+
                 foreach (IKey key in ExternalItems.SelectMany(x => x.ShallowAccessibleItems(Actor))
                                                  .SelectNotNull(x => x.GetItemType<IKey>()))
                 {

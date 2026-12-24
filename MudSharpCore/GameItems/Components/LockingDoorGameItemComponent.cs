@@ -118,13 +118,11 @@ public class LockingDoorGameItemComponent : DoorGameItemComponentBase, ILock
 		return true;
 	}
 
-	public bool CanUnlock(ICharacter actor, IKey key)
-	{
-		if (!ItemManipulationGuard.CanManipulate(actor, out _, Parent))
-		{
-			return false;
-		}
+	public bool CanUnlock(ICharacter actor, IKey key) =>
+		ItemManipulationGuard.CanManipulate(actor, out _, Parent) && CouldUnlockOnArrival(actor, key);
 
+	public bool CouldUnlockOnArrival(ICharacter actor, IKey key)
+	{
 		if (actor?.IsAdministrator() != false)
 		{
 			return true;

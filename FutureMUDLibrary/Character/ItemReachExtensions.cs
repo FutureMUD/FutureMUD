@@ -24,8 +24,13 @@ public static class ItemReachExtensions
 	public static bool CanReachItemOnArrival(this ICharacter actor, IGameItem item) =>
 		CheckItemReach(actor, item, requireInventoryPermission: true, previewArrival: true).Truth;
 
+	/// <summary>Preview access from a particular side of an installed door during path planning.</summary>
+	public static bool CanReachDoorOnArrival(this ICharacter actor, IDoor door, IRoom origin) =>
+		door.InstalledExit?.Rooms.Contains(origin) == true &&
+		CheckItemReach(actor, door.Parent, requireInventoryPermission: true, previewArrival: true, origin).Truth;
+
 	private static (bool Truth, string Message) CheckItemReach(ICharacter actor, IGameItem item,
-		bool requireInventoryPermission, bool previewArrival)
+		bool requireInventoryPermission, bool previewArrival, IRoom? arrivalRoom = null)
 	{
 		var ancestors = new HashSet<IGameItem>(ReferenceEqualityComparer.Instance);
 		var current = item;
@@ -89,7 +94,7 @@ public static class ItemReachExtensions
 		else
 		{
 			var installedExit = current.GetItemType<IDoor>()?.InstalledExit;
-			IRoom? room = previewArrival ? current.Location : actor.Location;
+			IRoom? room = previewArrival ? arrivalRoom ?? current.Location : actor.Location;
 			if (room is null ||
 			    (installedExit is not null
 				    ? !installedExit.Rooms.Contains(room)

@@ -74,8 +74,13 @@ public static class RoomPolicyRules
 	public static string? OpeningDenial(ICharacter? actor, IExit? exit)
 	{
 		if (actor?.Location is not { } location || exit?.RoomExitFor(location) is not { } side) return null;
+		return OpeningDenialFrom(actor, side);
+	}
+
+	internal static string? OpeningDenialFrom(ICharacter actor, IRoomExit side)
+	{
 		if (actor.EffectsOfType<IImmwalkEffect>().Any()) return null;
-		return location.EffectsOfType<IRoomExitPolicyEffect>().Where(x => x.ControlsOpening)
+		return side.Origin.EffectsOfType<IRoomExitPolicyEffect>().Where(x => x.ControlsOpening)
 			.Select(x => x.DenialReason(actor, side)).FirstOrDefault(x => x is not null);
 	}
 

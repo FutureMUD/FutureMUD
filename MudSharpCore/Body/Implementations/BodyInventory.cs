@@ -3315,6 +3315,24 @@ public partial class Body
         }
     }
 
+	internal bool TryPrepareWornItemForHand(IGameItem item)
+	{
+		if (item.Deleted || item.Destroyed || item.ContainedIn is not null ||
+		    ComponentItemTransfer.DirectLocationOf(item) is not null ||
+		    !ReferenceEquals(item.InInventoryOf, this) ||
+		    !ReferenceEquals(item.GetItemType<IWearable>()?.WornBy, this) ||
+		    !_wornItems.Any(x => ReferenceEquals(x.Item, item)) ||
+		    item.GetItemType<IHoldable>() is not { } holdable)
+		{
+			return false;
+		}
+
+		// External dressing can set only WornBy. Keep custody when UpdateWear clears it,
+		// before removal callbacks run. Never reclaim an item moved by a callback.
+		holdable.HeldBy ??= this;
+		return ReferenceEquals(holdable.HeldBy, this);
+	}
+
     public void RemoveItem(IGameItem item, IEmote playerEmote, bool silent = false,
         ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
     {
@@ -3356,6 +3374,7 @@ public partial class Body
         }
 
         if (!CanContinue()) return;
+		if (placement is not null && !TryPrepareWornItemForHand(item)) return;
 		CommandExecutionScope.MarkCommitted(executor);
         RemoveItemInternal(item);
         if (!ignoreFlags.HasFlag(ItemCanGetIgnore.IgnoreFreeHands))

@@ -1,10 +1,14 @@
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
 using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
+using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
+using MudSharp.Effects.Interfaces;
+using MudSharp.Events;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Movement;
@@ -40,6 +44,31 @@ public class FollowingPathDoorTests
 		var fixture = CreateFixture(otherUsesSameExit: null);
 
 		Assert.IsFalse(FollowingPath.HasOtherWalkers(fixture.Actor.Object, fixture.RoomExit.Object));
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void Doorguard_OtherSideApproach_RetriesCloseOnlyWhileSomeoneIsCrossing(bool cancelled)
+	{
+		var fixture = CreateFixture(otherUsesSameExit: null, includeOpenDoor: true);
+		var side = fixture.RoomExit.Object;
+		var guard = fixture.Actor;
+		guard.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		guard.SetupGet(x => x.Location).Returns(side.Origin);
+		guard.Setup(x => x.AffectedBy<IDoorguardModeEffect>(side)).Returns(true);
+		var incoming = Mock.Of<IRoomExit>(x => x.Exit == side.Exit && x.Origin == side.Destination &&
+		                                     x.Destination == side.Origin);
+		var movement = Mock.Of<IMovement>(x => x.Exit == incoming && x.Cancelled == cancelled);
+		var visitor = Mock.Of<ICharacter>(x => x.Movement == movement);
+		Mock.Get(side.Destination).Setup(x => x.Characters).Returns([visitor]);
+		var ai = TestObjectFactory.CreateUninitialized<DoorguardAI>();
+
+		// A local walker stops while a visitor is still approaching through the same door.
+		Assert.IsTrue(ai.HandleEvent(EventType.CharacterStopMovementWitness, side.Origin.Characters.Last(),
+			side.Origin, side, guard.Object));
+		guard.Verify(x => x.AddEffect(It.Is<IEffect>(e => e is DoorguardCloseDoor),
+			TimeSpan.FromSeconds(3)), cancelled ? Times.Never() : Times.Once());
 	}
 
 	[TestMethod]

@@ -2,6 +2,8 @@
 
 Environmental exposure is a builder-authored contact model. It resolves liquid, external gas, respiratory fluid and ambient heat through ordinary wounds, while leaving fire, oxygen uptake, physiological temperature imbalance, drugs and reagent activation as their own systems. It does not simulate chemistry, object temperatures, object cooling, phase changes or protective liquid films.
 
+Room temperature checks can run during inventory changes, including outfit creation. Each heat source counts once within the applicable room or route range. The scan uses the persistent item ID for registered items and object identity for items still being created, so measuring temperature never requests an early save for a new component.
+
 ## Modes and migration
 
 `EnvironmentalExposureMode` is `Disabled`, `Legacy` or `Enabled`. The default for databases without an explicit selection is `Legacy`. The fresh Core seeder asks whether to enable the system; answering no writes `Disabled`. Installing either optional content pack in an existing database never changes the mode.

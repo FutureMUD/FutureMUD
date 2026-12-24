@@ -2937,6 +2937,39 @@ For information on the syntax to use in emotes (such as those included in bracke
                !activeStableMountIds.Contains(npcCharacterId);
     }
 
+	// LoginCharacter drains the principal's cache, including for NPC principals. Prepare the
+	// assigned characters before the first login, regardless of the order returned by MySQL.
+	internal static IEnumerable<ICharacter> NpcsForDirectLogin(IReadOnlyList<Npc> records,
+		Func<long, ICharacter> load, Func<ICharacter, long, bool> tryCache)
+	{
+		var detached = new Dictionary<long, ICharacter>();
+		foreach (var record in records)
+		{
+			if (record.BodyguardCharacterId is not { } principalId)
+			{
+				continue;
+			}
+
+			var guard = load(record.CharacterId);
+			if (!tryCache(guard, principalId))
+			{
+				detached.Add(record.CharacterId, guard);
+			}
+		}
+
+		foreach (var record in records)
+		{
+			if (detached.TryGetValue(record.CharacterId, out var guard))
+			{
+				yield return guard;
+			}
+			else if (record.BodyguardCharacterId is null)
+			{
+				yield return load(record.CharacterId);
+			}
+		}
+	}
+
     internal static ISet<long> ActiveStablePrimaryMountIdentityIds(IEnumerable<MudSharp.Models.StableStay> activeStableMounts,
         IEnumerable<MudSharp.Models.CharacterInstance> characterInstances)
     {
@@ -3002,61 +3035,57 @@ For information on the syntax to use in emotes (such as those included in bracke
         var companionPrimaryInstances = FMDB.Context.CharacterInstances.AsNoTracking()
             .Where(x => x.IsPrimary && companionHandlerIds.Contains(x.CharacterId))
             .Select(x => new { x.CharacterId, x.LocationId, x.RoomLayer, x.State }).ToDictionary(x => x.CharacterId);
-        _bootTimeCachedCharacters = CharacterBootGraph.Load(FMDB.Context, loadableNpcs.Select(x => x.CharacterId));
-        try
-        {
-        foreach (Npc npc in loadableNpcs)
-        {
-            ICharacter newNpc = TryGetCharacter(npc.CharacterId);
-            var cacheCompanion = npc.BodyguardCharacterId != null;
-            if (cacheCompanion && MudSharp.NPC.NpcCompanionLifecycle.RequiresColocation(newNpc))
-            {
-                var handlerId = npc.BodyguardCharacterId!.Value;
-                companionHandlers.TryGetValue(handlerId, out var handler);
-                companionPrimaryInstances.TryGetValue(handlerId, out var primary);
-                if (handler is null || handler.IsArchived || ((CharacterState)(primary?.State ?? handler.State)).HasFlag(CharacterState.Dead))
-                {
-                    ((INPC)newNpc).BodyguardingCharacterID = null;
-                    cacheCompanion = false;
-                }
-                else
-                {
-                    cacheCompanion = MudSharp.NPC.NpcCompanionLifecycle.CanReunite(newNpc,
-                        primary is not null ? primary.LocationId : handler.Location, primary?.RoomLayer ?? handler.RoomLayer);
-                }
-            }
-            if (cacheCompanion)
-            {
-                if (!CachedBodyguards.ContainsKey(npc.BodyguardCharacterId.Value))
-                {
-                    CachedBodyguards[npc.BodyguardCharacterId.Value] = new List<ICharacter>();
-                }
 
-                if (!CachedBodyguards[npc.BodyguardCharacterId.Value].ContainsPhysicalInstance(newNpc))
-                {
-                    CachedBodyguards[npc.BodyguardCharacterId.Value].Add(newNpc);
-                }
-                continue;
-            }
+		bool TryCacheCompanion(ICharacter companion, long handlerId)
+		{
+			if (NpcCompanionLifecycle.RequiresColocation(companion))
+			{
+				companionHandlers.TryGetValue(handlerId, out var handler);
+				companionPrimaryInstances.TryGetValue(handlerId, out var primary);
+				if (handler is null || handler.IsArchived ||
+				    ((CharacterState)(primary?.State ?? handler.State)).HasFlag(CharacterState.Dead))
+				{
+					((INPC)companion).BodyguardingCharacterID = null;
+					return false;
+				}
 
-            if (newNpc.AffectedBy<EmploymentStasisEffect>())
-            {
-                // Already in the offline character cache. The hiring pass owns re-entry.
-                EmploymentHiringPass.TrackDormant((INPC)newNpc);
-                continue;
-            }
+				if (!NpcCompanionLifecycle.CanReunite(companion,
+					    primary is not null ? primary.LocationId : handler.Location, primary?.RoomLayer ?? handler.RoomLayer))
+				{
+					return false;
+				}
+			}
 
-            Add(newNpc, true);
-            if (newNpc.Location != null)
-            {
-                (newNpc.Location as Room)?.Login(newNpc);
-            }
-            else
-            {
-                Rooms.First().Login(newNpc);
-            }
-        }
-        }
+			if (!CachedBodyguards.TryGetValue(handlerId, out var guards))
+			{
+				guards = [];
+				CachedBodyguards.Add(handlerId, guards);
+			}
+
+			if (!guards.ContainsPhysicalInstance(companion))
+			{
+				guards.Add(companion);
+			}
+
+			return true;
+		}
+
+		_bootTimeCachedCharacters = CharacterBootGraph.Load(FMDB.Context, loadableNpcs.Select(x => x.CharacterId));
+		try
+		{
+			foreach (var newNpc in NpcsForDirectLogin(loadableNpcs, id => TryGetCharacter(id), TryCacheCompanion))
+			{
+				if (newNpc.AffectedBy<EmploymentStasisEffect>())
+				{
+					// Already in the offline character cache. The hiring pass owns re-entry.
+					EmploymentHiringPass.TrackDormant((INPC)newNpc);
+					continue;
+				}
+
+				Add(newNpc, true);
+				(newNpc.Location ?? Rooms.First()).Login(newNpc);
+			}
+		}
         finally
         {
             _bootTimeCachedCharacters = null;

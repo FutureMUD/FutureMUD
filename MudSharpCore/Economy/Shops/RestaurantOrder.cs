@@ -2,6 +2,7 @@ using MudSharp.Character.Name;
 using MudSharp.Database;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
+using System.Globalization;
 using DbRestaurantOrder = MudSharp.Models.RestaurantOrder;
 using DbRestaurantOrderItem = MudSharp.Models.RestaurantOrderItem;
 using DbRestaurantPayment = MudSharp.Models.RestaurantPayment;
@@ -12,7 +13,7 @@ namespace MudSharp.Economy.Shops;
 
 public sealed class RestaurantOrder : SaveableItem, IRestaurantOrder
 {
-	private readonly List<IRestaurantPayment> _payments = new();
+	private readonly List<RestaurantPayment> _payments = new();
 	private readonly List<IRestaurantOrderItem> _producedItems = new();
 	private RestaurantOrderStatus _status;
 	private decimal _amountPaid;
@@ -137,6 +138,21 @@ public sealed class RestaurantOrder : SaveableItem, IRestaurantOrder
 	public decimal Price { get; }
 	public decimal AmountPaid => _amountPaid;
 	internal decimal GrossAmountPaid => _payments.Where(x => !x.IsRefund).Sum(x => x.Amount);
+	// The first refund fixes the allocation policy for the lifetime of this order.
+	// Existing receipts without a unit used proportional decimal allocation.
+	private const string RefundUnitMarker = " | tax unit ";
+	internal string RefundReference(decimal unit) =>
+		$"Restaurant order #{Id:N0}{RefundUnitMarker}{unit.ToString(CultureInfo.InvariantCulture)}";
+
+	internal decimal RefundUnit(decimal currentUnit)
+	{
+		if (_payments.FirstOrDefault(x => x.IsRefund) is not { } first) return currentUnit;
+		var reference = first.Reference ?? string.Empty;
+		var index = reference.LastIndexOf(RefundUnitMarker, StringComparison.Ordinal);
+		return index >= 0 && decimal.TryParse(reference.AsSpan(index + RefundUnitMarker.Length),
+			NumberStyles.Number, CultureInfo.InvariantCulture, out var unit) ? unit : 0M;
+	}
+
 	public decimal OutstandingBalance => RestaurantServiceRules.OutstandingLiability(Status, Price, GrossAmountPaid);
 	public DateTime CreatedAtUtc { get; }
 	public DateTime LastUpdatedAtUtc { get; private set; }

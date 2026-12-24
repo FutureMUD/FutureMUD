@@ -19,6 +19,45 @@ namespace MudSharp_Unit_Tests;
 public partial class MudDateTimeTests
 {
 	[TestMethod]
+	public void Zone_MissingSavedTimezone_UsesPrimaryForLocalTimeAndDate()
+	{
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+		var shard = new Mock<IShard>();
+		shard.SetupGet(x => x.Clocks).Returns([_testClock]);
+		shard.SetupGet(x => x.Calendars).Returns([_testCalendar]);
+		world.Setup(x => x.Shards.Get(1L)).Returns(shard.Object);
+		world.Setup(x => x.Clocks.Get(_testClock.Id)).Returns(_testClock);
+		world.SetupGet(x => x.WeatherControllers).Returns(new All<MudSharp.Climate.IWeatherController>());
+		var zone = new Zone(new MudSharp.Models.Zone
+		{
+			Id = 3,
+			Name = "Southern Kingdom",
+			ShardId = 1,
+			ZonesTimezones = { new MudSharp.Models.ZonesTimezones { ClockId = _testClock.Id, TimezoneId = 99999 } }
+		}, world.Object);
+
+		Assert.AreSame(_testClock.PrimaryTimezone, zone.TimeZone(_testClock));
+		Assert.AreSame(_testClock.PrimaryTimezone, zone.Time(_testClock).Timezone);
+		Assert.IsNotNull(zone.Date(_testCalendar));
+
+		var clockless = new Mock<IZone>();
+		clockless.SetupGet(x => x.Id).Returns(4);
+		clockless.SetupGet(x => x.Name).Returns("Clockless");
+		clockless.SetupGet(x => x.Shard).Returns(shard.Object);
+		clockless.SetupGet(x => x.Calendars).Returns([_testCalendar]);
+		world.SetupGet(x => x.Zones).Returns(new All<IZone> { zone, clockless.Object });
+		var actor = CreateBuilder();
+		actor.SetupGet(x => x.Gameworld).Returns(world.Object);
+		typeof(RoomBuilderModule).GetMethod("Zones", BindingFlags.NonPublic | BindingFlags.Static)!
+			.Invoke(null, [actor.Object, "zones"]);
+		Mock.Get(actor.Object.OutputHandler).Verify(x => x.Send(It.Is<string>(text =>
+			text.Contains("Southern Kingdom") && text.Contains("Clockless") &&
+			text.Contains(_testClock.DisplayTime(zone.Time(_testClock), TimeDisplayTypes.Immortal))),
+			It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+		clockless.Verify(x => x.Date(It.IsAny<ICalendar>()), Times.Never);
+	}
+
+	[TestMethod]
 	[DoNotParallelize]
 	public void ClockManager_FreezeAndUnfreeze_RestoreSavedStateAcrossRestart()
 	{

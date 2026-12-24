@@ -4,18 +4,119 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
+using MudSharp.Commands.Modules;
 using MudSharp.Construction;
+using MudSharp.Database;
 using MudSharp.Economy;
+using MudSharp.Economy.Currency;
 using MudSharp.Economy.Payment;
 using MudSharp.Economy.Shops;
+using MudSharp.Economy.Tax;
 using MudSharp.Framework;
+using MudSharp.Framework.Units;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.TimeAndDate;
 
 namespace MudSharp_Unit_Tests;
 
 public partial class ShopTests
 {
+	[TestMethod]
+	public void Preview_WeighedSale_QuotesPayableTotalWithoutTakingStock()
+	{
+		_currency.SetupGet(x => x.Coins).Returns([Mock.Of<ICoin>(x => x.Value == 1M && x.UseForChange)]);
+		var line = CreateTaxedCommodity(12M);
+		var stock = CreateCommodityItem(683, line.Item, line.CommodityMaterial, 1000.0);
+		_shop.AddToStock(null, stock.Object, line);
+		var actor = CreateBankPaymentActor().Actor;
+		actor.SetupGet(x => x.Gameworld).Returns(_gameworld.Object);
+		actor.SetupGet(x => x.Location).Returns(_currentRoom.Object);
+		_currentRoom.SetupGet(x => x.Shop).Returns(_shop);
+		var units = new Mock<IUnitManager>();
+		var valid = true;
+		units.Setup(x => x.GetBaseUnits("500g", UnitType.Mass, out valid)).Returns(500.0);
+		units.Setup(x => x.DescribeExact(500.0, UnitType.Mass, actor.Object)).Returns("500 g");
+		_gameworld.SetupGet(x => x.UnitManager).Returns(units.Object);
+		typeof(EconomyModule).GetMethod("Preview", System.Reflection.BindingFlags.Static |
+			System.Reflection.BindingFlags.NonPublic)!.Invoke(null, [actor.Object, "preview 500g grain"]);
+		Mock.Get(actor.Object.OutputHandler).Verify(x => x.Send(It.Is<string>(text =>
+			text.StripANSIColour().Contains("would be 7.")), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+		Assert.AreEqual(1000.0, stock.Object.GetItemType<ICommodity>().Weight);
+		_zone.Verify(x => x.ReportSalesTaxCollected(_shop, It.IsAny<decimal>()), Times.Never);
+	}
+
+	[TestMethod]
+	[DataRow(310, 4, 0)]
+	[DataRow(500, 6, 1)]
+	[DataRow(1500, 18, 2)]
+	public void BuyCommodityWeight_ChangeCoins_QuotePaymentAndTaxAgree(int weight, int pretax, int tax)
+	{
+		_currency.SetupGet(x => x.Coins).Returns([
+			Mock.Of<ICoin>(x => x.Value == 1M && x.UseForChange),
+			Mock.Of<ICoin>(x => x.Value == 0.1M && !x.UseForChange)
+		]);
+		var line = CreateTaxedCommodity(12M);
+		var bank = CreateBankPaymentActor();
+		var stock = CreateCommodityItem(683, line.Item, line.CommodityMaterial, weight);
+		_shop.AddToStock(null, stock.Object, line);
+		var price = _shop.PriceForMerchandiseWeight(bank.Actor.Object, line, weight);
+		Assert.AreEqual((decimal)(pretax + tax), price);
+		Assert.AreSame(stock.Object, _shop.BuyCommodityWeight(bank.Actor.Object, line, weight, bank.Payment,
+			[stock.Object]).Single());
+		var sale = _shop.TransactionRecords.Last();
+		Assert.AreEqual((decimal)pretax, sale.PretaxValue);
+		Assert.AreEqual((decimal)tax, sale.Tax);
+		bank.PlayerAccount.Verify(x => x.WithdrawFromTransaction(price, It.IsAny<string>()), Times.Once);
+		bank.ShopAccount.Verify(x => x.DepositFromTransaction(price, It.IsAny<string>()), Times.Once);
+		_zone.Verify(x => x.ReportSalesTaxCollected(_shop, sale.Tax), Times.Once);
+	}
+
+	[TestMethod]
+	[DataRow("vat")]
+	[DataRow("flat")]
+	public void SalesTax_LineLimits_RoundTripAndApplyAfterWeighing(string type)
+	{
+		using var scope = new InMemoryDatabaseTestScope();
+		_zone.SetupGet(x => x.Gameworld).Returns(_gameworld.Object);
+		_currency.SetupGet(x => x.Coins).Returns([Mock.Of<ICoin>(x => x.Value == 1M && x.UseForChange)]);
+		var valid = true;
+		_currency.Setup(x => x.GetBaseCurrency("1c", out valid)).Returns(1M);
+		_currency.Setup(x => x.GetBaseCurrency("2c", out valid)).Returns(2M);
+		_currency.Setup(x => x.GetBaseCurrency("5c", out valid)).Returns(5M);
+		_currency.Setup(x => x.GetBaseCurrency("half", out valid)).Returns(0.5M);
+		var row = new MudSharp.Models.EconomicZoneTax
+		{
+			Id = 45, TaxType = type, Name = "Duty", MerchantDescription = "Retail duty",
+			Definition = "<Tax><Rate>0.05</Rate><ExemptTags /></Tax>"
+		};
+		var rule = TaxFactory.LoadSalesTax(row, _zone.Object);
+		Assert.AreEqual(0M, rule.MinimumTax);
+		var actor = CreateBankPaymentActor().Actor.Object;
+		Assert.IsFalse(rule.BuildingCommand(actor, new StringStack("minimum half")));
+		Assert.IsTrue(rule.BuildingCommand(actor, new StringStack("minimum 1c")));
+		Assert.IsTrue(rule.BuildingCommand(actor, new StringStack("increment 2c")));
+		Assert.IsTrue(rule.BuildingCommand(actor, new StringStack("threshold 5c")));
+		using (new FMDB())
+		{
+			FMDB.Context.EconomicZoneTaxes.Add(row);
+			rule.Save();
+			FMDB.Context.SaveChanges();
+		}
+		var reloaded = TaxFactory.LoadSalesTax(row, _zone.Object);
+		Assert.AreEqual(1M, reloaded.MinimumTax);
+		Assert.AreEqual(2M, reloaded.TaxIncrement);
+		Assert.AreEqual(5M, reloaded.MinimumPrice);
+		var line = CreateTaxedCommodity(10M);
+		_salesTaxes.Clear();
+		_salesTaxes.Add(reloaded);
+		Assert.AreEqual(4M, _shop.PriceForMerchandiseWeight(actor, line, 400));
+		Assert.AreEqual(7M, _shop.PriceForMerchandiseWeight(actor, line, 500));
+		Assert.AreEqual(type == "vat" ? 64M : 62M, _shop.PriceForMerchandiseWeight(actor, line, 6000));
+		Assert.IsTrue(reloaded.BuildingCommand(actor, new StringStack("minimum off")));
+		Assert.AreEqual(5M, _shop.PriceForMerchandiseWeight(actor, line, 500));
+	}
+
 	private Merchandise CreateTaxedCommodity(decimal price)
 	{
 		var material = RegisterMaterial(681, "milled grain");
@@ -61,11 +162,14 @@ public partial class ShopTests
 	}
 
 	[TestMethod]
-	[DataRow(0)]
-	[DataRow(500)]
-	[DataRow(1000)]
-	public void BuyCommodityWeight_DeferredCreditOnlyChargesForReleasedStock(int released)
+	[DataRow(0, false)]
+	[DataRow(500, false)]
+	[DataRow(1000, false)]
+	[DataRow(500, true)]
+	public void BuyCommodityWeight_DeferredCreditOnlyChargesForReleasedStock(int released, bool useCoins)
 	{
+		if (useCoins)
+			_currency.SetupGet(x => x.Coins).Returns([Mock.Of<ICoin>(x => x.Value == 1M && x.UseForChange)]);
 		var partial = released > 0;
 		var line = CreateTaxedCommodity(20M);
 		var buyer = CreateBankPaymentActor().Actor.Object;
@@ -93,8 +197,9 @@ public partial class ShopTests
 		if (partial)
 		{
 			Assert.AreSame(available.Object, bought.Single());
-			credit.Verify(x => x.ChargeAccount(21M * released / 1000M), Times.Once);
-			_zone.Verify(x => x.ReportSalesTaxCollected(_shop, released / 1000M), Times.Once);
+			var tax = useCoins ? 1M : released / 1000M;
+			credit.Verify(x => x.ChargeAccount(20M * released / 1000M + tax), Times.Once);
+			_zone.Verify(x => x.ReportSalesTaxCollected(_shop, tax), Times.Once);
 			Assert.AreEqual(20M * released / 1000M, _shop.TransactionRecords.Last().PretaxValue);
 		}
 		else

@@ -107,6 +107,16 @@ ez show
 
 The tag command toggles an exemption. A customer pays duty on the lantern and can buy tagged bread duty-free. An applicability prog can narrow a rule further. From a controlling clan, an officer with `CanManageEconomicZones` uses the same tax settings after `clan economiczone <zone-id>`. Give that authority to the office meant to decide rates. The shop manager needs no power to set them.
 
+For small sales you can set three optional limits on a VAT or flat rule. For example, the council could exempt sales under 10p and collect at least 1p on each taxable line, in steps of 1p.
+
+```text
+ez set salestax "Harbour Duty" threshold 10p
+ez set salestax "Harbour Duty" minimum 1p
+ez set salestax "Harbour Duty" increment 1p
+```
+
+The threshold compares the pretax price of the requested quantity after discounts and coin rounding. Exactly 10p qualifies. The increment rounds to the nearest multiple, with ties rounded up. The minimum only applies to positive tax. Use `off` in place of an amount to clear a setting. Check the result with `ez set salestax "Harbour Duty" show`. Without these limits, the shop still rounds taxable sales and tax to payable coins. Use `preview` for the exact amount when buying part of a pricing unit.
+
 Stand in the chandlery and use `shop create "Harbour Chandlery" <economic-zone-id>`. Give it a stockroom and an approved lantern, then `shop merch new lantern <lantern-prototype> 40p`, `shop merch close` and `shop stock lantern`. Use `shop open <shop>` and give the shop enough change to break a crown. For this sale use a fixed price, a single applicable tax, and a customer paying cash. If the council wants merchants to remit by hand, inspect the shop's autopay setting and toggle `shop set autopay` if enabled. A shop with autopay enabled can remit before the clerk visits. [Permanent shops, stock, payments and tills](Shop_and_Banking_Builder_Guide.md)
 
 | Moment | What the people involved should see |

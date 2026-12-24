@@ -601,47 +601,26 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     private string LongDescription(IPerceiver voyeur, bool proper, bool colour, PerceiveIgnoreFlags flags)
     {
         var ignorePosition = flags.HasFlag(PerceiveIgnoreFlags.IgnorePositionInformationForLongDesc);
-        string ldesc = HowSeen(voyeur, true, DescriptionType.Short, colour, flags);
-        bool alteredldesc = false;
-        string name = Name;
-        if (Skin is { } skin)
+        var custom = Skin is { } skin ? skin.LongDescription :
+            Prototype.OverridesLongDescription ? Prototype.LongDescription : null;
+        if (custom != null && PositionTarget == null && PositionEmote == null)
         {
-            name = skin.Name ?? Name;
-            if (skin.LongDescription is not null)
-            {
-                ldesc = skin.LongDescription;
-                alteredldesc = true;
-            }
-        }
-
-        else if (Prototype.OverridesLongDescription)
-        {
-            ldesc = Prototype.LongDescription;
-            alteredldesc = true;
-        }
-
-        ldesc = ItemMaterialRegex.Replace(
-            ldesc,
-            match => match.Groups["which"].Value.Equals("material")
-                ? Material.Name.ToLowerInvariant()
-                : Material.MaterialDescription.ToLowerInvariant());
-
-        if (alteredldesc)
-        {
-            ldesc = (this as IHaveCharacteristics)
-                                                   .ParseCharacteristics(ldesc.SubstituteCheckTrait(voyeur, Gameworld), voyeur)
-                                                   .AppendRemoteObservationTag(voyeur, this, colour, flags);
-        }
-
-        if ((alteredldesc && PositionTarget == null && PositionEmote == null))
-        {
+            custom = ItemMaterialRegex.Replace(custom,
+                match => match.Groups["which"].Value.Equals("material")
+                    ? Material.Name.ToLowerInvariant()
+                    : Material.MaterialDescription.ToLowerInvariant());
+            custom = ((IHaveCharacteristics)this)
+                .ParseCharacteristics(custom.SubstituteCheckTrait(voyeur, Gameworld), voyeur)
+                .AppendRemoteObservationTag(voyeur, this, colour, flags);
             return DressLongDescription(voyeur,
-                ldesc.Fullstop()).FluentProper(proper).FluentColourIncludingReset(Prototype.CustomColour ?? Telnet.Green, colour);
+                custom.Fullstop()).FluentProper(proper).FluentColourIncludingReset(Prototype.CustomColour ?? Telnet.Green, colour);
         }
 
+        var name = Skin?.Name ?? Name;
+        var ldesc = HowSeen(voyeur, true, DescriptionType.Short, colour, flags);
         if (ignorePosition)
         {
-            return $"{ldesc}{(ldesc.Contains(name.Pluralise(), StringComparison.InvariantCultureIgnoreCase) ? " are " : " is ")} here.";
+            return $"{ldesc}{(ldesc.Contains(name.Pluralise(), StringComparison.InvariantCultureIgnoreCase) ? " are " : " is ")}here.";
         }
 
         string description = DressLongDescription(voyeur, ldesc);

@@ -6,6 +6,7 @@ using MudSharp.Economy.Shops;
 using MudSharp.Framework;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
+using MudSharp_Unit_Tests;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -15,6 +16,36 @@ namespace MudSharpCore_Unit_Tests.Economy;
 [TestClass]
 public class RestaurantServiceRulesTests
 {
+	[TestMethod]
+	public void RefundTax_ReloadedOrder_KeepsOriginalAllocationWhenMintChanges()
+	{
+		var restaurant = TestObjectFactory.CreateUninitialized<Restaurant>();
+		typeof(Restaurant).GetProperty(nameof(Restaurant.Gameworld))!.SetValue(restaurant, Mock.Of<IFuturemud>());
+		var saved = new MudSharp.Models.RestaurantOrder { Id = 1, Price = 12M, Tax = 1M, AmountPaid = 6M };
+		var refund = new MudSharp.Models.RestaurantPayment
+			{ Id = 2, Amount = 6M, IsRefund = true, Reference = "Restaurant order #1" };
+		saved.Payments.Add(new MudSharp.Models.RestaurantPayment { Id = 1, Amount = 12M });
+		saved.Payments.Add(refund);
+		var legacy = new RestaurantOrder(saved, restaurant, null, null!);
+		decimal RemainingTax(RestaurantOrder order, decimal currentUnit) =>
+			RestaurantServiceRules.RefundTax(order.Price, order.Tax, order.GrossAmountPaid - order.AmountPaid,
+				order.AmountPaid, order.RefundUnit(currentUnit));
+		Assert.AreEqual(0.5M, RemainingTax(legacy, 1M));
+		refund.Reference = legacy.RefundReference(1M);
+		var rounded = new RestaurantOrder(saved, restaurant, null, null!);
+		Assert.AreEqual(0M, RemainingTax(rounded, 0.5M));
+	}
+
+	[TestMethod]
+	public void RefundTax_ThreePartialRefunds_ReverseExactlyOneTaxCoin()
+	{
+		Assert.AreEqual(0M, RestaurantServiceRules.RefundTax(12M, 1M, 0M, 4M, 1M));
+		Assert.AreEqual(1M, RestaurantServiceRules.RefundTax(12M, 1M, 4M, 4M, 1M));
+		Assert.AreEqual(0M, RestaurantServiceRules.RefundTax(12M, 1M, 8M, 4M, 1M));
+		Assert.AreEqual(0.1M, RestaurantServiceRules.RefundTax(12M, 1M, 5.9M, 0.1M, 1M));
+		Assert.AreEqual(0.25M, RestaurantServiceRules.RefundTax(12M, 0.5M, 0M, 6M, 1M));
+	}
+
 	[TestMethod]
 	public void CanAutomaticallyJoin_AllowsCurrentPartyMembership()
 	{

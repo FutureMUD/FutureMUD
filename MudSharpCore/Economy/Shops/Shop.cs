@@ -1040,7 +1040,7 @@ public abstract partial class Shop : SaveableItem, IShop
             ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true) : actor;
         var quote = PriceAndTaxForMerchandiseWeight(pricingActor, merchandise, weight, negotiatingCustomer: actor);
         if (quote.UnavailableReason is not null) return (false, ShopReplacementPricing.Unavailable);
-        var price = quote.Price;
+        var price = quote.TotalPrice;
         switch (method)
         {
             case null:
@@ -1414,11 +1414,8 @@ public abstract partial class Shop : SaveableItem, IShop
         var pricingActor = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
             ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true)
             : actor;
-        var quote = GetPriceCalculation(pricingActor, merchandise, quantity, negotiatingCustomer: actor);
+        var quote = QuoteMerchandise(pricingActor, merchandise, quantity, actor, ShopDealApplicability.Sell, null);
         if (quote.UnavailableReason is not null) return [];
-        var price = quote.TotalPrice;
-        var tax = quote.IncludedTax;
-        var pretax = quote.TotalPretaxPrice;
 		var order = new List<PurchaseLine>();
 		var remaining = quantity;
 		foreach (var item in stockedItems)
@@ -1437,7 +1434,7 @@ public abstract partial class Shop : SaveableItem, IShop
 			if (remaining <= 0) break;
 		}
 
-		return CompleteCounterSale(actor, merchandise, method, order, price, pretax, tax, quantity);
+		return CompleteCounterSale(actor, merchandise, method, order, quote, quantity);
     }
 
     private IEnumerable<IGameItem> BuyCommodityWeightFromStockedItems(ICharacter actor, IMerchandise merchandise,
@@ -1454,10 +1451,6 @@ public abstract partial class Shop : SaveableItem, IShop
 			? Gameworld.TryGetCharacter(accountPayment.Account.AccountOwnerId, true) : actor;
         var calculation = PriceAndTaxForMerchandiseWeight(dealCustomer, merchandise, weight, negotiatingCustomer: actor);
         if (calculation.UnavailableReason is not null) return [];
-        var price = calculation.Price;
-        var tax = calculation.Tax;
-        var pretax = calculation.Pretax;
-
 		var order = new List<PurchaseLine>();
 		var remaining = weight;
 		foreach (var item in stockedItems)
@@ -1474,15 +1467,18 @@ public abstract partial class Shop : SaveableItem, IShop
 			if (remaining <= 0.0) break;
 		}
 
-		return CompleteCounterSale(actor, merchandise, method, order, price, pretax, tax,
+		return CompleteCounterSale(actor, merchandise, method, order, calculation,
 			Math.Max(1, (int)Math.Ceiling(weight / PricingWeightFor(merchandise))), weight);
 	}
 
 	private IEnumerable<IGameItem> CompleteCounterSale(ICharacter actor, IMerchandise merchandise,
-		IPaymentMethod method, List<PurchaseLine> order, decimal price, decimal pretax, decimal tax,
+		IPaymentMethod method, List<PurchaseLine> order, ShopPriceCalculation quote,
 		int quantity, double? weight = null)
 	{
 		if (order.Count == 0) return [];
+		var price = quote.TotalPrice;
+		var pretax = quote.TotalPretaxPrice;
+		var tax = quote.IncludedTax;
 		if (method is IShopCheckoutPayment checkout && !checkout.TryTakePayment(price))
 		{
 			actor.OutputHandler.Send(checkout.PaymentFailureMessage);
@@ -1518,10 +1514,10 @@ public abstract partial class Shop : SaveableItem, IShop
 				var delivered = weight.HasValue
 					? boughtItems.Sum(x => x.GetItemType<ICommodity>().Weight)
 					: removed;
-				var ordered = (weight ?? quantity).ToAccountingDecimal();
-				var released = Math.Min(ordered, delivered.ToAccountingDecimal());
-				tax = ordered > 0M ? tax * released / ordered : 0M;
-				pretax = ordered > 0M ? pretax * released / ordered : 0M;
+				var units = weight.HasValue
+					? (Math.Min(weight.Value, delivered) / PricingWeightFor(merchandise)).ToAccountingDecimal()
+					: Math.Min(quantity, removed);
+				(pretax, tax) = quote.SaleTerms.Settle(units, weight.HasValue);
 				price = pretax + tax;
 				quantity = weight.HasValue ? Math.Max(1, (int)Math.Ceiling(delivered / PricingWeightFor(merchandise))) : removed;
 				actor.OutputHandler.Send("The shop could only fill part of your order. You will be charged for the goods released.".ColourError());
@@ -1883,7 +1879,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		if (merchandise.MerchandiseType == MerchandiseType.Commodity && item.GetItemType<ICommodity>() is { } commodity)
 		{
 			var quote = PriceAndTaxForMerchandiseWeight(actor, merchandise, commodity.Weight, ShopDealApplicability.Buy);
-			return (quote.Price, quote.Tax, quote.Pretax);
+			return (quote.TotalPrice, quote.IncludedTax, quote.TotalPretaxPrice);
 		}
 		var calculation = GetPriceCalculation(actor, merchandise, item.Quantity, ShopDealApplicability.Buy);
 		return (calculation.TotalPrice, calculation.IncludedTax, calculation.TotalPretaxPrice);
@@ -1891,28 +1887,24 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public decimal PriceForMerchandiseWeight(ICharacter actor, IMerchandise merchandise, double weight)
     {
-        return PriceAndTaxForMerchandiseWeight(actor, merchandise, weight).Price;
+        return PriceAndTaxForMerchandiseWeight(actor, merchandise, weight).TotalPrice;
     }
 
 	public decimal PriceForMerchandiseWeight(ICharacter actor, IMerchandise merchandise, double weight, IPaymentMethod method)
 	{
 		var dealCustomer = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
 			? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true) ?? actor : actor;
-		return PriceAndTaxForMerchandiseWeight(dealCustomer, merchandise, weight, negotiatingCustomer: actor).Price;
+		return PriceAndTaxForMerchandiseWeight(dealCustomer, merchandise, weight, negotiatingCustomer: actor).TotalPrice;
 	}
 
-    private (decimal Price, decimal Tax, decimal Pretax, string UnavailableReason) PriceAndTaxForMerchandiseWeight(ICharacter actor,
+    private ShopPriceCalculation PriceAndTaxForMerchandiseWeight(ICharacter actor,
         IMerchandise merchandise, double weight, ShopDealApplicability applicability = ShopDealApplicability.Sell,
 		ICharacter negotiatingCustomer = null)
     {
 		var units = weight / PricingWeightFor(merchandise);
 		var dealQuantity = Math.Max(1, (int)Math.Ceiling(units));
-		var quote = CalculateUnitPrice(actor, merchandise, dealQuantity, negotiatingCustomer ?? actor, applicability,
-			EconomicZone.ZoneForTimePurposes.DateTime());
-		var weightMultiplier = units.ToAccountingDecimal();
-		var pretax = quote.AdjustedUnitPrice * weightMultiplier;
-		var tax = quote.UnitTax * weightMultiplier;
-		return (pretax + tax, tax, pretax, quote.Protection.Failure);
+		return QuoteMerchandise(actor, merchandise, dealQuantity, negotiatingCustomer ?? actor, applicability,
+			null, units.ToAccountingDecimal());
     }
 
     private static double PricingWeightFor(IMerchandise merchandise)

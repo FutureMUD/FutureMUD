@@ -6,6 +6,7 @@ namespace MudSharp.Economy.Shops;
 
 public class ShopPriceCalculation : IShopPriceCalculation
 {
+    internal ShopSaleTerms SaleTerms { get; init; }
     public IShop Shop { get; init; } = null!;
     public IMerchandise Merchandise { get; init; } = null!;
     public ShopDealApplicability Applicability { get; init; }

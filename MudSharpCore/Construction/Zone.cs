@@ -48,7 +48,10 @@ public class Zone : Location, IEditableZone
         foreach (ZonesTimezones timezone in zone.ZonesTimezones)
         {
             var clock = Gameworld.Clocks.Get(timezone.ClockId);
-            TimeZones.Add(clock, clock.Timezones.Get(timezone.TimezoneId));
+            // Older worlds can retain a binding to a deleted timezone. Treat it
+            // like a missing binding, including when this zone is next saved.
+            if (clock == null) continue;
+            TimeZones.Add(clock, clock.Timezones.Get(timezone.TimezoneId) ?? clock.PrimaryTimezone);
             if (!string.IsNullOrWhiteSpace(timezone.TransitionRules))
             {
                 _schedules[clock] = ZoneTimeSchedule.Load(timezone.TransitionRules);

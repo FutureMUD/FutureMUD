@@ -1,4 +1,5 @@
 ﻿using MudSharp.Effects.Concrete;
+using MudSharp.Effects.Interfaces;
 using MudSharp.NPC;
 using MudSharp.NPC.AI;
 using MudSharp.RPG.Law.PatrolStrategies;
@@ -107,6 +108,7 @@ public class PatrolController : IPatrolController
             LegalAuthority.Gameworld.NPCs
                           .Where(x =>
                               x.AffectedBy<EnforcerEffect>(LegalAuthority) &&
+                              IsAvailableForDispatch(x) &&
                               x is INPC npc &&
                               npc.AIs.Any(y => y is EnforcerAI) &&
                               LegalAuthority.GetEnforcementAuthority(x) is not null &&
@@ -121,6 +123,20 @@ public class PatrolController : IPatrolController
 
         return (freeEnforcers, enforcerCounts);
     }
+
+	internal static bool IsAvailableForDispatch(ICharacter officer)
+	{
+		return officer.Location is not null && officer.State.IsAble() && !officer.State.IsInStatis() &&
+		       !officer.IsHelpless && officer.Combat is null && officer.Movement is null &&
+		       !officer.AffectedBy<IPauseAIEffect>() && !officer.AffectedBy<PatrolMemberEffect>() &&
+		       !officer.AffectedBy<AwaitingSentencing>() && !officer.AffectedBy<ServingCustodialSentence>() &&
+		       !officer.AffectedBy<InCustodyOfEnforcer>() && !officer.AffectedBy<OnTrial>() &&
+		       !officer.AffectedBy<WarnedByEnforcer>() && !officer.AffectedBy<Dragging>() &&
+		       !officer.AffectedBy<Dragging.DragHelper>() && !officer.AffectedBy<Dragging.DragTarget>() &&
+		       !officer.AffectedBy<IGrappling>() &&
+		       !officer.Location.Characters.Any(other => other.EffectsOfType<InCustodyOfEnforcer>()
+			       .Any(custody => CharacterInstanceIdentityComparer.SamePhysicalInstance(officer, custody.Enforcer)));
+	}
 
     private bool PatrolLaunchPrerequisitesReady()
     {

@@ -110,6 +110,7 @@ public class Patrol : SaveableItem, IPatrol
     public IPatrolRoute PatrolRoute { get; }
     public IPatrolStrategy PatrolStrategy { get; }
     private readonly List<ICharacter> _members = new();
+	private readonly HashSet<(long IdentityId, long InstanceId)> _removedMembers = new();
     public IEnumerable<ICharacter> PatrolMembers => _members;
     public ICharacter PatrolLeader { get; set; }
     public PatrolPhase PatrolPhase { get; set; }
@@ -208,16 +209,17 @@ public class Patrol : SaveableItem, IPatrol
         dbitem.PatrolLeaderId = PatrolLeader is null ? null : CharacterInstanceIdentityComparer.IdentityId(PatrolLeader);
         dbitem.PatrolLeaderInstanceId = CharacterInstanceIdentityComparer.InstanceId(PatrolLeader);
         dbitem.PatrolPhase = (int)PatrolPhase;
-        dbitem.PatrolMembers.Clear();
-        foreach (ICharacter item in PatrolMembers)
-        {
-            dbitem.PatrolMembers.Add(new PatrolMember
-            {
-                Patrol = dbitem,
-                CharacterId = CharacterInstanceIdentityComparer.IdentityId(item),
-                CharacterInstanceId = CharacterInstanceIdentityComparer.InstanceId(item) ?? 0L
-            });
-        }
+		// All members are inserted on dispatch. Saving route progress must not
+		// reinsert the same members when the navigation collection isn't loaded.
+		if (_removedMembers.Count > 0)
+		{
+			var members = FMDB.Context.Set<PatrolMember>();
+			members.RemoveRange(members.Where(x => x.PatrolId == Id)
+				.AsEnumerable()
+				.Where(x => _removedMembers.Contains((x.CharacterId, x.CharacterInstanceId)) ||
+				            x.CharacterInstanceId == 0 && _removedMembers.Any(y => y.IdentityId == x.CharacterId)));
+			_removedMembers.Clear();
+		}
 
         Changed = false;
     }
@@ -287,7 +289,11 @@ public class Patrol : SaveableItem, IPatrol
 
     public void RemovePatrolMember(ICharacter character)
     {
-        _members.RemovePhysicalInstance(character);
+		if (_members.RemovePhysicalInstance(character) > 0)
+		{
+			_removedMembers.Add((CharacterInstanceIdentityComparer.IdentityId(character),
+				CharacterInstanceIdentityComparer.InstanceId(character) ?? 0L));
+		}
         PatrolLeader?.Party?.Leave(character);
         if (PatrolLeader?.SamePhysicalInstance(character) == true)
         {

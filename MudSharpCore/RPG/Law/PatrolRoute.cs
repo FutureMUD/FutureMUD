@@ -1,4 +1,5 @@
 ﻿using Humanizer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Internal;
 using MudSharp.Celestial;
 using MudSharp.Construction;
@@ -86,7 +87,14 @@ public class PatrolRoute : SaveableItem, IPatrolRoute, IEditableItem
 
     public override void Save()
     {
-        Models.PatrolRoute dbitem = FMDB.Context.PatrolRoutes.Find(Id);
+		// Load the persisted keys before replacing the collections, including
+		// when the only change is taking a running circuit off duty.
+		var dbitem = FMDB.Context.PatrolRoutes
+			.Include(x => x.PatrolRouteNodes)
+			.Include(x => x.TimesOfDay)
+			.Include(x => x.PatrolRouteNumbers)
+			.AsSplitQuery()
+			.Single(x => x.Id == Id);
         dbitem.Name = Name;
         dbitem.PatrolStrategy = PatrolStrategy.Name;
         dbitem.StrategyData = (PatrolStrategy as IConfigurablePatrolStrategy)?.SaveStrategyData();
@@ -152,6 +160,17 @@ public class PatrolRoute : SaveableItem, IPatrolRoute, IEditableItem
     public IPatrolStrategy PatrolStrategy { get; protected set; }
     public IFutureProg StartPatrolProg { get; protected set; }
     public bool IsReady { get; protected set; }
+	public void SetReady(bool ready)
+	{
+		if (IsReady == ready)
+		{
+			return;
+		}
+
+		IsReady = ready;
+		Changed = true;
+	}
+
 
     public bool ShouldBeginPatrol()
     {
@@ -293,8 +312,7 @@ public class PatrolRoute : SaveableItem, IPatrolRoute, IEditableItem
 
     private bool BuildingCommandReady(ICharacter actor, StringStack command)
     {
-        IsReady = !IsReady;
-        Changed = true;
+		SetReady(!IsReady);
         actor.OutputHandler.Send($"This patrol route is {(IsReady ? "now" : "no longer")} ready for use.");
         return true;
     }

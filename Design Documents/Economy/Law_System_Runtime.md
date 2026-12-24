@@ -275,6 +275,14 @@ On-duty NPC enforcers, meaning enforcers with an active `PatrolMemberEffect`, re
 
 Inside RouteCells, alert responders path to the alerter's effective layer and longitudinal coordinate through the typed spatial-path system. Merely sharing the alert's RouteCell is not treated as arrival. Ordinary-cell alerts continue using the same friendly door-aware exit traversal policy.
 
+## Scheduled circuits and recall
+
+Dispatch checks personal availability before forming a patrol. An officer must be present, able to act and free of movement, combat, stasis, paused AI, existing patrol duty, restraints, grappling and dragging. A current warning, trial, remand, custodial sentence or personal custody also excludes the officer. An enforcer holding a prisoner in the same room stays with that prisoner. These checks apply alongside eligibility, AI and enforcement mode for the jurisdiction.
+
+An ordinary circuit using `RouteStrategyBase` observes the time of day in the same enforcement zone that dispatch uses. When its shift ends or staff clear readiness, it finishes any current enforcement action, cancels the outward path and returns to muster. It can be recalled before the party forms. At muster the leader waits for separated officers to return. A member who cannot path back can cause an abort after the return timeout. A new shift cannot reverse a return already in progress.
+
+Phase and route progress are saved as the circuit advances. Saving an unchanged roster retains its membership rows. Reopening a route permits future dispatch and leaves the existing appointments and officer modes under separate control.
+
 ## Crime-Driven Patrol Dispatch
 
 Most patrol routes are scheduled from their route readiness, time-of-day, priority, and enforcer-number requirements. Crime-driven patrol strategies use the same route and enforcer configuration, but the patrol controller only dispatches them when a matching reported crime exists. These patrols are not launched as ordinary scheduled patrols.

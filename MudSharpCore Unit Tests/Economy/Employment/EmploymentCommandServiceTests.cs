@@ -3529,6 +3529,8 @@ public class EmploymentCommandServiceTests
 		supplier.SetupGet(x => x.Merchandises).Returns([cloth]);
 		supplier.Setup(x => x.GetPriceCalculation(null, cloth, 2, ShopDealApplicability.Sell))
 			.Returns(Mock.Of<IShopPriceCalculation>(x => x.AdjustedUnitPrice == 13M && x.UnitTax == 1M && x.TotalPrice == 28M));
+		// The supplier quotes the actual 205 g order, including its own tax and rounding.
+		supplier.Setup(x => x.PriceForMerchandiseWeight(null, cloth, weight)).Returns(14M * 205M / 200M);
 		shop.Setup(x => x.GetPriceCalculation(null, output.Object, 1, ShopDealApplicability.Sell))
 			.Returns(Mock.Of<IShopPriceCalculation>(x => x.TotalPretaxPrice == 10M));
 		var service = new EmploymentCommandService();
@@ -3540,6 +3542,7 @@ public class EmploymentCommandServiceTests
 		StringAssert.Contains(review, "205g");
 		StringAssert.Contains(review, "minimum before tax");
 		StringAssert.Contains(review, "16.00 test dollars");
+		supplier.Verify(x => x.PriceForMerchandiseWeight(null, cloth, weight), Times.AtLeastOnce);
 		Run("goals draft finalise");
 		var goal = shop.Object.ManagerGoalBoard.Goals.Single();
 		Assert.AreEqual(ManagerGoalType.EnsureProfitability, goal.GoalType);

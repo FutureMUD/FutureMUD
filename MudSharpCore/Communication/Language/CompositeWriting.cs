@@ -22,15 +22,14 @@ public class CompositeWriting : LateInitialisingItem, IGraffitiWriting, ILazyLoa
         Style = author.WritingStyle;
         ImplementType = implement.WritingImplementType;
         WritingColour = implement.WritingImplementColour;
-        LiteracySkill = author.GetTrait(gameworld.Traits.Get(gameworld.GetStaticLong("LiteracySkillId")))?.Value ?? 0.0;
-        HandwritingSkill =
-            author.GetTrait(gameworld.Traits.Get(gameworld.GetStaticLong("HandwritingSkillId")))?.Value ?? 0.0;
-        ForgerySkill = author.GetTrait(gameworld.Traits.Get(gameworld.GetStaticLong("ForgerySkillId")))?.Value ?? 0.0;
-        LanguageSkill = author.GetTrait(Language.LinkedTrait)?.Value ?? 0.0;
+		LiteracySkill = WritingFactory.AuthorSkill(gameworld, author, "LiteracySkillId");
+		HandwritingSkill = WritingFactory.AuthorSkill(gameworld, author, "HandwritingSkillId");
+		ForgerySkill = WritingFactory.AuthorSkill(gameworld, author, "ForgerySkillId");
+		LanguageSkill = WritingFactory.AuthorSkill(author, Language.LinkedTrait);
         DocumentLength = (int)(Text.RawTextLength() * Script.DocumentLengthModifier);
         ShortDescription = sdesc;
-        DrawingSize = GetDrawingSizeForLength(text.Length);
-        DrawingSkill = author.GetTrait(gameworld.Traits.Get(gameworld.GetStaticLong("DrawingTraitId")))?.Value ?? 0.0;
+		DrawingSize = GetDrawingSizeForLength(gameworld, text.Length);
+		DrawingSkill = WritingFactory.AuthorSkill(gameworld, author, "DrawingTraitId");
         gameworld.SaveManager.AddInitialisation(this);
     }
 
@@ -83,38 +82,43 @@ public class CompositeWriting : LateInitialisingItem, IGraffitiWriting, ILazyLoa
     }
 
     public static DrawingSize GetDrawingSizeForLength(int length)
-    {
-        if (Futuremud.Games.First().GetStaticInt("DocumentLengthDrawingScribble") <= length)
+	{
+		return GetDrawingSizeForLength(Futuremud.Games.First(), length);
+	}
+
+	private static DrawingSize GetDrawingSizeForLength(IFuturemud gameworld, int length)
+	{
+		if (gameworld.GetStaticInt("DocumentLengthDrawingScribble") <= length)
         {
             return DrawingSize.Scribble;
         }
 
-        if (Futuremud.Games.First().GetStaticInt("DocumentLengthDrawingDoodle") <= length)
+		if (gameworld.GetStaticInt("DocumentLengthDrawingDoodle") <= length)
         {
             return DrawingSize.Doodle;
         }
 
-        if (Futuremud.Games.First().GetStaticInt("DocumentLengthDrawingFigure") <= length)
+		if (gameworld.GetStaticInt("DocumentLengthDrawingFigure") <= length)
         {
             return DrawingSize.Figure;
         }
 
-        if (Futuremud.Games.First().GetStaticInt("DocumentLengthDrawingSketch") <= length)
+		if (gameworld.GetStaticInt("DocumentLengthDrawingSketch") <= length)
         {
             return DrawingSize.Sketch;
         }
 
-        if (Futuremud.Games.First().GetStaticInt("DocumentLengthDrawingPicture") <= length)
+		if (gameworld.GetStaticInt("DocumentLengthDrawingPicture") <= length)
         {
             return DrawingSize.Picture;
         }
 
-        if (Futuremud.Games.First().GetStaticInt("DocumentLengthDrawingPoster") <= length)
+		if (gameworld.GetStaticInt("DocumentLengthDrawingPoster") <= length)
         {
             return DrawingSize.Poster;
         }
 
-        if (Futuremud.Games.First().GetStaticInt("DocumentLengthDrawingMural") <= length)
+		if (gameworld.GetStaticInt("DocumentLengthDrawingMural") <= length)
         {
             return DrawingSize.Mural;
         }

@@ -213,7 +213,7 @@ public partial class RobotSeeder
 		    alias.Contains("sensor", StringComparison.OrdinalIgnoreCase) ||
 		    alias.Contains("antenna", StringComparison.OrdinalIgnoreCase))
 		{
-			return "if(damage < 8, 0, if(damage >= 18, 1, if(rand(1,100) <= ((damage-8) * 8), 1, 0)))";
+			return SeederBodyUtilities.SeverFormula(8, 18, 8);
 		}
 
 		if (alias.Contains("wheel", StringComparison.OrdinalIgnoreCase) ||
@@ -222,8 +222,8 @@ public partial class RobotSeeder
 		    alias.Contains("mandible", StringComparison.OrdinalIgnoreCase))
 		{
 			return size >= SizeCategory.Large
-				? "if(damage < 18, 0, if(damage >= 38, 1, if(rand(1,100) <= ((damage-18) * 5), 1, 0)))"
-				: "if(damage < 13, 0, if(damage >= 28, 1, if(rand(1,100) <= ((damage-13) * 6), 1, 0)))";
+				? SeederBodyUtilities.SeverFormula(18, 38, 5)
+				: SeederBodyUtilities.SeverFormula(13, 28, 6);
 		}
 
 		return null;

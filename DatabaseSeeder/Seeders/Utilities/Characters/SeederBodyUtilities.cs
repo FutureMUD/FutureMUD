@@ -3,6 +3,7 @@
 using MudSharp.Body;
 using MudSharp.Database;
 using MudSharp.GameItems;
+using MudSharp.Health;
 using MudSharp.Models;
 using System;
 using System.Collections.Generic;
@@ -12,6 +13,14 @@ namespace DatabaseSeeder.Seeders;
 
 internal static class SeederBodyUtilities
 {
+	private static readonly string SeverableDamageTypes = string.Join(" or ", Enum.GetValues<DamageType>()
+		.Where(DamageTypeRules.CanSever)
+		.Select(type => $"damagetype = {(int)type}"));
+
+	// A formula replaces the threshold check entirely, including its damage-type gate.
+	public static string SeverFormula(int minimum, int certain, int chancePerPoint) =>
+		FormattableString.Invariant($"if({SeverableDamageTypes}, if(damage < {minimum}, 0, if(damage >= {certain}, 1, if(rand(1,100) <= ((damage-{minimum}) * {chancePerPoint}), 1, 0))), 0)");
+
 	public static bool UseLimbSeverDescription(BodypartTypeEnum type, string alias)
 	{
 		// Stock external ears are wearable parts, rather than Ear bodypart types.

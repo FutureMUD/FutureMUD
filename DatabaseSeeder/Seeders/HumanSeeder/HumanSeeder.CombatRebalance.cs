@@ -110,9 +110,9 @@ public partial class HumanSeeder
 				"lindexfinger" or "rmiddlefinger" or "lmiddlefinger" or "rringfinger" or "lringfinger" or
 				"rpinkyfinger" or "lpinkyfinger" or "rbigtoe" or "lbigtoe" or "rindextoe" or "lindextoe" or
 				"rmiddletoe" or "lmiddletoe" or "rringtoe" or "lringtoe" or "rpinkytoe" or "lpinkytoe" =>
-				"if(damage < 8, 0, if(damage >= 18, 1, if(rand(1,100) <= ((damage-8) * 10), 1, 0)))",
+				SeederBodyUtilities.SeverFormula(8, 18, 10),
 			"rhand" or "lhand" or "rfoot" or "lfoot" =>
-				"if(damage < 15, 0, if(damage >= 30, 1, if(rand(1,100) <= ((damage-15) * 6), 1, 0)))",
+				SeederBodyUtilities.SeverFormula(15, 30, 6),
 			_ => null
 		};
 	}

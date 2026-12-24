@@ -100,22 +100,7 @@ public static class WoundExtensions
         }
     }
 
-    public static bool CanSever(this DamageType type)
-    {
-        switch (type)
-        {
-            case DamageType.Bite:
-            case DamageType.Chopping:
-            case DamageType.Claw:
-            case DamageType.Slashing:
-            case DamageType.Shearing:
-            case DamageType.Shrapnel:
-            case DamageType.Shockwave:
-                return true;
-            default:
-                return false;
-        }
-    }
+    public static bool CanSever(this DamageType type) => DamageTypeRules.CanSever(type);
 
     public static double ApplyPainReduction(this IWound wound, ICharacter owner, double rawPain)
     {

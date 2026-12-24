@@ -347,15 +347,15 @@ public partial class AnimalSeeder
 
 		if (AnimalMinorSeverKeywords.Any(alias.Contains))
 		{
-			return "if(damage < 8, 0, if(damage >= 18, 1, if(rand(1,100) <= ((damage-8) * 9), 1, 0)))";
+			return SeederBodyUtilities.SeverFormula(8, 18, 9);
 		}
 
 		if (alias.Contains("tail", StringComparison.OrdinalIgnoreCase) ||
 		    alias.Contains("wing", StringComparison.OrdinalIgnoreCase))
 		{
 			return size >= SizeCategory.Large
-				? "if(damage < 16, 0, if(damage >= 34, 1, if(rand(1,100) <= ((damage-16) * 5), 1, 0)))"
-				: "if(damage < 12, 0, if(damage >= 26, 1, if(rand(1,100) <= ((damage-12) * 6), 1, 0)))";
+				? SeederBodyUtilities.SeverFormula(16, 34, 5)
+				: SeederBodyUtilities.SeverFormula(12, 26, 6);
 		}
 
 		return null;

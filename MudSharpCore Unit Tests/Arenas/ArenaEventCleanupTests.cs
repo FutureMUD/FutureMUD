@@ -22,6 +22,29 @@ namespace MudSharp_Unit_Tests.Arenas;
 [TestClass]
 public class ArenaEventCleanupTests
 {
+	[TestMethod]
+	[DataRow(ArenaEventState.Resolving, 1)]
+	[DataRow(ArenaEventState.Cleanup, 0)]
+	public void RebootRecovery_OnlyDisengagesParticipantsWhoseReturnIsPending(ArenaEventState state, int expected)
+	{
+		var combat = new Mock<ICombat>();
+		var character = new Mock<ICharacter>();
+		character.SetupGet(x => x.Id).Returns(500L);
+		character.SetupGet(x => x.IsPlayerCharacter).Returns(true);
+		character.SetupGet(x => x.Combat).Returns(combat.Object);
+		character.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		var world = BuildGameworld(character.Object);
+		var bout = BuildLiveEvent(world.Object, state: state);
+		world.SetupGet(x => x.CombatArenas).Returns(new All<ICombatArena> { bout.Arena });
+
+		new ArenaLifecycleService(world.Object).RebootRecovery();
+
+		Assert.AreEqual(ArenaEventState.Aborted, bout.State);
+		combat.Verify(x => x.LeaveCombat(character.Object), Times.Exactly(expected));
+		Mock.Get(world.Object.ArenaParticipationService)
+			.Verify(x => x.ClearParticipation(bout), Times.Exactly(expected));
+	}
+
     [TestMethod]
     public void Cleanup_ParticipantInCombat_LeavesCombat()
     {
@@ -43,6 +66,7 @@ public class ArenaEventCleanupTests
         IArenaEvent arenaEvent = BuildLiveEvent(gameworld.Object);
 
         arenaEvent.Cleanup();
+		arenaEvent.Complete();
 
         combat.Verify(x => x.LeaveCombat(character.Object), Times.Once);
     }
@@ -238,6 +262,7 @@ public class ArenaEventCleanupTests
             ArenaId = 100,
             ArenaEventTypeId = 200,
             State = (int)state,
+			ResolvedAt = state is ArenaEventState.Resolving or ArenaEventState.Cleanup ? DateTime.UtcNow : null,
             BringYourOwn = false,
             RegistrationDurationSeconds = 0,
             PreparationDurationSeconds = 0,

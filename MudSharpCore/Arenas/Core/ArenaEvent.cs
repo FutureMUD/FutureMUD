@@ -24,6 +24,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 	private readonly List<ArenaReservation> _reservations = new();
 	private readonly List<ArenaScoringSnapshot> _scoringSnapshots = new();
 	private readonly HashSet<long> _surrenderedParticipantIds = new();
+	private bool _participantsFinalized;
 	private ArenaEventState _state;
 	private ArenaOutcome? _outcome;
 	private string? _cancellationReason;
@@ -37,6 +38,9 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         _id = model.Id;
         _name = $"{eventType.Name} Event #{model.Id:N0}";
         _state = (ArenaEventState)model.State;
+		// Recovery aborts interrupted events, including the short Cleanup phase.
+		// A persisted Cleanup has already consumed the participant effects.
+		_participantsFinalized = _state == ArenaEventState.Cleanup;
         CreatedAt = model.CreatedAt;
         ScheduledAt = model.ScheduledAt;
 		if (model.GameStart is not null)
@@ -506,8 +510,8 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
     public void Cleanup()
     {
         EnforceState(ArenaEventState.Cleanup);
-        Changed = true;
         FinalizeParticipants();
+        Changed = true;
     }
 
     public void Complete()
@@ -673,7 +677,12 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
             _participants.Add(new ArenaParticipant(signup, this));
         }
 
-        HandleSignupStaging(character, sideIndex);
+		if (!character.IsPlayerCharacter)
+		{
+			ArenaNpcPreparationEffect.RememberOrigin(character, Id, combatantClass.ResurrectNpcOnDeath);
+		}
+
+		HandleSignupStaging(character, sideIndex);
         if (checkForEarlyPreparation)
         {
             TryAdvanceToPreparation();
@@ -767,6 +776,11 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 		}
 
 		_participants.Remove(participant);
+		if (participant.IsNpc && participant.ActiveCharacter is { } npc)
+		{
+			Gameworld.ArenaNpcService.ReturnNpc(npc, this, resurrect: false, fullRestoreBeforeInventory: false);
+		}
+
 		ClearStagingEffect(character);
 	}
 
@@ -956,7 +970,13 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
                 return;
             }
 
-            dbEvent.State = (int)_state;
+			// A phase hook can flush before the synchronous return has finished.
+			// Leave the previous phase recoverable until all participants are back.
+			if (_state != ArenaEventState.Cleanup || _participantsFinalized)
+			{
+				dbEvent.State = (int)_state;
+			}
+
             dbEvent.ScheduledAt = ScheduledAt;
 			dbEvent.GameStart = GameStart?.GetDateTimeString();
             dbEvent.RegistrationOpensAt = RegistrationOpensAt;
@@ -1629,6 +1649,14 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
 
     private void FinalizeParticipants()
     {
+		// Cleanup normally precedes Complete. The first pass consumes the
+		// original location and inventory effects. A second pass would then
+		// send a returned NPC to the fallback stable and move the players again.
+		if (_participantsFinalized)
+		{
+			return;
+		}
+
         DisengageParticipantCombats();
         ReturnNpcParticipants();
         MovePlayerParticipantsToAfterFight();
@@ -1638,6 +1666,7 @@ public sealed class ArenaEvent : SaveableItem, IArenaEvent
         ClearObservationEffects();
         _scoringSnapshots.Clear();
         _surrenderedParticipantIds.Clear();
+		_participantsFinalized = true;
     }
 
 	private bool IsArenaBoutCombat(ICharacter participant)

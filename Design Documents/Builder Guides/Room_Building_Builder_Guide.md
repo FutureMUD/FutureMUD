@@ -124,6 +124,8 @@ rezone <zone>
 
 The `rooms` command can filter by zone and by keywords. Use `+keyword` to require text and `-keyword` to exclude text.
 
+If a saved zone references a timezone that no longer exists on its clock, the engine uses that clock's primary timezone. The next save of the zone stores this fallback. Check `zones` and `zone show <zone>`, then use `zone set <zone> timezone <clock> <timezone>` if you need a different base offset. A shard with no clock has blank local time and date columns.
+
 Use `timezone` for the base assignment and `dst` for optional switches. See [daylight saving](Time_Skies_and_Weather_Builder_Guide.md#daylight-saving) for a complete example.
 
 ### Moving a Zone Between Installations

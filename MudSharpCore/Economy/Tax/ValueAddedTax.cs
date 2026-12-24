@@ -1,8 +1,4 @@
-﻿using Google.Protobuf.WellKnownTypes;
-using MoreLinq.Extensions;
-using MudSharp.Database;
-using MudSharp.Framework.Save;
-using MudSharp.Models;
+﻿using MudSharp.Economy.Currency;
 
 namespace MudSharp.Economy.Tax;
 
@@ -16,12 +12,6 @@ public class ValueAddedTax : SalesTaxBase
 
     protected ValueAddedTax(Models.EconomicZoneTax tax, IEconomicZone economicZone) : base(tax, economicZone)
     {
-        XElement definition = XElement.Parse(tax.Definition);
-        Rate = decimal.Parse(definition.Element("Rate").Value);
-        foreach (XElement element in definition.Element("ExemptTags").Elements())
-        {
-            ExemptTags.Add(Gameworld.Tags.Get(long.Parse(element.Value)));
-        }
     }
 
     protected ValueAddedTax(string name, IEconomicZone economicZone) : base(name, economicZone,
@@ -29,9 +19,6 @@ public class ValueAddedTax : SalesTaxBase
     {
         Rate = 0.1M;
     }
-
-    public decimal Rate { get; protected set; }
-    public List<ITag> ExemptTags { get; } = new();
 
     public override bool Applies(IMerchandise merchandise, ICharacter purchaser)
     {
@@ -47,17 +34,6 @@ public class ValueAddedTax : SalesTaxBase
     public override decimal TaxValue(IMerchandise merchandise, ICharacter purchaser, decimal saleValue)
     {
         return saleValue * Rate;
-    }
-
-    public override void Save()
-    {
-        EconomicZoneTax dbitem = FMDB.Context.EconomicZoneTaxes.Find(Id);
-        dbitem.Name = Name;
-        dbitem.MerchantDescription = MerchantDescription;
-        dbitem.MerchandiseFilterProgId = ApplicabilityProg?.Id;
-        dbitem.Definition = new XElement("Tax", new XElement("Rate", Rate),
-            new XElement("ExemptTags", from tag in ExemptTags select new XElement("Tag", tag.Id))).ToString();
-        Changed = false;
     }
 
     #region Implementation of IEditableItem
@@ -160,6 +136,7 @@ public class ValueAddedTax : SalesTaxBase
         sb.AppendLine(
             $"Filter Prog: {ApplicabilityProg?.MXPClickableFunctionNameWithId() ?? "None".Colour(Telnet.Red)}");
         sb.AppendLine($"Rate: {Rate.ToString("P", actor).ColourValue()}");
+        sb.AppendLine(DescribeLimits());
         sb.AppendLine($"Description: {MerchantDescription.ColourCommand()}");
         sb.AppendLine($"Exempt Tags:");
         foreach (ITag tag in ExemptTags)

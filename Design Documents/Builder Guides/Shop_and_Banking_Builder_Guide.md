@@ -160,6 +160,8 @@ shop deals close
 
 `sell` means the shop sells to the customer. `buy` means the shop buys from the customer. For a promotion across several products, use `shop deals set target tag <tag>` to match the merchandise prototypes by tag, or `shop deals set target all` for the whole shop. Use `shop deals set prog <prog>` to add an eligibility rule. The rule returns Boolean and accepts Character, Shop, Merchandise, Number and MudDateTime in that order. [FutureProg for builders](FutureProg_Builder_Guide.md)
 
+For merchandise sold by weight, use `preview 310g barley` to see the total including tax before using `buy 310g barley`. The shop checks available stock without taking payment or splitting the pile. Coin rounding and tax limits can make the result differ from multiplying the displayed unit price by the fraction ordered.
+
 For a bulk discount, edit the deal and use `shop deals set type volume 3`. Stock enough scarves to compare `preview 2 scarf` and `preview 3 scarf` after reopening. `deals scarf` shows the active offers, while `preview` shows the selected purchase and its price. The zone calculates applicable sales tax on the adjusted price.
 
 Cumulative adjustments are added together. If several eligible deals are marked non-cumulative, the shop picks the best one for the customer in the direction of trade and adds it to any cumulative deals. Inspect `shop deals show <deal>` before using `shop deals set cumulative`, which toggles stacking. Set expiry deliberately and use `shop deals list` to check the result. To end an offer early, select it with `shop deals edit <deal>`, then run `shop deals delete` and confirm.

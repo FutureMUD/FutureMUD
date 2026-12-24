@@ -32,7 +32,7 @@ public abstract partial class Shop
 		return GetPriceCalculation(actor, merchandise, quantity, actor, applicability);
 	}
 
-	private (decimal BaseUnitPrice, decimal AdjustedUnitPrice, decimal UnitTax, decimal Adjustment,
+	private (decimal BaseUnitPrice, decimal AdjustedUnitPrice, decimal Adjustment,
 		List<IShopDeal> SelectedDeals, ReplacementPrice Protection) CalculateUnitPrice(
 			ICharacter actor, IMerchandise merchandise, int quantity, ICharacter negotiatingCustomer,
 			ShopDealApplicability applicability, MudDateTime now, ReplacementQuotePath? path = null)
@@ -87,32 +87,31 @@ public abstract partial class Shop
 			adjustedUnitPrice = decimal.Ceiling(adjustedUnitPrice);
 		}
 
-        decimal unitTax = applicability == ShopDealApplicability.Buy
-            ? 0.0M
-            : Math.Round(
-                EconomicZone.SalesTaxes
-                    .Where(x => x.Applies(merchandise, actor))
-                    .Sum(x => x.TaxValue(merchandise, actor, adjustedUnitPrice)),
-                0,
-                MidpointRounding.AwayFromZero);
-		return (baseUnitPrice, adjustedUnitPrice, unitTax, adjustment, selectedDeals, protection);
+		return (baseUnitPrice, adjustedUnitPrice, adjustment, selectedDeals, protection);
 	}
 
 	public IShopPriceCalculation GetPriceCalculation(ICharacter actor, IMerchandise merchandise, int quantity,
 		ICharacter negotiatingCustomer, ShopDealApplicability applicability = ShopDealApplicability.Sell) =>
 		QuoteMerchandise(actor, merchandise, quantity, negotiatingCustomer, applicability, null);
 
-	internal IShopPriceCalculation GetSupplierQuote(IMerchandise merchandise, int quantity, ReplacementQuotePath path) =>
-		QuoteMerchandise(null!, merchandise, quantity, null!, ShopDealApplicability.Sell, path);
+	internal IShopPriceCalculation GetSupplierQuote(IMerchandise merchandise, int quantity, ReplacementQuotePath path,
+		decimal? weightUnits) =>
+		QuoteMerchandise(null!, merchandise, quantity, null!, ShopDealApplicability.Sell, path, weightUnits);
 
-	private IShopPriceCalculation QuoteMerchandise(ICharacter actor, IMerchandise merchandise, int quantity,
+	private ShopPriceCalculation QuoteMerchandise(ICharacter actor, IMerchandise merchandise, int quantity,
 		ICharacter negotiatingCustomer, ShopDealApplicability applicability, ReplacementQuotePath? path, decimal? weightUnits = null)
 	{
 		var now = EconomicZone.ZoneForTimePurposes.DateTime();
-		var (baseUnitPrice, adjustedUnitPrice, unitTax, adjustment, selectedDeals, protection) =
+		var (baseUnitPrice, adjustedUnitPrice, adjustment, selectedDeals, protection) =
 			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now, path);
-        decimal totalPretax = weightUnits.HasValue ? adjustedUnitPrice * weightUnits.Value : Math.Truncate(adjustedUnitPrice * quantity);
-        decimal includedTax = weightUnits.HasValue ? unitTax * weightUnits.Value : Math.Truncate(unitTax * quantity);
+		var weighed = weightUnits.HasValue || merchandise.MerchandiseType == MerchandiseType.Commodity;
+		var sale = applicability == ShopDealApplicability.Sell;
+		var terms = sale
+			? new ShopSaleTerms(adjustedUnitPrice, Currency, EconomicZone.SalesTaxes, merchandise, actor)
+			: default;
+		var (totalPretax, includedTax) = sale
+			? terms.Settle(weightUnits ?? quantity, weighed)
+			: (weightUnits.HasValue ? adjustedUnitPrice * weightUnits.Value : decimal.Truncate(adjustedUnitPrice * quantity), 0M);
         decimal totalPrice = totalPretax + includedTax;
 
         return new ShopPriceCalculation
@@ -125,12 +124,13 @@ public abstract partial class Shop
             MinimumUnitPrice = protection.Minimum,
             UnavailableReason = protection.Failure,
             AdjustedUnitPrice = adjustedUnitPrice,
-            UnitTax = unitTax,
+            SaleTerms = terms,
+            UnitTax = terms.Settle(1M, weighed).Tax,
             TotalPretaxPrice = totalPretax,
             IncludedTax = includedTax,
             TotalPrice = totalPrice,
             TotalPriceAdjustmentPercentage = adjustment,
-            VolumeDealsExist = Deals.Any(x => VolumeDealWouldApplyAtThreshold(x, merchandise, actor, applicability, now)),
+            VolumeDealsExist = !weightUnits.HasValue && Deals.Any(x => VolumeDealWouldApplyAtThreshold(x, merchandise, actor, applicability, now)),
             AppliedDeals = selectedDeals
         };
     }

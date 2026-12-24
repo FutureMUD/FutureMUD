@@ -2,6 +2,8 @@
 
 ## Existing-world accounting coverage
 
+Sales tax limits live in the existing tax definition XML. Older VAT and flat rules load with all three limits off. New shop sales use the currency's change coins without a migration or seeder rerun. Existing transactions, unpaid balances and past remittances retain their original precision. Reconcile them against the original payments before making any historical adjustment.
+
 Starting role allowances use existing role currency definitions and saved character effects. They apply to new approvals. Existing characters receive no inferred balance. Worlds that used an outfitting prog for the same allowance should remove the duplicate payment for future entrants.
 
 The EconomicSettlementRecords migration adds the settlement index and the payroll and hotel accounting fields. Existing worlds can enable either tax policy after upgrade without replaying a seeder. New snapshots distinguish native-currency trends from legacy all-currency totals. Historical captures, bank fees and shop receipts retain their recorded values. An old aggregate gives no reliable split by currency, and gaps in past movement events cannot be filled from a current balance. Operators can take a new baseline after upgrade. [Money flows and settlement records](Economy_System_Workflows_and_Integration.md#money-flows-and-settlement-records)

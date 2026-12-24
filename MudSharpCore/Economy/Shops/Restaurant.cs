@@ -1157,10 +1157,11 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			Currency.FindCoinsForAmount(amount, out var exact);
 			if (!exact) return RestaurantOperationResult.Fail("This refund cannot be paid exactly in cash.");
 		}
+		var unit = order.RefundUnit(ShopSaleTerms.ChangeIncrement(Currency));
+		var refundedTax = RestaurantServiceRules.RefundTax(order.Price, order.Tax,
+			order.GrossAmountPaid - order.AmountPaid, amount, unit);
 		refundMethod.GivePayment(amount);
-		order.AddPayment(recipient, amount, "Refund", $"Restaurant order #{order.Id:N0}", true);
-		var refundedPretax = order.Price <= 0.0M ? amount : order.PretaxPrice * amount / order.Price;
-		var refundedTax = order.Price <= 0.0M ? 0.0M : order.Tax * amount / order.Price;
+		order.AddPayment(recipient, amount, "Refund", order.RefundReference(unit), true);
 		if (order.Status is not (RestaurantOrderStatus.Cancelled or RestaurantOrderStatus.Failed) &&
 			order.GrossAmountPaid >= order.Price && order.AmountPaid <= 0.0M)
 		{
@@ -1173,6 +1174,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 		if (order.RevenueRecognised)
 		{
+			var refundedPretax = amount - refundedTax;
 			AddTransaction(new TransactionRecord(ShopTransactionType.Refund, Currency, this,
 				EconomicZone.ZoneForTimePurposes.DateTime(), employee, refundedPretax * -1.0M, refundedTax * -1.0M,
 				order.MenuItem.Merchandise));

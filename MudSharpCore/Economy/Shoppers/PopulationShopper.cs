@@ -315,7 +315,7 @@ internal sealed class PopulationShopper : ShopperBase
 						break;
 					}
 
-				var quote = line.Weight.HasValue ? calculation.AdjustedUnitPrice + calculation.UnitTax : calculation.TotalPrice;
+				var quote = calculation.TotalPrice;
 					if (quote < 0M || quote > remaining)
 					{
 						skipped.Add(quote < 0M

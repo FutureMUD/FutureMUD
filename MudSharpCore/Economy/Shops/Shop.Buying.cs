@@ -67,7 +67,7 @@ public abstract partial class Shop
 			}
 
 			var price = line.MerchandiseType == MerchandiseType.Commodity
-				? PriceAndTaxForMerchandiseWeight(actor, line, PricingWeightFor(line), ShopDealApplicability.Buy).Price
+				? PriceAndTaxForMerchandiseWeight(actor, line, PricingWeightFor(line), ShopDealApplicability.Buy).TotalPrice
 				: GetPriceCalculation(actor, line, 1, ShopDealApplicability.Buy).TotalPrice;
 			var remaining = RemainingPurchaseCapacity(this, line);
 			offers.Add([

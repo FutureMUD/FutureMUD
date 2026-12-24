@@ -13,6 +13,9 @@ namespace MudSharp.Economy
     public interface ISalesTax : IEditableItem, ISaveable
     {
         string MerchantDescription { get; }
+        decimal MinimumTax => 0M;
+        decimal TaxIncrement => 0M;
+        decimal MinimumPrice => 0M;
         bool Applies(IMerchandise merchandise, ICharacter purchaser);
         decimal TaxValue(IMerchandise merchandise, ICharacter purchaser);
         decimal TaxValue(IMerchandise merchandise, ICharacter purchaser, decimal saleValue);

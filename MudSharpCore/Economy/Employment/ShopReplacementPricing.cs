@@ -224,14 +224,13 @@ internal static class ShopReplacementPricing
 
 				var count = (int)decimal.Ceiling(units);
 				var quote = supplier is Shop store
-					? store.GetSupplierQuote(source, count, path)
+					? store.GetSupplierQuote(source, count, path, input.Line.Material == 0 ? null : units)
 					: supplier.GetPriceCalculation(null, source, count);
 				if (quote?.UnavailableReason is { } failure) return ReplacementPrice.Unavailable(failure);
 				if (quote is null || quote.TotalPrice < 0M) return ReplacementPrice.Unavailable(Invalid);
 
-				// A counted order uses checkout rounding. Weighed orders prorate tax as well as the net price.
-				batchCost += input.Line.Material == 0 ? quote.TotalPrice :
-					(quote.AdjustedUnitPrice + quote.UnitTax) * units;
+				batchCost += supplier is Shop || input.Line.Material == 0 ? quote.TotalPrice :
+					supplier.PriceForMerchandiseWeight(null, source, (double)input.Amount);
 			}
 
 			if (batchCost <= 0M)

@@ -1088,16 +1088,15 @@ The syntax is:
         actor.OutputHandler.Send(
             StringUtilities.GetTextTable(
                 from zone in actor.Gameworld.Zones
+                let clock = zone.Clocks.FirstOrDefault()
+                let calendar = zone.Calendars.FirstOrDefault()
                 select
                     new[]
                     {
-                        zone.Id.ToString(), zone.Name,
-                        zone.Clocks.FirstOrDefault()?
-                            .DisplayTime(zone.Time(zone.Clocks.First()),
-                                TimeDisplayTypes.Immortal) ?? "",
-                        zone.Calendars.FirstOrDefault()?
-                            .DisplayDate(zone.Date(zone.Calendars.First()),
-                                CalendarDisplayMode.Short) ?? "",
+                        zone.Id.ToString("N0", actor), zone.Name,
+                        clock?.DisplayTime(zone.Time(clock), TimeDisplayTypes.Immortal) ?? "",
+                        clock == null || calendar == null ? "" :
+                            calendar.DisplayDate(zone.Date(calendar), CalendarDisplayMode.Short),
                         zone.Rooms.Count().ToString("N0", actor),
                         zone.Shard.Name
                     },

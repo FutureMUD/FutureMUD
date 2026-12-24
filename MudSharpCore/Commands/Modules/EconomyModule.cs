@@ -1320,6 +1320,55 @@ The syntax for this command is as follows:
         shop.ShowDeals(actor, purchaser, merch);
     }
 
+    private static IMerchandise ParsePurchase(ICharacter actor, IShop shop, StringStack ss,
+        out int quantity, out double? commodityWeight)
+    {
+        IMerchandise merch;
+        string firstArg = ss.PopSpeech();
+        string target = firstArg;
+        quantity = 1;
+        commodityWeight = null;
+        if (!ss.IsFinished && int.TryParse(firstArg, out int newquantity))
+        {
+            if (newquantity < 1)
+            {
+                actor.OutputHandler.Send("You must specify a quantity that is 1 or more.");
+                return null;
+            }
+
+            quantity = newquantity;
+            target = ss.PopSpeech();
+        }
+        else if (!ss.IsFinished)
+        {
+            var parsedWeight = actor.Gameworld.UnitManager.GetBaseUnits(firstArg, Framework.Units.UnitType.Mass,
+                out var weightSuccess);
+            if (weightSuccess && double.IsFinite(parsedWeight) && parsedWeight > 0.0)
+            {
+                commodityWeight = parsedWeight;
+                target = ss.PopSpeech();
+            }
+        }
+
+        if (int.TryParse(target, out int value))
+        {
+            merch = shop.StockedMerchandise.OrderBy(x => x.Name).ElementAtOrDefault(value - 1);
+        }
+        else
+        {
+            merch = shop.StockedMerchandise.OrderBy(x => x.Name).GetFromItemListByKeywordIncludingNames(target, actor);
+        }
+
+        if (merch == null)
+        {
+            actor.OutputHandler.Send(
+                "This shop doesn't appear to be selling anything like that.\nSee LIST for a list of merchandise for sale.");
+            return null;
+        }
+
+        return merch;
+    }
+
     [PlayerCommand("Preview", "preview")]
     [RequiredCharacterState(CharacterState.Conscious)]
     [NoCombatCommand]
@@ -1329,7 +1378,8 @@ The syntax for this command is as follows:
 The syntax is as follows:
 
 	#3preview <thing>#0 - previews buying a specified item
-	#3preview <quantity> <thing>#0- previews buying the specified quantity of the thing", AutoHelp.HelpArgOrNoArg)]
+	#3preview <quantity> <thing>#0 - previews buying the specified quantity of the thing
+	#3preview <weight> <commodity>#0 - quotes the total price for that weight, including tax", AutoHelp.HelpArgOrNoArg)]
     protected static void Preview(ICharacter actor, string command)
     {
         StringStack ss = new(command.RemoveFirstWord());
@@ -1344,26 +1394,22 @@ The syntax is as follows:
             return;
         }
 
-        string firstArg = ss.PopSpeech();
-        string target = firstArg;
-        int quantity = 1;
-        if (!ss.IsFinished && int.TryParse(firstArg, out int newquantity))
+        var merch = ParsePurchase(actor, shop, ss, out var quantity, out var commodityWeight);
+        if (merch == null) return;
+
+        if (commodityWeight is { } weight)
         {
-            if (newquantity < 1)
+            var check = shop.CanBuyCommodityWeight(actor, merch, weight, null, []);
+            if (!check.Truth)
             {
-                actor.OutputHandler.Send("You must specify a quantity that is 1 or more.");
+                actor.OutputHandler.Send($"You cannot buy that amount because {check.Reason}".Fullstop());
                 return;
             }
 
-            quantity = newquantity;
-            target = ss.PopSpeech();
-        }
-
-        IMerchandise merch = shop.StockedMerchandise.OrderBy(x => x.Name).GetFromItemListByKeywordIncludingNames(target, actor);
-        if (merch == null)
-        {
+            var mass = actor.Gameworld.UnitManager.DescribeExact(weight, Framework.Units.UnitType.Mass, actor);
+            var total = shop.PriceForMerchandiseWeight(actor, merch, weight);
             actor.OutputHandler.Send(
-                "This shop doesn't appear to be selling anything like that.\nSee LIST for a list of merchandise for sale.");
+                $"The price for {mass.ColourValue()} of {merch.ListDescription.ColourObject()} would be {shop.Currency.Describe(total, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}.");
             return;
         }
 
@@ -1486,48 +1532,8 @@ The syntax for this command is as follows:
             return;
         }
 
-        string firstArg = ss.PopSpeech();
-        string target = firstArg;
-        int quantity = 1;
-        double? commodityWeight = null;
-        if (!ss.IsFinished && int.TryParse(firstArg, out int newquantity))
-        {
-            if (newquantity < 1)
-            {
-                actor.OutputHandler.Send("You must specify a quantity that is 1 or more.");
-                return;
-            }
-
-            quantity = newquantity;
-            target = ss.PopSpeech();
-        }
-        else if (!ss.IsFinished)
-        {
-            var parsedWeight = actor.Gameworld.UnitManager.GetBaseUnits(firstArg, Framework.Units.UnitType.Mass,
-                out var weightSuccess);
-            if (weightSuccess && parsedWeight > 0.0)
-            {
-                commodityWeight = parsedWeight;
-                target = ss.PopSpeech();
-            }
-        }
-
-        IMerchandise merch;
-        if (int.TryParse(target, out int value))
-        {
-            merch = shop.StockedMerchandise.OrderBy(x => x.Name).ElementAtOrDefault(value - 1);
-        }
-        else
-        {
-            merch = shop.StockedMerchandise.OrderBy(x => x.Name).GetFromItemListByKeywordIncludingNames(target, actor);
-        }
-
-        if (merch == null)
-        {
-            actor.OutputHandler.Send(
-                "This shop doesn't appear to be selling anything like that.\nSee LIST for a list of merchandise for sale.");
-            return;
-        }
+        var merch = ParsePurchase(actor, shop, ss, out var quantity, out var commodityWeight);
+        if (merch == null) return;
 
         IPaymentMethod payment = null;
         if (ss.IsFinished)

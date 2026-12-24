@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Body.Position.PositionStates;
 using MudSharp.Body.Traits;
 using MudSharp.Character;
 using MudSharp.Database;
@@ -25,6 +26,37 @@ namespace MudSharp_Unit_Tests;
 [DoNotParallelize]
 public class GameItemDescriptionOverrideTests
 {
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void HowSeen_PositionEmote_ReplacesCustomSentenceWithColouredShortDescription(bool useSkin)
+	{
+		var (item, proto, skin, viewer) = CreateItem();
+		proto.SetupGet(x => x.OverridesLongDescription).Returns(true);
+		proto.SetupGet(x => x.LongDescription).Returns("A plain token lies here.");
+		proto.SetupGet(x => x.CustomColour).Returns(Telnet.Green);
+		skin.SetupGet(x => x.LongDescription).Returns("A painted token lies here.");
+		if (useSkin) item.Skin = skin.Object;
+		var subject = useSkin ? "A painted token" : "A plain token";
+		item.SetState(PositionUndefined.Instance);
+		var emote = new Mock<IEmote>();
+		emote.Setup(x => x.ParseFor(viewer.Object, PerceiveIgnoreFlags.None)).Returns("against the tiles");
+		item.SetEmote(emote.Object);
+		var flags = PerceiveIgnoreFlags.IgnoreLiquidsAndFlags | PerceiveIgnoreFlags.IgnorePlanes;
+		var rendered = item.HowSeen(viewer.Object, true, DescriptionType.Long, true, flags);
+		Assert.AreEqual($"{subject} is here, against the tiles.", rendered.StripANSIColour());
+		StringAssert.Contains(rendered, Telnet.Green.ToString());
+		Assert.AreEqual($"{subject} is here.", item.HowSeen(viewer.Object, true, DescriptionType.Long, false,
+			flags | PerceiveIgnoreFlags.IgnorePositionInformationForLongDesc));
+		item.SetEmote(null!);
+		Assert.AreEqual($"{subject} lies here.", Describe(item, viewer.Object, DescriptionType.Long));
+		var target = new Mock<IPerceivable>();
+		target.Setup(x => x.HowSeen(viewer.Object, false, DescriptionType.Short, true, PerceiveIgnoreFlags.None))
+			.Returns("a shelf");
+		item.SetTarget(target.Object);
+		Assert.AreEqual($"{subject} is here by a shelf.", Describe(item, viewer.Object, DescriptionType.Long));
+	}
+
 	[TestMethod]
 	[DataRow(DescriptionType.Short, "a plain token", "a painted token", "a personal token")]
 	[DataRow(DescriptionType.Full, "A plain token.", "A painted token.", "A personal token.")]

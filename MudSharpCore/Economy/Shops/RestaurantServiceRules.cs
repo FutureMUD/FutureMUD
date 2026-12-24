@@ -9,6 +9,28 @@ namespace MudSharp.Economy.Shops;
 /// </summary>
 public static class RestaurantServiceRules
 {
+	// Difference cumulative shares so splitting a refund cannot create or lose tax.
+	internal static decimal RefundTax(decimal price, decimal tax, decimal refunded, decimal amount, decimal coin)
+	{
+		if (price <= 0M || tax == 0M) return 0M;
+		decimal Share(decimal total)
+		{
+			if (total >= price) return tax;
+			if (coin <= 0M || tax % coin != 0M || price % coin != 0M) return tax * total / price;
+			decimal WholeShare(decimal value) =>
+				decimal.Round(tax * value / price / coin, MidpointRounding.AwayFromZero) * coin;
+
+			var fraction = total % coin;
+			var whole = total - fraction;
+			var allocated = WholeShare(whole);
+			// A bank can refund part of the next coin. Never reverse more tax than it pays.
+			return fraction == 0M ? allocated :
+				allocated + (WholeShare(whole + coin) - allocated) * fraction / coin;
+		}
+
+		return Share(refunded + amount) - Share(refunded);
+	}
+
 	public const string MaximumOrderQuantityConfiguration = "RestaurantMaximumOrderQuantity";
 	public const int MaximumSafeQuantity = 1000;
 	public static bool IsSafeOrderQuantity(int quantity) => quantity is >= 1 and <= MaximumSafeQuantity;

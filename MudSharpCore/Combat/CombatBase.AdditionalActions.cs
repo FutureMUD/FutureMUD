@@ -64,10 +64,17 @@ public abstract partial class CombatBase : IAdditionalCombatActionResolver
 			}
 			if (Current())
 				actor.AddEffect(new AdditionalCombatActionRecovery(actor), GetCombatDelay(actor, result.RecoveryDifficulty, move.BaseDelay));
-			if (ReferenceEquals(actor.Combat, this) && !actor.CheckCombatStatus()) LeaveCombat(actor);
-			if (target is not null && ReferenceEquals(target.Combat, this) && !target.CheckCombatStatus()) LeaveCombat(target);
+			CheckAfterAdditionalAction(actor);
+			if (target is not null) CheckAfterAdditionalAction(target);
 			return true;
 		}
 		finally { _additionalActions.Remove(actor); }
+	}
+
+	private void CheckAfterAdditionalAction(ICharacter participant)
+	{
+		// A status callback can end this combat or move the participant into another fight.
+		if (!ReferenceEquals(participant.Combat, this) || participant.CheckCombatStatus()) return;
+		if (ReferenceEquals(participant.Combat, this)) LeaveCombat(participant);
 	}
 }

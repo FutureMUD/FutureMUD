@@ -1,6 +1,7 @@
 using ExpressionEngine;
 using MudSharp.Body.Position;
 using MudSharp.Body.Position.PositionStates;
+using MudSharp.Effects.Concrete;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Combat;
@@ -592,6 +593,37 @@ public static class CombatExtensions
                 return false;
         }
     }
+
+	internal static void EstablishMutualEngagement(this ICharacter actor, IPerceiver target)
+	{
+		var grappling = actor.EffectsOfType<IGrappling>().Any(x => x.Target == target) ||
+		                actor.EffectsOfType<IBeingGrappled>().Any(x => x.Grappling.Owner == target);
+		var melee = target.ColocatedWith(actor) &&
+		            (grappling || !actor.CombatSettings.PreferredRangedMode.IsRangedStartDesiringStrategy() ||
+		             !target.CombatSettings.PreferredRangedMode.IsRangedStartDesiringStrategy());
+
+		actor.MeleeRange = melee;
+		target.MeleeRange = melee;
+		actor.CombatStrategyMode = melee ? actor.CombatSettings.PreferredMeleeMode : actor.CombatSettings.PreferredRangedMode;
+		target.CombatStrategyMode = melee ? target.CombatSettings.PreferredMeleeMode : target.CombatSettings.PreferredRangedMode;
+		if (!melee) return;
+
+		if (grappling && target is ICharacter opponent)
+		{
+			actor.AddEffect(new ClinchEffect(actor, opponent));
+			opponent.AddEffect(new ClinchEffect(opponent, actor));
+		}
+
+		ReleaseIncompatibleAim(actor, target);
+		ReleaseIncompatibleAim(target, actor);
+
+		static void ReleaseIncompatibleAim(IPerceiver participant, IPerceiver opponent)
+		{
+			if (participant.Aim is not { } aim || aim.Target == opponent && aim.Weapon.WeaponType.FireableInMelee) return;
+			aim.ReleaseEvents();
+			participant.Aim = null;
+		}
+	}
 
     public static bool IsRangedStartDesiringStrategy(this CombatStrategyMode mode)
     {

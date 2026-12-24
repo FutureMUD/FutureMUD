@@ -5,6 +5,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
 using MudSharp.Body.Disfigurements;
+using MudSharp.Character;
+using MudSharp.Character.Heritage;
 using MudSharp.CharacterCreation;
 using MudSharp.Form.Characteristics;
 using MudSharp.Form.Shape;
@@ -105,6 +107,21 @@ public class CharacteristicMarkupTests
 		template.Setup(x => x.SelectedDisfigurements).Returns(Enumerable.Range(0, 11)
 			.Select(_ => ((IDisfigurementTemplate)Mock.Of<ITattooTemplate>(), Mock.Of<IBodypart>())).ToList());
 		Assert.AreEqual("heavy ", template.Object.ParseCharacteristics(input, null!));
+	}
+
+	[TestMethod]
+	public void ParseCharacteristics_BodyUsesActorsCultureAndApparentGender()
+	{
+		var culture = new Mock<ICulture>();
+		culture.SetupGet(x => x.Name).Returns("Local");
+		culture.Setup(x => x.PersonWord(Gender.Enum)).Returns("Man");
+		var actor = new Mock<ICharacter>();
+		actor.SetupGet(x => x.Culture).Returns(culture.Object);
+		var body = new Mock<IBody>();
+		body.SetupGet(x => x.Actor).Returns(actor.Object);
+		body.Setup(x => x.ApparentGender(It.IsAny<IPerceiver>())).Returns(Gender);
+
+		Assert.AreEqual("a local man", body.Object.ParseCharacteristics("&a_an[&culture &personword]", null!));
 	}
 
 	[TestMethod]

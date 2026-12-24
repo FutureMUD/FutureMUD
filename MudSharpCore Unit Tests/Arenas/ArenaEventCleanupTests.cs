@@ -100,6 +100,36 @@ public class ArenaEventCleanupTests
     }
 
 	[TestMethod]
+	[DataRow(true, false, true)]
+	[DataRow(false, false, false)]
+	[DataRow(true, true, false)]
+	public void Resolve_StopsOnlyFriendlyArenaBoutsBeforeDeferredCleanup(bool friendly, bool outsider, bool stop)
+	{
+		var room = Mock.Of<IRoom>();
+		var combat = new Mock<ICombat>();
+		combat.SetupGet(x => x.Friendly).Returns(friendly);
+		var red = Mock.Of<ICharacter>(x => x.Id == 500 && x.IsPlayerCharacter && x.Location == room && x.Combat == combat.Object);
+		var white = Mock.Of<ICharacter>(x => x.Id == 501 && x.IsPlayerCharacter && x.Location == room && x.Combat == combat.Object);
+		var guest = Mock.Of<ICharacter>(x => x.Id == 502 && x.Location == room);
+		combat.SetupGet(x => x.Combatants).Returns(outsider ? [red, white, guest] : [red, white]);
+		var world = BuildGameworld(red);
+		world.Setup(x => x.TryGetCharacter(501L, It.IsAny<bool>())).Returns(white);
+		Mock.Get(world.Object.Rooms).Setup(x => x.Get(1L)).Returns(room);
+		world.SetupGet(x => x.ArenaBettingService).Returns(Mock.Of<IArenaBettingService>());
+		var bout = BuildLiveEvent(world.Object, points: true);
+		bout.RecordOutcome(ArenaOutcome.Win, [0]);
+
+		bout.Resolve();
+		bout.Resolve();
+
+		Assert.AreEqual(ArenaEventState.Resolving, bout.State);
+		Assert.AreEqual(ArenaOutcome.Win, bout.Outcome);
+		combat.Verify(x => x.LeaveCombat(red), stop ? Times.Once() : Times.Never());
+		combat.Verify(x => x.LeaveCombat(white), stop ? Times.Once() : Times.Never());
+		combat.Verify(x => x.LeaveCombat(guest), Times.Never);
+	}
+
+	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
 	public void Surrender_PointsBout_ResolvesOnceEvenWhenScorecardFavoursConcedingFighter(bool teammate)

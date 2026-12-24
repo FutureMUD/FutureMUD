@@ -505,7 +505,7 @@ m.Groups[4].Value.Replace("@", obscurer.DescribeCharacteristic(type.Item1, voyeu
                         IHaveRace race = owner as IHaveRace;
                         return race?.Race?.Name.ToLowerInvariant() ?? "unknown";
                     case "culture":
-                        IHaveCulture culture = owner as IHaveCulture;
+                        IHaveCulture culture = owner as IHaveCulture ?? (owner as IBody)?.Actor;
                         return culture?.Culture?.Name.ToLowerInvariant() ?? "unknown";
                     case "ethnicity":
                         IHaveRace ethnicity = owner as IHaveRace;
@@ -514,7 +514,7 @@ m.Groups[4].Value.Replace("@", obscurer.DescribeCharacteristic(type.Item1, voyeu
                         ethnicity = owner as IHaveRace;
                         return ethnicity?.Ethnicity?.EthnicGroup.ToLowerInvariant() ?? "unknown";
                     case "personword":
-                        culture = owner as IHaveCulture;
+                        culture = owner as IHaveCulture ?? (owner as IBody)?.Actor;
                         return culture?.Culture.PersonWord(gender.Enum).ToLowerInvariant() ?? "unknown";
                     case "age":
                         race = owner as IHaveRace;

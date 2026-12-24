@@ -404,7 +404,7 @@ public abstract partial class CombatBase : ICombat
                             $"Combat Idle for {perceiver.HowSeen(perceiver, flags: PerceiveIgnoreFlags.IgnoreCanSee | PerceiveIgnoreFlags.IgnoreSelf)}"),
                     perceiver);
 
-            if (!perceiver.CheckCombatStatus())
+            if (!perceiver.CheckCombatStatus() && ReferenceEquals(perceiver.Combat, this))
             {
                 LeaveCombat(perceiver);
             }
@@ -461,15 +461,17 @@ public abstract partial class CombatBase : ICombat
 		// Status/recovery scheduling belongs to the ongoing combat, including autonomous turns after hit.
 		using var autonomousContinuation = MudSharp.NPC.AI.CommandExecutionScope.EnterIndependent();
 
-        if (perceiver.CombatTarget?.CheckCombatStatus() == false)
+        var target = perceiver.CombatTarget;
+        if (target?.CheckCombatStatus() == false)
         {
-            LeaveCombat(perceiver.CombatTarget);
+            if (ReferenceEquals(target.Combat, this)) LeaveCombat(target);
             return;
         }
 
+        if (!ReferenceEquals(perceiver.Combat, this)) return;
         if (!perceiver.CheckCombatStatus())
         {
-            LeaveCombat(perceiver);
+            if (ReferenceEquals(perceiver.Combat, this)) LeaveCombat(perceiver);
             return;
         }
 
@@ -494,6 +496,7 @@ public abstract partial class CombatBase : ICombat
         if (perceiver.CombatTarget == null)
         {
             perceiver.AcquireTarget();
+            if (!ReferenceEquals(perceiver.Combat, this)) return;
         }
 
         if (perceiver.CombatTarget == null)
@@ -514,7 +517,7 @@ public abstract partial class CombatBase : ICombat
                 perceiver.AddEffect(new IdleCombatant(perceiver, this));
             }
 
-            if (!perceiver.CheckCombatStatus())
+            if (!perceiver.CheckCombatStatus() && ReferenceEquals(perceiver.Combat, this))
             {
                 LeaveCombat(perceiver);
             }

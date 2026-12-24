@@ -94,6 +94,31 @@ public class DualWieldDoubleAttackTests
 	}
 
 	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void AdditionalAction_StatusCallbackChangesCombat_DoesNotRemoveParticipantAgain(bool actorLeaves)
+	{
+		using var f = new Fixture();
+		f.Actor.SetupGet(x => x.Effects).Returns([]);
+		var participant = actorLeaves ? f.Actor : f.Target;
+		var replacement = new Mock<ICombat>().Object;
+		participant.Setup(x => x.CheckCombatStatus()).Returns(() =>
+		{
+			f.Combat.LeaveCombat(participant.Object);
+			participant.Object.Combat = replacement;
+			return false;
+		});
+		var move = new Mock<ICombatMove>();
+		move.SetupGet(x => x.Assailant).Returns(f.Actor.Object);
+		move.SetupGet(x => x.CharacterTargets).Returns([f.Target.Object]);
+		move.Setup(x => x.ResolveMove(It.IsAny<ICombatMove>())).Returns(new CombatMoveResult());
+
+		Assert.IsTrue(f.Combat.TryResolveAdditionalAction(f.Actor.Object, move.Object));
+		Assert.AreSame(replacement, participant.Object.Combat);
+		Assert.AreEqual(1, f.Combat.LeaveCalls);
+	}
+
+	[TestMethod]
 	public void AdditionalAction_ParalysedActorCannotBypassNativeCombatStoppers()
 	{
 		using var f = new Fixture();
@@ -164,7 +189,12 @@ public class DualWieldDoubleAttackTests
 		public override string CombatHeaderDescription => "test";
 		public override string LDescAddendumFor(ICombatant combatant, IPerceiver voyeur) => "test";
 		public override void JoinCombat(IPerceiver character, Difficulty initialDelayDifficulty = Difficulty.Automatic, bool preserveHide = false) => _combatants.Add(character);
-		public override bool LeaveCombat(IPerceiver character) => _combatants.Remove(character);
+		public int LeaveCalls { get; private set; }
+		public override bool LeaveCombat(IPerceiver character)
+		{
+			LeaveCalls++;
+			return _combatants.Remove(character);
+		}
 		public override void EndCombat(bool echo) { }
 		public override void TruceRequested(IPerceiver combatant) { }
 		protected override void FireOnUseProg(ICombatMove move) { Uses++; OnUse?.Invoke(); }

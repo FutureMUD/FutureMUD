@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -46,6 +47,97 @@ public class RestaurantDeliveryTests
 		}
 
 		public bool Deliver() => Restaurant.TryDeliverAutomatically(Shop.Object, Guest.Object, Meal.Object);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void StaffedService_PlatesWithinReachAndReleasesTheWorkSurface(bool permitted)
+	{
+		var kitchen = new Kitchen();
+		kitchen.Guest.SetupGet(x => x.Location).Returns(kitchen.Source.Object);
+		kitchen.Guest.SetupGet(x => x.RoomLayer).Returns(RoomLayer.InTrees);
+		var plate = new Mock<IGameItem>();
+		plate.SetupProperty(x => x.RoomLayer);
+		IRoom? location = null;
+		plate.SetupGet(x => x.Location).Returns(() => location!);
+		kitchen.Source.Setup(x => x.Insert(plate.Object, true)).Callback(() => location = kitchen.Source.Object);
+		// Extraction alone does not clear an item's direct location in a real room.
+		plate.Setup(x => x.Get(null!)).Callback(() =>
+		{
+			kitchen.Source.Object.Extract(plate.Object);
+			location = null;
+		}).Returns(plate.Object);
+		kitchen.Body.Setup(x => x.CanPut(kitchen.Meal.Object, plate.Object, null, 0, false)).Returns(() =>
+		{
+			Assert.AreSame(kitchen.Source.Object, location);
+			Assert.AreEqual(RoomLayer.InTrees, plate.Object.RoomLayer);
+			return permitted;
+		});
+
+		Assert.AreEqual(permitted, Restaurant.TryPutPreparedItem(kitchen.Guest.Object, kitchen.Meal.Object, plate.Object));
+
+		Assert.IsNull(location);
+		plate.Verify(x => x.Get(null!), Times.Once);
+		kitchen.Source.Verify(x => x.Extract(plate.Object), Times.Once);
+		kitchen.Body.Verify(x => x.Put(kitchen.Meal.Object, plate.Object, null, 0, null, false, false),
+			permitted ? Times.Once() : Times.Never());
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void StaffedService_LeavesTransferredPlatesWithTheirNewCustodian(bool pickedUp)
+	{
+		var kitchen = new Kitchen();
+		kitchen.Guest.SetupGet(x => x.Location).Returns(kitchen.Source.Object);
+		var plate = new Mock<IGameItem>();
+		IRoom? location = null;
+		plate.SetupGet(x => x.Location).Returns(() => location!);
+		kitchen.Source.Setup(x => x.Insert(plate.Object, true)).Callback(() => location = kitchen.Source.Object);
+		kitchen.Body.Setup(x => x.CanPut(kitchen.Meal.Object, plate.Object, null, 0, false)).Returns(true);
+		kitchen.Body.Setup(x => x.Put(kitchen.Meal.Object, plate.Object, null, 0, null, false, false)).Callback(() =>
+		{
+			if (pickedUp)
+			{
+				plate.SetupGet(x => x.InInventoryOf).Returns(kitchen.Body.Object);
+			}
+			else
+			{
+				location = kitchen.DiningRoom.Object;
+			}
+		});
+
+		Assert.IsFalse(Restaurant.TryPutPreparedItem(kitchen.Guest.Object, kitchen.Meal.Object, plate.Object));
+		kitchen.Body.Verify(x => x.Put(kitchen.Meal.Object, plate.Object, null, 0, null, false, false), Times.Once);
+		kitchen.Source.Verify(x => x.Extract(plate.Object), Times.Never);
+		plate.Verify(x => x.Get(null!), Times.Never);
+		plate.Verify(x => x.Delete(), Times.Never);
+	}
+
+	[TestMethod]
+	public void StaffedService_WhenAPutHookFailsAfterPlating_LeavesTheMealInReach()
+	{
+		var kitchen = new Kitchen();
+		kitchen.Guest.SetupGet(x => x.Location).Returns(kitchen.Source.Object);
+		var plate = new Mock<IGameItem>();
+		IRoom? location = null;
+		plate.SetupGet(x => x.Location).Returns(() => location!);
+		kitchen.Source.Setup(x => x.Insert(plate.Object, true)).Callback(() => location = kitchen.Source.Object);
+		kitchen.Source.Setup(x => x.Extract(plate.Object)).Callback(() => location = null);
+		kitchen.Body.Setup(x => x.CanPut(kitchen.Meal.Object, plate.Object, null, 0, false)).Returns(true);
+		kitchen.Body.Setup(x => x.Put(kitchen.Meal.Object, plate.Object, null, 0, null, false, false)).Callback(() =>
+		{
+			kitchen.Meal.SetupGet(x => x.ContainedIn).Returns(plate.Object);
+			throw new InvalidOperationException("Inventory hook failed after transfer");
+		});
+
+		Assert.ThrowsExactly<InvalidOperationException>(() =>
+			Restaurant.TryPutPreparedItem(kitchen.Guest.Object, kitchen.Meal.Object, plate.Object));
+		Assert.AreSame(plate.Object, kitchen.Meal.Object.ContainedIn);
+		Assert.AreSame(kitchen.Source.Object, location);
+		kitchen.Source.Verify(x => x.Extract(plate.Object), Times.Never);
+		plate.Verify(x => x.Get(null!), Times.Never);
 	}
 
 	[TestMethod]

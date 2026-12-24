@@ -919,6 +919,10 @@ Cancellation is exact-request scoped. Hospital-started `SurgicalProcedureEffect`
 
 ## Restaurant and Cafe Service
 
+During staffed preparation, a reserved plate or package is placed at the employee's layer and route position for the ordinary inventory check and transfer. The whole item must fit. The restaurant puts the filled container on the kitchen pass or returns an unused container to its store. If an inventory callback moves the container elsewhere or takes custody, preparation fails for recovery and leaves the container with its new owner.
+
+When a restaurant sends an employment worker to another room, the worker waits there for the next service tick before resuming idle travel to the shopfront. This lets a server collect food from the kitchen or return an empty plate. The temporary trip belongs to the worker and the active restaurant. It grants no access or duties, and is discarded on restart. The persisted order and physical items determine what service can resume.
+
 Restaurant saves retain room assignments by room and role, table designations by item, and kitchen storage by item within each shop. They update storage roles in place and add or remove only the links that changed. The shop and its configuration share the same save batch.
 
 Automated table and takeaway service remove a prepared item from its kitchen or serving room before delivery. Each order keeps the identity of its dish or package, including when the customer has no free hand. A change of custody during removal prevents a second placement.

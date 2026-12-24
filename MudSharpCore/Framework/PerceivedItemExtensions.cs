@@ -1,7 +1,10 @@
+using MudSharp.Body;
 using MudSharp.Character.Heritage;
 using MudSharp.Commands.Socials;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
+using MudSharp.Effects.Concrete;
+using MudSharp.Effects.Interfaces;
 using MudSharp.NPC;
 using MudSharp.NPC.AI;
 using MudSharp.ThirdPartyCode;
@@ -106,7 +109,9 @@ public static class PathSearch
                 return true;
             }
 
-            if (who.Body.CouldOpen(exit.Exit.Door))
+            if (who.Location == exit.Origin
+                    ? who.Body.CouldOpen(exit.Exit.Door)
+                    : CouldOpenOnArrival(who, exit))
             {
                 return true;
             }
@@ -141,6 +146,47 @@ public static class PathSearch
             return false;
         };
     }
+
+	// A later edge can be several rooms away. CanManipulateItem and CanUnlock deliberately
+	// require physical proximity, so only use them when actually standing at that edge.
+	internal static bool CouldOpenOnArrival(ICharacter actor, IRoomExit side)
+	{
+		var door = side.Exit.Door;
+		if (door is null || !ReferenceEquals(door.InstalledExit, side.Exit) ||
+		    !actor.CanPerformManualAction(out _) || !actor.CanReachDoorOnArrival(door, side.Origin) ||
+		    RoomPolicyRules.OpeningDenialFrom(actor, side) is not null)
+		{
+			return false;
+		}
+
+		if (door.CanOpen(actor.Body))
+		{
+			return true;
+		}
+
+		if (door.WhyCannotOpen(actor.Body) != WhyCannotOpenReason.Locked ||
+		    door.Parent.EffectsOfType<IOverrideLockEffect>().Any(x => x.Applies(actor)))
+		{
+			return false;
+		}
+
+		var locks = door.LocksIncludingBuiltIn().Where(x => x.IsLocked).ToList();
+		if (locks.Count == 0)
+		{
+			return false;
+		}
+
+		foreach (var key in FollowingPath.AccessibleKeys(actor))
+		{
+			locks.RemoveAll(x => x.CouldUnlockOnArrival(actor, key));
+			if (locks.Count == 0)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
 }
 
 public static class PerceivedItemExtensions

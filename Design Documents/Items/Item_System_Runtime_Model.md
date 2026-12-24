@@ -69,6 +69,10 @@ This document explains how the item system is structured in code and at runtime:
 
 Timed description addenda transferred by the native item morph path retain their absolute UTC expiry deadline. Adding the transferred effect with its remaining duration replaces any schedule created by `InitialEffect`, so one effect has one queued expiry callback. Overdue cold storage retires silently; live expiry announces once. See [the description-addendum contract](../Magic/Magic_Gathering.md).
 
+## Removing externally equipped clothing
+
+An outfit can place a garment directly on a body without first putting it in a hand. A loaded inventory can also have a holder link for the same garment. In either case, when the wearer removes it into a free hand, the body checks the exact worn item and establishes the holder link before clearing the wearer. The ordinary hand placement still checks custody after removal callbacks. A callback that moves or destroys the item takes precedence. External stripping and removals that deliberately skip hand placement keep their existing behaviour.
+
 ## Wearable numeric persistence
 
 Wear eligibility rejects a profile when its required bodyparts or bodypart shapes cannot be mapped to the wearer. A null profile mapping is an ordinary fit failure; automatic selection may continue to another compatible profile.

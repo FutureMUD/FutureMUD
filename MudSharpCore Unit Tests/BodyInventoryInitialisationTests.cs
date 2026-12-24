@@ -1,8 +1,14 @@
 #nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using MudSharp.Body;
 using MudSharp.Body.Implementations;
+using MudSharp.GameItems;
+using MudSharp.GameItems.Interfaces;
+using MudSharp.GameItems.Inventory;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
@@ -11,6 +17,62 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class BodyInventoryInitialisationTests
 {
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void RemoveWornItem_FreshOrRestoredOutfit_KeepsCustodyWhenWearEnds(bool restored)
+	{
+		var (body, item, holder, wearable) = WornItem();
+		if (restored) holder.HeldBy = body;
+
+		Assert.IsTrue(body.TryPrepareWornItemForHand(item.Object));
+		wearable.SetupGet(x => x.WornBy).Returns((IBody)null!);
+		Assert.AreSame(body, item.Object.InInventoryOf);
+
+		// A removal callback that moves the item must remain authoritative.
+		var recipient = Mock.Of<IBody>();
+		holder.HeldBy = recipient;
+		Assert.IsFalse(body.TryPrepareWornItemForHand(item.Object));
+		Assert.AreSame(recipient, item.Object.InInventoryOf);
+	}
+
+	[TestMethod]
+	public void RemoveWornItem_StaleWearRecord_DoesNotClaimMovedItem()
+	{
+		var (body, item, holder, wearable) = WornItem();
+		var recipient = Mock.Of<IBody>();
+		holder.HeldBy = recipient;
+		Assert.IsFalse(body.TryPrepareWornItemForHand(item.Object));
+		Assert.AreSame(recipient, holder.HeldBy);
+
+		holder.HeldBy = null!;
+		item.SetupGet(x => x.ContainedIn).Returns(Mock.Of<IGameItem>());
+		Assert.IsFalse(body.TryPrepareWornItemForHand(item.Object));
+		Assert.IsNull(holder.HeldBy);
+
+		item.SetupGet(x => x.ContainedIn).Returns((IGameItem)null!);
+		wearable.SetupGet(x => x.WornBy).Returns(recipient);
+		Assert.IsFalse(body.TryPrepareWornItemForHand(item.Object));
+		Assert.IsNull(holder.HeldBy);
+	}
+
+	private static (Body, Mock<IGameItem>, IHoldable, Mock<IWearable>) WornItem()
+	{
+		var body = TestObjectFactory.CreateUninitialized<Body>();
+		SetNewCollection(body, "_wornItems");
+		var item = new Mock<IGameItem>();
+		var holder = new Mock<IHoldable>();
+		holder.SetupProperty(x => x.HeldBy);
+		var wearable = new Mock<IWearable>();
+		wearable.SetupGet(x => x.WornBy).Returns(body);
+		item.Setup(x => x.GetItemType<IHoldable>()).Returns(holder.Object);
+		item.Setup(x => x.GetItemType<IWearable>()).Returns(wearable.Object);
+		item.SetupGet(x => x.InInventoryOf).Returns(() => holder.Object.HeldBy ?? wearable.Object.WornBy);
+		var worn = (List<(IGameItem, IWear, IWearlocProfile)>)body.WornItemsFullInfo;
+		worn.Add((item.Object, Mock.Of<IWear>(), Mock.Of<IWearlocProfile>()));
+		return (body, item, holder.Object, wearable);
+	}
+
 	[TestMethod]
 	public void SetIDFromDatabase_ParentCharacterInsertionRegistersBodyIdentityWithoutAnotherSave()
 	{

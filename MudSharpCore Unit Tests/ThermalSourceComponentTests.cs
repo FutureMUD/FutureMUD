@@ -7,6 +7,7 @@ using MudSharp.Effects;
 using MudSharp.Form.Material;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
+using MudSharp.Framework.Save;
 using MudSharp.Framework.Scheduling;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
@@ -23,6 +24,31 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class ThermalSourceComponentTests
 {
+	[TestMethod]
+	public void ThermalSourceTemperatureModel_PendingItemsAreCountedOnceWithoutRequestingAnId()
+	{
+		var heat = Mock.Of<IProduceHeat>(x => x.CurrentAmbientHeat == 5.0);
+		Mock<IGameItem> PendingItem()
+		{
+			var item = new Mock<IGameItem>();
+			item.As<ILateInitialisingItem>().SetupGet(x => x.IdHasBeenRegistered).Returns(false);
+			item.SetupGet(x => x.Id).Throws(new InvalidOperationException("Reading Id would start an early save."));
+			item.SetupGet(x => x.DeepItems).Returns([item.Object]);
+			item.Setup(x => x.GetItemTypes<IProduceHeat>()).Returns([heat]);
+			return item;
+		}
+
+		var first = PendingItem();
+		var second = PendingItem();
+		var room = new Mock<IRoom>();
+		room.SetupGet(x => x.GameItems).Returns([first.Object, second.Object, first.Object,
+			CreateHeatItem(7L, heat).Object, CreateHeatItem(7L, heat).Object]);
+
+		Assert.AreEqual(15.0, ThermalSourceTemperatureModel.AmbientHeatForRoom(room.Object, RoomOutdoorsType.Indoors));
+		first.VerifyGet(x => x.Id, Times.Never);
+		second.VerifyGet(x => x.Id, Times.Never);
+	}
+
     [TestMethod]
     public void ThermalSourceTemperatureModel_UsesIndoorAmbientRulesAndProximity()
     {

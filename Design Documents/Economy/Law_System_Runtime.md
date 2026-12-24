@@ -100,6 +100,8 @@ Door Duties has a strategy-specific access mode. `normal` preserves the assigned
 
 Legal-patrol and enforcer fallback movement use the shared full-friendly `FollowingPath` movement policy: open doors, use held or accessible keys, interact with eligible doorguards through movement, socials, or knocks, and close doors behind the moving enforcer when possible. Waiting on a key unlock or delayed doorguard response keeps the path alive so multi-room patrol routes can continue after the door interaction completes.
 
+For a preparation room behind several doors, test the complete return trip after the last officer closes and relocks the passage. The [door planning check](../World/Pathfinding_System.md) can consider a key the officer already carries before the officer reaches the next room. It grants no key or entry right. If the key is issued at a desk, arrange collection before enabling the route and verify that the officer can return the key after standing down.
+
 ## Builder Configuration
 
 Strategy-specific settings are edited through the patrol route `config` command after selecting the execution strategy.

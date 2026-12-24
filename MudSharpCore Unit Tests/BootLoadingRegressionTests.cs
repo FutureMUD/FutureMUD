@@ -28,6 +28,58 @@ namespace MudSharp_Unit_Tests;
 public class BootLoadingRegressionTests
 {
 	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void NpcBoot_AssignedGuardIsCachedBeforePrincipalLogin_InEitherRowOrder(bool principalFirst)
+	{
+		var principal = new MudSharp.Models.Npc { CharacterId = 21 };
+		var guard = new MudSharp.Models.Npc { CharacterId = 34, BodyguardCharacterId = 21 };
+		var rows = principalFirst ? new[] { principal, guard } : new[] { guard, principal };
+		var cached = new List<(long Guard, long Principal)>();
+		var loaded = new HashSet<long>();
+		ICharacter Load(long id)
+		{
+			Assert.IsTrue(loaded.Add(id), "An NPC was materialised twice.");
+			return Mock.Of<ICharacter>(x => x.Id == id);
+		}
+
+		using var logins = Futuremud.NpcsForDirectLogin(rows, Load, (character, owner) =>
+		{
+			cached.Add((character.Id, owner));
+			return true;
+		}).GetEnumerator();
+
+		Assert.IsTrue(logins.MoveNext());
+		Assert.AreEqual(21L, logins.Current.Id);
+		Assert.AreEqual((34L, 21L), cached.Single());
+		Assert.IsFalse(logins.MoveNext());
+	}
+
+	[TestMethod]
+	public void NpcBoot_DetachedCompanionLogsInOnce_OfflinePlayersGuardWaits()
+	{
+		MudSharp.Models.Npc[] rows =
+		[
+			new() { CharacterId = 10 },
+			new() { CharacterId = 11, BodyguardCharacterId = 100 },
+			new() { CharacterId = 12, BodyguardCharacterId = 101 }
+		];
+		var loaded = new Dictionary<long, ICharacter>();
+		ICharacter Load(long id)
+		{
+			loaded.Add(id, Mock.Of<ICharacter>(actor => actor.Id == id));
+			return loaded[id];
+		}
+
+		var logins = Futuremud.NpcsForDirectLogin(rows, Load, (_, owner) => owner == 101).ToList();
+
+		Assert.AreEqual(3, loaded.Count);
+		Assert.AreEqual(2, logins.Count);
+		Assert.AreSame(loaded[10], logins[0]);
+		Assert.AreSame(loaded[11], logins[1]);
+	}
+
+	[TestMethod]
 	public void FinaliseWorldItemGraph_DrainsItemsDiscoveredThroughConnections()
 	{
 		var items = new List<IGameItem>();

@@ -135,6 +135,189 @@ public class PhysicalManipulationTests
 	}
 
 	[TestMethod]
+	public void PatrolPath_LaterDoor_PreviewsTheCorrectSideWithoutMovingOrOpening()
+	{
+		var f = DoorBeyondFirstRoom();
+		f.Door.Setup(x => x.CanOpen(f.Body.Object)).Returns(true);
+
+		Assert.IsFalse(f.Actor.Object.CanReachItem(f.Door.Object.Parent).Truth);
+		Assert.IsTrue(PathSearch.PathIncludeUnlockableDoors(f.Actor.Object)(f.Side.Object));
+		Assert.AreSame(f.Start, f.Actor.Object.Location);
+		f.Door.Verify(x => x.Open(), Times.Never);
+		f.Body.Verify(x => x.CouldOpen(It.IsAny<IOpenable>()), Times.Never);
+		f.Origin.Setup(x => x.CanGetAccess(f.Door.Object.Parent, f.Actor.Object)).Returns(false);
+		Assert.IsFalse(PathSearch.PathIncludeUnlockableDoors(f.Actor.Object)(f.Side.Object));
+	}
+
+	[TestMethod]
+	public void PatrolPath_LaterDoor_RequiresKeysForBuiltInAndAttachedLocks()
+	{
+		var f = DoorBeyondFirstRoom();
+		var extra = new Mock<ILock>();
+		extra.SetupGet(x => x.IsLocked).Returns(true);
+		f.Door.SetupGet(x => x.Locks).Returns([extra.Object]);
+		var canPlan = PathSearch.PathIncludeUnlockableDoors(f.Actor.Object);
+		Assert.IsFalse(canPlan(f.Side.Object));
+
+		var bunch = new Mock<IGameItem>();
+		var ring = Mock.Of<IKeyring>();
+		bunch.Setup(x => x.GetItemType<IKeyring>()).Returns(ring);
+		f.Body.SetupGet(x => x.ExternalItems).Returns([bunch.Object]);
+		extra.Setup(x => x.CouldUnlockOnArrival(f.Actor.Object, ring)).Returns(true);
+		Assert.IsFalse(canPlan(f.Side.Object));
+		f.BuiltIn.Setup(x => x.CouldUnlockOnArrival(f.Actor.Object, ring)).Returns(true);
+		Assert.IsTrue(canPlan(f.Side.Object));
+		f.Body.SetupGet(x => x.ExternalItems).Returns([]);
+		Assert.IsFalse(canPlan(f.Side.Object));
+		f.BuiltIn.Verify(x => x.CanUnlock(It.IsAny<ICharacter>(), It.IsAny<IKey>()), Times.Never);
+		f.Door.Verify(x => x.Open(), Times.Never);
+	}
+
+	[TestMethod]
+	public void PatrolPath_InstalledDoor_RequiresTheSameRingKeysNowAndOnArrival()
+	{
+		var (actor, body, start, world) = ActorWithHand();
+		var (physicalBody, landing) = ArrivalPreviewBody(actor);
+		actor.Setup(x => x.CanManipulateItem(It.IsAny<IGameItem>()))
+			.Returns<IGameItem>(target => actor.Object.CanReachItem(target));
+		var inventory = new List<IGameItem>();
+		SetField(physicalBody, "_externalItems", inventory);
+		body.SetupGet(x => x.ExternalItems).Returns(inventory);
+		body.Setup(x => x.CouldOpen(It.IsAny<IOpenable>())).Returns<IOpenable>(physicalBody.CouldOpen);
+		var exit = new Mock<IExit>();
+		var farSide = Mock.Of<IRoom>();
+		var side = Mock.Of<IRoomExit>(x => x.Origin == landing.Object && x.Exit == exit.Object &&
+		                                x.Destination == farSide);
+		exit.SetupGet(x => x.Rooms).Returns([landing.Object, farSide]);
+		exit.Setup(x => x.RoomExitFor(landing.Object)).Returns(side);
+		var item = Item(world);
+		var proto = TestObjectFactory.CreateUninitialized<LockingDoorGameItemComponentProto>();
+		typeof(DoorGameItemComponentProtoBase).GetProperty(nameof(proto.CanBeOpenedByPlayers))!.SetValue(proto, true);
+		var door = new LockingDoorGameItemComponent(proto, item.Object, true)
+		{
+			State = DoorState.Closed, InstalledExit = exit.Object, Pattern = 101, IsLocked = true
+		};
+		exit.SetupGet(x => x.Door).Returns(door);
+		item.Setup(x => x.GetItemType<IDoor>()).Returns(door);
+		item.Setup(x => x.GetItemType<IOpenable>()).Returns(door);
+		item.Setup(x => x.GetItemType<ILockable>()).Returns(door);
+
+		var canPlan = PathSearch.PathIncludeUnlockableDoors(actor.Object);
+		void CheckBoth(bool expected)
+		{
+			actor.SetupGet(x => x.Location).Returns(landing.Object);
+			Assert.AreEqual(expected, canPlan(side), "Standing beside the door");
+			actor.SetupGet(x => x.Location).Returns(start.Object);
+			Assert.AreEqual(expected, canPlan(side), "Approaching from another room");
+			Assert.IsTrue(door.IsLocked);
+			Assert.IsFalse(door.IsOpen);
+		}
+
+		CheckBoth(false);
+		var bunch = Item(world);
+		var ring = new KeyringGameItemComponent(TestObjectFactory.CreateUninitialized<KeyringGameItemComponentProto>(),
+			bunch.Object, true);
+		bunch.Setup(x => x.GetItemType<IKeyring>()).Returns(ring);
+		bunch.Setup(x => x.GetItemType<IKey>()).Returns(ring);
+		bunch.Setup(x => x.ShallowAccessibleItems(actor.Object)).Returns([bunch.Object]);
+		inventory.Add(bunch.Object);
+		void AddKey(int pattern)
+		{
+			var key = Item(world);
+			key.Setup(x => x.GetItemType<IKey>()).Returns(Mock.Of<IKey>(x => x.Unlocks(It.IsAny<string>(), pattern)));
+			ring.Put(null, key.Object, false);
+		}
+
+		AddKey(404);
+		CheckBoth(false);
+		AddKey(101);
+		actor.SetupGet(x => x.Location).Returns(landing.Object);
+		Assert.IsTrue(ring.Unlocks(door.LockType, door.Pattern));
+		Assert.IsTrue(actor.Object.CanManipulateItem(item.Object).Truth);
+		Assert.IsTrue(door.CanUnlock(actor.Object, ring));
+		Assert.AreEqual(WhyCannotOpenReason.Locked, door.WhyCannotOpen(physicalBody));
+		Assert.IsTrue(physicalBody.CouldOpen(door));
+		CheckBoth(true);
+		Assert.IsFalse(door.CanUnlock(actor.Object, ring));
+		Assert.IsFalse(door.Unlock(actor.Object, ring, item.Object, null!));
+
+		var attached = Item(world);
+		attached.SetupGet(x => x.ContainedIn).Returns(item.Object);
+		var extra = new SimpleLockGameItemComponent(TestObjectFactory.CreateUninitialized<SimpleLockGameItemComponentProto>(),
+			attached.Object, true) { Pattern = 202, IsLocked = true };
+		Assert.IsTrue(door.InstallLock(extra, null));
+		CheckBoth(false);
+		AddKey(202);
+		actor.SetupGet(x => x.Location).Returns(landing.Object);
+		Assert.IsTrue(extra.CanUnlock(actor.Object, ring));
+		CheckBoth(true);
+		Assert.IsFalse(extra.CanUnlock(actor.Object, ring));
+		Assert.IsFalse(extra.Unlock(actor.Object, ring, item.Object, null!));
+
+		var blocker = new Mock<IOverrideLockEffect>();
+		blocker.Setup(x => x.Applies(actor.Object)).Returns(true);
+		item.Setup(x => x.EffectsOfType<IOverrideLockEffect>(It.IsAny<Predicate<IOverrideLockEffect>>()))
+			.Returns([blocker.Object]);
+		CheckBoth(false);
+	}
+
+	[TestMethod]
+	public void PatrolPath_LaterDoor_DeniesRestrictedSideAndUnusableHands()
+	{
+		var f = DoorBeyondFirstRoom();
+		var canPlan = PathSearch.PathIncludeUnlockableDoors(f.Actor.Object);
+		f.Door.Setup(x => x.CanOpen(f.Body.Object)).Returns(true);
+		var policy = new Mock<IRoomExitPolicyEffect>();
+		policy.SetupGet(x => x.ControlsOpening).Returns(true);
+		policy.Setup(x => x.DenialReason(f.Actor.Object, f.Side.Object)).Returns("Restricted.");
+		f.Origin.Setup(x => x.EffectsOfType<IRoomExitPolicyEffect>(It.IsAny<Predicate<IRoomExitPolicyEffect>>()))
+			.Returns([policy.Object]);
+		Assert.IsFalse(canPlan(f.Side.Object));
+		policy.Verify(x => x.OnDeniedAttempt(It.IsAny<ICharacter>(), It.IsAny<IRoomExit>()), Times.Never);
+		policy.SetupGet(x => x.ControlsOpening).Returns(false);
+		Assert.IsTrue(canPlan(f.Side.Object));
+		f.Body.SetupGet(x => x.HoldLocs).Returns([]);
+		Assert.IsFalse(canPlan(f.Side.Object));
+	}
+
+	[TestMethod]
+	public void PatrolPath_AtDoor_UsesTheCurrentPhysicalChecks()
+	{
+		var f = DoorBeyondFirstRoom();
+		f.Door.Setup(x => x.CanOpen(f.Body.Object)).Returns(true);
+		f.Actor.SetupGet(x => x.Location).Returns(f.Origin.Object);
+		var canPlan = PathSearch.PathIncludeUnlockableDoors(f.Actor.Object);
+		Assert.IsFalse(canPlan(f.Side.Object));
+		f.Body.Setup(x => x.CouldOpen(f.Door.Object)).Returns(true);
+		Assert.IsTrue(canPlan(f.Side.Object));
+	}
+
+	private static (Mock<ICharacter> Actor, Mock<IBody> Body, IRoom Start, Mock<IRoom> Origin,
+		Mock<IRoomExit> Side, Mock<IDoor> Door, Mock<ILock> BuiltIn) DoorBeyondFirstRoom()
+	{
+		var (actor, body, start, world) = ActorWithHand();
+		var origin = new Mock<IRoom>();
+		var end = new Mock<IRoom>();
+		var side = new Mock<IRoomExit>();
+		var exit = new Mock<IExit>();
+		var door = new Mock<IDoor>();
+		var builtIn = door.As<ILock>();
+		var item = Item(world);
+		origin.Setup(x => x.CanGetAccess(item.Object, actor.Object)).Returns(true);
+		side.SetupGet(x => x.Origin).Returns(origin.Object);
+		side.SetupGet(x => x.Destination).Returns(end.Object);
+		side.SetupGet(x => x.Exit).Returns(exit.Object);
+		exit.SetupGet(x => x.Rooms).Returns([origin.Object, end.Object]);
+		exit.SetupGet(x => x.Door).Returns(door.Object);
+		door.SetupGet(x => x.InstalledExit).Returns(exit.Object);
+		door.SetupGet(x => x.Parent).Returns(item.Object);
+		door.Setup(x => x.WhyCannotOpen(body.Object)).Returns(WhyCannotOpenReason.Locked);
+		item.Setup(x => x.GetItemType<IDoor>()).Returns(door.Object);
+		builtIn.SetupGet(x => x.IsLocked).Returns(true);
+		return (actor, body, start.Object, origin, side, door, builtIn);
+	}
+
+	[TestMethod]
 	public void Reach_ClosedDoorExternalLock_RemainsReachableFromEitherSide()
 	{
 		var (actor, _, room, world) = ActorWithHand();

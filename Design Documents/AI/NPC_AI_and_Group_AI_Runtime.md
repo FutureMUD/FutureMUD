@@ -135,6 +135,7 @@ The load order matters:
 - `LoadAIs()` runs after future progs and body definitions are available.
 - `LoadNPCTemplates()` runs after AIs, so template AI references can be resolved.
 - `LoadNPCs()` runs before `LoadGroupAIs()`.
+- Before any NPC logs in, assigned guards are cached by the identity they protect. This lets an NPC principal restore a guard even if the principal was created first. Guards assigned to offline players still wait for login. Companions excluded by the colocation policy retain the normal independent login path.
 - `LoadGroupAIs()` first loads all group AI templates, then loads all live groups.
 
 The practical consequence is:
@@ -383,7 +384,7 @@ AI is already integrated into several content-heavy subsystems:
 - `EnforcerAI` and `JudgeAI` interact with legal/court systems
 - `LawyerAI` integrates with courtroom and hiring flows
 - `ShopkeeperAI` reacts to shop events and restocking
-- `DoorguardAI` reacts to door knock and movement-command patterns
+- `DoorguardAI` reacts to door knocks and movement commands. When a close is due, the guard checks both rooms for active crossings of the same physical exit. It retries after three seconds while anyone is crossing. Cancelled movements and other exits do not delay closure.
 - `CommandableAI` and `MountAI` expose player-to-NPC control surfaces
 - `ReactAI` handles lightweight social/environmental reactions
 

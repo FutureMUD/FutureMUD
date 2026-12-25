@@ -50,6 +50,12 @@ internal sealed class PeriodicAiDecision(IFuturemud world, RuntimeProgCallback k
 
 	internal static void Wander(IArtificialIntelligence ai, ICharacter actor, Action<ICharacter> evaluate)
 	{
+		Delayed(ai, actor, evaluate, RuntimeProgCallback.NpcWander);
+	}
+
+	internal static void Delayed(IArtificialIntelligence ai, ICharacter actor, Action<ICharacter> evaluate,
+		RuntimeProgCallback callback = RuntimeProgCallback.NpcDecision)
+	{
 		if (actor is not IArtificialIntelligenceControlledCharacter controlled ||
 		    !controlled.AIs.Any(x => ReferenceEquals(x, ai)) ||
 		    (actor.State & (CharacterState.Dead | CharacterState.Stasis)) != 0 ||
@@ -59,7 +65,7 @@ internal sealed class PeriodicAiDecision(IFuturemud world, RuntimeProgCallback k
 			return;
 		}
 
-		new PeriodicAiDecision(actor.Gameworld, RuntimeProgCallback.NpcWander, actor, ai)
+		new PeriodicAiDecision(actor.Gameworld, callback, actor, ai)
 			.Run(() => { evaluate(actor); return true; });
 	}
 

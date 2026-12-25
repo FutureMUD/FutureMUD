@@ -31,6 +31,20 @@ internal static class AIEventDispatcher
 		}
 
 		// Preserve priority and short-circuiting for ordinary behaviour AIs.
+		if (ReactAI.ReactionKey(type) != null && ais.Any(x => x is ReactAI))
+		{
+			// A reaction's prog can detach an AI (including itself). Do not invalidate the
+			// enumerator or dispatch this event to a new attachment made by that prog.
+			foreach (var ai in ais.ToArray())
+			{
+				if (ai is not IEventObserverAI && ais.Contains(ai) && PeriodicAiDecision.HandleEvent(ai, type, arguments))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
 		return ais.Any(x => x is not IEventObserverAI && PeriodicAiDecision.HandleEvent(x, type, arguments));
 	}
 }

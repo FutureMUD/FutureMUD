@@ -100,6 +100,39 @@ For a character that should decide how to carry out a duty, see [AI Controlled N
 
 [FutureProg for builders](FutureProg_Builder_Guide.md) · [Event and hook contracts](../AI/Event_System_for_AI_and_Hooks.md)
 
+### Give a bystander something to do
+
+Start with one nearby NPC. Use `ai edit new idleemoter MarketIdle` and enter the following settings.
+
+```text
+ai set delay 90+2d60
+ai set audience
+ai set cooldown 300 180
+ai set addemote @ shift|shifts weight onto the other foot.
+ai set addemote @ rub|rubs both hands together.
+ai set weight 1 3
+ai set when 2 ColdHandsFree
+ai show
+```
+
+Create `ColdHandsFree` first as a Boolean prog taking the NPC. For example, return true when the room is cold and the NPC has no items held or wielded. Eligibility is checked when the wait ends. Weight defaults to one. The last idle line is skipped if a different eligible line exists. A pool with no eligible line stays quiet. Use `ai set when 2 clear` to remove the condition.
+
+`audience` toggles a requirement for a nearby, able player on the same layer who can see the NPC. `cooldown` sets the NPC and room waits in real seconds. Zero opts out of that limit. The example leaves at least five minutes for this NPC and three for the room before another participating ambient action. All participating definitions share those waits, so give them consistent settings. Putting two different AIs in a room does not give the room two turns.
+
+Use `ai add MarketIdle <nearby-npc>` for the trial. For a second definition, try `ai edit new react MarketWelcome`, `ai set audience`, `ai set cooldown 300 180` and `ai set emote greet @ nod|nods to $1.`. Add a Boolean condition with `ai set prog greet KnownFace`. The following arguments apply to both the condition and an optional Void prog set with `ai set action <reaction> <prog>`. The action runs only after an admitted emote. Use a separate hook if something must happen even when the gesture is suppressed.
+
+| Reaction | Arguments after the receiving NPC | Meaning of `$1` |
+|---|---|---|
+| `greet`, `farewell`, `hide` | Other character | That character |
+| `receive` | Giver, item | The person who gave this NPC an item |
+| `gift` | Giver, recipient, item | The giver in an exchange the NPC witnesses |
+| `damage` | Victim, item, aggressor | The victim. Either the item or aggressor may be absent |
+| `weather` | Old and new weather events | Use only the NPC in this emote |
+
+`@` and `$0` refer to the NPC. Leave an emote empty to disable the reaction. Damage uses its own personal and room waits. Receiving an item has a separate personal wait and uses no room allowance. Test visibility as well as eligibility. For a remembered acquaintance, combine `identityvisible(@npc, @visitor)` with `remembers(@npc, @visitor, "Like")`. The first checks that the visitor can be seen locally without identity concealment. The second checks a session memory. Use `hasnpcai(@npc, @id)` to inspect an attachment and `setnpcai(@npc, @id, @enabled)` to change it on a live NPC.
+
+For a short authored answer, use `ai set reply MarketAnswer` with a Text prog taking the NPC, the player, the spoken language and the understood text, in that order. Return the words to say, or an empty string to stay silent. Keep replies short and omit command names and speech markup. `ai set replydelay 12` sets a twelve-second personal wait between successful answers. `ai set reply clear` turns answers off. The first attached React definition with a reply handles ordinary `tell <npc> <question>` speech in the NPC's current spoken language. Overheard talk, whispers, relays, generated speech and incomplete comprehension cannot start a reply. The response is ordinary audible speech. Avoid putting private information in it.
+
 ### When a periodic decision stops
 
 Keep policy checks short and read-only. A herd checking 30 visible characters shares one allowance across the entire scan. If a check fails or takes too long, the group ends this decision and reconsiders on a later tick. A message or other effect that already happened stays in the world. Under load the engine can combine waiting ticks for the same NPC, including its hooks. Use elapsed game time for precise timers.

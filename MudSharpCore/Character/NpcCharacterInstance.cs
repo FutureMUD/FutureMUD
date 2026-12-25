@@ -61,6 +61,7 @@ public sealed class NpcCharacterInstance : Character, INPC
 		NeedsModel = ResolveSecondaryNeedsModel(_identity);
 		_AIs.Clear();
 		_AIs.AddRange(_npcIdentity.AIs);
+		RemoveAllEffects<PendingAmbientAction>(x => !_AIs.Contains(x.Definition));
 		SetupEventSubscriptions();
 	}
 
@@ -120,6 +121,7 @@ public sealed class NpcCharacterInstance : Character, INPC
 	public void RemoveAI(IArtificialIntelligence ai)
 	{
 		ReleaseEventSubscriptions();
+		if (ai is IdleEmoterAI or ReactAI) RemoveAllEffects<PendingAmbientAction>(x => x.Definition == ai);
 		_AIs.Remove(ai);
 		SetupEventSubscriptions();
 		Changed = true;

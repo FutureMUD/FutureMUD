@@ -161,6 +161,13 @@ namespace MudSharp.Communication.Language
 
         public override LanguageForm Form => LanguageForm.Spoken;
 
+        /// <summary>
+        /// Makes one normal perception check for an automated listener that needs the complete utterance.
+        /// Use instead of rendering the same speech for this listener, never in addition to rendering it.
+        /// </summary>
+        public bool FullyUnderstoodBy(ILanguagePerceiver listener) =>
+            listener is not null && GetPerceptionResult(listener).Result == LanguagePerceptionResult.Success;
+
         protected (LanguagePerceptionResult Result, double ListenObfuscation, double LanguageObfuscation) GetPerceptionResult(ILanguagePerceiver perceiver)
         {
             if (perceiver == null)

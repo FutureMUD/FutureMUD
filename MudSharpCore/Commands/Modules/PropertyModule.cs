@@ -37,7 +37,7 @@ internal partial class PropertyModule : Module<ICharacter>
 
 If you are a property owner, you can can create ""Sale Orders"" and ""Lease Orders"" for your property. All property owners must consent to both of these. 
 
-A Sale Order is an intention to fully sell all ownership interest in the property to any party that pays the listed price. All revenues from the sale will be paid into your nominated bank account.
+A Sale Order is an intention to fully sell all ownership interest in the property. For an outright purchase at a positive price, every seller must have an active revenue bank account in the sale currency. Owners must collect all existing virtual property revenue before an outright purchase. Mortgage closing uses separate proceeds rules.
 
 A Lease Order is an intention to lease the property to a tenant. The Lease Order and the Lease itself are separate things; the Lease Order contains the rules for how NEW or RENEWED leases will be treated. Changing or cancelling a Lease Order does not cancel any Leases that are still valid.
 
@@ -92,7 +92,8 @@ The following commands are specific to those who own a property (or who are mana
 
 	#3property list#0 - lists all of the properties
 	#3property show <which>#0 - shows information about a property
-	#3property edit new <name> <economiczone> <value> <bank account>#0 - creates a property owned by the bank account owner (quote multiword arguments)
+	#3property edit new <name> <economiczone> <value> <bankcode>:<account number>#0 - gives the account's character or clan owner full title and nominates that account for same-currency revenue
+	#3property edit new <name> <economiczone> <value> clan <clan name>#0 - gives an existing clan full title without a revenue account (quote multiword arguments)
 	#3property edit <which>#0 - begins to edit a property
 	#3property edit#0 - alias for PROPERTY SHOW <currently editing property>
 	#3property close#0 - stops editing a property
@@ -104,7 +105,7 @@ The property command is used to buy, sell, lease and view real estate property. 
 
 If you are a property owner, you can can create ""Sale Orders"" and ""Lease Orders"" for your property. All property owners must consent to both of these. 
 
-A Sale Order is an intention to fully sell all ownership interest in the property to any party that pays the listed price. All revenues from the sale will be paid into your nominated bank account.
+A Sale Order is an intention to fully sell all ownership interest in the property. For an outright purchase at a positive price, every seller must have an active revenue bank account in the sale currency. Owners must collect all existing virtual property revenue before an outright purchase. Mortgage closing uses separate proceeds rules.
 
 A Lease Order is an intention to lease the property to a tenant. The Lease Order and the Lease itself are separate things; the Lease Order contains the rules for how NEW or RENEWED leases will be treated. Changing or cancelling a Lease Order does not cancel any Leases that are still valid.
 
@@ -1974,6 +1975,44 @@ The following commands are specific to those who own a property (or who are mana
         actor.OutputHandler.Send(property.PreviewProperty(actor));
     }
 
+    // Ordinary purchases credit outgoing property-owner records, which are deleted during the transfer.
+    // Reject unsafe destinations before debiting the buyer. Mortgage, auction and other settlement
+    // paths have separate payout logic; this does not implement owner-independent sale proceeds.
+    internal static bool CheckOrdinarySalePayout(ICharacter actor, IProperty property, decimal amount)
+    {
+        var currency = property.EconomicZone.Currency;
+        var owners = property.PropertyOwners.ToList();
+        if (property.SaleOrder.ReservePrice < 0M || amount < 0M ||
+            (amount == 0M && property.SaleOrder.ReservePrice > 0M) ||
+            owners.Count == 0 || owners.Any(x => x.ShareOfOwnership is <= 0M or > 1M) ||
+            owners.Sum(x => x.ShareOfOwnership) != 1M ||
+            (amount > 0M && (owners.Any(x => amount * x.ShareOfOwnership <= 0M) ||
+                owners.Sum(x => amount * x.ShareOfOwnership) != amount)))
+        {
+            actor.OutputHandler.Send("This property cannot be purchased because its sale price or ownership shares are invalid.");
+            return false;
+        }
+
+        if (amount > 0M && owners.Any(x =>
+                x.RevenueAccount is not { AccountStatus: BankAccountStatus.Active } account || account.Currency != currency))
+        {
+            actor.OutputHandler.Send(
+                "This property cannot be purchased outright until every seller has an active revenue bank account in the sale currency. " +
+                "The sellers can use PROPERTY SETBANK at the conveyancer.");
+            return false;
+        }
+
+        if (owners.Any(x => x.HasOutstandingRevenue))
+        {
+            actor.OutputHandler.Send(
+                "This property cannot be purchased outright while its owners retain virtual property revenue. " +
+                "The sellers must collect their revenue before transfer. Use PROPERTY REVENUE for the current property currency; seek administrative assistance for a balance in another currency.");
+            return false;
+        }
+
+        return true;
+    }
+
     private static void PropertyBuy(ICharacter actor, StringStack ss)
     {
         IEconomicZone ez = actor.Gameworld.EconomicZones.FirstOrDefault(x => x.ConveyancingRooms.Contains(actor.Location));
@@ -2019,6 +2058,11 @@ The following commands are specific to those who own a property (or who are mana
         }
 
         decimal amount = Math.Truncate(property.SaleOrder.ReservePrice);
+        if (!CheckOrdinarySalePayout(actor, property, amount))
+        {
+            return;
+        }
+
         // Cash payment
         if (ss.IsFinished)
         {

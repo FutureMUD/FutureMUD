@@ -165,7 +165,12 @@ Clan privilege `CanDepositBankAccounts` authorises deposits into clan-owned acco
 
 Builder clone syntax includes both source and destination: `mit clone "Seasonal Supply" "Winter Supply"`, `mi clone <source> <new name>`, and `mc clone <source> <new name>`. Quote multiword source names. Bank cloning is unsupported; create a bank with `bank edit new <name> <code> <economiczone>` and configure it explicitly. Customer accounts, balances and branches are not copied.
 
-Property creation uses `property edit new <name> <economiczone> <value> <bank account>`. For example, `property edit new "South Warehouse" "Port District" "100 crowns" PORT:123` names a property, resolves the economic zone, parses its currency value and resolves the initial owner's account in that order. The account's character or clan owner becomes the property owner. Replace the example zone, currency and bank account with existing world data.
+Administrators use `property edit new <name> <economiczone> <value>` followed by one of two owner forms. Quote multiword arguments.
+
+- `property edit new "South Warehouse" "Port District" "100 crowns" PORT:123` gives the active account's character or clan owner full title and nominates that account for same-currency revenue.
+- `property edit new "South Warehouse" "Port District" "100 crowns" clan "Harbour Council"` gives the existing clan full title without a revenue account. The name, full name or alias must match exactly one non-template clan. An authorised officer can later use `property setbank "South Warehouse" PORT:123` at conveyancing.
+
+An outright character or clan purchase rejects unsafe seller payout destinations before accepting cash or debiting a buyer account. For a positive-price title, all seller revenue accounts must be active and in the sale currency. Outstanding virtual revenue in any currency blocks ordinary title transfer until collected; the mortgage workflow retains its separate settlement route.
 
 Use `marketpopulation` (or `mp`) for population definitions, including `marketpopulation edit <id|name>` and `marketpopulation set ...`; `market` edits the market itself. Shop account limits consume the account and quoted user separately from the currency amount: `shop account userlimit "Trade Credit" "Ada Smith" 100 crowns`. Zero retains the existing unlimited-user convention. `shop account close <account>` changes nothing until its proposal is accepted. Restaurant `credit "Trade Credit"` payment selection resolves the complete account name once, including accounts later in the catalogue.
 

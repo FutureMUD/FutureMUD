@@ -318,7 +318,11 @@ This is all possible, but it stops being "easy seeding" and starts becoming opin
 The [cottage apothecary](../Builder%20Guides/Hospital_Builder_Guide.md#open-the-apothecary-counter) is a builder walkthrough. The drugs, item prototypes, recipe, supplier, employee contract and two goals are local world choices. The station reservation setting defaults to one. Existing condition and step data hold the purchasing policy and craft receipts. Apply the manager timing migration above when upgrading an existing game. No new seeder package installs the shop.
 
 ### Properties
-World builders can establish civic holdings, rent and bonds in game using the [property and conveyancing guide](../Builder%20Guides/Property_and_Conveyancing_Builder_Guide.md). Seeded property content would need to answer:
+World builders can establish civic holdings, rent and bonds in game using the [property and conveyancing guide](../Builder%20Guides/Property_and_Conveyancing_Builder_Guide.md). Administrators can assign a new title to an existing clan before setting up banks. This uses the existing nullable revenue account and requires no seed or schema update.
+
+**Sale safety boundary.** Ordinary character and clan purchases reject unsafe revenue destinations and outstanding virtual property revenue before payment, because title transfer retires the outgoing `PropertyOwner` records. Bankless ordinary sale proceeds conservation is an outstanding feature, not implemented by title creation. Mortgage and auction settlement routes already have separate payout mechanisms; existing per-owner virtual revenue must still be collected before other title-retiring transitions until preservation is established for those paths.
+
+Seeded property content would need to answer:
 
 - which cells belong to which property
 - who owns them at install time

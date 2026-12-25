@@ -10,6 +10,7 @@ using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Lending;
 using MudSharp.Economy.Payment;
 using MudSharp.Economy.Property;
 using MudSharp.Editor;
@@ -1035,7 +1036,18 @@ All of the following commands must happen with an edited clan selected:
             return;
         }
 
+        if (LoanService.HasActivePropertyLien(property))
+        {
+            actor.OutputHandler.Send("This property is pledged. Its loan must be settled before it can be sold.");
+            return;
+        }
+
         decimal amount = Math.Truncate(property.SaleOrder!.ReservePrice);
+        if (!PropertyModule.CheckOrdinarySalePayout(actor, property, amount))
+        {
+            return;
+        }
+
         // Cash payment
         if (ss.IsFinished)
         {

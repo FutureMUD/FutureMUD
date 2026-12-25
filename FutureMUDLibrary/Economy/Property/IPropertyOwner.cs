@@ -15,6 +15,7 @@ namespace MudSharp.Economy.Property
         decimal ShareOfOwnership { get; set; }
         IBankAccount RevenueAccount { get; set; }
         decimal RevenueCashBalance(ICurrency currency);
+        bool HasOutstandingRevenue { get; }
         void CreditRevenue(ICurrency currency, decimal amount, ICharacter? actor, IFrameworkItem? counterparty,
             string reason, MudDateTime? mudDateTime = null);
         string Describe(IPerceiver voyeur);

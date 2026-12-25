@@ -41,6 +41,12 @@ public partial class EditableItemHelper
 		NameScopeKeyFunc = item => ((IProperty)item).EconomicZone?.Id ?? 0L,
         EditableNewAction = (actor, input) =>
         {
+            if (!actor.IsAdministrator())
+            {
+                actor.OutputHandler.Send("Only administrators can create properties.");
+                return;
+            }
+
             if (input.IsFinished)
             {
                 actor.OutputHandler.Send("You must specify a name for your new property.");
@@ -82,28 +88,55 @@ public partial class EditableItemHelper
                 return;
             }
 
-            if (input.IsFinished)
+            var ownerArgument = input.PopSpeech();
+            if (string.IsNullOrWhiteSpace(ownerArgument))
             {
                 actor.OutputHandler.Send(
-                    "You must specify a bank account for the default owner of this property. Use the format BANKCODE:ACCOUNT#");
+                    $"Specify the initial owner with {"clan <name>".ColourCommand()} or {"BANKCODE:ACCOUNT#".ColourCommand()}.");
                 return;
             }
 
-            string bankString = input.PopSpeech();
-            (IBankAccount accountTarget, string error) = Bank.FindBankAccount(bankString, null, actor);
-            if (accountTarget == null)
+            IFrameworkItem owner;
+            IBankAccount accountTarget = null;
+            if (ownerArgument.EqualTo("clan"))
             {
-                actor.OutputHandler.Send(error);
-                return;
+                var clanName = input.PopSpeech();
+                if (string.IsNullOrWhiteSpace(clanName) || !input.IsFinished)
+                {
+                    actor.OutputHandler.Send("Specify one existing clan. Quote a multiword clan name.");
+                    return;
+                }
+
+                if (actor.Gameworld.Clans.Get(clanName) is not [var clan] || clan.IsTemplate)
+                {
+                    actor.OutputHandler.Send($"The name {clanName.ColourCommand()} must identify exactly one existing, non-template clan.");
+                    return;
+                }
+
+                owner = clan;
             }
-
-            IFrameworkItem owner = accountTarget.AccountOwner;
-
-            if (owner is not ICharacter && owner is not IClan)
+            else
             {
-                actor.OutputHandler.Send(
-                    "Only bank accounts owned by characters and clans can be used for the default owner of a property.");
-                return;
+                if (!input.IsFinished)
+                {
+                    actor.OutputHandler.Send("Specify one bank account using BANKCODE:ACCOUNT#.");
+                    return;
+                }
+
+                (accountTarget, var error) = Bank.FindBankAccount(ownerArgument, null, actor);
+                if (accountTarget == null)
+                {
+                    actor.OutputHandler.Send(error);
+                    return;
+                }
+
+                owner = accountTarget.AccountOwner;
+                if (owner is not ICharacter && owner is not IClan)
+                {
+                    actor.OutputHandler.Send(
+                        "Only bank accounts owned by characters and clans can be used for the default owner of a property.");
+                    return;
+                }
             }
 
             Property property = new(name, zone, actor.Location, value, owner, accountTarget);

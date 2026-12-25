@@ -270,7 +270,7 @@ The **virtual treasury** is separate from physical treasury room contents. An of
 
 ## Own the town hall and lease out a workshop
 
-**Initial civic property.** As a builder, stand in the town hall foyer and create a property against the clan-owned account. The account's owner becomes the property owner. Stand in each additional room to link it to the current property, then inspect the result.
+**Initial civic property.** As an administrator, stand in the town hall foyer. Use the clan-owned account below to give its owner full title and nominate that account for same-currency revenue. If the council has no account yet, replace the first line with `property edit new "Town Hall" <zone-id> 1000cr clan alder` to give the existing clan full title.
 
 ```text
 property edit new "Town Hall" <zone-id> 1000cr <bankcode>:<account-number>

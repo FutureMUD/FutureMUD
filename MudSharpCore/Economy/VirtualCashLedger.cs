@@ -132,6 +132,26 @@ public static class VirtualCashLedger
 		}
 	}
 
+	// A title transfer retires its per-owner revenue record; no currency balance may be stranded.
+	internal static bool HasOutstandingBalance(IFrameworkItem owner)
+	{
+		var ownerId = FrameworkItemId(owner);
+		if (UseInMemoryLedger)
+		{
+			lock (InMemoryLock)
+			{
+				return InMemoryBalances.Any(x => x.Key.OwnerType == owner.FrameworkItemType &&
+					x.Key.OwnerId == ownerId && x.Value != 0M);
+			}
+		}
+
+		using (new FMDB())
+		{
+			return FMDB.Context.VirtualCashBalances.AsNoTracking().Any(x =>
+				x.OwnerType == owner.FrameworkItemType && x.OwnerId == ownerId && x.Balance != 0M);
+		}
+	}
+
 	internal static Dictionary<long, decimal> HotelOperatingExpenses(long[] hotels, long currencyId,
 		DateTime start, DateTime end)
 	{

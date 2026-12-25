@@ -169,6 +169,8 @@ public class PropertyOwner : SaveableItem, IPropertyOwner, ILazyLoadDuringIdleTi
         return VirtualCashLedger.Balance(this, currency);
     }
 
+    public bool HasOutstandingRevenue => VirtualCashLedger.HasOutstandingBalance(this);
+
     public void CreditRevenue(ICurrency currency, decimal amount, ICharacter actor, IFrameworkItem counterparty,
         string reason, MudDateTime mudDateTime = null)
     {

@@ -396,6 +396,16 @@ Many AI types store builder-authored emotes in XML and emit them during reaction
 
 Group emotes are stricter still because they can depend on target-role availability.
 
+#### Idle actions and social reactions
+
+`IdleEmoterAI` and `ReactAI` check the actual recipient's attachments. Their XML accepts optional `<Pacing personal="300" room="180" audience="true"/>`. Omitted values leave both limits and audience checks off. Actor and room waits are transient, keyed by live object and shared across participating definitions. Ambient events, witnessed damage, receiving an item and direct replies have independent waits. Only the first two use a shared room wait. An action prog is part of the paced reaction, so a suppressed gesture also suppresses its action. Emotes require an available actor and use normal visual output.
+
+An idle `Emote` element accepts a positive `weight` (default one) and an optional Boolean character `prog` ID. The ten-second heartbeat schedules one delayed action per attached idle definition. At expiry, recheck the place, layer, attachment and availability, then evaluate conditions within a single periodic decision allowance. With multiple eligible texts the last idle text is excluded. Removing a definition cancels its pending idle or reply work. Neither wait is persisted.
+
+Each named `Reaction` has an optional Boolean `Prog`, an `Emote` and an optional Void `Action`. The receiving character comes first for both progs. See the [builder table](../Builder%20Guides/NPC_Builder_Guide.md#give-a-bystander-something-to-do) for the remaining arguments. The dispatcher preserves priority if a predicate changes the attachment list. Detached AIs are skipped and new ones wait for a later event.
+
+`Reply` holds an optional Text prog ID. `ReplySeconds` defaults to ten. The non-player output handler offers eligible original player speech to a single consumer. An AI-controlled agent definition excludes authored replies. A directed, ordinary-volume utterance requires full comprehension on one normal language perception pass. A two-second delay lets the question finish. The NPC rechecks both participants, presence, attachment, language and availability before calling the prog and again before speaking. Empty answers produce no output. Native speech uses generated provenance without a peer conversation, so it cannot trigger another authored reply. There is no external service involved.
+
 ### Group Membership
 Group AI is a separate runtime system from per-NPC `IArtificialIntelligence`, but they are not mutually exclusive. A group member NPC may still have normal individual AI attached. In practice:
 
@@ -589,7 +599,7 @@ The table below covers every current concrete AI file in `MudSharpCore/NPC/AI`.
 | `LairScavengerAI` | Yes | Full scavenger AI that collects items and returns them to a remembered lair/home | Reuses the same persisted home-base state as `DenBuilderAI` |
 | `MountAI` | Yes | Mount/rider permission and control logic | Implements `IMountableAI` |
 | `PathToLocationAI` | Yes | Prog-target pathing AI that travels to resolved locations | Generic destination-following behavior |
-| `ReactAI` | Yes | Lightweight event-to-prog/emote reaction layer | Supports named reactions such as greet, farewell, weather, gift, damage, hide |
+| `ReactAI` | Yes | Local reactions and optional authored replies | Greet, farewell, weather, gift, receive, damage and hide |
 | `RescuerAI` | Yes | Helps or rescues prog-defined allies/friends | Supportive combat/social behavior |
 | `ScavengeAI` | Yes | Legacy scavenging AI that evaluates items and executes a scavenging prog | Despite the name, it does not currently implement a full lair-returning scavenger loop |
 | `SelfCareAI` | Yes | Performs self-preservation tasks such as responding to bleeding | Reactive health-maintenance helper |

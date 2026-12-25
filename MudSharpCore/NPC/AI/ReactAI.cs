@@ -1,301 +1,273 @@
-﻿using MudSharp.Events;
+#nullable enable
+
+using MudSharp.Events;
 using MudSharp.GameItems;
 using MudSharp.Models;
 
 namespace MudSharp.NPC.AI;
 
-public class ReactAI : ArtificialIntelligenceBase
+public partial class ReactAI : ArtificialIntelligenceBase
 {
-    private class Reaction
-    {
-        public EventType EventType { get; set; }
-        public IFutureProg Prog { get; set; } = null!;
-        public string Emote { get; set; } = string.Empty;
-        public IEnumerable<IEnumerable<ProgVariableTypes>> ProgParams { get; set; } = Enumerable.Empty<IEnumerable<ProgVariableTypes>>();
-    }
+	private sealed class Reaction(EventType type, params ProgVariableTypes[] parameters)
+	{
+		public EventType EventType { get; } = type;
+		public ProgVariableTypes[] Parameters { get; } = parameters;
+		public long ConditionId { get; set; }
+		public long ActionId { get; set; }
+		public string Emote { get; set; } = string.Empty;
+	}
 
-    private readonly Dictionary<string, Reaction> _reactions = new(StringComparer.InvariantCultureIgnoreCase);
-    private readonly Dictionary<EventType, string> _reverseLookup = new();
+	private readonly AmbientEmotePolicy _pacing = new();
+	private readonly Dictionary<string, Reaction> _reactions = new(StringComparer.OrdinalIgnoreCase)
+	{
+		["greet"] = new(EventType.CharacterEnterRoomFinishWitness, ProgVariableTypes.Character, ProgVariableTypes.Character),
+		["farewell"] = new(EventType.CharacterLeaveRoomWitness, ProgVariableTypes.Character, ProgVariableTypes.Character),
+		["weather"] = new(EventType.WeatherChanged, ProgVariableTypes.Character, ProgVariableTypes.WeatherEvent, ProgVariableTypes.WeatherEvent),
+		["gift"] = new(EventType.CharacterGiveItemWitness, ProgVariableTypes.Character, ProgVariableTypes.Character, ProgVariableTypes.Character, ProgVariableTypes.Item),
+		["receive"] = new(EventType.CharacterGiveItemReceiver, ProgVariableTypes.Character, ProgVariableTypes.Character, ProgVariableTypes.Item),
+		["damage"] = new(EventType.CharacterDamagedWitness, ProgVariableTypes.Character, ProgVariableTypes.Character, ProgVariableTypes.Item, ProgVariableTypes.Character),
+		["hide"] = new(EventType.CharacterHidesWitness, ProgVariableTypes.Character, ProgVariableTypes.Character)
+	};
 
-    public ReactAI(ArtificialIntelligence ai, IFuturemud gameworld) : base(ai, gameworld)
-    {
-        LoadFromXml(XElement.Parse(ai.Definition));
-    }
+	public ReactAI(ArtificialIntelligence ai, IFuturemud gameworld) : base(ai, gameworld)
+	{
+		var root = XElement.Parse(ai.Definition);
+		_pacing.Load(root);
+		_replyId = (long?)root.Element("Reply") ?? 0;
+		_replySeconds = (int?)root.Element("ReplySeconds") ?? DefaultReplySeconds;
+		foreach (var element in root.Elements("Reaction"))
+		{
+			if (!_reactions.TryGetValue(element.Attribute("key")?.Value ?? string.Empty, out var reaction)) continue;
+			reaction.ConditionId = (long?)element.Element("Prog") ?? 0;
+			reaction.ActionId = (long?)element.Element("Action") ?? 0;
+			reaction.Emote = element.Element("Emote")?.Value ?? string.Empty;
+		}
+	}
 
-    private ReactAI() { }
+	private ReactAI() { }
 
-    public ReactAI(IFuturemud gameworld, string name) : base(gameworld, name, "React")
-    {
-        InitialiseDefaults();
-        DatabaseInitialise();
-    }
+	public ReactAI(IFuturemud gameworld, string name) : base(gameworld, name, "React")
+	{
+		DatabaseInitialise();
+	}
 
-    public static void RegisterLoader()
-    {
-        RegisterAIType("React", (ai, gameworld) => new ReactAI(ai, gameworld));
-        RegisterAIBuilderInformation("react", (gameworld, name) => new ReactAI(gameworld, name), new ReactAI().HelpText);
-    }
+	public static void RegisterLoader()
+	{
+		RegisterAIType("React", (ai, gameworld) => new ReactAI(ai, gameworld));
+		RegisterAIBuilderInformation("react", (gameworld, name) => new ReactAI(gameworld, name), new ReactAI().HelpText);
+	}
 
-    private void InitialiseDefaults()
-    {
-        AddReaction("greet", EventType.CharacterEnterRoomFinishWitness, new[] { new[] { ProgVariableTypes.Character, ProgVariableTypes.Character } });
-        AddReaction("farewell", EventType.CharacterLeaveRoomWitness, new[] { new[] { ProgVariableTypes.Character, ProgVariableTypes.Character } });
-        AddReaction("weather", EventType.WeatherChanged, new[] { new[] { ProgVariableTypes.Character, ProgVariableTypes.WeatherEvent, ProgVariableTypes.WeatherEvent } });
-        AddReaction("gift", EventType.CharacterGiveItemWitness, new[] { new[] { ProgVariableTypes.Character, ProgVariableTypes.Character, ProgVariableTypes.Item, ProgVariableTypes.Character } });
-        AddReaction("damage", EventType.CharacterDamagedWitness, new[] { new[] { ProgVariableTypes.Character, ProgVariableTypes.Item, ProgVariableTypes.Character, ProgVariableTypes.Character } });
-        AddReaction("hide", EventType.CharacterHidesWitness, new[] { new[] { ProgVariableTypes.Character, ProgVariableTypes.Character } });
-    }
+	protected override string SaveToXml() =>
+		new XElement("Definition", _pacing.Save(), new XElement("Reply", _replyId),
+			new XElement("ReplySeconds", _replySeconds),
+			from pair in _reactions
+			select new XElement("Reaction", new XAttribute("key", pair.Key),
+				new XElement("Prog", pair.Value.ConditionId),
+				new XElement("Action", pair.Value.ActionId),
+				new XElement("Emote", new XCData(pair.Value.Emote)))).ToString();
 
-    private void AddReaction(string key, EventType type, IEnumerable<IEnumerable<ProgVariableTypes>> param)
-    {
-        _reactions[key] = new Reaction { EventType = type, Prog = Gameworld.AlwaysTrueProg, Emote = string.Empty, ProgParams = param };
-        _reverseLookup[type] = key;
-    }
+	protected override string TypeHelpText => @"    #3emote <reaction> <emote|clear>#0 - sets a reaction, @ and $0 refer to this NPC
+	#3prog <reaction> <prog|clear>#0 - tests a Boolean condition before emoting
+	#3action <reaction> <prog|clear>#0 - runs a Void prog after the emote, with the same parameters
+	#3reply <prog|clear>#0 - a Text prog taking NPC, player, spoken language and understood message
+	#3replydelay <seconds>#0 - minimum time between this NPC's spoken replies
+Greet, farewell and hide take the NPC and other character ($1). Gift takes NPC, giver ($1), recipient and item. Receive takes NPC, giver ($1) and item when given directly. Damage takes NPC, victim ($1), weapon and aggressor. Weather takes NPC, old weather and new weather.
+Damage has its own cooldowns so an idle gesture cannot mask a disturbance." + AmbientEmotePolicy.Help;
 
-    private void LoadFromXml(XElement root)
-    {
-        InitialiseDefaults();
-        foreach (XElement rx in root.Elements("Reaction"))
-        {
-            string key = rx.Attribute("key")?.Value ?? string.Empty;
-            if (!_reactions.ContainsKey(key))
-            {
-                continue;
-            }
-            long progid = long.Parse(rx.Element("Prog")?.Value ?? "0");
-            _reactions[key].Prog = Gameworld.FutureProgs.Get(progid) ?? Gameworld.AlwaysTrueProg;
-            _reactions[key].Emote = rx.Element("Emote")?.Value ?? string.Empty;
-        }
-    }
+	public override string Show(ICharacter actor)
+	{
+		string Prog(long id) => id == 0 ? "None" : Gameworld.FutureProgs.Get(id)?.MXPClickableFunctionName()
+			?? $"Missing prog #{id.ToString("N0", actor)}".ColourError();
+		var sb = new StringBuilder();
+		sb.AppendLine($"React #{Id.ToString("N0", actor)} - {Name}".GetLineWithTitle(actor, Telnet.Cyan, Telnet.BoldWhite));
+		sb.AppendLine(_pacing.Describe(actor));
+		sb.AppendLine($"Direct reply {Prog(_replyId)}, cooldown {TimeSpan.FromSeconds(_replySeconds).Describe(actor).ColourValue()}");
+		foreach (var (key, reaction) in _reactions)
+		{
+			sb.AppendLine($"{key.ColourName()} - condition {Prog(reaction.ConditionId)}, action {Prog(reaction.ActionId)}");
+			sb.AppendLine($"  {(reaction.Emote.Length == 0 ? "Disabled" : reaction.Emote.ColourCommand())}");
+		}
+		return sb.ToString();
+	}
 
-    protected override string SaveToXml()
-    {
-        return new XElement("Definition",
-            from pair in _reactions
-            select new XElement("Reaction",
-                new XAttribute("key", pair.Key),
-                new XElement("Prog", pair.Value.Prog?.Id ?? 0L),
-                new XElement("Emote", new XCData(pair.Value.Emote ?? string.Empty))
-            )
-        ).ToString();
-    }
+	public override bool BuildingCommand(ICharacter actor, StringStack command)
+	{
+		var option = command.PopForSwitch();
+		switch (option)
+		{
+			case "cooldown":
+				if (!_pacing.SetCooldown(actor, command)) return false;
+				break;
+			case "audience":
+				_pacing.ToggleAudience(actor);
+				break;
+			case "replydelay":
+				if (!int.TryParse(command.SafeRemainingArgument, out var seconds) || seconds <= 0)
+				{
+					actor.OutputHandler.Send("Specify a positive whole number of seconds.");
+					return false;
+				}
+				_replySeconds = seconds;
+				actor.OutputHandler.Send($"The minimum wait between replies is now {TimeSpan.FromSeconds(seconds).Describe(actor).ColourValue()}.");
+				break;
+			case "reply":
+				if (!SelectProg(actor, command, ProgVariableTypes.Text, ReplyParameters, out var reply)) return false;
+				_replyId = reply;
+				break;
+			case "emote":
+			case "prog":
+			case "action":
+				var key = command.PopSpeech();
+				if (!_reactions.TryGetValue(key, out var reaction) || command.IsFinished)
+				{
+					actor.OutputHandler.Send($"Specify a reaction ({_reactions.Keys.ListToString()}) and a value or {"clear".ColourCommand()}.");
+					return false;
+				}
+				if (option == "emote")
+				{
+					if (!SetEmote(actor, command, reaction)) return false;
+					break;
+				}
+				var kind = option == "prog" ? ProgVariableTypes.Boolean : ProgVariableTypes.Void;
+				if (!SelectProg(actor, command, kind, reaction.Parameters, out var id)) return false;
+				if (option == "prog") reaction.ConditionId = id;
+				else reaction.ActionId = id;
+				break;
+			default:
+				return base.BuildingCommand(actor, command.GetUndo());
+		}
 
-    protected override string TypeHelpText => @"    #3emote <reaction> <emote>#0 - sets an emote for the reaction
-        #3emote <reaction> clear#0 - clears the emote
-        #3prog <reaction> <prog>#0 - sets a prog controlling the reaction
-Valid reactions: greet, farewell, weather, gift, damage, hide";
+		Changed = true;
+		return true;
+	}
 
-    public override bool BuildingCommand(ICharacter actor, StringStack command)
-    {
-        switch (command.PopForSwitch())
-        {
-            case "emote":
-                return BuildingCommandEmote(actor, command);
-            case "prog":
-                return BuildingCommandProg(actor, command);
-        }
-        return base.BuildingCommand(actor, command.GetUndo());
-    }
+	private bool SelectProg(ICharacter actor, StringStack command, ProgVariableTypes type,
+		IEnumerable<ProgVariableTypes> parameters, out long id)
+	{
+		id = 0;
+		if (command.SafeRemainingArgument.EqualTo("clear"))
+		{
+			actor.OutputHandler.Send("Cleared that prog.");
+			return true;
+		}
 
-    private bool BuildingCommandEmote(ICharacter actor, StringStack command)
-    {
-        if (command.IsFinished)
-        {
-            actor.OutputHandler.Send("You must specify a reaction and an emote, or 'clear'.");
-            return false;
-        }
-        string reaction = command.PopSpeech();
-        if (!_reactions.ContainsKey(reaction))
-        {
-            actor.OutputHandler.Send("That is not a valid reaction.");
-            return false;
-        }
-        if (command.IsFinished)
-        {
-            actor.OutputHandler.Send("You must supply an emote or 'clear'.");
-            return false;
-        }
-        if (command.SafeRemainingArgument.EqualToAny("clear", "delete", "remove", "none"))
-        {
-            _reactions[reaction].Emote = string.Empty;
-            Changed = true;
-            actor.OutputHandler.Send($"The {reaction} reaction will no longer emote.");
-            return true;
-        }
+		var prog = new ProgLookupFromBuilderInput(Gameworld, actor, command.SafeRemainingArgument, type, parameters).LookupProg();
+		if (prog is null) return false;
+		id = prog.Id;
+		actor.OutputHandler.Send($"Now using {prog.MXPClickableFunctionName()}.");
+		return true;
+	}
 
-        Emote emote = new(command.SafeRemainingArgument, new DummyPerceiver(), new DummyPerceivable(), new DummyPerceivable());
-        if (!emote.Valid)
-        {
-            actor.OutputHandler.Send(emote.ErrorMessage);
-            return false;
-        }
-        _reactions[reaction].Emote = command.SafeRemainingArgument;
-        Changed = true;
-        actor.OutputHandler.Send($"The {reaction} reaction will now emote: {command.SafeRemainingArgument.ColourCommand()}");
-        return true;
-    }
+	private static bool SetEmote(ICharacter actor, StringStack command, Reaction reaction)
+	{
+		var text = command.SafeRemainingArgument;
+		if (text.EqualToAny("clear", "delete", "remove", "none"))
+		{
+			reaction.Emote = string.Empty;
+			actor.OutputHandler.Send("Disabled that reaction.");
+			return true;
+		}
 
-    private bool BuildingCommandProg(ICharacter actor, StringStack command)
-    {
-        if (command.IsFinished)
-        {
-            actor.OutputHandler.Send("You must specify a reaction and a prog.");
-            return false;
-        }
-        string reaction = command.PopSpeech();
-        if (!_reactions.ContainsKey(reaction))
-        {
-            actor.OutputHandler.Send("That is not a valid reaction.");
-            return false;
-        }
-        if (command.IsFinished)
-        {
-            actor.OutputHandler.Send("Which prog should be used?");
-            return false;
-        }
-        IFutureProg prog = new ProgLookupFromBuilderInput(Gameworld, actor, command.SafeRemainingArgument, ProgVariableTypes.Boolean, _reactions[reaction].ProgParams).LookupProg();
-        if (prog is null)
-        {
-            return false;
-        }
-        _reactions[reaction].Prog = prog;
-        Changed = true;
-        actor.OutputHandler.Send($"The {reaction} reaction will now use the prog {prog.MXPClickableFunctionName()}.");
-        return true;
-    }
+		var test = reaction.EventType == EventType.WeatherChanged
+			? new Emote(text, new DummyPerceiver(), new DummyPerceivable())
+			: new Emote(text, new DummyPerceiver(), new DummyPerceivable(), new DummyPerceivable());
+		if (!test.Valid)
+		{
+			actor.OutputHandler.Send(test.ErrorMessage);
+			return false;
+		}
 
-    public override bool HandleEvent(EventType type, params dynamic[] arguments)
-    {
-        if (!_reverseLookup.TryGetValue(type, out string key))
-        {
-            return false;
-        }
-        Reaction reaction = _reactions[key];
-        switch (type)
-        {
-            case EventType.CharacterEnterRoomFinishWitness:
-                ICharacter moverIn = arguments[0] as ICharacter;
-                ICharacter witnessIn = arguments[3] as ICharacter;
-                if (witnessIn?.Id != Id || moverIn == witnessIn)
-                {
-                    return false;
-                }
+		reaction.Emote = text;
+		actor.OutputHandler.Send($"Set the reaction to {text.ColourCommand()}.");
+		return true;
+	}
 
-                if (reaction.Prog?.ExecuteBool(witnessIn, moverIn) == false)
-                {
-                    return false;
-                }
+	internal static string? ReactionKey(EventType type) => type switch
+	{
+		EventType.CharacterEnterRoomFinishWitness => "greet",
+		EventType.CharacterLeaveRoomWitness => "farewell",
+		EventType.WeatherChanged => "weather",
+		EventType.CharacterGiveItemWitness => "gift",
+		EventType.CharacterGiveItemReceiver => "receive",
+		EventType.CharacterDamagedWitness => "damage",
+		EventType.CharacterHidesWitness => "hide",
+		_ => null
+	};
 
-                if (!string.IsNullOrWhiteSpace(reaction.Emote))
-                {
-                    witnessIn.OutputHandler.Handle(new EmoteOutput(new Emote(reaction.Emote, witnessIn, witnessIn, moverIn)));
-                }
+	private Reaction? ForEvent(EventType type) => ReactionKey(type) is { } key ? _reactions[key] : null;
 
-                return true;
-            case EventType.CharacterLeaveRoomWitness:
-                ICharacter moverOut = arguments[0] as ICharacter;
-                ICharacter witnessOut = arguments[3] as ICharacter;
-                if (witnessOut?.Id != Id || moverOut == witnessOut)
-                {
-                    return false;
-                }
+	public override bool HandlesEvent(params EventType[] types) =>
+		types.Any(type => !string.IsNullOrWhiteSpace(ForEvent(type)?.Emote));
 
-                if (reaction.Prog?.ExecuteBool(witnessOut, moverOut) == false)
-                {
-                    return false;
-                }
+	public override bool HandleEvent(EventType type, params dynamic[] arguments)
+	{
+		var reaction = ForEvent(type);
+		if (reaction is null || string.IsNullOrWhiteSpace(reaction.Emote)) return false;
 
-                if (!string.IsNullOrWhiteSpace(reaction.Emote))
-                {
-                    witnessOut.OutputHandler.Handle(new EmoteOutput(new Emote(reaction.Emote, witnessOut, witnessOut, moverOut)));
-                }
+		// The receiver is supplied by the event. Its character ID is unrelated to this shared definition.
+		object[] args = arguments;
+		var index = type switch
+		{
+			EventType.WeatherChanged => 0,
+			EventType.CharacterHidesWitness or EventType.CharacterGiveItemReceiver => 1,
+			_ => 3
+		};
+		if (args.Length <= index || args[index] is not IArtificialIntelligenceControlledCharacter witness ||
+		    !witness.AIs.Contains(this)) return false;
+		if (!_pacing.Ready(witness, type)) return false;
+		var room = witness.Location;
+		var layer = witness.RoomLayer;
+		var other = type == EventType.WeatherChanged ? null : args[0] as ICharacter;
+		if (type != EventType.WeatherChanged && (other is null || witness.IsSelf(other) || !witness.CanSee(other))) return false;
 
-                return true;
-            case EventType.WeatherChanged:
-                ICharacter ch = arguments[0] as ICharacter;
-                if (ch?.Id != Id)
-                {
-                    return false;
-                }
+		object?[] values;
+		switch (type)
+		{
+			case EventType.WeatherChanged:
+				if (args.Length < 3) return false;
+				values = [witness, args[1], args[2]];
+				break;
+			case EventType.CharacterGiveItemWitness:
+				if (args[1] is not ICharacter receiver || args[2] is not IGameItem item ||
+				    witness.IsSelf(receiver) || !witness.CanSee(receiver) || !witness.CanSee(item)) return false;
+				values = [witness, other, receiver, item];
+				break;
+			case EventType.CharacterGiveItemReceiver:
+				if (args.Length < 3 || args[2] is not IGameItem gift || !witness.CanSee(gift)) return false;
+				values = [witness, other, gift];
+				break;
+			case EventType.CharacterDamagedWitness:
+				values = [witness, other, args[1] as IGameItem, args[2] as ICharacter];
+				break;
+			default:
+				values = [witness, other];
+				break;
+		}
 
-                if (reaction.Prog?.ExecuteBool(ch, arguments[1], arguments[2]) == false)
-                {
-                    return false;
-                }
+		if (reaction.ConditionId != 0)
+		{
+			var prog = Gameworld.FutureProgs.Get(reaction.ConditionId);
+			if (prog is null || !prog.ReturnType.CompatibleWith(ProgVariableTypes.Boolean)) return false;
+			if (prog.AcceptsAnyParameters || prog.MatchesParameters(reaction.Parameters))
+			{
+				if (!prog.ExecuteBool(false, values)) return false;
+			}
+			else
+			{
+				// Old builders accepted the event order for gift and damage. Honour those saved predicates.
+				if (type is not (EventType.CharacterGiveItemWitness or EventType.CharacterDamagedWitness) ||
+				    !prog.MatchesParameters(reaction.Parameters.Skip(1).Append(ProgVariableTypes.Character)) ||
+				    !prog.ExecuteBool(false, values[1], values[2], values[3], witness)) return false;
+			}
+		}
 
-                if (!string.IsNullOrWhiteSpace(reaction.Emote))
-                {
-                    ch.OutputHandler.Handle(new EmoteOutput(new Emote(reaction.Emote, ch)));
-                }
-
-                return true;
-            case EventType.CharacterGiveItemWitness:
-                ICharacter giver = arguments[0] as ICharacter;
-                ICharacter receiver = arguments[1] as ICharacter;
-                IGameItem item = arguments[2] as IGameItem;
-                ICharacter witnessGift = arguments[3] as ICharacter;
-                if (witnessGift?.Id != Id)
-                {
-                    return false;
-                }
-
-                if (reaction.Prog?.ExecuteBool(witnessGift, giver, receiver, item) == false)
-                {
-                    return false;
-                }
-
-                if (!string.IsNullOrWhiteSpace(reaction.Emote))
-                {
-                    witnessGift.OutputHandler.Handle(new EmoteOutput(new Emote(reaction.Emote, witnessGift, witnessGift, giver)));
-                }
-
-                return true;
-            case EventType.CharacterDamagedWitness:
-                ICharacter victim = arguments[0] as ICharacter;
-                IGameItem weapon = arguments[1] as IGameItem;
-                ICharacter aggressor = arguments[2] as ICharacter;
-                ICharacter witnessDamage = arguments[3] as ICharacter;
-                if (witnessDamage?.Id != Id)
-                {
-                    return false;
-                }
-
-                if (reaction.Prog?.ExecuteBool(witnessDamage, victim, weapon, aggressor) == false)
-                {
-                    return false;
-                }
-
-                if (!string.IsNullOrWhiteSpace(reaction.Emote))
-                {
-                    witnessDamage.OutputHandler.Handle(new EmoteOutput(new Emote(reaction.Emote, witnessDamage, witnessDamage, victim)));
-                }
-
-                return true;
-            case EventType.CharacterHidesWitness:
-                ICharacter hidden = arguments[0] as ICharacter;
-                ICharacter witnessHide = arguments[1] as ICharacter;
-                if (witnessHide?.Id != Id)
-                {
-                    return false;
-                }
-
-                if (reaction.Prog?.ExecuteBool(witnessHide, hidden) == false)
-                {
-                    return false;
-                }
-
-                if (!string.IsNullOrWhiteSpace(reaction.Emote))
-                {
-                    witnessHide.OutputHandler.Handle(new EmoteOutput(new Emote(reaction.Emote, witnessHide, witnessHide, hidden)));
-                }
-
-                return true;
-        }
-        return false;
-    }
-
-    public override bool HandlesEvent(params EventType[] types)
-    {
-        return types.Any(t => _reverseLookup.ContainsKey(t));
-    }
+		if (witness.Location != room || witness.RoomLayer != layer || !witness.AIs.Contains(this) ||
+		    !_pacing.TryEmit(witness, type, reaction.Emote, other)) return false;
+		if (reaction.ActionId != 0 && witness.AIs.Contains(this) && Gameworld.FutureProgs.Get(reaction.ActionId) is { } action &&
+		    action.ReturnType == ProgVariableTypes.Void && action.MatchesParameters(reaction.Parameters))
+		{
+			action.Execute(values);
+		}
+		return true;
+	}
 }

@@ -343,6 +343,12 @@ If you must change an event:
 2. update all hook/AI consumers
 3. confirm builder flows still validate the correct signature
 
+### Witnesses, recipients and speech
+
+`CharacterGiveItemReceiver` delivers giver, receiver and item. `CharacterGiveItemWitness` appends the witness. `CharacterDamagedWitness` delivers victim, tool, originating character and witness. Unarmed and environmental damage can omit the tool or origin. `ReactAI` uses those actual recipients. Its builder-facing conditions and actions put the receiving NPC first. Older gift and damage conditions declared in event order are still called in that order. Hook event signatures are unchanged.
+
+Direct speech events include the original message. Receiving the event does not establish that a listener understood those words. Authored React replies use the original targeted language output and `SpokenLanguageInfo.FullyUnderstoodBy` in place of rendering that same output for the NPC. Do not perform both operations for one listener, as that would repeat perception and language checks.
+
 ## AI Integration Guidance
 ### Use a dedicated AI class when
 

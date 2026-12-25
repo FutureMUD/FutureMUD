@@ -221,6 +221,7 @@ The queue keeps one outstanding entry per bound delegate in arrival order. A lat
 Each attached AI receives a separate allowance on each periodic event. One group tick shares an allowance across all members and candidates. A delayed walking, flying or arboreal wander evaluation gets its own allowance at expiry after checking attachment, pause, stasis, death, movement, combat and performance claims. For each allowance, the engine counts 50,000 steps or 50 ms cumulatively across the following Boolean checks, including nested progs. Each predicate call costs one step even on a static cache hit. Time in native work between calls is excluded.
 
 - Wander enablement, destination and descent checks, and the pathing-enabled check on prog-target pathing AIs.
+- Idle emote eligibility progs share one allowance per delayed selection. It begins at expiry after the same availability checks as a delayed wander. The wait itself consumes no allowance.
 - Animal, monster and shared creature checks for movement, habitat, territory, awareness, hunting, shelter, protection and home building, plus Natural Trap deployment and site checks.
 - Group threat, room avoidance, preferred room, shelter and territorial aggression checks.
 

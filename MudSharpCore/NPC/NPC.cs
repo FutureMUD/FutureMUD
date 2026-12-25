@@ -405,6 +405,7 @@ public class NPC : Character.Character, INPC
         MudSharp.NPC.AI.NpcAgentRuntime.Invalidate(this);
         ReleaseEventSubscriptions();
 		if (ai is MonsterAI monster) monster.Detach(this);
+		if (ai is IdleEmoterAI or ReactAI) RemoveAllEffects<PendingAmbientAction>(x => x.Definition == ai);
         _AIs.Remove(ai);
         RefreshLoadedNpcSecondaryInstances();
         AIChanged = true;

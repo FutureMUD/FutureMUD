@@ -26,15 +26,20 @@ public class NonPlayerOutputHandler : IOutputHandler
             speech.Origin is ICharacter speaker &&
             !ReferenceEquals(observer, speaker) &&
             NpcAgentSpeech.TryGetConversation(speech.Provenance, speaker, out var conversation) &&
-            Equals(observer.Location, speaker.Location) &&
-            NpcAgentRuntime.ListenEligible(observer, speaker, speech.Target, conversation) &&
-            output.ShouldSee(Perceiver))
+            Equals(observer.Location, speaker.Location))
         {
-            // This is the exact text native rendering gives this perceiver. Parsing it a
-            // second time would reroll listen/comprehension checks and accent learning.
-            var perceivedText = output.ParseFor(Perceiver);
-            NpcAgentRuntime.ObserveSpeech(observer, speaker, speech.Target, perceivedText,
-                speech.Provenance?.Id ?? languageOutput.UtteranceId, conversation);
+            // Only one consumer may make a perception check for this delivery.
+            if (NpcAgentRuntime.ListenEligible(observer, speaker, speech.Target, conversation))
+            {
+                if (!output.ShouldSee(Perceiver)) return false;
+                var perceivedText = output.ParseFor(Perceiver);
+                NpcAgentRuntime.ObserveSpeech(observer, speaker, speech.Target, perceivedText,
+                    speech.Provenance?.Id ?? languageOutput.UtteranceId, conversation);
+            }
+            else if (conversation is null && ReferenceEquals(speech.Target, observer) && output.ShouldSee(Perceiver))
+            {
+                ReactAI.Listen(observer, speaker, speech);
+            }
         }
 
         return false;

@@ -65,8 +65,8 @@ public class ScriptedEventMenu : CharacterLoginMenu
             sb.AppendLine(multipleChoiceQuestion.Question.SubstituteANSIColour().Wrap(Character.InnerLineFormatLength));
 			if (ScriptedEvent.BallotClosesUtc is { } closes)
 			{
-				sb.AppendLine($"Voting closes {closes.GetLocalDateString(Character).ColourValue()}. Your selection is final. Use {"back".ColourCommand()} to decide later and {"events".ColourCommand()} to return.");
-				sb.AppendLine("Ties favour the first listed of the leading options. With no votes for a priority, the caretaker response applies.");
+				sb.AppendLine($"Responses close {closes.GetLocalDateString(Character).ColourValue()}. Your selection is final. Use {"back".ColourCommand()} to decide later and {"events".ColourCommand()} to return.");
+				sb.AppendLine("Ties favour the first listed of the leading options. If nobody expresses a preference, the caretaker response applies.");
 			}
             _visibleAnswers = EligibleAnswers(multipleChoiceQuestion);
             if (_visibleAnswers.Count == 0)
@@ -350,7 +350,7 @@ public class ScriptedEventMenu : CharacterLoginMenu
 			if (ScriptedEvent is not RPG.ScriptedEvents.ScriptedEvent ballot ||
 			    !ballot.TryVote(CharacterInstanceIdentityComparer.IdentityId(Character), multipleChoiceQuestion, answer, DateTime.UtcNow))
 			{
-				OutputHandler.Send("This ballot has closed or your vote has already been recorded.".ColourError());
+				OutputHandler.Send("This question has closed or your response has already been recorded.".ColourError());
 				ReturnToCaller();
 				return true;
 			}
@@ -408,7 +408,7 @@ public class ScriptedEventMenu : CharacterLoginMenu
         if (_eventFinished)
         {
             _awaitingDone = true;
-            sb.AppendLine($"Your vote is recorded. Type {"done".ColourCommand()} to close this result.");
+            sb.AppendLine($"Your response is recorded. Type {"done".ColourCommand()} to close this result.");
         }
         else if (answer.EndsEvent)
         {

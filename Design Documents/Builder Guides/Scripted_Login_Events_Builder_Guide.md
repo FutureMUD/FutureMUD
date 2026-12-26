@@ -106,6 +106,18 @@ Use `events` to open a ballot and `back` to defer. The area name appears before 
 
 The option with most votes wins. Ties favour the first listed of the leaders. No substantive votes, including an empty roll, selects `caretaker`. Use unique keys of up to 64 ASCII letters, digits, hyphens or underscores. The keys `caretaker` and `abstain` are reserved.
 
+### Weight a consultation
+
+Each response normally counts once. To give different characters different influence, use an unfiltered template and add `weight <prog id>` after the last choice, before any `at` offsets.
+
+```text
+storyarea queue 1 42 10080 1440 none none none roads 1440 mills 1440 weight 104
+```
+
+Here prog 104 returns a Number for one character. Use a read-only prog. Return 1 for ordinary support and, for example, 2 for someone with relevant experience. Return 0 to exclude a character. Put any eligibility checks in this prog. A negative, fractional or missing value, a value over 2,147,483,647 or a failed callback pauses opening for repair.
+
+Each included PC gets one question. The engine saves the points with the opening roll. Reboots and later changes of standing do not alter them. `storyarea preview` identifies the weighted electorate and `storyarea show` reports points, including abstentions separately. The highest total wins under the same tie and caretaker rules. Explain the influence rule in the prompt and use the effect to announce who issues the resulting order.
+
 ### Connect work and consequences
 
 ```text

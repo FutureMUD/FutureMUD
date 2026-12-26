@@ -10,7 +10,7 @@ internal sealed record StoryOption(string Key, string Before, string After, int 
 
 internal sealed record StoryDefinition(long TemplateId, string Name, string Question, long? Electorate,
 	int VoteMinutes, int CaretakerMinutes, StoryOption[] Options, long? Gate, long? Resolve, long? Effect,
-	int[] Developments)
+	int[] Developments, bool Weighted = false, Dictionary<long, int>? Weights = null)
 {
 	internal const string Abstain = "abstain";
 	internal const string Caretaker = "caretaker";
@@ -71,18 +71,25 @@ internal sealed record StoryDefinition(long TemplateId, string Name, string Ques
 		? CaretakerMinutes
 		: Options.Single(x => x.Key == winner).WorkMinutes;
 
-	internal (string Winner, Dictionary<string, int> Counts) CountVotes(IEnumerable<string?> votes)
+	internal (string Winner, Dictionary<string, long> Counts) CountVotes(IEnumerable<(long? CharacterId, string? Option)> votes)
 	{
-		var counts = Options.ToDictionary(x => x.Key, _ => 0);
+		var counts = Options.ToDictionary(x => x.Key, _ => 0L);
 		counts.Add(Abstain, 0);
-		foreach (var vote in votes)
+		foreach (var (characterId, vote) in votes)
 		{
 			if (vote is null || !counts.ContainsKey(vote))
 			{
 				throw new InvalidOperationException("A saved vote does not match the frozen ballot.");
 			}
 
-			counts[vote]++;
+			var weight = 1;
+			if (Weighted && (Weights is null || characterId is null ||
+			                 !Weights.TryGetValue(characterId.Value, out weight) || weight < 1))
+			{
+				throw new InvalidOperationException("A saved vote has no valid weight on the frozen roll.");
+			}
+
+			counts[vote] += weight;
 		}
 
 		// Stable ordering gives the first listed of the joint leaders precedence.

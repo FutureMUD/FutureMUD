@@ -1,0 +1,257 @@
+#nullable enable
+
+using MudSharp.Accounts;
+using MudSharp.Framework.Diagnostics;
+using MudSharp.FutureProg;
+
+namespace MudSharp.RPG.Performances;
+
+public sealed partial class PerformanceService
+{
+	private readonly object _sceneSync = new();
+
+	private static bool SceneStaff(ICharacter actor) => actor.IsAdministrator() &&
+		actor.Account.Authority.Level >= PermissionLevel.JuniorAdmin;
+
+	private static bool SceneProg(IFutureProg? prog, ProgVariableTypes result, params ProgVariableTypes[] parameters) =>
+		prog is not null && prog.ReturnType == result && prog.MatchesParameters(parameters) &&
+		string.IsNullOrEmpty(prog.CompileError);
+
+	private IFutureProg? SceneProgByName(string name) => long.TryParse(name, out var id)
+		? _world.FutureProgs.Get(id) : _world.FutureProgs.FirstOrDefault(x => x.FunctionName.EqualTo(name));
+
+	private bool SceneEligible(PerformancePlan p, ICharacter actor)
+	{
+		if (p.SceneEligibilityProg == 0) return true;
+		var prog = _world.FutureProgs.Get(p.SceneEligibilityProg);
+		if (!SceneProg(prog, ProgVariableTypes.Boolean, ProgVariableTypes.Character)) return false;
+		try
+		{
+			return WorldProgCallback.TryExecute(_world, RuntimeProgCallback.Recurring, prog!, out var result, actor) &&
+				result is true;
+		}
+		catch (Exception exception)
+		{
+			System.Diagnostics.Trace.TraceError($"NPC scene eligibility prog {p.SceneEligibilityProg} failed: {exception}");
+			return false;
+		}
+	}
+
+	private bool SceneReady(PerformancePlan p) => p.SceneArmed && !p.SceneOutcomePending &&
+		(!p.SceneUsed || p.SceneCooldownSeconds > 0 && p.SceneNextUtc <= DateTime.UtcNow) &&
+		!p.Active && p.State != PerformanceState.Booked && !p.CleanupDueUtc.HasValue &&
+		Work(p) is { RestrictedScene: true, StaffAuthored: true, Published: true };
+
+	private string SceneCommand(ICharacter actor, StringStack args)
+	{
+		lock (_sceneSync)
+		{
+			var action = args.PopSpeech().ToLowerInvariant();
+			if (action == "help" || action.Length == 0)
+				return "Use performance scene here, start \"<plan>\", answer \"<plan>\" <run> <cue> <key>, or status \"<plan>\".\n" +
+					"Staff can use performance scene arm \"<plan>\" once|repeat|ambient-once|ambient-repeat <seconds> [eligibility|none] [outcome|none], " +
+					"or disarm, token and acknowledge followed by the plan name.";
+			if (action == "here")
+			{
+				if (!PresentPc(actor)) return "Only a present player character can discover scenes.";
+				var names = Plans.Where(p => SceneReady(p) && !p.SceneAmbient &&
+					Work(p).Cues.FirstOrDefault() is { } first && At(p, first.Place, actor) &&
+					SceneEligible(p, actor)).Select(p => p.Name.ColourName()).ToList();
+				return names.Count == 0 ? "There are no available scenes here." : "Available scenes: " + names.ListToString() + ".";
+			}
+			var name = args.PopSpeech();
+			var plan = Named(name);
+			if (action is "arm" or "disarm" or "token" or "acknowledge")
+			{
+				if (!SceneStaff(actor)) return "Only staff may configure scenes.";
+				if (plan is null || !Work(plan).RestrictedScene) return "No restricted scene matches that name.";
+				return ConfigureScene(actor, plan, action, args);
+			}
+			if (plan is null || !Work(plan).RestrictedScene)
+				return action == "answer" ? "That scene response is no longer available." : "That scene is unavailable.";
+			if (action == "start") return TryStartScene(plan, actor, false);
+			if (action == "answer")
+			{
+				var run = args.PopSpeech();
+				var cueNumber = args.PopSpeech();
+				var key = args.PopSpeech();
+				if (!Guid.TryParse(run, out var id) || id != plan.RunId || !int.TryParse(cueNumber, out var number) || number != plan.Cue + 1 || plan.State != PerformanceState.Performing ||
+				    !plan.Prompted || plan.ScenePlayerId != Identity(actor) || !PresentPc(actor) ||
+				    Work(plan).Cues.ElementAtOrDefault(plan.Cue) is not { Verb: PerformanceVerb.Ask } cue ||
+				    !At(plan, cue.Place, actor) || DateTime.UtcNow >= plan.DueUtc)
+					return "That scene response is no longer available.";
+				var answer = cue.Answers.FirstOrDefault(x => x.Key.EqualTo(key));
+				if (answer is null) return "That is not one of the available choices.";
+				plan.SceneOutcome = answer.Key;
+				MoveSceneCue(plan, answer.NextCue);
+				return "You give your answer.";
+			}
+			if (action == "status" && plan.State == PerformanceState.Performing &&
+			    plan.ScenePlayerId == Identity(actor) && PresentPc(actor) &&
+			    Work(plan).Cues.ElementAtOrDefault(plan.Cue) is { Verb: PerformanceVerb.Ask } question &&
+			    At(plan, question.Place, actor) && DateTime.UtcNow < plan.DueUtc)
+				return ScenePrompt(plan, question);
+			return "That scene action is unavailable.";
+		}
+	}
+
+	private string ConfigureScene(ICharacter actor, PerformancePlan p, string action, StringStack args)
+	{
+		if (action == "token") return p.SceneArmed ? $"Scene trigger token for {p.Id}: {p.SceneToken}" : "Arm the scene first.";
+		if (action == "acknowledge")
+		{
+			if (p.Active || !p.SceneOutcomePending) return "There is no interrupted outcome to acknowledge.";
+			p.SceneOutcomePending = false;
+			Save(p);
+			return "The interrupted outcome is acknowledged. Review its effects before rearming.";
+		}
+		if (p.Active || p.CleanupDueUtc.HasValue || p.State == PerformanceState.Booked || p.SceneOutcomePending)
+			return "Finish or cancel the run and resolve any pending outcome first.";
+		if (action == "disarm")
+		{
+			p.SceneArmed = false;
+			p.SceneToken = "";
+			Save(p);
+			return "The scene is disarmed.";
+		}
+		var mode = args.PopSpeech().ToLowerInvariant();
+		var secondsText = args.PopSpeech();
+		var eligibility = args.PopSpeech();
+		var outcome = args.PopSpeech();
+		if (mode is not ("once" or "repeat" or "ambient-once" or "ambient-repeat") ||
+		    !int.TryParse(secondsText, out var seconds) || seconds < 0 ||
+		    (mode.EndsWith("repeat", StringComparison.Ordinal) && seconds < 1) ||
+		    (mode.EndsWith("once", StringComparison.Ordinal) && seconds != 0))
+			return "Use scene arm \"<plan>\" once|repeat|ambient-once|ambient-repeat <cooldown seconds, 0 for once> [eligibility prog|none] [outcome prog|none].";
+		var ambient = mode.StartsWith("ambient", StringComparison.Ordinal);
+		var work = Work(p);
+		if (!work.Published || !work.StaffAuthored || PerformanceAuthoring.ValidateDefinition(work) is not null ||
+		    work.Cues.Count == 0 || string.IsNullOrWhiteSpace(work.Cues[0].Place) ||
+		    work.Roles.Any(x => x.Mode != PerformanceMode.Npc) ||
+		    p.Cast.Values.Concat(p.Understudies.Values).Any(x => Actor(x) is not { IsPlayerCharacter: false }) ||
+		    ambient && work.Cues.Any(x => x.Verb == PerformanceVerb.Ask))
+			return "Use a published staff-authored restricted work with NPC-only roles and a bound first cue. Ambient scenes cannot ask questions.";
+		if (BindingProblem(actor, p) is { } problem) return problem;
+		if (ambient && eligibility.Length > 0 && !eligibility.EqualTo("none"))
+			return "Ambient scenes cannot use a player eligibility prog.";
+		var gate = eligibility.Length == 0 || eligibility.EqualTo("none") ? null : SceneProgByName(eligibility);
+		var effect = outcome.Length == 0 || outcome.EqualTo("none") ? null : SceneProgByName(outcome);
+		if (eligibility.Length > 0 && !eligibility.EqualTo("none") && !SceneProg(gate, ProgVariableTypes.Boolean, ProgVariableTypes.Character))
+			return "The eligibility prog must return Boolean and take one Character.";
+		if (outcome.Length > 0 && !outcome.EqualTo("none") && !SceneProg(effect, ProgVariableTypes.Void, ProgVariableTypes.Number, ProgVariableTypes.Text))
+			return "The outcome prog must return Void and take Number and Text.";
+		p.BookedBy = Identity(actor);
+		p.BookedAsStaff = true;
+		p.Repeat = null;
+		p.ConditionProgId = 0;
+		p.SceneArmed = true;
+		p.SceneAmbient = ambient;
+		p.SceneUsed = false;
+		p.SceneCooldownSeconds = seconds;
+		p.SceneNextUtc = null;
+		p.SceneEligibilityProg = gate?.Id ?? 0;
+		p.SceneOutcomeProg = effect?.Id ?? 0;
+		p.ScenePlayerId = null;
+		p.SceneOutcome = "";
+		p.SceneToken = Guid.NewGuid().ToString("N");
+		Save(p);
+		return "The scene is armed. Use scene token to obtain the staff-only trigger token for a private prog.";
+	}
+
+	private string TryStartScene(PerformancePlan p, ICharacter? actor, bool trustedAmbient)
+	{
+		if (!SceneReady(p) || p.SceneAmbient != trustedAmbient) return "This scene is not available.";
+		var work = Work(p);
+		var first = work.Cues[0];
+		if (AuthorityProblem(p) is { } problem) return "The scene is unavailable.";
+		if (actor is not null && (!PresentPc(actor) || !At(p, first.Place, actor) || !SceneEligible(p, actor)))
+			return "This scene is not available.";
+		if (actor is not null && Plans.Any(x => x.Active && x.ScenePlayerId == Identity(actor)))
+			return "You are already taking part in a scene.";
+		if (work.Roles.Any(x => x.Mode != PerformanceMode.Npc) ||
+		    p.Cast.Values.Concat(p.Understudies.Values).Any(x => Actor(x) is not { IsPlayerCharacter: false }))
+			return "The scene cast is unavailable.";
+		if (work.Places.Any(x => Room(p, x) is not { } room || !StageLinks.IsSupported(room) ||
+		    !room.Terrain(null).TerrainLayers.Contains(p.Places[x].Layer)))
+			return "The scene venue is unavailable.";
+		p.ClockRoomId = p.Places[first.Place].Room;
+		p.StartInstant = Now(p);
+		p.CallLeadSeconds = 0;
+		p.GraceSeconds = Math.Max(p.CueGraceSeconds, 30);
+		p.ReservedSeconds = (long)Math.Ceiling((work.Cues.Sum(c => (double)c.Seconds + p.CueGraceSeconds + 1) + p.GraceSeconds) *
+			(_world.Rooms.Get(p.ClockRoomId)?.DateTime()?.Clock.InGameSecondsPerRealSecond ?? 1));
+		if (Conflicts(p, p.StartInstant, out _)) return "The scene cast or stage is busy.";
+		p.SceneUsed = true;
+		p.SceneNextUtc = p.SceneCooldownSeconds > 0 ? DateTime.UtcNow.AddSeconds(p.SceneCooldownSeconds) : null;
+		p.ScenePlayerId = actor is null ? null : Identity(actor);
+		p.SceneOutcome = "complete";
+		OpenCall(p);
+		Gather(p);
+		Save(p);
+		return "The scene begins.";
+	}
+
+	internal bool TriggerScene(long planId, string token, ICharacter? actor, bool ambient)
+	{
+		lock (_sceneSync)
+		{
+			var p = Plans.FirstOrDefault(x => x.Id == planId);
+			if (p is null || !p.SceneArmed || string.IsNullOrEmpty(token) ||
+			    !string.Equals(p.SceneToken, token, StringComparison.Ordinal) || ambient != p.SceneAmbient ||
+			    (actor is null) != ambient) return false;
+			return TryStartScene(p, actor, ambient) == "The scene begins.";
+		}
+	}
+
+	private static string ScenePrompt(PerformancePlan p, PerformanceCue cue) =>
+		$"{cue.Text}\n{string.Join("\n", cue.Answers.Select(x => $"  {x.Key} - {x.Text}"))}\n" +
+		$"Answer with performance scene answer \"{p.Name}\" {p.RunId} {p.Cue + 1} <key> before the time expires.";
+
+	private void MoveSceneCue(PerformancePlan p, int destination)
+	{
+		p.Cue = destination < 0 ? Work(p).Cues.Count : destination;
+		ResetCue(p);
+		Save(p);
+	}
+
+	private void FinishScene(PerformancePlan p)
+	{
+		if (p.SceneOutcomePending)
+		{
+			End(p, false, "The scene outcome needs staff review.");
+			return;
+		}
+		if (p.SceneOutcomeProg == 0)
+		{
+			End(p, true, "Scene completed.");
+			return;
+		}
+		var prog = _world.FutureProgs.Get(p.SceneOutcomeProg);
+		if (!SceneProg(prog, ProgVariableTypes.Void, ProgVariableTypes.Number, ProgVariableTypes.Text))
+		{
+			End(p, false, "The scene outcome prog is unavailable.");
+			return;
+		}
+		// Persist before invoking a possibly side-effecting prog. A crash or failure needs staff review.
+		p.SceneOutcomePending = true;
+		Save(p);
+		var completed = false;
+		try
+		{
+			completed = WorldProgCallback.TryExecute(_world, RuntimeProgCallback.Recurring, prog!, out _, (decimal)p.Id, p.SceneOutcome);
+		}
+		catch (Exception exception)
+		{
+			System.Diagnostics.Trace.TraceError($"NPC scene outcome prog {p.SceneOutcomeProg} failed: {exception}");
+		}
+		if (!completed)
+		{
+			End(p, false, "The scene outcome needs staff review.");
+			return;
+		}
+		// End the run before clearing the pending marker so an interrupted save cannot replay the prog.
+		End(p, true, "Scene completed.");
+		p.SceneOutcomePending = false;
+		Save(p);
+	}
+}

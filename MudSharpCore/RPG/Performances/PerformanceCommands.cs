@@ -43,6 +43,7 @@ public sealed partial class PerformanceService
 
 	public const string StaffHelp = Help + "\n\n" + """
 		#5Staff building tools#0
+		  #3performance scene help#0 � author, arm and control restricted NPC scenes.
 		  #3performance work list#0 also includes other authors' drafts. Use a work ID to disambiguate revisions.
 		  #3performance bind place <mark> <room ID>#0 — bind a room remotely at your current layer.
 		  #3performance bind exit <leg> <direction>#0 — resolve an exit from its bound origin. Bind both endpoints first.
@@ -51,8 +52,14 @@ public sealed partial class PerformanceService
 
 	public void Command(ICharacter a, StringStack args)
 	{
+		lock (_sceneSync) CommandLocked(a, args);
+	}
+
+	private void CommandLocked(ICharacter a, StringStack args)
+	{
 		var cmd = args.PopSpeech().ToLowerInvariant();
 		if (cmd == "work") { PerformanceAuthoring.Execute(a,args,this); return; }
+		if (cmd == "scene") { a.OutputHandler.Send(SceneCommand(a, args)); return; }
 		a.OutputHandler.Send(Dispatch(a,cmd,args));
 	}
 
@@ -77,6 +84,10 @@ public sealed partial class PerformanceService
 		if (p is null || !CanManage(a,p)) return cmd is "assign" or "remove"
 			? $"Name a production you can manage. Use {$"performance {cmd} \"<production>\" <role>{(cmd == "assign" ? " <person>" : "")}".ColourCommand()}."
 			: $"Select a production you can manage with {"performance plan \"<name>\"".ColourCommand()}. Type {"performance plan".ColourCommand()} to list yours.";
+		if (Work(p).RestrictedScene && cmd is "book" or "call" or "start")
+			return "Use the staff scene commands to run restricted scenes.";
+		if (p.SceneArmed && cmd is "assign" or "remove" or "cast" or "bind")
+			return "Disarm the scene before changing its bindings.";
 		if (p.CleanupDueUtc.HasValue && cmd is "assign" or "remove" or "cast" or "bind")
 			return "Wait for post-event returns before changing the production.";
 		switch (cmd)
@@ -132,7 +143,7 @@ public sealed partial class PerformanceService
 		if (name.Length == 0 || workName.Length == 0)
 			return $"Supply both a production name and a published work. Use {"performance plan new \"<production>\" \"<work>\" [\"<host>\"]".ColourCommand()}.";
 		if (Named(name) is not null) return $"The production name {name.ColourCommand()} is already in use. Choose another name.";
-		var work = Works.Where(x => x.Published && (x.Name.EqualTo(workName) || a.IsAdministrator() && x.Id.ToString() == workName))
+		var work = Works.Where(x => x.Published && (!x.RestrictedScene || a.IsAdministrator()) && (x.Name.EqualTo(workName) || a.IsAdministrator() && x.Id.ToString() == workName))
 			.OrderByDescending(x => x.OwnerId == a.Account.Id).ThenByDescending(x => x.Revision).FirstOrDefault();
 		if (work is null) return $"No published work matches {workName.ColourCommand()}. Check the name with {"performance work list".ColourCommand()} or publish your draft first.";
 		var host = hostName.Length == 0 ? null : EmploymentHostDiscovery.LoadedHosts(_world).FirstOrDefault(x =>
@@ -277,7 +288,7 @@ public sealed partial class PerformanceService
 
 	private string Calls(ICharacter a)
 	{
-		var calls = from p in Plans where p.State == PerformanceState.Gathering
+		var calls = from p in Plans where !Work(p).RestrictedScene && p.State == PerformanceState.Gathering
 			from role in Work(p).Roles where At(p,role.Mark,a) && Eligible(role,a,StaffBooking(p))
 			select $"{p.Name} — {role.Key} at {role.Mark}";
 		var available = calls.ToList();
@@ -290,7 +301,7 @@ public sealed partial class PerformanceService
 		var key = args.SafeRemainingArgument;
 		if (name.Length == 0 || key.Length == 0) return $"Use {$"performance {cmd} \"<production>\" <role>".ColourCommand()}. Find local openings with {"performance calls".ColourCommand()}.";
 		var p = Named(name);
-		if (p?.State != PerformanceState.Gathering || !PresentPc(a)) return $"There is no open call available to you for {name.ColourCommand()}. Check {"performance calls".ColourCommand()} at the starting mark.";
+		if (p?.State != PerformanceState.Gathering || Work(p).RestrictedScene || !PresentPc(a)) return $"There is no open call available to you for {name.ColourCommand()}. Check {"performance calls".ColourCommand()} at the starting mark.";
 		var role = Work(p).Roles.FirstOrDefault(x => x.Key.EqualTo(key));
 		if (role is null || !At(p,role.Mark,a) || !Eligible(role,a,StaffBooking(p))) return "There is no eligible part for you here.";
 		var member = CastMember.From(a);

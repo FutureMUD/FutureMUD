@@ -100,3 +100,86 @@ The Mass, concert with ushers and procession walkthroughs include complete bindi
 Use a setting help topic to tell parishioners where registration takes place or concertgoers how to reach the gallery. With staff help-editing permission, enter `hedit new "Parish Services" Religion Attendance [tagline]`, replacing `[tagline]` with a short description. Enter the public text in the editor. Include the local meeting place, the exact command a player should type, and what they should expect to see next.
 
 Use `hedit extra add "Parish Services" <staff rule>` to append instructions visible only to readers who pass a Boolean Character prog. Check `help "Parish Services"` as a player and as a staff builder. A setting package can also supply works and local help topics during installation. [Seeder guide](../Seeding/Staged_Performance_Seeder_Guide.md)
+
+## Restricted NPC scenes
+
+Staff can turn a published work into an explicitly armed scene. A player finds
+local scenes at the first cue's room and layer, starts one, and answers bounded
+questions privately. NPCs perform the ordinary native cues. Players cannot
+read the restricted work, copy it, cast themselves into it, or start a staff
+callback through ordinary booking commands.
+
+For example, standing at the gate, create a work and bind a local guard:
+
+```text
+performance work new Gate conversation
+performance work edit "Gate conversation" scene restrict
+performance work edit "Gate conversation" place add gate
+performance work edit "Gate conversation" role add guard npc true gate
+performance work edit "Gate conversation" cue add guard gate speak - 0 Who goes there?
+performance work edit "Gate conversation" scene ask gate 30 end What do you say?
+performance work edit "Gate conversation" cue add guard gate speak - 0 Very well. I will hear you out.
+performance work edit "Gate conversation" scene end
+performance work edit "Gate conversation" scene option 2 peace 3 Ask for an audience
+performance work edit "Gate conversation" scene option 2 leave end Leave the gate
+performance work validate "Gate conversation"
+performance work publish "Gate conversation"
+performance plan new "Gate conversation run" "Gate conversation"
+performance bind place gate here
+performance cast guard <local NPC keyword>
+performance preview
+performance scene arm "Gate conversation run" repeat 300
+```
+
+Replace the NPC keyword with a suitable local NPC. Use `performance scene here`
+as a player at the mark, then `performance scene start "Gate conversation run"`.
+The prompt supplies the run ID, cue number and answer key for
+`performance scene answer "<plan>" <run> <cue> <key>`. Use
+`performance scene status "<plan>"` to redisplay the current prompt. A response
+requires the same present, able player on the marked layer before the deadline.
+A timeout follows the authored timeout destination. Destinations are one-based
+cue numbers or `end` and must move forward. `scene end` stops fall-through
+between branches. Remove a question before removing a cue it targets. To name a cue, use
+`performance work edit "<work>" scene label <cue> <key>`. Once a label
+exists, use it as a destination in `scene option` or change a timeout with
+`scene timeout <ask cue> <label|cue|end>`. Labels resolve to cue numbers
+when the command is entered. Use `scene label <cue> clear` to remove a label.
+
+Use `performance scene arm "<plan>" once 0` for a single attempt. Repeat cooldowns are
+real seconds from start. An attempt consumes the one-shot even if gathering or
+a later cue fails. Disarm before changing bindings. Staff can use
+`performance scene disarm "<plan>"` and rearm deliberately. An interrupted
+run is cancelled on restart and its claims and links follow normal cleanup.
+NPCs still obey native action checks. Missing cast or blocked actions wait
+for the existing grace period and then cancel.
+
+### Eligibility, outcomes and scheduled starts
+
+The full arm syntax is `performance scene arm "<plan>" once|repeat
+<seconds> [eligibility prog|none] [outcome prog|none]`. Quote prog names
+containing spaces. The eligibility prog must return Boolean and take one
+Character. The outcome prog must return Void and take Number and Text.
+It receives the plan ID and the last answer key, `timeout` if the final
+answer timed out, or `complete` if no question was answered. Use distinct
+keys for different outcomes. A staff-authored outcome can update registers
+or post to a board using existing FutureProg functions. It runs only after
+successful completion. A failed or interrupted invocation is marked pending
+and blocks further starts until staff inspect the effects and use
+`performance scene acknowledge "<plan>"`. Effects already applied are not
+rolled back or automatically retried.
+
+For a trusted private FutureProg, obtain the capability with
+`performance scene token "<plan>"` after arming. Call
+`startnpcscene(planId, character, "token")` to start for a local eligible
+player. The token is a secret, so keep it in a private staff-controlled prog
+and rotate it by disarming and rearming if exposed. The function returns
+Boolean. It uses the same mark, eligibility, cooldown and run checks as the
+player command.
+
+For a scheduled ambient scene use `ambient-once 0` or
+`ambient-repeat <seconds>` when arming. Ambient works cannot contain
+questions or a player eligibility prog. A trusted scheduled prog calls
+`startnpcscene(planId, "token")`. The scene does not need a player and
+cannot be started through the player command. Schedule the private prog using
+the game's existing FutureProg scheduling tools. An unavailable cast, busy
+venue, expired authority or cooldown prevents a start.

@@ -103,6 +103,7 @@ public sealed partial class PerformanceService
 	private IEmploymentHost? Host(PerformancePlan p) => p.HostType is null ? null :
 		EmploymentHostDiscovery.LoadedHosts(_world).FirstOrDefault(x => x.EmploymentHostType == p.HostType && x.Id == p.HostId);
 	private bool CanManage(ICharacter a, PerformancePlan p) => a.IsAdministrator() ||
+		!Work(p).RestrictedScene &&
 		(p.HostType.HasValue ? Host(p)?.HasAuthority(a, EmploymentAuthority.AssignTasks) == true : p.Owner == Identity(a));
 	private static bool Employs(IEmploymentHost? host, ICharacter npc) =>
 		host?.EmploymentContracts.Any(x => x.Status == EmploymentStatus.Active && Identity(x.Employee) == Identity(npc)) == true;

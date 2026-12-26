@@ -25,7 +25,8 @@ public enum PerformanceVerb
 	Guard,
 	Stage,
 	Unstage,
-	Wait
+	Wait,
+	Trigger
 }
 
 public sealed class PerformanceRole

@@ -61,6 +61,7 @@ Enter cues in performance order with `performance work edit "<work>" cue add <ro
 | `travel` | Acting role, destination mark, directed exit key or `-` for travel to the mark | Omit |
 | `get`, `give` | Acting role, current mark, prop key | For `give`, enter the required recipient's role key. |
 | `play`, `stop` | Musician, current mark, instrument prop key | Optional style for `play`. Playing continues across cues until stopped. |
+| `trigger` | NPC-only role, current mark, prop key | One word handled by a conditional item command hook. Staff publish and book these works. |
 | `guard` | Usher, exit's origin mark, exit key | Omit. Use the audience side to guard the way onto a stage. |
 | `stage`, `unstage` | Role `-`, source mark, audience mark | Omit. Add one cue per audience room. |
 | `wait` | Role, place and target may all be `-` | Omit. Set the pause in whole seconds. |
@@ -72,6 +73,19 @@ Define both places before adding an exit with `performance work edit "<work>" ex
 Declare a prop on the work, then `performance bind prop <key> <item>` while you can see and target the actual item. Put handheld instruments in the musician's hands. Use a Get cue to borrow a prop from a floor or accessible container. A cast NPC can return borrowed equipment after the show and walk back to the room and layer where they were called. For a ceremonial gift use `performance work edit "<work>" prop cleanup <key> leave`. For an NPC who should resume normal duties where they finish, use `performance work edit "<work>" role cleanup <key> release`.
 
 Players can copy published works and name public role rules that return Boolean and accept a character. Staff can inspect other drafts, select works and compatible role rules by ID, and bind places by room ID. Private eligibility rules require staff publication and staging authority. Conditional bookings always use a public Boolean rule accepting the hosting room. Stand in the appropriate venue when booking. A player staging guard or stage cues needs authority over the relevant premises.
+
+## Cue a prop with its own command
+
+For a bell that already responds to `toll`, a staff builder can add a cue to an unpublished work. Declare the operator as an NPC, the belfry as a place and the bell as a prop.
+
+```text
+hook conditional BellRope on
+performance work edit "Evening Watch" cue add operator belfry trigger bell 5 toll
+```
+
+Bind the bell with exactly one matching conditional `CommandInput` hook. Every attached prog must return Boolean. Check eligibility and access in the prog just as for someone typing the command. Return true when the signal succeeds. The example pauses five real seconds after success.
+
+The operator must be stationary and able to manipulate the prop on the same room layer or in their external inventory. The cue sends the word directly to that one hook. It cannot pass arguments, use a wildcard, invoke a room command or make a player act. A refusal cancels this occurrence immediately, so a partial action cannot repeat on successive ticks. Check the prop and `performance status` before the next call.
 
 ## Set up a stage for spectators
 

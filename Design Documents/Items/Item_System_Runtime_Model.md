@@ -872,6 +872,8 @@ Physical hand requirements use functioning `IWield` body locations rather than `
 
 `SignalInstrument` shares the same physical-use and skill rules. A per-character, per-item cooldown effect prevents repeated calls. Failed calls use neutral garbled audio and suppress `OnSignalProg`.
 
+The Boolean FutureProg function `soundsignal(performer, instrument, pattern)` attempts one ordinary signal on the specified item. Use it from a conditional item command hook so a staged trigger and a character at the instrument share the same checks. It requires a stationary performer outside combat who can manipulate the item. The component still checks the pattern, use mode, available hands, authority, cooldown and stamina. A failed attempt can cost stamina and produce an audible failure even though the function returns false.
+
 `MilitaryStandard` instance XML stores optional identity/design/association overrides, planted state, custody, and capture count. Copies retain identity overrides but reset planted state and capture history. Durable ownership remains on the item: an authorised carrier produces `Friendly` custody, an unauthorised carrier produces one `Captured` transition and count increment, and hostile-to-hostile transfers do not increment again. An authorised recovery returns the state to `Friendly`; dropping or planting preserves custody.
 
 ## Hospital IV Lifecycle Integrity

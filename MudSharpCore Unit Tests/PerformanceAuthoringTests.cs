@@ -43,6 +43,33 @@ public class PerformanceAuthoringTests
 	}
 
 	[TestMethod]
+	public void Trigger_RequiresStaffAndAnNpcRoleWithADeclaredPropAndOneCommandWord()
+	{
+		var role = new PerformanceRole { Key = "operator", Mark = "platform", Required = true };
+		var cue = new PerformanceCue
+		{
+			Role = "operator", Place = "platform", Verb = PerformanceVerb.Trigger, Target = "beacon", Text = "flash"
+		};
+		var work = new PerformanceWork
+		{
+			Name = "Watch", Roles = [role], Places = ["platform"], Props = ["beacon"], Cues = [cue]
+		};
+		Assert.IsNull(PerformanceAuthoring.Validate(Character(1, true).Object, work));
+		StringAssert.Contains(PerformanceAuthoring.Validate(Character(2, false).Object, work), "staff");
+		foreach (var word in new[] { "", "*", "flash now", "flash\nnext", "flash;next" })
+		{
+			cue.Text = word;
+			StringAssert.Contains(PerformanceAuthoring.ValidateDefinition(work), "command word");
+		}
+		cue.Text = "flash";
+		role.Mode = PerformanceMode.Either;
+		StringAssert.Contains(PerformanceAuthoring.ValidateDefinition(work), "NPC-only");
+		role.Mode = PerformanceMode.Npc;
+		work.Props.Clear();
+		StringAssert.Contains(PerformanceAuthoring.ValidateDefinition(work), "unknown prop");
+	}
+
+	[TestMethod]
 	public void ValidateDefinition_FixturesAreValidWithoutAWorldOrBuilder()
 	{
 		Assert.IsNull(PerformanceAuthoring.ValidateDefinition(PerformanceAuthoring.CreateFixtureTemplate("mass")));

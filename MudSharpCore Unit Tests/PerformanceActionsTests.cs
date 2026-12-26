@@ -7,6 +7,10 @@ using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
+using MudSharp.Events;
+using MudSharp.Events.Hooks;
+using MudSharp.Framework;
+using MudSharp.GameItems;
 using MudSharp.Movement;
 using MudSharp.RPG.Performances;
 
@@ -15,6 +19,56 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class PerformanceActionsTests
 {
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void Trigger_CallsOnlyTheBoundConditionalItemHookAndPreservesItsResult(bool accept)
+	{
+		var actor = new Mock<ICharacter>();
+		var room = Mock.Of<IRoom>();
+		actor.SetupGet(x => x.Location).Returns(room);
+		var prop = new Mock<IGameItem>();
+		prop.SetupGet(x => x.Location).Returns(room);
+		actor.Setup(x => x.CanManipulateItem(prop.Object)).Returns((true, ""));
+		var hook = new Mock<IConditionalCommandHook>();
+		hook.SetupGet(x => x.Type).Returns(EventType.CommandInput);
+		hook.SetupGet(x => x.CommandText).Returns("flash");
+		hook.SetupGet(x => x.UseProgResultForHandling).Returns(true);
+		var calls = 0;
+		hook.SetupGet(x => x.Function).Returns(new Func<EventType, object[], bool>((type, args) =>
+		{
+			calls++;
+			Assert.AreEqual(EventType.CommandInput, type);
+			Assert.AreSame(actor.Object, args[0]);
+			Assert.AreSame(prop.Object, args[1]);
+			Assert.AreEqual("flash", args[2]);
+			Assert.IsTrue(((StringStack)args[3]).IsFinished);
+			return accept;
+		}));
+		prop.SetupGet(x => x.Hooks).Returns([hook.Object]);
+		Assert.AreEqual(accept, PerformanceActions.Trigger(actor.Object, prop.Object, "flash", out var reason));
+		Assert.AreEqual(accept, reason.Length == 0);
+		Assert.AreEqual(1, calls);
+
+		Assert.IsFalse(PerformanceActions.Trigger(actor.Object, prop.Object, "other", out _));
+		actor.SetupGet(x => x.IsPlayerCharacter).Returns(true);
+		Assert.IsFalse(PerformanceActions.Trigger(actor.Object, prop.Object, "flash", out _));
+		actor.SetupGet(x => x.IsPlayerCharacter).Returns(false);
+		actor.Setup(x => x.CanManipulateItem(prop.Object)).Returns((false, "Out of reach"));
+		Assert.IsFalse(PerformanceActions.Trigger(actor.Object, prop.Object, "flash", out reason));
+		Assert.AreEqual("Out of reach", reason);
+		actor.Setup(x => x.CanManipulateItem(prop.Object)).Returns((true, ""));
+		prop.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+		Assert.IsFalse(PerformanceActions.Trigger(actor.Object, prop.Object, "flash", out _));
+		prop.SetupGet(x => x.Location).Returns(room);
+		prop.SetupGet(x => x.Hooks).Returns([hook.Object, hook.Object]);
+		Assert.IsFalse(PerformanceActions.Trigger(actor.Object, prop.Object, "flash", out _));
+		prop.SetupGet(x => x.Hooks).Returns([hook.Object]);
+		hook.SetupGet(x => x.UseProgResultForHandling).Returns(false);
+		Assert.IsFalse(PerformanceActions.Trigger(actor.Object, prop.Object, "flash", out _));
+		Assert.AreEqual(1, calls);
+	}
+
 	[TestMethod]
 	public void Try_SpeechVerification_DoesNotExecuteForPlayer()
 	{

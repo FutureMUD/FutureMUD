@@ -2,6 +2,10 @@
 
 **Prototype and design.** A parish can stage a service, a company can put on a play, and a band can arrange a concert. Players and staff can author reusable works. An in-world organiser casts a work and books the places and props. During the performance, the cast determines the pace and the world determines whether the actions succeed.
 
+## Item triggers
+
+The `Trigger` cue appends a verb to the persisted enum, preserving earlier ordinals. It requires a staff-published revision, a staff booking and an NPC-only role. Preview checks the binding and the runner checks authority again before dispatch. The exact word selects a single conditional `CommandInput` hook on the reachable, bound item. Actor, item, word and empty arguments match the ordinary input payload. No general command is run and there is no fallback to other recipients. A successful cue advances after its authored pause. A refusal ends this occurrence without retrying the side effect. See the [builder example](../Builder%20Guides/Staged_Performance_Builder_Guide.md#cue-a-prop-with-its-own-command).
+
 ## Playing the prototype
 
 For a first production, follow the [builder walkthrough](../Builder%20Guides/Staged_Performance_Builder_Guide.md). Setting packages can install a reusable published work using the [seeder guide](../Seeding/Staged_Performance_Seeder_Guide.md).

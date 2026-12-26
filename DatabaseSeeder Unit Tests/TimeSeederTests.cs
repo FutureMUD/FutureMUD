@@ -16,6 +16,8 @@ using Clock = MudSharp.Models.Clock;
 using IShard = MudSharp.Construction.IShard;
 using System;
 using System.Collections.Generic;
+using CultureInfo = System.Globalization.CultureInfo;
+using JulianCalendar = System.Globalization.JulianCalendar;
 using System.Linq;
 using System.Xml.Linq;
 using IZone = MudSharp.Construction.IZone;
@@ -214,6 +216,25 @@ public class TimeSeederTests
 			Assert.AreEqual(office, clock.DisplayTime(time, TimeDisplayTypes.Long));
 			Assert.AreEqual(office, clock.DisplayTime(time, TimeDisplayTypes.Vague));
 			StringAssert.Contains(clock.DisplayTime(time, TimeDisplayTypes.Crude), office);
+		}
+	}
+
+	[TestMethod]
+	public void SeedData_EnglishJulianCalendar_MatchesJulianWeekdaysBeforeAndAfterEpoch()
+	{
+		using var context = BuildContext();
+		AddTestShardAndZone(context);
+		new TimeSeeder().SeedData(context, Answers("julian"));
+		var calendar = AssertRuntimeLoadable(context, "julian").Single();
+		var reference = new JulianCalendar();
+		foreach (var (year, month, day) in new[]
+		         {
+			         (1500, 2, 29), (1500, 3, 1), (1511, 1, 19), (2010, 1, 1), (2100, 3, 1)
+		         })
+		{
+			var expected = reference.ToDateTime(year, month, day, 0, 0, 0, 0).DayOfWeek;
+			var date = $"{day}/{CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month)}/{year}";
+			Assert.AreEqual(expected.ToString(), calendar.GetDate(date).Weekday, date);
 		}
 	}
 
@@ -622,7 +643,7 @@ public class TimeSeederTests
             .Value;
     }
 
-    private static void AssertRuntimeLoadable(FuturemudDatabaseContext context, string mode)
+    private static All<RuntimeICalendar> AssertRuntimeLoadable(FuturemudDatabaseContext context, string mode)
     {
         All<RuntimeIClock> clocks = new();
         All<RuntimeICalendar> calendars = new();
@@ -652,5 +673,7 @@ public class TimeSeederTests
                 $"{mode}: runtime calendar {calendarModel.Id} could not generate the current year.");
             calendars.Add(calendar);
         }
+
+        return calendars;
     }
 }

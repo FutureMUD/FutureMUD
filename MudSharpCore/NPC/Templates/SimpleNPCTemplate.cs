@@ -72,6 +72,7 @@ public class SimpleNPCTemplate : NPCTemplateBase
         SelectedWeight = template.SelectedWeight;
         SelectedName = template.SelectedName;
         SelectedMerits = template.SelectedMerits.ToList();
+		SelectedKnowledges = template.SelectedKnowledges?.ToList() ?? [];
         SelectedRace = template.SelectedRace;
         SelectedRoles = template.SelectedRoles.ToList();
         SkillValues = template.SkillValues.ToList();
@@ -83,6 +84,7 @@ public class SimpleNPCTemplate : NPCTemplateBase
             dbitem.EditableItem.RevisionStatus = (int)RevisionStatus.Current;
             dbitem.EditableItem.ReviewerAccountId = originator.Id;
             dbitem.EditableItem.ReviewerDate = date;
+			dbitem.Name = _name;
             dbitem.BuilderNotes = BuilderNotes;
             dbitem.Definition = SaveDefinition();
             FMDB.Context.SaveChanges();

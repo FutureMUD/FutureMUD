@@ -59,6 +59,14 @@ public sealed partial class PerformanceService
 			if (Exit(p,leg.Key,a) is null) return $"The exit {leg.Key.ColourName()} must connect {leg.From.ColourName()} to {leg.To.ColourName()}. At its origin use {$"performance bind exit {leg.Key} <direction>".ColourCommand()}.";
 		foreach (var key in work.Props)
 			if (_world.Items.Get(p.Props.GetValueOrDefault(key)) is null) return $"The prop {key.ColourName()} has no available item. Use {$"performance bind prop {key} <item>".ColourCommand()} with a visible item.";
+		foreach (var cue in work.Cues.Where(c => c.Verb == PerformanceVerb.Trigger))
+		{
+			if (!work.StaffAuthored || !a.IsAdministrator())
+				return "Only staff can stage a staff-published work with item triggers.";
+			if (_world.Items.Get(p.Props.GetValueOrDefault(cue.Target)) is not { } item ||
+			    PerformanceActions.TriggerHook(item, cue.Text) is null)
+				return $"The prop {cue.Target.ColourName()} needs one conditional command hook for {cue.Text.ColourCommand()}.";
+		}
 		foreach (var role in work.Roles)
 		{
 			if (role.EligibilityProgId != 0 && !PerformanceAuthoring.UsableRule(_world.FutureProgs.Get(role.EligibilityProgId),

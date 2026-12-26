@@ -1034,9 +1034,12 @@ public sealed partial class Futuremud : IDisposable
     public IEnumerable<string> StaticConfigurationNames => _staticConfigurations.Keys.AsEnumerable()
         .Concat(DefaultStaticSettings.DefaultStaticConfigurations.Keys).Distinct();
 
+	private AmbientEchoService? _ambientEchoes;
+
     public void UpdateStaticString(string whichString, string newValue)
     {
         _staticStrings[whichString] = newValue;
+		if (AmbientEchoCatalogue.IsSource(whichString)) _ambientEchoes?.Reload();
     }
 
     public void UpdateStaticConfiguration(string whichConfiguration, string newValue)

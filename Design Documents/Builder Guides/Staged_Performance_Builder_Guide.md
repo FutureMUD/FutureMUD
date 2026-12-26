@@ -199,3 +199,12 @@ questions or a player eligibility prog. A trusted scheduled prog calls
 cannot be started through the player command. Schedule the private prog using
 the game's existing FutureProg scheduling tools. An unavailable cast, busy
 venue, expired authority or cooldown prevents a start.
+
+Inside a Story Area effect, prefer `queuenpcscene(planId, "token")` for
+ambient productions. It accepts up to eight distinct plans per effect and
+returns false outside the effect, for duplicates, or if a plan is unavailable.
+A true return records a request. The story clock checks the scene again and
+attempts the start after the prog succeeds, before confirming the step. A
+failed effect discards its requests. If an accepted scene cannot start,
+staff receive a warning and the story continues. Always provide an independent
+notice for players who miss the scene.

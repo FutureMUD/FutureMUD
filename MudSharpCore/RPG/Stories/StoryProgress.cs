@@ -4,6 +4,7 @@ using System.Text.Json;
 using MudSharp.Database;
 using MudSharp.Framework.Diagnostics;
 using MudSharp.Models;
+using MudSharp.RPG.Performances;
 
 namespace MudSharp.RPG.Stories;
 
@@ -258,8 +259,9 @@ internal sealed class StoryCallbacks(IFuturemud world)
 
 	internal void Apply(StoryDefinition plan, StoryArc arc, string step)
 	{
-		Run(Require(plan.Effect!.Value, ProgVariableTypes.Void, EffectParameters), arc.Id, arc.Winner!,
-			step, arc.Outcome ?? string.Empty, DateTime.SpecifyKind(arc.EndsUtc!.Value, DateTimeKind.Utc));
+		PerformanceService.For(world).RunStoryEffect(() =>
+			Run(Require(plan.Effect!.Value, ProgVariableTypes.Void, EffectParameters), arc.Id, arc.Winner!,
+				step, arc.Outcome ?? string.Empty, DateTime.SpecifyKind(arc.EndsUtc!.Value, DateTimeKind.Utc)));
 		world.SaveManager.Flush();
 	}
 }

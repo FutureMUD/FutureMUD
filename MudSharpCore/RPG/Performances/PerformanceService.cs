@@ -147,13 +147,14 @@ public sealed partial class PerformanceService
 		return null;
 	}
 
-	private bool Eligible(PerformanceRole role, ICharacter actor, bool allowPrivate)
+	internal bool Eligible(PerformancePlan plan, PerformanceRole role, ICharacter actor, bool allowPrivate)
 	{
 		if ((actor.IsPlayerCharacter && role.Mode == PerformanceMode.Npc) ||
 		    (!actor.IsPlayerCharacter && role.Mode == PerformanceMode.Pc)) return false;
 		if (role.EligibilityProgId == 0) return true;
 		var prog = _world.FutureProgs.Get(role.EligibilityProgId);
-		return PerformanceAuthoring.UsableRule(prog, ProgVariableTypes.Character, allowPrivate) && prog!.ExecuteBool(false, actor);
+		if (!PerformanceAuthoring.UsableRule(prog, ProgVariableTypes.Character, allowPrivate)) return false;
+		return Work(plan).RestrictedScene ? RunSceneEligibility(prog!, actor) : prog!.ExecuteBool(false, actor);
 	}
 
 	private bool StaffBooking(PerformancePlan p) => p.BookedAsStaff && Work(p).StaffAuthored &&

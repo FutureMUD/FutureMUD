@@ -54,19 +54,19 @@ For an unattended announcement, make a separate restricted production with speec
 For example, a private Boolean helper called `SoundTheBell`, with no parameters, can contain the following line. Replace both example values.
 
 ```vb
-return startnpcscene(42, "private-token-from-the-armed-production")
+return queuenpcscene(42, "private-token-from-the-armed-production")
 ```
 
 A [timed consultation](../Builder%20Guides/Story_Opinion_Builder_Guide.md) can run that helper on the finish step. A Void effect takes Number `arc`, Text `winner`, Text `step`, Text `result` and DateTime `deadline`. Here the public notice is the fallback for anyone who missed the announcement. Replace 17 with a dedicated public board ID.
 
 ```vb
 if (@step == "finish")
-    var started = @SoundTheBell()
+    var requested = @SoundTheBell()
     var notice = addboardpost(toboard(17), "The harbour inquiry", "The clerk has filed the manifest at the quay.")
 end if
 ```
 
-A true return means the scene started. The outcome callback of the production is the place to report a successful performance. A missing performer, a blocked action or a restart can interrupt it. Keep the independent story deadline and the fallback report useful in all cases. For a local visitor, call `startnpcscene(42, @visitor, "private-token")` from an appropriate [event hook](../Builder%20Guides/Events_Hooks_and_Scripted_Interactions_Builder_Guide.md).
+Here a true return means the story effect accepted the request. The clock attempts the start on the game thread after the effect succeeds and before it confirms the step. It checks the token, authority, cast and venue again. Restricted scenes enforce the world script limits for visitor, performer and understudy eligibility. A failed or over-budget rule makes that person ineligible. Report successful completion from the production’s outcome callback. A missing performer, a blocked action or a restart can interrupt it. Keep the independent story deadline and the fallback report useful in all cases. For a local visitor, call `startnpcscene(42, @visitor, "private-token")` from an appropriate [event hook](../Builder%20Guides/Events_Hooks_and_Scripted_Interactions_Builder_Guide.md).
 
 Keep typed cues. Speech goes through language and perception, movement through exits, and props through inventory. A response selects a branch. It cannot make a PC speak, consent to a transfer or perform a physical act. A failed action uses the performance hold and cleanup rules. A restart interrupts the performance. Do not repeat an uncertain side effect. A later notice must describe what happened, including cancellation when relevant.
 

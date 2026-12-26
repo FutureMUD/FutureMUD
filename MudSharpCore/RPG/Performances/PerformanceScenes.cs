@@ -9,6 +9,8 @@ namespace MudSharp.RPG.Performances;
 public sealed partial class PerformanceService
 {
 	private readonly object _sceneSync = new();
+	internal const int MaxStoryScenesPerEffect = 8;
+	private Dictionary<long, string>? _storyScenes;
 
 	private static bool SceneStaff(ICharacter actor) => actor.IsAdministrator() &&
 		actor.Account.Authority.Level >= PermissionLevel.JuniorAdmin;
@@ -36,15 +38,20 @@ public sealed partial class PerformanceService
 	{
 		if (p.SceneEligibilityProg == 0) return true;
 		var prog = _world.FutureProgs.Get(p.SceneEligibilityProg);
-		if (!SceneProg(prog, ProgVariableTypes.Boolean, ProgVariableTypes.Character)) return false;
+		return SceneProg(prog, ProgVariableTypes.Boolean, ProgVariableTypes.Character) &&
+			RunSceneEligibility(prog!, actor);
+	}
+
+	private bool RunSceneEligibility(IFutureProg prog, ICharacter actor)
+	{
 		try
 		{
-			return WorldProgCallback.TryExecute(_world, RuntimeProgCallback.Recurring, prog!, out var result, actor) &&
+			return WorldProgCallback.TryExecute(_world, RuntimeProgCallback.Recurring, prog, out var result, actor) &&
 				result is true;
 		}
 		catch (Exception exception)
 		{
-			System.Diagnostics.Trace.TraceError($"NPC scene eligibility prog {p.SceneEligibilityProg} failed: {exception}");
+			System.Diagnostics.Trace.TraceError($"NPC scene eligibility prog {prog.Id} failed: {exception}");
 			return false;
 		}
 	}
@@ -207,15 +214,57 @@ public sealed partial class PerformanceService
 		return (true, "The scene begins.");
 	}
 
+	private PerformancePlan? ArmedScene(long planId, string token, bool ambient)
+	{
+		var plan = Plans.FirstOrDefault(x => x.Id == planId);
+		return plan is { SceneArmed: true } && plan.SceneAmbient == ambient && !string.IsNullOrEmpty(token) &&
+		       string.Equals(plan.SceneToken, token, StringComparison.Ordinal) ? plan : null;
+	}
+
 	internal bool TriggerScene(long planId, string token, ICharacter? actor, bool ambient)
 	{
 		lock (_sceneSync)
 		{
-			var p = Plans.FirstOrDefault(x => x.Id == planId);
-			if (p is null || !p.SceneArmed || string.IsNullOrEmpty(token) ||
-			    !string.Equals(p.SceneToken, token, StringComparison.Ordinal) || ambient != p.SceneAmbient ||
-			    (actor is null) != ambient) return false;
-			return TryStartScene(p, actor, ambient).Started;
+			var plan = ArmedScene(planId, token, ambient);
+			return plan is not null && (actor is null) == ambient && TryStartScene(plan, actor, ambient).Started;
+		}
+	}
+
+	internal bool QueueStoryScene(long planId, string token)
+	{
+		lock (_sceneSync)
+		{
+			return _storyScenes is { Count: < MaxStoryScenesPerEffect } &&
+			       ArmedScene(planId, token, true) is { } plan && SceneReady(plan) &&
+			       _storyScenes.TryAdd(planId, token);
+		}
+	}
+
+	// The clock has already saved the in-progress step. Keep the requests local to its
+	// synchronous effect, then check authority and persist each start before confirmation.
+	internal void RunStoryEffect(Action effect)
+	{
+		lock (_sceneSync)
+		{
+			if (_storyScenes is not null) throw new InvalidOperationException("A story effect is already running.");
+			var requests = new Dictionary<long, string>();
+			_storyScenes = requests;
+			try
+			{
+				effect();
+			}
+			finally
+			{
+				_storyScenes = null;
+			}
+
+			foreach (var (id, token) in requests)
+			{
+				if (!TriggerScene(id, token, null, true))
+				{
+					_world.SystemMessage($"Ambient scene #{id:N0} could not start. Check the booking and cast.", true);
+				}
+			}
 		}
 	}
 

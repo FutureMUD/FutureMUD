@@ -120,7 +120,7 @@ public sealed partial class PerformanceService
 			foreach (var member in Candidates(p, role))
 			{
 				var a = Actor(member);
-				if (a is null || !Able(a) || !Eligible(role, a, StaffBooking(p)) || ClaimedElsewhere(p, member)) continue;
+				if (a is null || !Able(a) || !Eligible(p, role, a, StaffBooking(p)) || ClaimedElsewhere(p, member)) continue;
 				if (!a.IsPlayerCharacter)
 				{
 					ClaimPerformer(p, role, a);
@@ -218,7 +218,7 @@ public sealed partial class PerformanceService
 		{
 			var replacement = Candidates(p, role).Concat(p.Registrations.GetValueOrDefault(role.Key) ?? [])
 				.Distinct().FirstOrDefault(m => !p.Withdrawn.Contains(m) && !p.LiveCast.ContainsValue(m) &&
-					!ClaimedElsewhere(p, m) && Actor(m) is { } a && Able(a) && Eligible(role,a,StaffBooking(p)) &&
+					!ClaimedElsewhere(p, m) && Actor(m) is { } a && Able(a) && Eligible(p, role,a,StaffBooking(p)) &&
 					(!a.IsPlayerCharacter || (PresentPc(a) && Signed(p,role.Key,m) && At(p,p.CurrentMarks[role.Key],a))));
 			if (replacement is not null)
 			{

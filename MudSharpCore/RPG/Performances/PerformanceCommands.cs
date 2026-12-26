@@ -254,13 +254,13 @@ public sealed partial class PerformanceService
 			var allowPrivate = a.IsAdministrator() && Work(p).StaffAuthored;
 			if (named is null || !a.CanSee(named)) return $"No visible local performer matches {target.ColourCommand()}.";
 			if (!named.IsPlayerCharacter && !CanUseNpc(a,p,named)) return $"To cast this NPC, stage the production for their employer with authority to assign tasks.";
-			if (!Eligible(role,named,allowPrivate)) return $"{named.HowSeen(a, true)} does not qualify for {role.Key.ColourName()}. Check the role's {role.Mode.DescribeEnum().ColourName()} casting mode and eligibility rule.";
+			if (!Eligible(p, role,named,allowPrivate)) return $"{named.HowSeen(a, true)} does not qualify for {role.Key.ColourName()}. Check the role's {role.Mode.DescribeEnum().ColourName()} casting mode and eligibility rule.";
 			if (!args.IsFinished)
 			{
 				if (!args.PopSpeech().EqualTo("fallback")) return "Use fallback <npc> after the performer.";
 				fallback = a.TargetActor(args.SafeRemainingArgument);
 				if (fallback is null || fallback.IsPlayerCharacter || fallback == named ||
-				    !CanUseNpc(a,p,fallback) || !Eligible(role,fallback,allowPrivate)) return "Choose an eligible NPC understudy.";
+				    !CanUseNpc(a,p,fallback) || !Eligible(p, role,fallback,allowPrivate)) return "Choose an eligible NPC understudy.";
 			}
 			if (p.Active && (ClaimedElsewhere(p,CastMember.From(named)) ||
 			    fallback is not null && ClaimedElsewhere(p,CastMember.From(fallback)))) return "A performer is already committed.";
@@ -296,7 +296,7 @@ public sealed partial class PerformanceService
 	private string Calls(ICharacter a)
 	{
 		var calls = from p in Plans where !Work(p).RestrictedScene && p.State == PerformanceState.Gathering
-			from role in Work(p).Roles where At(p,role.Mark,a) && Eligible(role,a,StaffBooking(p))
+			from role in Work(p).Roles where At(p,role.Mark,a) && Eligible(p, role,a,StaffBooking(p))
 			select $"{p.Name} — {role.Key} at {role.Mark}";
 		var available = calls.ToList();
 		return available.Count == 0 ? "There are no open parts you qualify for at this room and layer." : "Open calls here: " + available.ListToString() + ".";
@@ -310,7 +310,7 @@ public sealed partial class PerformanceService
 		var p = Named(name);
 		if (p?.State != PerformanceState.Gathering || Work(p).RestrictedScene || !PresentPc(a)) return $"There is no open call available to you for {name.ColourCommand()}. Check {"performance calls".ColourCommand()} at the starting mark.";
 		var role = Work(p).Roles.FirstOrDefault(x => x.Key.EqualTo(key));
-		if (role is null || !At(p,role.Mark,a) || !Eligible(role,a,StaffBooking(p))) return "There is no eligible part for you here.";
+		if (role is null || !At(p,role.Mark,a) || !Eligible(p, role,a,StaffBooking(p))) return "There is no eligible part for you here.";
 		var member = CastMember.From(a);
 		if (cmd == "signin" && p.Cast.GetValueOrDefault(role.Key) != member) return "You may volunteer for this part.";
 		if (ClaimedElsewhere(p,member)) return "You already have a conflicting commitment.";

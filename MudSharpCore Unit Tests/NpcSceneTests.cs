@@ -5,6 +5,7 @@ using Moq;
 using MudSharp.Accounts;
 using MudSharp.Character;
 using MudSharp.Framework;
+using MudSharp.FutureProg;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Performances;
 
@@ -152,6 +153,99 @@ public class NpcSceneTests
 		Assert.IsFalse(PerformanceAuthoring.CanView(player.Object, work));
 		Assert.IsFalse(PerformanceAuthoring.CanEdit(player.Object, work));
 		Assert.IsNull(PerformanceAuthoring.CreateCopy(player.Object, work, "Copy"));
+	}
+
+	private static PerformancePlan AddAnnouncement(PerformanceService service, long id)
+	{
+		var work = Scene();
+		work.Id = id;
+		work.Cues.RemoveRange(1, 3);
+		work.Published = work.StaffAuthored = true;
+		service.Works.Add(work);
+		var plan = new PerformancePlan { Id = id, WorkId = id, SceneArmed = true, SceneAmbient = true, SceneToken = "key" };
+		service.Plans.Add(plan);
+		return plan;
+	}
+
+	[TestMethod]
+	public void RestrictedScene_CastingRejectsOverBudgetRulesAndRechecksOnNextAttempt()
+	{
+		var world = new Mock<IFuturemud>();
+		var service = new PerformanceService(world.Object);
+		var plan = AddAnnouncement(service, 42);
+		var role = service.Works[0].Roles[0];
+		role.EligibilityProgId = 78;
+		var prog = new Mock<IFutureProg>();
+		world.Setup(x => x.FutureProgs.Get(78)).Returns(prog.Object);
+		prog.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		prog.Setup(x => x.MatchesParameters(It.IsAny<System.Collections.Generic.IEnumerable<ProgVariableTypes>>())).Returns(true);
+		var actor = new Mock<ICharacter>().Object;
+		var overBudget = true;
+		object yes = true;
+		prog.Setup(x => x.ExecuteWithStatus(out yes, It.IsAny<object[]>())).Returns(() =>
+		{
+			if (overBudget)
+				for (var i = 0; i <= WorldProgCallback.MaximumSteps; i++) WorldProgCallback.Checkpoint();
+			return true;
+		});
+
+		Assert.IsFalse(service.Eligible(plan, role, actor, false));
+		prog.Verify(x => x.ExecuteWithStatus(out yes, It.IsAny<object[]>()), Times.Never);
+		Assert.IsFalse(service.Eligible(plan, role, actor, true));
+		Assert.IsFalse(WorldProgCallback.IsActive);
+		overBudget = false;
+		Assert.IsTrue(service.Eligible(plan, role, actor, true));
+		Assert.IsFalse(WorldProgCallback.IsActive);
+		prog.Verify(x => x.ExecuteWithStatus(out yes, It.IsAny<object[]>()), Times.Exactly(2));
+	}
+
+	[TestMethod]
+	public void StoryScene_RequiresAnEffectAndRechecksTheCapabilityBeforeStarting()
+	{
+		var world = new Mock<IFuturemud>(MockBehavior.Strict);
+		var service = new PerformanceService(world.Object);
+		var plan = AddAnnouncement(service, 42);
+		Assert.IsFalse(service.QueueStoryScene(42, "key"));
+		var finished = false;
+		world.Setup(x => x.SystemMessage(It.Is<string>(s => s.Contains("#42") && !s.Contains("key")), true))
+			.Callback(() => Assert.IsTrue(finished));
+		service.RunStoryEffect(() =>
+		{
+			Assert.IsFalse(service.QueueStoryScene(42, "old"));
+			plan.SceneAmbient = false;
+			Assert.IsFalse(service.QueueStoryScene(42, "key"));
+			plan.SceneAmbient = true;
+			plan.SceneUsed = true;
+			Assert.IsFalse(service.QueueStoryScene(42, "key"));
+			plan.SceneUsed = false;
+			Assert.IsTrue(service.QueueStoryScene(42, "key"));
+			Assert.IsFalse(service.QueueStoryScene(42, "key"));
+			plan.SceneToken = "rotated";
+			finished = true;
+		});
+		world.Verify(x => x.SystemMessage(It.IsAny<string>(), true), Times.Once);
+		Assert.IsFalse(plan.SceneUsed);
+		Assert.IsFalse(service.QueueStoryScene(42, "rotated"));
+	}
+
+	[TestMethod]
+	public void StoryScene_FailedEffectDropsEveryRequestWithoutLeakingIntoTheNextStep()
+	{
+		var world = new Mock<IFuturemud>(MockBehavior.Strict);
+		var service = new PerformanceService(world.Object);
+		Assert.ThrowsExactly<System.InvalidOperationException>(() => service.RunStoryEffect(() =>
+		{
+			for (var i = 1; i <= PerformanceService.MaxStoryScenesPerEffect + 1; i++)
+			{
+				AddAnnouncement(service, i);
+				Assert.AreEqual(i <= PerformanceService.MaxStoryScenesPerEffect, service.QueueStoryScene(i, "key"));
+			}
+			throw new System.InvalidOperationException("Interrupted effect");
+		}));
+		service.RunStoryEffect(() => { });
+		Assert.IsFalse(service.QueueStoryScene(1, "key"));
+		Assert.IsTrue(service.Plans.TrueForAll(x => !x.SceneUsed));
+		world.VerifyNoOtherCalls();
 	}
 
 	[TestMethod]

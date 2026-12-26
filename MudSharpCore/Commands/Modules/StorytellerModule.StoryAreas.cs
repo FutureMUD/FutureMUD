@@ -16,12 +16,14 @@ internal partial class StorytellerModule
 	#3storyarea new <name>#0 - creates a paused area
 	#3storyarea show <area id>#0 - lists the queue and history
 	#3storyarea preview <area id> <arc id>#0 - shows the frozen ballot and bindings
-	#3storyarea queue <area id> <template id> <vote minutes> <caretaker minutes> <gate> <resolver> <effect> <key> <minutes> <key> <minutes> ... [at <minute> ...]#0
+	#3storyarea queue <area id> <template id> <vote minutes> <caretaker minutes> <gate> <resolver> <effect> <key> <minutes> <key> <minutes> ... [weight <prog>] [at <minute> ...]#0
 	#3storyarea remove <area id> <queued arc id>#0
 	#3storyarea pause|resume <area id>#0 - stops or restarts dispatch. Deadlines still run.
 	#3storyarea acknowledge <area id> <arc id> <reason>#0 - confirm an interrupted effect after repair, without replaying it
 
 Use a template with a single multiple-choice question. Supply a key and work duration per answer in order. Abstention is automatic. Progs are numeric IDs or #3none#0. Gate returns Boolean(), resolver returns Text(number arc, text winner, datetime deadline), effect is Void(number arc, text winner, text step, text outcome, datetime deadline). Steps are start, step1, step2 and so on, then finish. Offsets are real minutes from the start of work.
+
+For an unfiltered template, #3weight <prog>#0 uses Number(character) to set each PC's influence at opening. Zero excludes the PC. Positive whole numbers count that many points for one answer.
 
 Example for a two-answer template with a seven-day vote and no callbacks
 	#3storyarea queue 1 42 10080 10080 none none none roads 20160 mills 10080#0";
@@ -78,8 +80,9 @@ Example for a two-answer template with a seven-day vote and no callbacks
 						if (arc.ClosesUtc.HasValue) report.Append($" | voting deadline {LocalTime(actor, arc.ClosesUtc.Value)}");
 						if (arc.Winner is not null && arc.Tally is not null)
 						{
-							var counts = JsonSerializer.Deserialize<Dictionary<string, int>>(arc.Tally)!;
+							var counts = JsonSerializer.Deserialize<Dictionary<string, long>>(arc.Tally)!;
 							var votes = counts.Select(x => $"{x.Key.ColourName()} {x.Value.ToString("N0", actor).ColourValue()}");
+							if (plan.Weighted) report.Append(" | weighted points");
 							report.Append($" | selected {arc.Winner.ColourName()} ({votes.ListToCommaSeparatedValues(", ")})");
 						}
 
@@ -140,6 +143,7 @@ Example for a two-answer template with a seven-day vote and no callbacks
 						string DisplayId(long? progId, string fallback = "none") =>
 							progId is { } value ? $"#{value.ToString("0", actor)}".ColourValue() : fallback;
 						text.AppendLine($"Template {DisplayId(plan.TemplateId)}, electorate {DisplayId(plan.Electorate, "all active PCs")}, gate {DisplayId(plan.Gate)}, resolver {DisplayId(plan.Resolve)}, effect {DisplayId(plan.Effect)}");
+						if (plan.Weighted) text.AppendLine("Weighted electorate. Each positive point total is fixed at opening.");
 						text.AppendLine($"Vote {TimeSpan.FromMinutes(plan.VoteMinutes).Describe(actor)}, caretaker {TimeSpan.FromMinutes(plan.CaretakerMinutes).Describe(actor)}");
 						text.AppendLine(plan.Question.SubstituteANSIColour());
 						foreach (var option in plan.Options)
@@ -233,6 +237,18 @@ Example for a two-answer template with a seven-day vote and no callbacks
 			choices.Add((ss.PopSpeech(), Minutes()));
 		}
 
+		long? weight = null;
+		if (!ss.IsFinished && ss.PeekSpeech().EqualTo("weight"))
+		{
+			ss.PopSpeech();
+			if (template.CharacterFilterProg is not null)
+			{
+				throw new InvalidOperationException("Use an unfiltered template. Return zero from the weight prog to exclude a character.");
+			}
+
+			weight = Prog() ?? throw new InvalidOperationException("Supply a numeric weight prog ID.");
+		}
+
 		List<int> steps = [];
 		if (!ss.IsFinished)
 		{
@@ -245,6 +261,7 @@ Example for a two-answer template with a seven-day vote and no callbacks
 		}
 
 		var definition = StoryDefinition.Capture(template, vote, caretaker, choices, gate, resolve, effect, steps.ToArray());
+		if (weight.HasValue) definition = definition with { Electorate = weight, Weighted = true };
 		new StoryCallbacks(world).Validate(definition);
 		return definition;
 	}

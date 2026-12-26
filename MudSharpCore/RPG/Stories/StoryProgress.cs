@@ -20,17 +20,22 @@ internal static class StoryProgress
 	internal static bool NeedsReview(string phase) => phase is Starting or Developing or Finishing;
 
 	internal static List<Models.ScriptedEvent> Open(FuturemudDatabaseContext db, StoryArc arc, StoryDefinition plan,
-		string areaName, IReadOnlyCollection<long> voters, DateTime now)
+		string areaName, Dictionary<long, int> voters, DateTime now)
 	{
 		if (arc.Phase != Queued)
 		{
 			throw new InvalidOperationException("The ballot has already opened.");
 		}
 
+		if (plan.Weighted)
+		{
+			arc.Definition = JsonSerializer.Serialize(plan with { Weights = voters });
+		}
+
 		arc.OpenedUtc = now;
 		arc.ClosesUtc = now.AddMinutes(plan.VoteMinutes);
 		arc.Phase = Voting;
-		var copies = voters
+		var copies = voters.Keys
 			.Select(id => plan.Ballot(arc.Id, areaName, id, now, arc.ClosesUtc.Value))
 			.ToList();
 		db.ScriptedEvents.AddRange(copies);
@@ -47,9 +52,9 @@ internal static class StoryProgress
 			var votes = db.ScriptedEventMultipleChoiceQuestions
 				.Where(x => x.ScriptedEvent.StoryArcId == arc.Id && x.VotedUtc >= arc.OpenedUtc &&
 				            x.VotedUtc < arc.ClosesUtc && x.ChosenAnswerId != null)
-				.Select(x => x.ChosenAnswer.BallotOption)
+				.Select(x => new { x.ScriptedEvent.CharacterId, x.ChosenAnswer.BallotOption })
 				.ToList();
-			var (winner, counts) = plan.CountVotes(votes);
+			var (winner, counts) = plan.CountVotes(votes.Select(x => (x.CharacterId, x.BallotOption)));
 			arc.Winner = winner;
 			arc.Tally = JsonSerializer.Serialize(counts);
 			arc.StartedUtc = now;
@@ -141,7 +146,12 @@ internal sealed class StoryCallbacks(IFuturemud world)
 	internal void Validate(StoryDefinition plan)
 	{
 		if (plan.Gate is { } gate) Require(gate, ProgVariableTypes.Boolean);
-		if (plan.Electorate is { } filter) Require(filter, ProgVariableTypes.Boolean, ProgVariableTypes.Character);
+		if (plan.Weighted && plan.Electorate is null)
+		{
+			throw new InvalidOperationException("A weighted ballot requires a numeric electorate prog.");
+		}
+
+		if (plan.Electorate is { } filter) Require(filter, RollType(plan), ProgVariableTypes.Character);
 		if (plan.Resolve is { } resolve) Require(resolve, ProgVariableTypes.Text, ResolveParameters);
 		if (plan.Effect is { } effect) Require(effect, ProgVariableTypes.Void, EffectParameters);
 	}
@@ -158,12 +168,27 @@ internal sealed class StoryCallbacks(IFuturemud world)
 
 	internal bool Eligible(long? gate) => gate is null || (bool)Run(Require(gate.Value, ProgVariableTypes.Boolean))!;
 
-	internal bool Enfranchised(long? filter, long characterId)
+	private static ProgVariableTypes RollType(StoryDefinition plan) =>
+		plan.Weighted ? ProgVariableTypes.Number : ProgVariableTypes.Boolean;
+
+	internal int VoteWeight(StoryDefinition plan, long characterId)
 	{
-		if (filter is null) return true;
+		if (plan.Electorate is not { } filter) return 1;
 		var character = world.TryGetCharacter(characterId, true) ??
 			throw new InvalidOperationException($"Unable to evaluate character #{characterId}.");
-		return (bool)Run(Require(filter.Value, ProgVariableTypes.Boolean, ProgVariableTypes.Character), character)!;
+		var result = Run(Require(filter, RollType(plan), ProgVariableTypes.Character), character);
+		if (!plan.Weighted) return (bool)result! ? 1 : 0;
+		return ReadWeight(result);
+	}
+
+	internal static int ReadWeight(object? result)
+	{
+		if (result is not decimal weight || weight < 0 || weight > int.MaxValue || weight != decimal.Truncate(weight))
+		{
+			throw new InvalidOperationException("A ballot weight must be a non-negative whole number up to 2147483647.");
+		}
+
+		return (int)weight;
 	}
 
 	internal string Resolve(StoryDefinition plan, StoryArc arc) => plan.Resolve is { } id

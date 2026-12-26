@@ -94,7 +94,7 @@ internal sealed class StoryClock(IFuturemud world)
 		}
 
 		long cursor = 0;
-		List<long> voters = [];
+		Dictionary<long, int> voters = [];
 		var filterSource = plan.Electorate is { } id ? world.FutureProgs.Get(id)?.FunctionText : null;
 
 		void ScheduleSlice() => world.Scheduler.AddSchedule(new Schedule(Slice, ScheduleType.System,
@@ -130,7 +130,8 @@ internal sealed class StoryClock(IFuturemud world)
 						var timer = Stopwatch.StartNew();
 						foreach (var candidate in candidates)
 						{
-							if (_callbacks.Enfranchised(plan.Electorate, candidate)) voters.Add(candidate);
+							var weight = _callbacks.VoteWeight(plan, candidate);
+							if (weight > 0) voters.Add(candidate, weight);
 							cursor = candidate;
 							if (timer.ElapsedMilliseconds >= 20) break;
 						}

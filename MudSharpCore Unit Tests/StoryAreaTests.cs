@@ -54,8 +54,8 @@ public class StoryAreaTests
 			var first = Queue(db, 1);
 			id = first.Id;
 			var second = Queue(db, 2);
-			var ballots = StoryProgress.Open(db, first, Plan(), "Works", [11, 12, 13, 14], Opened);
-			var separate = StoryProgress.Open(db, second, Plan(), "Watch", [11], Opened);
+			var ballots = StoryProgress.Open(db, first, Plan(), "Works", new() { [11] = 1, [12] = 1, [13] = 1, [14] = 1 }, Opened);
+			var separate = StoryProgress.Open(db, second, Plan(), "Watch", new() { [11] = 1 }, Opened);
 			Assert.AreEqual("Works - Council", ballots[0].Name);
 			Assert.AreEqual("Watch - Council", separate.Single().Name);
 			void Vote(Models.ScriptedEvent copy, string key, DateTime when)
@@ -132,9 +132,57 @@ public class StoryAreaTests
 	[TestMethod]
 	public void AbstentionDoesNotBeatAnOptionAndUnknownKeysStopSettlement()
 	{
-		Assert.AreEqual("caretaker", Plan().CountVotes(["abstain"]).Winner);
-		Assert.AreEqual("roads", Plan().CountVotes(["abstain", "roads", "abstain"]).Winner);
-		Assert.ThrowsExactly<InvalidOperationException>(() => Plan().CountVotes(["unknown"]));
+		Assert.AreEqual("caretaker", Plan().CountVotes([(1, "abstain")]).Winner);
+		Assert.AreEqual("roads", Plan().CountVotes([(1, "abstain"), (2, "roads"), (3, "abstain")]).Winner);
+		Assert.ThrowsExactly<InvalidOperationException>(() => Plan().CountVotes([(1, "unknown")]));
+	}
+
+	[TestMethod]
+	public void WeightedRoll_RestartUsesOriginalInfluenceAndOnlyTimelyResponses()
+	{
+		var options = Store();
+		var roll = new Dictionary<long, int> { [11] = 1, [12] = 2, [13] = 4, [14] = 3 };
+		using (var db = new FuturemudDatabaseContext(options))
+		{
+			var arc = Queue(db, 1);
+			var plan = Plan() with { Weighted = true, Electorate = 21 };
+			var copies = StoryProgress.Open(db, arc, plan, "Works", roll, Opened);
+			Assert.AreEqual(4, copies.Count);
+			foreach (var copy in copies)
+			{
+				var question = copy.MultipleChoiceQuestions.Single();
+				var key = copy.CharacterId switch { 12 => "roads", 13 => "abstain", _ => "mills" };
+				question.ChosenAnswer = question.Answers.Single(x => x.BallotOption == key);
+				question.VotedUtc = copy.CharacterId == 14 ? arc.ClosesUtc : Opened;
+			}
+
+			db.SaveChanges();
+		}
+
+		roll[12] = 1;
+		using var restart = new FuturemudDatabaseContext(options);
+		var saved = restart.StoryArcs.Single();
+		var frozen = StoryDefinition.Read(saved);
+		StoryProgress.Advance(restart, saved, frozen, Opened.AddHours(1), () => "unused", _ => { });
+		Assert.AreEqual("roads", saved.Winner);
+		var counts = JsonSerializer.Deserialize<Dictionary<string, long>>(saved.Tally!)!;
+		Assert.AreEqual(2L, counts["roads"]);
+		Assert.AreEqual(1L, counts["mills"]);
+		Assert.AreEqual(4L, counts["abstain"]);
+		Assert.AreEqual("mills", frozen.CountVotes([(11, "mills"), (12, "mills"), (14, "roads")]).Winner);
+		Assert.AreEqual("caretaker", frozen.CountVotes([(13, "abstain")]).Winner);
+		Assert.ThrowsExactly<InvalidOperationException>(() => frozen.CountVotes([(15, "mills")]));
+	}
+
+	[TestMethod]
+	public void Weight_OnlyWholeNonNegativeNumbersAreValid()
+	{
+		Assert.AreEqual(0, StoryCallbacks.ReadWeight(0m));
+		Assert.AreEqual(2, StoryCallbacks.ReadWeight(2m));
+		foreach (var value in new object?[] { null, -1m, 1.5m, 2147483648m, true })
+		{
+			Assert.ThrowsExactly<InvalidOperationException>(() => StoryCallbacks.ReadWeight(value));
+		}
 	}
 
 	private static Mock<IFuturemud> World()
@@ -191,6 +239,17 @@ public class StoryAreaTests
 		Assert.ThrowsExactly<InvalidOperationException>(() => Parse("abstain 1 mills 2"));
 		Assert.ThrowsExactly<InvalidOperationException>(() => Parse("roads 1 mills 2 at 1"));
 		Assert.ThrowsExactly<InvalidOperationException>(() => Parse("roads 1"));
+		Assert.ThrowsExactly<InvalidOperationException>(() => Parse("roads 1 mills 2 weight none"));
+		Assert.ThrowsExactly<InvalidOperationException>(() => Parse("roads 1 mills 2 weight 21"));
+		var weight = new Mock<IFutureProg>();
+		weight.SetupGet(x => x.Id).Returns(21);
+		weight.SetupGet(x => x.Name).Returns("Influence");
+		weight.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Number);
+		weight.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
+		world.SetupGet(x => x.FutureProgs).Returns(new All<IFutureProg> { weight.Object });
+		var weighted = Parse("roads 1 mills 2 weight 21");
+		Assert.IsTrue(weighted.Weighted);
+		Assert.AreEqual(21L, weighted.Electorate);
 	}
 
 	[TestMethod, TestCategory("Integration"), DoNotParallelize]
@@ -220,7 +279,7 @@ public class StoryAreaTests
 			db.Database.ExecuteSqlRaw("SET SESSION FOREIGN_KEY_CHECKS = 0");
 			try
 			{
-				copies = StoryProgress.Open(db, arc, Plan(), area.Name, [11, 12], Opened);
+				copies = StoryProgress.Open(db, arc, Plan(), area.Name, new() { [11] = 1, [12] = 1 }, Opened);
 			}
 			finally
 			{

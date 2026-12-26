@@ -70,6 +70,43 @@ public class PerformanceActionsTests
 	}
 
 	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void Trigger_SharesTheOrdinaryItemHookReentryGuard(bool triggerFirst)
+	{
+		var room = Mock.Of<IRoom>();
+		var actor = new Mock<ICharacter>();
+		actor.SetupGet(x => x.Location).Returns(room);
+		var target = new Mock<PerceivedItem> { CallBase = true };
+		var prop = target.As<IGameItem>();
+		prop.SetupGet(x => x.Location).Returns(room);
+		actor.Setup(x => x.CanManipulateItem(prop.Object)).Returns((true, ""));
+		var hook = new Mock<IConditionalCommandHook>();
+		hook.SetupGet(x => x.Type).Returns(EventType.CommandInput);
+		hook.SetupGet(x => x.CommandText).Returns("flash");
+		hook.SetupGet(x => x.UseProgResultForHandling).Returns(true);
+		var calls = 0;
+		bool Trigger() => PerformanceActions.Trigger(actor.Object, prop.Object, "flash", out _);
+		bool Command() => target.Object.HandleEvent(EventType.CommandInput, actor.Object, prop.Object,
+			"flash", new StringStack(string.Empty));
+		hook.SetupGet(x => x.Function).Returns(new Func<EventType, object[], bool>((_, _) =>
+		{
+			if (++calls == 1)
+			{
+				Assert.IsFalse(triggerFirst ? Command() : Trigger());
+			}
+
+			return true;
+		}));
+		target.Object.InstallHook(hook.Object);
+
+		Assert.IsTrue(triggerFirst ? Trigger() : Command());
+		Assert.AreEqual(1, calls);
+		Assert.IsTrue(triggerFirst ? Command() : Trigger());
+		Assert.AreEqual(2, calls);
+	}
+
+	[TestMethod]
 	public void Try_SpeechVerification_DoesNotExecuteForPlayer()
 	{
 		var performer = new Mock<ICharacter>(MockBehavior.Strict);

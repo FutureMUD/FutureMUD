@@ -86,7 +86,11 @@ public partial class Election : SaveableItem, IElection
         SetupListeners(ElectionStage);
     }
 
-    public Election(Models.Election election, IAppointment appointment)
+	public Election(Models.Election election, IAppointment appointment) : this(election, appointment, true)
+	{
+	}
+
+	internal Election(Models.Election election, IAppointment appointment, bool setupListeners)
     {
         Gameworld = appointment.Gameworld;
         Appointment = appointment;
@@ -122,7 +126,10 @@ public partial class Election : SaveableItem, IElection
         }
 
         Gameworld.Add(this);
-        SetupListeners(ElectionStage);
+		if (setupListeners)
+		{
+			SetupListeners(ElectionStage);
+		}
     }
 
     public override void Save()

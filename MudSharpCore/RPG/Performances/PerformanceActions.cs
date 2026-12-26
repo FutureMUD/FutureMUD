@@ -93,7 +93,8 @@ public static class PerformanceActions
 			reason = "The prop needs exactly one matching conditional item command hook.";
 			return false;
 		}
-		var accepted = hook.Function(EventType.CommandInput, [actor, item, word, new StringStack(string.Empty)]);
+		var accepted = PerceivedItem.ExecuteHook(item, hook, EventType.CommandInput,
+			[actor, item, word, new StringStack(string.Empty)]);
 		reason = accepted ? string.Empty : $"The prop declined the '{word}' trigger.";
 		return accepted;
 	}

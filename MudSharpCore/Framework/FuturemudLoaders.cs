@@ -611,15 +611,13 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
 		InfluenceRuntime = new MudSharp.RPG.Influences.InfluenceService(this);
 		bootTimings.Measure("Initialise influence scales", InfluenceRuntime.Initialise);
 
-        ConsoleUtilities.WriteLine("\n#EAttempting to connect to Discord Server...#0");
         DiscordConnection = new DiscordConnection(this);
-        if (DiscordConnection.OpenTcpConnection())
+        if (GetStaticBool("UseDiscordBot"))
         {
-            ConsoleUtilities.WriteLine("#ASuccessfully connected to the Discord Server.#0");
-        }
-        else
-        {
-            ConsoleUtilities.WriteLine("#9Was unable to connect to the Discord Server.#0");
+            ConsoleUtilities.WriteLine("\n#EAttempting to connect to Discord Server...#0");
+            ConsoleUtilities.WriteLine(DiscordConnection.OpenTcpConnection()
+                ? "#ASuccessfully connected to the Discord Server.#0"
+                : "#9Was unable to connect to the Discord Server.#0");
         }
 
         sw.Stop();

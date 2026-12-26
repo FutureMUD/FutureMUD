@@ -3,6 +3,7 @@ using MudSharp.Accounts;
 using MudSharp.Character;
 using MudSharp.Character.Name;
 using MudSharp.Database;
+using MudSharp.Discord;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Variables;
 using MudSharp.Models;
@@ -190,6 +191,12 @@ public class BoardPost : LateInitialisingItem, IBoardPost, IProgVariable
         dbitem.AuthorFullDescription = AuthorFullDescription;
         dbitem.AuthorShortDescription = AuthorShortDescription;
         dbitem.AuthorName = AuthorName;
+		if (Board is Community.Boards.Board { DiscordChannelId: { } destination } &&
+		    DiscordStoryDispatcher.CanMirror(Gameworld, FMDB.Context, Board.Id))
+		{
+			DiscordStoryDispatcher.QueuePost(FMDB.Context, dbitem, destination, DateTime.UtcNow);
+		}
+
         return dbitem;
     }
 

@@ -47,6 +47,17 @@ public sealed class PerformancePlan
 	public Dictionary<string,string> PropHolders { get; set; } = [];
 	public List<int> Sustained { get; set; } = [];
 	public Guid RunId { get; set; }
+	public bool SceneArmed { get; set; }
+	public bool SceneAmbient { get; set; }
+	public string SceneToken { get; set; } = "";
+	public bool SceneUsed { get; set; }
+	public int SceneCooldownSeconds { get; set; }
+	public DateTime? SceneNextUtc { get; set; }
+	public long SceneEligibilityProg { get; set; }
+	public long SceneOutcomeProg { get; set; }
+	public CastMember? SceneVisitor { get; set; }
+	public string SceneOutcome { get; set; } = "";
+	public bool SceneOutcomePending { get; set; }
 	public PerformanceState State { get; set; }
 	public int Cue { get; set; }
 	public string Reason { get; set; } = "";

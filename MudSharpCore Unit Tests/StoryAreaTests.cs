@@ -22,6 +22,67 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class StoryAreaTests
 {
+	[TestMethod]
+	[DataRow(true, "Keep my counsel.", "I kept my counsel.")]
+	[DataRow(false, "Abstain.", "You have abstained.")]
+	public void Ballot_AbstentionUsesTheRightJournalVoice(bool opinion, string prompt, string journal)
+	{
+		var plan = Plan() with { Opinion = opinion };
+		var ballot = plan.Ballot(1, "Area", 11, Opened, Opened.AddHours(1));
+		var answer = ballot.MultipleChoiceQuestions.Single().Answers.Single(a => a.BallotOption == StoryDefinition.Abstain);
+		Assert.AreEqual(prompt, answer.DescriptionBeforeChoice);
+		Assert.AreEqual(journal, answer.DescriptionAfterChoice);
+		Assert.IsTrue(answer.EndsEvent);
+	}
+
+	[TestMethod]
+	public void OpinionPrelude_ResumesWithoutChoosingAWinnerOrRepeatingEffects()
+	{
+		var store = Store();
+		var calls = new List<string>();
+		long id;
+		var plan = Plan() with { Opinion = true, PreludeMinutes = 60, VoteMinutes = 30, Developments = [15, 30] };
+		using (var db = new FuturemudDatabaseContext(store))
+		{
+			var arc = Queue(db, 1);
+			id = arc.Id;
+			StoryProgress.BeginPrelude(db, arc, plan, Opened, calls.Add);
+			Assert.AreEqual(StoryProgress.Investigating, arc.Phase);
+			StoryProgress.AdvancePrelude(db, arc, plan, Opened.AddMinutes(15), calls.Add);
+		}
+		using (var db = new FuturemudDatabaseContext(store))
+		{
+			var arc = db.StoryArcs.Single(x => x.Id == id);
+			StoryProgress.AdvancePrelude(db, arc, plan, Opened.AddMinutes(15), calls.Add);
+			StoryProgress.AdvancePrelude(db, arc, plan, Opened.AddMinutes(61), calls.Add);
+			StoryProgress.Open(db, arc, plan, "Inquiry", new() { [11] = 1 }, Opened.AddMinutes(61));
+			Assert.AreEqual(Opened.AddMinutes(60), arc.OpenedUtc);
+			Assert.AreEqual(Opened.AddMinutes(90), arc.ClosesUtc);
+			StoryProgress.Advance(db, arc, plan, Opened.AddMinutes(90), () => throw new Exception(), calls.Add);
+			Assert.AreEqual(StoryProgress.Complete, arc.Phase);
+			Assert.AreEqual("opinion", arc.Outcome);
+			Assert.IsNull(arc.Tally);
+			StoryProgress.Advance(db, arc, plan, Opened.AddHours(3), () => throw new Exception(), calls.Add);
+		}
+		CollectionAssert.AreEqual(new[] { "start", "step1", "finish" }, calls);
+	}
+
+	[TestMethod]
+	public void OpinionMissedWindow_DoesNotReopenOrReplayClues()
+	{
+		using var db = new FuturemudDatabaseContext(Store());
+		var arc = Queue(db, 1);
+		var plan = Plan() with { Opinion = true, PreludeMinutes = 60, VoteMinutes = 30, Developments = [15] };
+		var calls = new List<string>();
+		StoryProgress.BeginPrelude(db, arc, plan, Opened, calls.Add);
+		StoryProgress.AdvancePrelude(db, arc, plan, Opened.AddHours(2), calls.Add);
+		Assert.AreEqual(StoryProgress.Voting, arc.Phase);
+		Assert.AreEqual(Opened.AddMinutes(90), arc.ClosesUtc);
+		Assert.AreEqual(0, db.ScriptedEvents.Count());
+		StoryProgress.Advance(db, arc, plan, Opened.AddHours(2), () => throw new Exception(), calls.Add);
+		CollectionAssert.AreEqual(new[] { "start", "finish" }, calls);
+	}
+
 	private static readonly DateTime Opened = new(2025, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
 	private static StoryDefinition Plan() => new(42, "Council", "Choose.", null, 60, 30,
@@ -209,8 +270,8 @@ public class StoryAreaTests
 		Assert.AreEqual(2, ScriptedEventAvailability.DueForCharacter(world.Object, 5, utcNow: closes.AddTicks(-1)).Count());
 		Assert.AreSame(ordinary, ScriptedEventAvailability.DueForCharacter(world.Object, 5, utcNow: closes).Single());
 		var question = ballot.MultipleChoiceQuestions.Single();
-		Assert.IsFalse(ballot.TryVote(5, question, question.Answers.First(), closes));
-		Assert.IsFalse(ballot.TryVote(7, question, question.Answers.First(), Opened));
+		Assert.IsFalse(ballot.TryRecordChoice(5, question, question.Answers.First(), closes));
+		Assert.IsFalse(ballot.TryRecordChoice(7, question, question.Answers.First(), Opened));
 	}
 
 	[TestMethod]
@@ -293,16 +354,17 @@ public class StoryAreaTests
 			var question = ballot.MultipleChoiceQuestions.Single();
 			var foreignAnswer = other.MultipleChoiceQuestions.Single().Answers.First();
 			Assert.AreEqual("Mills", question.Answers.First().DescriptionBeforeChoice);
-			Assert.IsFalse(ballot.TryVote(11, question, foreignAnswer, Opened));
-			Assert.IsTrue(ballot.TryVote(11, question, question.Answers.Skip(1).First(), Opened.AddMinutes(59)));
+			Assert.IsFalse(ballot.TryRecordChoice(11, question, foreignAnswer, Opened));
+			Assert.IsTrue(ballot.TryRecordChoice(11, question, question.Answers.Skip(1).First(), Opened.AddMinutes(59)));
 			Assert.IsTrue(question.IsAnswered);
 			var staleQuestion = staleMenu.MultipleChoiceQuestions.Single();
-			Assert.IsFalse(staleMenu.TryVote(11, staleQuestion, staleQuestion.Answers.First(), Opened.AddMinutes(59)));
+			Assert.IsFalse(staleMenu.TryRecordChoice(11, staleQuestion, staleQuestion.Answers.First(), Opened.AddMinutes(59)));
 			db.ChangeTracker.Clear();
 			var loaded = db.StoryArcs.Single(x => x.Id == arc.Id);
 			StoryProgress.Advance(db, loaded, Plan(), Opened.AddHours(1), () => "unused", _ => { });
 			Assert.AreEqual("roads", loaded.Winner);
 			Assert.AreEqual(Opened.AddMinutes(59), db.ScriptedEventMultipleChoiceQuestions.Single(x => x.Id == question.Id).VotedUtc);
+			ExercisePersonalAnswers(db, world.Object);
 			ExerciseClockOnBlankWorld(db, world);
 			transaction.Rollback();
 		}
@@ -310,6 +372,61 @@ public class StoryAreaTests
 		{
 			FMDB.ConnectionString = previous;
 		}
+	}
+
+	private static void ExercisePersonalAnswers(FuturemudDatabaseContext db, IFuturemud world)
+	{
+		var choice = new Models.ScriptedEventMultipleChoiceQuestion
+		{
+			DisplayOrder = 1, Question = "Choose a day",
+			Answers =
+			{
+				new Models.ScriptedEventMultipleChoiceQuestionAnswer
+					{ DescriptionBeforeChoice = "Today", DescriptionAfterChoice = "Soon" },
+				new Models.ScriptedEventMultipleChoiceQuestionAnswer
+					{ DescriptionBeforeChoice = "Tomorrow", DescriptionAfterChoice = "Later" }
+			}
+		};
+		var text = new Models.ScriptedEventFreeTextQuestion
+			{ DisplayOrder = 2, Question = "Bring a message", Answer = "" };
+		var copy = new Models.ScriptedEvent
+		{
+			Name = "Private invitation", CharacterId = 11, IsReady = true, EarliestDate = Opened,
+			MultipleChoiceQuestions = { choice }, FreeTextQuestions = { text }
+		};
+		db.Database.ExecuteSqlRaw("SET SESSION FOREIGN_KEY_CHECKS = 0");
+		try
+		{
+			db.ScriptedEvents.Add(copy);
+			db.SaveChanges();
+		}
+		finally
+		{
+			db.Database.ExecuteSqlRaw("SET SESSION FOREIGN_KEY_CHECKS = 1");
+		}
+
+		var first = new ScriptedEvent(copy, world);
+		var stale = new ScriptedEvent(copy, world);
+		var current = first.MultipleChoiceQuestions.Single();
+		var previous = stale.MultipleChoiceQuestions.Single();
+		Assert.IsFalse(first.TryRecordText(11, first.FreeTextQuestions.Single(), "out of order", Opened));
+		Assert.IsTrue(first.TryRecordChoice(11, current, current.Answers.First(), Opened));
+		Assert.IsFalse(stale.TryRecordChoice(11, previous, previous.Answers.Last(), Opened));
+		db.ChangeTracker.Clear();
+		var reloaded = db.ScriptedEvents
+			.Include(x => x.FreeTextQuestions)
+			.Include(x => x.MultipleChoiceQuestions)
+			.ThenInclude(x => x.Answers)
+			.Single(x => x.Id == copy.Id);
+		var otherClient = new ScriptedEvent(reloaded, world);
+		Assert.AreEqual(2, otherClient.MultipleChoiceQuestions.Single().ConsequenceState);
+		Assert.AreEqual("Today", otherClient.MultipleChoiceQuestions.Single().ChosenAnswer!.DescriptionBeforeChoice);
+		Assert.IsTrue(first.TryRecordText(11, first.FreeTextQuestions.Single(), "From the quay.", Opened));
+		Assert.IsFalse(otherClient.TryRecordText(11, otherClient.FreeTextQuestions.Single(), "Stale draft.", Opened));
+		db.ChangeTracker.Clear();
+		var saved = db.ScriptedEventFreeTextQuestions.Single(x => x.Id == text.Id);
+		Assert.IsTrue(saved.IsAnswered);
+		Assert.AreEqual("From the quay.", saved.Answer);
 	}
 
 	private static void ExerciseClockOnBlankWorld(FuturemudDatabaseContext db, Mock<IFuturemud> world)

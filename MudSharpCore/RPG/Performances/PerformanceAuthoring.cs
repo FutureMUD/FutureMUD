@@ -131,6 +131,26 @@ public static class PerformanceAuthoring
 			return "Exit keys must be unique and both ends must name declared places.";
 		}
 
+		if (work.Cues.Any(c => c.Label.Length > 0 && (!work.RestrictedScene || !IsSceneLabel(c.Label))) ||
+		    work.Cues.Where(c => c.Label.Length > 0).Select(c => c.Label).Distinct(StringComparer.Ordinal).Count() !=
+		    work.Cues.Count(c => c.Label.Length > 0))
+			return "Scene cue labels must be unique canonical keys in restricted works.";
+
+		for (var i = 0; i < work.Cues.Count; i++)
+		{
+			var sceneCue = work.Cues[i];
+			if (sceneCue.Verb == PerformanceVerb.EndScene && !work.RestrictedScene)
+				return "Scene end cues require a restricted work.";
+			if (sceneCue.Verb != PerformanceVerb.Ask) continue;
+			if (!work.RestrictedScene || sceneCue.Seconds is < 1 or > 3600 ||
+			    string.IsNullOrWhiteSpace(sceneCue.Text) || sceneCue.Answers.Count < 2 ||
+			    sceneCue.Answers.Select(a => a.Key).Distinct(StringComparer.Ordinal).Count() != sceneCue.Answers.Count ||
+			    sceneCue.Answers.Any(a => !IsAnswerKey(a.Key) || string.IsNullOrWhiteSpace(a.Text) ||
+			        a.NextCue != -1 && (a.NextCue <= i || a.NextCue >= work.Cues.Count)) ||
+			    sceneCue.TimeoutCue != -1 && (sceneCue.TimeoutCue <= i || sceneCue.TimeoutCue >= work.Cues.Count))
+				return "Scene questions require a restricted work, two distinct answers, a timeout and forward-only destinations or end.";
+		}
+
 		foreach (var cue in work.Cues)
 		{
 			if (!Enum.IsDefined(cue.Verb))
@@ -147,12 +167,12 @@ public static class PerformanceAuthoring
 			{
 				return $"Cue refers to unknown place '{cue.Place}'.";
 			}
-			if (cue.Verb is not (PerformanceVerb.Wait or PerformanceVerb.Stage or PerformanceVerb.Unstage) && string.IsNullOrWhiteSpace(cue.Role))
+			if (cue.Verb is not (PerformanceVerb.Wait or PerformanceVerb.Stage or PerformanceVerb.Unstage or PerformanceVerb.Ask or PerformanceVerb.EndScene) && string.IsNullOrWhiteSpace(cue.Role))
 			{
 				return "Only wait and stage operations can omit their acting role.";
 			}
 
-			if (cue.Verb is not PerformanceVerb.Wait && string.IsNullOrWhiteSpace(cue.Place))
+			if (cue.Verb is not (PerformanceVerb.Wait or PerformanceVerb.EndScene) && string.IsNullOrWhiteSpace(cue.Place))
 			{
 				return "An action cue needs a named place.";
 			}
@@ -401,6 +421,7 @@ public static class PerformanceAuthoring
 			"prop" => EditProp(candidate, args),
 			"exit" => EditExit(candidate, args),
 			"cue" => EditCue(candidate, args),
+			"scene" when actor.IsAdministrator() => EditScene(candidate, args),
 			"failure" => EditFailure(candidate, args),
 			_ => $"'{field}' is not an editable field. Choose name, role, place, prop, exit, cue or failure."
 		};
@@ -414,6 +435,102 @@ public static class PerformanceAuthoring
 		candidate.StaffAuthored = false;
 		service.SaveWork(candidate);
 		actor.OutputHandler.Send($"Draft {candidate.Name.ColourName()} updated. Run {$"performance work validate \"{candidate.Name}\"".ColourCommand()} before publishing.");
+	}
+
+	internal static string? EditScene(PerformanceWork work, StringStack args)
+	{
+		var op = args.PopSpeech().ToLowerInvariant();
+		if (op == "restrict")
+		{
+			work.RestrictedScene = true;
+			return null;
+		}
+		if (!work.RestrictedScene) return "Restrict the work before adding scene cues.";
+		if (op == "label")
+		{
+			if (!int.TryParse(args.PopSpeech(), out var n) || n < 1 || n > work.Cues.Count)
+				return "Use scene label <cue> <key|clear>.";
+			var label = NormalizeKey(args.PopSpeech());
+			if (label == "clear") { work.Cues[n-1].Label = ""; return null; }
+			if (!IsSceneLabel(label) || work.Cues.Where((_, i) => i != n-1).Any(c => c.Label == label))
+				return "Use a unique, non-empty scene label.";
+			work.Cues[n-1].Label = label;
+			return null;
+		}
+		if (op == "timeout")
+		{
+			if (!int.TryParse(args.PopSpeech(), out var n) || n < 1 || n > work.Cues.Count ||
+			    work.Cues[n-1].Verb != PerformanceVerb.Ask ||
+			    !SceneDestination(work, args.PopSpeech(), out var destination) || destination >= 0 && destination < n)
+				return "Use scene timeout <ask cue> <later cue|label|end>.";
+			work.Cues[n-1].TimeoutCue = destination;
+			return null;
+		}
+		if (op == "end")
+		{
+			work.Cues.Add(new PerformanceCue { Verb = PerformanceVerb.EndScene });
+			return null;
+		}
+		if (op is "ask" or "revise")
+		{
+			var index = work.Cues.Count + 1;
+			if (op == "revise" && (!int.TryParse(args.PopSpeech(), out index) || index < 1 || index > work.Cues.Count ||
+			                      work.Cues[index - 1].Verb != PerformanceVerb.Ask))
+				return "Use scene revise <ask cue> <place> <seconds> <timeout cue|end> <question>.";
+			var place = NormalizeKey(args.PopSpeech());
+			var seconds = args.PopSpeech();
+			var timeout = args.PopSpeech();
+			if (!int.TryParse(seconds, out var duration) || duration is < 1 or > 3600 ||
+			    !SceneDestination(work, timeout, out var destination) || destination >= 0 && destination < index ||
+			    string.IsNullOrWhiteSpace(args.SafeRemainingArgument))
+				return "Give a place, 1 to 3600 seconds, a later timeout cue or end, and a question.";
+			var cue = op == "ask" ? new PerformanceCue { Verb = PerformanceVerb.Ask } : work.Cues[index - 1];
+			cue.Place = place;
+			cue.Seconds = duration;
+			cue.TimeoutCue = destination;
+			cue.Text = args.SafeRemainingArgument;
+			if (op == "ask") work.Cues.Add(cue);
+			return null;
+		}
+		if (op is "option" or "removeoption")
+		{
+			if (!int.TryParse(args.PopSpeech(), out var n) || n < 1 || n > work.Cues.Count ||
+			    work.Cues[n - 1].Verb != PerformanceVerb.Ask)
+				return "Supply the number of an existing scene question.";
+			var answers = work.Cues[n - 1].Answers;
+			var key = NormalizeKey(args.PopSpeech());
+			var index = answers.FindIndex(a => a.Key == key);
+			if (op == "removeoption")
+			{
+				if (index < 0 || !args.IsFinished) return "Use scene removeoption <ask cue> <existing key>.";
+				answers.RemoveAt(index);
+				return null;
+			}
+
+			if (!IsAnswerKey(key))
+				return "Use a key made of letters, digits, hyphens or underscores. The keys timeout and complete are reserved.";
+			if (!SceneDestination(work, args.PopSpeech(), out var destination) || destination >= 0 && destination < n ||
+			    string.IsNullOrWhiteSpace(args.SafeRemainingArgument))
+				return "Use scene option <ask cue> <key> <later cue|label|end> <answer text>.";
+			var answer = new SceneAnswer { Key = key, Text = args.SafeRemainingArgument, NextCue = destination };
+			if (index < 0) answers.Add(answer);
+			else answers[index] = answer;
+			return null;
+		}
+		return "Use scene restrict, ask, revise, label, timeout, option, removeoption, or end.";
+	}
+
+	private static bool SceneDestination(PerformanceWork work, string value, out int index)
+	{
+		index = -1;
+		if (value.EqualTo("end")) return true;
+		if (!int.TryParse(value, out var n) || n < 1)
+		{
+			index = work.Cues.FindIndex(c => c.Label.Length > 0 && c.Label.EqualTo(value));
+			return index >= 0;
+		}
+		index = n - 1;
+		return true;
 	}
 
 	private static string? EditName(PerformanceWork work, StringStack args)
@@ -590,7 +707,16 @@ public static class PerformanceAuthoring
 				return work.Cues.Count == 1
 					? $"Cue number {value} is outside the valid range. This work has one cue. Use cue remove 1."
 					: $"Cue number {value} is outside the valid range. Choose a cue from 1 through {work.Cues.Count.ToString(CultureInfo.InvariantCulture)}.";
-			work.Cues.RemoveAt(index - 1);
+			var removed = index - 1;
+			if (work.Cues.Where((_, i) => i != removed).Any(c => c.Verb == PerformanceVerb.Ask &&
+			    (c.TimeoutCue == removed || c.Answers.Any(a => a.NextCue == removed))))
+				return "A scene branch targets this cue. Retarget its option or timeout before removing it.";
+			work.Cues.RemoveAt(removed);
+			foreach (var cue in work.Cues.Where(c => c.Verb == PerformanceVerb.Ask))
+			{
+				if (cue.TimeoutCue > removed) cue.TimeoutCue--;
+				foreach (var answer in cue.Answers.Where(a => a.NextCue > removed)) answer.NextCue--;
+			}
 			return null;
 		}
 		if (operation != "add") return $"'{operation}' is not a cue operation. Choose add or remove.";
@@ -600,7 +726,7 @@ public static class PerformanceAuthoring
 		var place = NormalizeKey(args.PopSpeech());
 		if (args.IsFinished) return "Specify a cue verb after its role and place.";
 		var verbText = args.PopSpeech();
-		if (!Enum.TryParse(verbText, true, out PerformanceVerb verb) || !Enum.IsDefined(verb))
+		if (!Enum.TryParse(verbText, true, out PerformanceVerb verb) || !Enum.IsDefined(verb) || verb is PerformanceVerb.Ask or PerformanceVerb.EndScene)
 			return $"'{verbText}' is not a supported cue action. Choose speak, sing, emote, travel, give, get, play, stop, guard, stage, unstage or wait.";
 		if (args.IsFinished) return $"Specify a target for the {verb.DescribeEnum()} cue, or '-' when this action has no target.";
 		var target = NormalizeKey(args.PopSpeech());
@@ -692,10 +818,18 @@ public static class PerformanceAuthoring
 	}
 
 	internal static bool CanView(ICharacter actor, PerformanceWork work) =>
-		work.Published || work.OwnerId == actor.Account.Id || actor.IsAdministrator();
+		!work.RestrictedScene && (work.Published || work.OwnerId == actor.Account.Id) || actor.IsAdministrator();
 
 	internal static bool CanEdit(ICharacter actor, PerformanceWork work) =>
-		work.OwnerId == actor.Account.Id || actor.IsAdministrator();
+		!work.RestrictedScene && work.OwnerId == actor.Account.Id || actor.IsAdministrator();
+
+	private static bool IsSceneKey(string key) => IsCanonicalKey(key) &&
+		key.All(c => char.IsLetterOrDigit(c) || c is '-' or '_');
+
+	private static bool IsAnswerKey(string key) => IsSceneKey(key) && key is not ("timeout" or "complete");
+
+	private static bool IsSceneLabel(string key) => IsSceneKey(key) &&
+		!key.EqualTo("end") && !key.EqualTo("clear") && !int.TryParse(key, out _);
 
 	private static bool IsCanonicalKey(string? key) =>
 		!string.IsNullOrWhiteSpace(key) && key == key.Trim().ToLowerInvariant();
@@ -709,12 +843,13 @@ public static class PerformanceAuthoring
 		Name = source.Name,
 		Revision = source.Revision + (forkRevision ? 1 : 0),
 		StaffAuthored = false,
+		RestrictedScene = source.RestrictedScene,
 		Roles = source.Roles.Select(x => new PerformanceRole { Key = x.Key, Mark = x.Mark, Mode = x.Mode, Required = x.Required, EligibilityProgId = x.EligibilityProgId, ReturnAfterPerformance = x.ReturnAfterPerformance }).ToList(),
 		Places = new List<string>(source.Places),
 		Exits = source.Exits.Select(x => new PerformanceExit { Key = x.Key, From = x.From, To = x.To }).ToList(),
 		Props = new List<string>(source.Props),
 		LeaveProps = new List<string>(source.LeaveProps),
-		Cues = source.Cues.Select(x => new PerformanceCue { Role = x.Role, Place = x.Place, Verb = x.Verb, Target = x.Target, Text = x.Text, Seconds = x.Seconds }).ToList(),
+		Cues = source.Cues.Select(x => new PerformanceCue { Label = x.Label, Role = x.Role, Place = x.Place, Verb = x.Verb, Target = x.Target, Text = x.Text, Seconds = x.Seconds, TimeoutCue = x.TimeoutCue, Answers = x.Answers.Select(a => new SceneAnswer { Key = a.Key, Text = a.Text, NextCue = a.NextCue }).ToList() }).ToList(),
 		FailureRole = source.FailureRole,
 		FailureText = source.FailureText
 	};
@@ -758,11 +893,19 @@ public static class PerformanceAuthoring
 		sb.AppendLine("Exits".ColourName() + ":");
 		foreach (var exit in work.Exits) sb.AppendLine($"  {exit.Key.ColourName()}: {exit.From.ColourValue()} to {exit.To.ColourValue()}");
 		sb.AppendLine("Props".ColourName() + ": " + string.Join(", ", work.Props.Select(key => $"{key.ColourName()} ({(work.LeaveProps.Contains(key) ? "leave" : "return if borrowed").ColourCommand()})")));
+		if (work.RestrictedScene) sb.AppendLine("Restricted scene");
 		sb.AppendLine("Cues".ColourName() + ":");
 		for (var i = 0; i < work.Cues.Count; i++)
 		{
 			var cue = work.Cues[i];
 			sb.AppendLine($"  {(i + 1).ToString("N0", actor).ColourValue()}. {cue.Role.ColourName()} at {cue.Place.ColourValue()}: {cue.Verb.DescribeEnum().ColourName()} {cue.Target.ColourValue()} ({cue.Seconds.ToString("N0", actor).ColourValue()}s) {cue.Text.ColourCommand()}");
+			if (cue.Label.Length > 0) sb.AppendLine($"    Label: {cue.Label}");
+			if (cue.Verb == PerformanceVerb.Ask)
+			{
+				sb.AppendLine($"    Timeout: {(cue.TimeoutCue < 0 ? "end" : (cue.TimeoutCue + 1).ToString())}");
+				foreach (var answer in cue.Answers)
+					sb.AppendLine($"    {answer.Key}: {answer.Text} -> {(answer.NextCue < 0 ? "end" : (answer.NextCue + 1).ToString())}");
+			}
 		}
 		if (!string.IsNullOrWhiteSpace(work.FailureText)) sb.AppendLine($"{"Failure direction".ColourName()} ({work.FailureRole.ColourValue()}): {work.FailureText.ColourCommand()}");
 		return sb.ToString();
@@ -911,6 +1054,8 @@ Fixture keys supply editable starting scripts. They do not bind rooms, props or 
 
 #5Staff building tools#0
 Use #3performance work list#0 to see all drafts and their work IDs. Use an ID in place of a work name to inspect, copy, edit, validate or publish a particular revision. Editing a published revision creates a new draft.
+
+#3performance work edit <work> scene restrict#0 hides a work from players. Use #3scene ask <place> <seconds> <timeout cue|end> <question>#0, #3scene option <ask cue> <key> <later cue|label|end> <text>#0, #3scene label <cue> <key>#0, #3scene timeout <ask cue> <cue|label|end>#0 and #3scene end#0 to build a scene. Repeat an option key to change its text and destination. Use #3scene removeoption <ask cue> <key>#0 to delete it. Use #3scene revise <ask cue> <place> <seconds> <later cue|end> <question>#0 to edit a question in place. The answer keys timeout and complete are reserved. See #3performance scene help#0 for arming and triggers.
 
 #3performance work edit <work> role eligibility <role> <prog name or ID>#0 accepts compatible public and private rules. A player copying a work with a private rule must replace or clear that rule before publication. Check #3performance work show <work>#0 to see the prog's name, ID and visibility.";
 }

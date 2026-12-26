@@ -1,6 +1,9 @@
 #nullable enable
 
+using Microsoft.EntityFrameworkCore;
 using MudSharp.Accounts;
+using MudSharp.Community.Boards;
+using MudSharp.Database;
 using MudSharp.Discord;
 using MudSharp.Effects.Concrete;
 
@@ -100,9 +103,85 @@ Only publish trusted bounded progs. Confirmation/timeouts cannot roll back or ca
 		}
 	}
 
+	private static void ConfigureMirror(ICharacter actor, string key, StringStack ss)
+	{
+		if (!long.TryParse(key, out var id) || actor.Gameworld.Boards.Get(id) is not Board board)
+		{
+			actor.Send("Supply the ID of an existing board.".ColourError());
+			return;
+		}
+
+		var target = ss.PopSpeech();
+		var disable = target.EqualTo("off");
+		string? destination = null;
+		if (target.Length > 0 && !disable)
+		{
+			if (!ulong.TryParse(target, out var channel) || channel == 0 || !ss.PopSpeech().EqualTo("public"))
+			{
+				actor.Send("Publishing new posts outside the game requires an explicit public destination. Use " +
+				           "discordconfig mirror <board id> <channel id> public".ColourCommand() + ".");
+				return;
+			}
+
+			destination = channel.ToString(System.Globalization.CultureInfo.InvariantCulture);
+		}
+
+		if (!ss.IsFinished)
+		{
+			actor.Send(ConfigHelp.SubstituteANSIColour());
+			return;
+		}
+
+		// Flush late initialisers under the *old* route. A change must never backfill older posts.
+		if (target.Length > 0) actor.Gameworld.SaveManager.Flush();
+		using (new FMDB())
+		{
+			var db = FMDB.Context;
+			if (!disable)
+			{
+				var eligible = DiscordStoryDispatcher.CanMirror(actor.Gameworld, db, id);
+				if (target.Length == 0)
+				{
+					actor.Send($"{board.Name.ColourName()} · eligible {eligible.ToColouredString()} · Discord channel {(board.DiscordChannelId ?? "off").ColourValue()}.");
+					return;
+				}
+
+				if (!eligible)
+				{
+					actor.Send("This board is reserved, restricted or lacks a current, unrestricted reading component.".ColourError());
+					return;
+				}
+			}
+
+			if (destination == board.DiscordChannelId)
+			{
+				actor.Send("That board already has this setting.");
+				return;
+			}
+
+			using var transaction = db.Database.BeginTransaction();
+			var row = db.Boards.Find(id)!;
+			row.DiscordChannelId = destination;
+			db.DiscordStoryDispatches
+				.Where(x => x.BoardPost != null && x.BoardPost.BoardId == id && x.NextAttemptUtc != null)
+				.ExecuteUpdate(update => update.SetProperty(x => x.NextAttemptUtc, (DateTime?)null));
+			db.SaveChanges();
+			transaction.Commit();
+			board.DiscordChannelId = destination;
+		}
+
+		actor.Send(destination is null
+			? $"Disabled mirroring of {board.Name.ColourName()}. Existing Discord copies remain."
+			: $"New posts on {board.Name.ColourName()} will be published to Discord channel {destination.ColourValue()}. Edits and deletions cannot retract a sent copy.");
+	}
+
 	private const string ConfigHelp = @"Publish Discord information or restrict integration contexts.
 	#3discordconfig show <key>#0
 	#3discordconfig set <key> <value>#0
+	#3discordconfig mirror <board id>#0 - inspect eligibility and routing
+	#3discordconfig mirror <board id> <channel id> public#0 - publish new titles and bodies outside the game
+	#3discordconfig mirror <board id> off#0 - cancel pending copies and disable publication
+Use only dedicated public boards with unrestricted current reading components. Sent copies remain in Discord.
 Keys: game.info (public text), game.places (JSON alias:room ID), game.calendars (JSON alias:calendar ID),
 game.chargenguide (JSON topic:public helpfile), security.guilds and security.channels (space/comma-separated IDs or none).
 Place/calendar/guidance mappings are JSON objects. The game database defines the installation identity.";
@@ -112,14 +191,19 @@ Place/calendar/guidance mappings are JSON objects. The game database defines the
 	[HelpInfo("discordconfig", ConfigHelp, AutoHelp.HelpArgOrNoArg)]
 	protected static void DiscordConfig(ICharacter actor, string input)
 	{
+		var ss = new StringStack(input.RemoveFirstWord());
+		var verb = ss.PopForSwitch();
+		var key = ss.PopSpeech();
+		if (verb == "mirror")
+		{
+			ConfigureMirror(actor, key, ss);
+			return;
+		}
 		if (actor.Gameworld.DiscordConnection is not DiscordConnection connection)
 		{
 			actor.Send("The Discord integration is unavailable.".ColourError());
 			return;
 		}
-		var ss = new StringStack(input.RemoveFirstWord());
-		var verb = ss.PopForSwitch();
-		var key = ss.PopSpeech();
 		try
 		{
 			if (verb == "show")

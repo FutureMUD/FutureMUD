@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Accounts;
 using MudSharp.Construction;
+using MudSharp.Commands.Trees;
 using MudSharp.Discord;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
@@ -22,6 +23,20 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public partial class DiscordRemoteServiceTests
 {
+	[TestMethod]
+	public void OpenTcpConnection_Disabled_DoesNotReadEndpointOrCredentials()
+	{
+		var world = new Mock<IFuturemud>(MockBehavior.Strict);
+		world.Setup(x => x.GetStaticBool("UseDiscordBot")).Returns(false);
+		var bridge = new DiscordConnection(world.Object);
+
+		Assert.IsFalse(bridge.OpenTcpConnection());
+		bridge.NotifyAccountCreated("newcomer");
+		bridge.HandleMessages();
+		world.Verify(x => x.GetStaticBool("UseDiscordBot"), Times.AtLeastOnce);
+		world.VerifyNoOtherCalls();
+	}
+
 	[TestMethod]
 	public void BridgeWrite_ClosedTransport_DoesNotEscapeIntoGameplay()
 	{
@@ -209,9 +224,27 @@ public partial class DiscordRemoteServiceTests
 	}
 
 	[TestMethod]
+	public void DiscordAdminCommands_AreRegisteredOnlyAtTheirRequiredRanks()
+	{
+		Assert.IsFalse(PlayerCommandTree.Instance.Commands.TCommands.ContainsKey("discordconfig"));
+		Assert.IsFalse(AdminCommandTree.StandardAdminCommandTree.Commands.TCommands.ContainsKey("discordhook"));
+		var senior = AdminCommandTree.SeniorAdminCommandTree.Commands.TCommands;
+		Assert.AreEqual(PermissionLevel.SeniorAdmin, senior["discordhook"].PermissionRequired);
+		Assert.IsFalse(senior.ContainsKey("discordconfig"));
+		Assert.AreEqual(PermissionLevel.HighAdmin,
+			AdminCommandTree.HighAdminCommandTree.Commands.TCommands["discordconfig"].PermissionRequired);
+	}
+
+	[TestMethod]
 	public void Policy_AllPlannedOperationsHaveExplicitAuthority()
 	{
-		Assert.AreEqual(55, DiscordRemotePolicy.Operations.Count);
+		Assert.AreEqual(59, DiscordRemotePolicy.Operations.Count);
+		foreach (var operation in new[] { "events.list", "events.show", "events.answer", "events.alerts" })
+		{
+			Assert.AreEqual(PermissionLevel.Player, DiscordRemotePolicy.Operations[operation]);
+			Assert.IsFalse(DiscordRemotePolicy.CanUse(operation, null));
+			Assert.AreEqual(operation == "events.answer", DiscordRemotePolicy.RequiresConfirmation(operation, "{}"));
+		}
 		Assert.IsFalse(DiscordRemotePolicy.CanUse("unknown", null));
 		Assert.IsFalse(DiscordRemotePolicy.CanUse("admin.ban", null));
 		Assert.IsTrue(DiscordRemotePolicy.CanUse("game.info", null));

@@ -318,3 +318,41 @@ On failure, stop accepting normal cues. Give an able, present speaker the failur
 8. Send an ordinary public room-text echo and a structured, unscripted stage action. Check the visible source-area prefix for both and verify that private or watcher-suppressed messages do not reach the audience.
 
 Proceed beyond the prototype if a builder can change cast, pacing or venue without scripting coordination, a player can improvise while physical outcomes remain meaningful, and a stager can diagnose an interrupted show in game. Stage viewing can ship independently if it proves useful for unscripted events.
+
+## Restricted NPC scenes
+
+An opt-in scene uses the same published work, physical cast, venue bindings,
+claims, native action checks and cleanup as a performance. Staff restrict the
+work, publish it and explicitly arm a production. The work is hidden from
+ordinary work browsing and copying. Only staff can change bindings or attach
+eligibility and outcome progs. The production cannot be booked through the
+ordinary performance commands.
+
+A present PC can discover and start an interactive scene at its first mark.
+The scene may privately ask a timed question with two or more choices.
+Destinations are forward-only cue numbers, authoring labels resolved to cue numbers, or the end of the scene. Each
+response identifies both the run and cue, and is accepted only from the
+initiating PC at the question's room and layer. A timeout follows its authored
+destination. An explicit end cue prevents fall-through between branches.
+
+Staff can configure one attempt or a real-time cooldown measured from start.
+An attempt consumes the one-shot even if the cast cannot gather or the scene
+later fails. A private staff-issued token allows a FutureProg to trigger an
+armed scene using the same checks. Ambient scenes require separate explicit
+arming and cannot contain questions. Their token permits a scheduled prog to
+start the scene without a player. Keep tokens in private staff-controlled progs
+and rotate them by disarming and rearming.
+
+An optional guarded outcome prog receives the plan ID and final answer key.
+It may also take the unique run ID as text and, on interactive plans, the
+initiating character. The plan preserves the visitor's identity and physical
+instance. A reply code identifies the run and cue. The engine checks the
+speaker independently, starts the timer at the first private prompt, and
+uses the cue grace period for an absent visitor.
+The engine records a pending invocation before execution and flushes
+world saves before clearing it, including when no borrowed cast or props
+need to be returned. A failed or
+interrupted callback requires staff review and acknowledgement before another
+start. No automatic replay is attempted because a prog may already have
+changed world state. See the [builder walkthrough](../Builder%20Guides/Staged_Performance_Builder_Guide.md)
+for commands, a complete example and the FutureProg signatures.

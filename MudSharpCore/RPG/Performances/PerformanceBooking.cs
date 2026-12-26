@@ -15,6 +15,20 @@ public sealed partial class PerformanceService
 		var work = Work(p);
 		var sb = new StringBuilder();
 		sb.AppendLine($"{p.Name.ColourName()} — {work.Name.ColourName()} revision {work.Revision.ToString("N0",actor).ColourValue()}, {p.State.DescribeEnum().ColourName()}");
+		if (work.RestrictedScene)
+		{
+			sb.AppendLine($"Scene: {(p.SceneArmed ? "armed" : "disarmed")}, {(p.SceneAmbient ? "ambient" : "interactive")}, " +
+				$"{(p.SceneCooldownSeconds == 0 ? "one-shot" : $"cooldown {p.SceneCooldownSeconds} seconds")}, " +
+				$"{(p.SceneUsed ? "attempted" : "unused")}. Next: {p.SceneNextUtc?.ToString("u") ?? "none"}." +
+				(p.SceneOutcomePending ? " Outcome pending staff review." : ""));
+			if (p.SceneUsed && SceneStaff(actor))
+			{
+				sb.AppendLine($"Run {p.RunId:D} | " +
+				              (p.Active ? "" : $"result key {p.SceneOutcome.ColourValue()} | ") +
+				              (p.SceneVisitor is { } visitor ? $"visitor #{visitor.Identity.ToString("N0", actor)}" : "ambient") +
+				              (p.SceneOutcomeProg > 0 ? $" | outcome prog #{p.SceneOutcomeProg.ToString("N0", actor)}" : ""));
+			}
+		}
 		if (p.State == PerformanceState.Booked && p.ConditionProgId == 0 && p.ScheduledDate is not null)
 		{
 			var start = new MudDateTime(p.ScheduledDate, _world);

@@ -69,11 +69,20 @@ A player in the world receives a short notice when a ready event is assigned. Th
 
 Choose the number beside the answer you want. Read its result and type `done`. For a written response, finish with `@` on its own line. At a choice or result, use `back` to leave. In the text editor, use `*cancel` to discard the current draft. Previously submitted answers stay with the character. Reopening it resumes the questionnaire. Finishing from the world returns control to your character in place. The completed questions and their answers appear together in a character journal entry.
 
+### Let players continue in Discord
+
+A linked account can read the same current question with `/events list` and `/events show`. Players select an option or write a reply in the private form, then confirm. The typed `/events answer` command accepts an assignment ID, prompt code and reply. `/events alerts` controls optional private reminders. See the [slash and prefix examples](../Core/Discord_Remote_Operations.md#private-scripted-events).
+
+The engine claims each response against its saved assignment and current question. A stale editor cannot replace an answer from the other client. The ordinary character journal and staff recovery paths still apply. Test consequences with an offline character. Progs that depend on a live controller, current room audience or immediate player interaction need a suitable fallback.
+
 ## Recover an interrupted consequence
 
 The engine records a choice before starting its on-choice prog. If the process stops mid-prog, restarting that prog could apply a payment or another world change twice. Inspect the assigned copy with `scriptedevent show <id>` and check the affected world state. Correct any incomplete effect through the owning system. Then edit the assigned copy and use `scriptedevent set acknowledge <question-number> <reason>` to record what you verified. The player can continue from the recorded answer.
 
 ## Run a series of timed decisions
+
+For an investigation where the response records a personal belief and everyone reaches the same ending, use a [timed opinion consultation](Story_Opinion_Builder_Guide.md). A [worked example](../Core/Story_Scenes_and_Discord.md) combines NPC scenes, scheduled developments, a notice board and private invitations.
+
 
 An Admin can use `storyarea` to give a group a sequence of timed decisions. Each area runs independently. A ballot chooses one undertaking, which runs for a fixed time. At its end a prog can determine the outcome. The next eligible ballot opens automatically. All durations are **real minutes**. An area starts disabled.
 

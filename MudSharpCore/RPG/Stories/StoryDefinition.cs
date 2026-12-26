@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Text.Json;
+using MudSharp.Database;
 using MudSharp.Models;
 using MudSharp.RPG.ScriptedEvents;
 
@@ -10,10 +11,22 @@ internal sealed record StoryOption(string Key, string Before, string After, int 
 
 internal sealed record StoryDefinition(long TemplateId, string Name, string Question, long? Electorate,
 	int VoteMinutes, int CaretakerMinutes, StoryOption[] Options, long? Gate, long? Resolve, long? Effect,
-	int[] Developments, bool Weighted = false, Dictionary<long, int>? Weights = null)
+	int[] Developments, bool Weighted = false, Dictionary<long, int>? Weights = null,
+	bool Opinion = false, int PreludeMinutes = 0)
 {
 	internal const string Abstain = "abstain";
 	internal const string Caretaker = "caretaker";
+	internal const string OpinionOutcome = "opinion";
+
+	internal static bool IsOpinionBallot(long? arcId)
+	{
+		if (arcId is not { } id) return false;
+		using (new FMDB())
+		{
+			var arc = FMDB.Context.StoryArcs.Find(id);
+			return arc is not null && Read(arc).Opinion;
+		}
+	}
 
 	internal static StoryDefinition Read(StoryArc arc) =>
 		JsonSerializer.Deserialize<StoryDefinition>(arc.Definition) ??
@@ -104,7 +117,10 @@ internal sealed record StoryDefinition(long TemplateId, string Name, string Ques
 			Question = Question,
 			DisplayOrder = 1
 		};
-		foreach (var option in Options.Append(new StoryOption(Abstain, "Abstain.", "You have abstained.", 0)))
+		var abstention = Opinion
+			? new StoryOption(Abstain, "Keep my counsel.", "I kept my counsel.", 0)
+			: new StoryOption(Abstain, "Abstain.", "You have abstained.", 0);
+		foreach (var option in Options.Append(abstention))
 		{
 			question.Answers.Add(new Models.ScriptedEventMultipleChoiceQuestionAnswer
 			{

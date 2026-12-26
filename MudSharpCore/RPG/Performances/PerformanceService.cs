@@ -103,6 +103,7 @@ public sealed partial class PerformanceService
 	private IEmploymentHost? Host(PerformancePlan p) => p.HostType is null ? null :
 		EmploymentHostDiscovery.LoadedHosts(_world).FirstOrDefault(x => x.EmploymentHostType == p.HostType && x.Id == p.HostId);
 	private bool CanManage(ICharacter a, PerformancePlan p) => a.IsAdministrator() ||
+		!Work(p).RestrictedScene &&
 		(p.HostType.HasValue ? Host(p)?.HasAuthority(a, EmploymentAuthority.AssignTasks) == true : p.Owner == Identity(a));
 	private static bool Employs(IEmploymentHost? host, ICharacter npc) =>
 		host?.EmploymentContracts.Any(x => x.Status == EmploymentStatus.Active && Identity(x.Employee) == Identity(npc)) == true;
@@ -146,13 +147,14 @@ public sealed partial class PerformanceService
 		return null;
 	}
 
-	private bool Eligible(PerformanceRole role, ICharacter actor, bool allowPrivate)
+	internal bool Eligible(PerformancePlan plan, PerformanceRole role, ICharacter actor, bool allowPrivate)
 	{
 		if ((actor.IsPlayerCharacter && role.Mode == PerformanceMode.Npc) ||
 		    (!actor.IsPlayerCharacter && role.Mode == PerformanceMode.Pc)) return false;
 		if (role.EligibilityProgId == 0) return true;
 		var prog = _world.FutureProgs.Get(role.EligibilityProgId);
-		return PerformanceAuthoring.UsableRule(prog, ProgVariableTypes.Character, allowPrivate) && prog!.ExecuteBool(false, actor);
+		if (!PerformanceAuthoring.UsableRule(prog, ProgVariableTypes.Character, allowPrivate)) return false;
+		return Work(plan).RestrictedScene ? RunSceneEligibility(prog!, actor) : prog!.ExecuteBool(false, actor);
 	}
 
 	private bool StaffBooking(PerformancePlan p) => p.BookedAsStaff && Work(p).StaffAuthored &&

@@ -27,6 +27,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [FutureMUD Patch Notes Authoring And Publishing Guide](Patch_Notes_Authoring_Guide.md)
 - [Retired legacy tools](Retired_Legacy_Tools.md)
 - [Staged performances and rites](Staged_Performances_and_Rites.md)
+- [Story scenes, personal events and Discord](Story_Scenes_and_Discord.md)
 - [Static Configuration Security](Static_Configuration_Security.md)
 - [Interrupted explosive-triggerer session](Trap_Live_Test_Logs/38_LabMUD_Tripwire_Explosive_Triggerer_Interrupted.md)
 - [Trap System](Trap_System.md)

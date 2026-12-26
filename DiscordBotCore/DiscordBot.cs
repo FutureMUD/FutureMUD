@@ -238,6 +238,7 @@ public partial class DiscordBot
         });
         _slashCommands.RegisterCommands(Assembly.GetExecutingAssembly());
         _client.ComponentInteractionCreated += RemoteCommandComponents.HandleAsync;
+		_client.ModalSubmitted += DiscordEventComponents.HandleModalAsync;
         CustomCommandHandler = new CustomCommandHandler
         {
             StringPrefixes = _botPrefixes,

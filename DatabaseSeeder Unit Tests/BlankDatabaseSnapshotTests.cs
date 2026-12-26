@@ -31,6 +31,24 @@ public class BlankDatabaseSnapshotTests
 	}
 
 	[TestMethod]
+	public void CommittedBlankSnapshot_AllowsOrdinaryArchivesAndDurableMaintenanceClaims()
+	{
+		var snapshot = File.ReadAllText(BlankDatabaseSnapshotManifest.GetSnapshotPath(GetDatabaseSeederProjectDirectory()));
+		var archive = ReadTableDeclaration(snapshot, "characterarchives");
+		// Multiple ordinary archives need a null lifecycle. Each spell still has a single archive.
+		StringAssert.Matches(archive, new Regex(@"`LifecycleId` char\(36\)[^,\r\n]* DEFAULT NULL"));
+		StringAssert.Contains(archive, "UNIQUE KEY `IX_CharacterArchives_LifecycleId` (`LifecycleId`)");
+		StringAssert.Contains(archive, "FOREIGN KEY (`CharacterId`) REFERENCES `characters` (`Id`) ON DELETE RESTRICT");
+
+		var maintenance = ReadTableDeclaration(snapshot, "servermaintenancetasks");
+		StringAssert.Contains(maintenance, "PRIMARY KEY (`TaskKey`)");
+		StringAssert.Contains(maintenance, "`Revision` bigint NOT NULL");
+		StringAssert.Contains(maintenance, "`IntervalMinutes` int DEFAULT NULL");
+		StringAssert.Contains(maintenance, "`RecentRuns` mediumtext");
+		StringAssert.Contains(ReadTableDeclaration(snapshot, "discordremoteinvocations"), "`DetailsExpired` tinyint(1) NOT NULL DEFAULT '0'");
+	}
+
+	[TestMethod]
 	public void CommittedBlankSnapshot_PreservesIntrinsicRacialMeritAssociations()
 	{
 		var snapshot = File.ReadAllText(BlankDatabaseSnapshotManifest.GetSnapshotPath(GetDatabaseSeederProjectDirectory()));

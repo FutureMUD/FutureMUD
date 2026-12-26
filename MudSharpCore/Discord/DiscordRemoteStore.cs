@@ -121,12 +121,15 @@ internal sealed class DiscordRemoteStore : IDiscordRemoteStore
 	{
 		using (new FMDB())
 		{
-			return FMDB.Context.DiscordRemoteInvocations.AsNoTracking().FirstOrDefault(x => x.Id == id);
+			var row = FMDB.Context.DiscordRemoteInvocations.AsNoTracking().FirstOrDefault(x => x.Id == id);
+			if (row is not null) MaskExpiredDetails(row, DateTime.UtcNow);
+			return row;
 		}
 	}
 
 	public void SaveInvocation(DiscordRemoteInvocation invocation)
 	{
+		MaskExpiredDetails(invocation, DateTime.UtcNow);
 		using (new FMDB())
 		{
 			var current = FMDB.Context.DiscordRemoteInvocations.Find(invocation.Id);
@@ -146,8 +149,11 @@ internal sealed class DiscordRemoteStore : IDiscordRemoteStore
 	{
 		using (new FMDB())
 		{
-			return FMDB.Context.DiscordRemoteInvocations.AsNoTracking()
+			var rows = FMDB.Context.DiscordRemoteInvocations.AsNoTracking()
 				.OrderByDescending(x => x.CreatedUtc).Take(200).ToList();
+			var now = DateTime.UtcNow;
+			foreach (var row in rows) MaskExpiredDetails(row, now);
+			return rows;
 		}
 	}
 
@@ -187,6 +193,38 @@ internal sealed class DiscordRemoteStore : IDiscordRemoteStore
 		}
 	}
 
+	internal const string ExpiredText = "Detailed output expired under the 30-day retention policy. The recorded execution will not be repeated.";
+
+	internal static void MaskExpiredDetails(DiscordRemoteInvocation row, DateTime utcNow)
+	{
+		if (!row.DetailsExpired && row.CreatedUtc >= utcNow.AddDays(-30)) return;
+		row.DetailsExpired = true;
+		row.Arguments = "";
+		row.ResultText = ExpiredText;
+		row.ConfirmationId = null;
+		if (row.Status == "confirmation") row.Status = "expired";
+	}
+
+	internal static IQueryable<DiscordRemoteInvocation> ExpiredDetails(FuturemudDatabaseContext db, DateTime utcNow)
+	{
+		var cutoff = utcNow.AddDays(-30);
+		return db.DiscordRemoteInvocations.Where(x => !x.DetailsExpired && x.CreatedUtc < cutoff);
+	}
+
+	// Keep every request ID and fingerprint. Expiry must never permit a replay.
+	internal static int ExpireDetails(FuturemudDatabaseContext db, DateTime utcNow, int limit)
+	{
+		var eligible = ExpiredDetails(db, utcNow);
+		var ids = eligible.OrderBy(x => x.CreatedUtc).ThenBy(x => x.Id).Select(x => x.Id).Take(limit).ToArray();
+		return ids.Length == 0 ? 0 : eligible.Where(x => ids.Contains(x.Id))
+			.ExecuteUpdate(setters => setters
+				.SetProperty(x => x.DetailsExpired, true)
+				.SetProperty(x => x.Arguments, "")
+				.SetProperty(x => x.ResultText, ExpiredText)
+				.SetProperty(x => x.ConfirmationId, (string?)null)
+				.SetProperty(x => x.Status, x => x.Status == "confirmation" ? "expired" : x.Status));
+	}
+
 	public void Recover()
 	{
 		using (new FMDB())
@@ -197,16 +235,9 @@ internal sealed class DiscordRemoteStore : IDiscordRemoteStore
 				invocation.Status = "indeterminate";
 				invocation.ResultText = "Execution was interrupted. Inspect world state; this action will not be replayed.";
 				invocation.UpdatedUtc = DateTime.UtcNow;
+				MaskExpiredDetails(invocation, invocation.UpdatedUtc);
 			}
 			FMDB.Context.SaveChanges();
-			var cutoff = DateTime.UtcNow.AddDays(-30);
-			// Retain identity/fingerprint tombstones. Deleting the key would allow an old mutation to run again.
-			FMDB.Context.DiscordRemoteInvocations.Where(x => x.CreatedUtc < cutoff)
-				.ExecuteUpdate(setters => setters
-					.SetProperty(x => x.Arguments, "")
-					.SetProperty(x => x.ResultText, "Detailed output expired under the 30-day retention policy. The recorded execution will not be repeated.")
-					.SetProperty(x => x.ConfirmationId, (string?)null)
-					.SetProperty(x => x.Status, x => x.Status == "confirmation" ? "expired" : x.Status));
 		}
 	}
 }

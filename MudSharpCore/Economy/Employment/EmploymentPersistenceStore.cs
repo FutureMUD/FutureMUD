@@ -2618,7 +2618,13 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		var order = 0;
 		foreach (var step in actionPlan.Steps)
 		{
-			dbitem.Steps.Add(ToRecord(step, order++));
+			var record = ToRecord(step, order++);
+			record.EmploymentActionPlan = dbitem;
+			context.EmploymentActionSteps.Add(record);
+			if (HospitalStepRequest(step) is { } request)
+			{
+				context.Entry(record).Property<long?>(HospitalRequestKey).CurrentValue = request.Id;
+			}
 		}
 
 		context.SaveChanges();

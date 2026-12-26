@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222103613_TimedStoryAreas";
+    public override string LastMigrationId => "20261226074424_MaintenanceHistoryRetention";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2801,6 +2801,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long>("EconomicZoneId")
                     .HasColumnType("bigint(20)");
 
+                b.Property<DateTime?>("LegacyResultsRecordedUtc")
+                    .HasColumnType("datetime(6)");
+
                 var name = b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("varchar(250)")
@@ -4806,6 +4809,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<short>("Gender")
                     .HasColumnType("smallint(6)");
 
+                b.Property<bool>("HasRetainedAttribution")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("tinyint(1)")
+                    .HasDefaultValue(false);
+
                 var introductionMessage = b.Property<string>("IntroductionMessage")
                     .HasColumnType("text")
                     .UseCollation("utf8_general_ci");
@@ -4995,6 +5003,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("NativeLanguageId");
 
+                b.HasIndex("PositionTargetId");
+
                 b.HasIndex("Location", "RoomLayer", "RoutePosition")
                     .HasDatabaseName("IX_Characters_Location_Layer_RoutePosition");
 
@@ -5084,7 +5094,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(65535)
                     .HasColumnType("longtext");
 
-                b.Property<Guid>("LifecycleId")
+                b.Property<Guid?>("LifecycleId")
                     .HasColumnType("char(36)");
 
                 b.Property<long>("OriginalBodyId")
@@ -5839,6 +5849,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LocationId")
                     .HasDatabaseName("FK_CharacterInstances_Rooms_idx");
 
+                b.HasIndex("PositionTargetId");
+
                 b.HasIndex("PrimaryCharacterId")
                     .IsUnique()
                     .HasDatabaseName("UQ_CharacterInstances_PrimaryCharacter");
@@ -5971,6 +5983,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RoomId")
                     .HasDatabaseName("FK_CharacterLog_Rooms_idx");
+
+                b.HasIndex("IsPlayerCharacter", "Time", "Id");
 
                 b.ToTable("CharacterLog");
             });
@@ -8914,6 +8928,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LocationId")
                     .HasDatabaseName("FK_Crimes_Location_idx");
 
+                b.HasIndex("ThirdPartyId");
+
                 b.HasIndex("VictimId")
                     .HasDatabaseName("FK_Crimes_Victim_idx");
 
@@ -9463,6 +9479,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(64)
                     .HasColumnType("varchar(64)");
 
+                b.Property<bool>("DetailsExpired")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("tinyint(1)")
+                    .HasDefaultValue(false);
+
                 var discordUserId = b.Property<string>("DiscordUserId")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -9508,6 +9529,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("CreatedUtc");
+
+                b.HasIndex("DetailsExpired", "CreatedUtc");
 
                 b.HasIndex("DiscordUserId", "CreatedUtc");
 
@@ -10908,6 +10931,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 MySqlPropertyBuilderExtensions.HasCharSet(existingFinancialRecord, "utf8");
 
+                b.Property<long?>("HospitalRequestId")
+                    .HasColumnType("bigint(20)");
+
                 b.Property<ulong>("IsFinancialStep")
                     .HasColumnType("bit(1)");
 
@@ -10935,6 +10961,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("EmploymentActionPlanId")
                     .HasDatabaseName("FK_EmploymentActionSteps_Plans_idx");
+
+                b.HasIndex("HospitalRequestId", "StepType");
 
                 b.ToTable("EmploymentActionSteps");
             });
@@ -12366,6 +12394,31 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("EstateAssets");
             });
 
+        modelBuilder.Entity("MudSharp.Models.EstateAuctionEvidence", b =>
+            {
+                b.Property<long>("AuctionHouseId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("EstateId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<long>("AssetId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("AssetType")
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<bool>("HadUnsold")
+                    .HasColumnType("tinyint(1)");
+
+                b.HasKey("AuctionHouseId", "EstateId", "AssetId", "AssetType");
+
+                b.HasIndex("EstateId");
+
+                b.ToTable("EstateAuctionEvidence");
+            });
+
         modelBuilder.Entity("MudSharp.Models.EstateClaim", b =>
             {
                 var id = b.Property<long>("Id")
@@ -13320,6 +13373,10 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ContainerId")
                     .HasDatabaseName("FK_GameItems_GameItems_Containers_idx");
 
+                b.HasIndex("OwnerId");
+
+                b.HasIndex("PositionTargetId");
+
                 b.HasIndex("RoutePosition")
                     .HasDatabaseName("IX_GameItems_RoutePosition");
 
@@ -13354,6 +13411,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("GameItemId")
                     .HasDatabaseName("FK_GameItemComponents_GameItems");
+
+                b.HasIndex("GameItemComponentProtoId", "GameItemComponentProtoRevision", "GameItemId")
+                    .HasDatabaseName("IX_GameItemComponents_Prototype_Item");
 
                 b.ToTable("GameItemComponents");
             });
@@ -14792,6 +14852,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ReturnRoomId")
                     .HasDatabaseName("FK_HospitalServiceRequests_Rooms_Return_idx");
+
+                b.HasIndex("CompletedAtUtc", "Id")
+                    .HasDatabaseName("IX_HospitalServiceRequests_History");
 
                 b.HasIndex("HospitalId", "Status")
                     .HasDatabaseName("IX_HospitalServiceRequests_Hospital_Status");
@@ -17646,6 +17709,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint");
 
                 b.HasKey("Id");
+
+                b.HasIndex("RemainsItemId");
 
                 b.HasIndex("State", "DeadlineUtc");
 
@@ -22325,6 +22390,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RestaurantTableSessionId", "OrdererCharacterId")
                     .HasDatabaseName("IX_RestaurantOrders_Session_Debtor");
 
+                b.HasIndex("OrderType", "Id", "LastUpdatedAtUtc", "Status")
+                    .HasDatabaseName("IX_RestaurantOrders_History");
+
                 b.ToTable("RestaurantOrders");
             });
 
@@ -22568,6 +22636,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RestaurantShopId", "TableGameItemId", "Status")
                     .HasDatabaseName("IX_RestaurantTableSessions_Table_Status");
+
+                b.HasIndex("Status", "Id", "ClosedAtUtc")
+                    .HasDatabaseName("IX_RestaurantTableSessions_History");
 
                 b.ToTable("RestaurantTableSessions");
             });
@@ -23669,6 +23740,57 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("SeederManagedRecords");
             });
 
+        modelBuilder.Entity("MudSharp.Models.ServerMaintenanceTask", b =>
+            {
+                b.Property<string>("TaskKey")
+                    .HasMaxLength(64)
+                    .HasColumnType("varchar(64)");
+
+                b.Property<long?>("ConfiguredByAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("Cursor")
+                    .HasColumnType("bigint");
+
+                b.Property<int?>("IntervalMinutes")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("LastFinishedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("LastOutcome")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("varchar(24)");
+
+                b.Property<string>("LastResult")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<long?>("LastRunByAccountId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("LastStartedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime?>("NextRunUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("RecentRuns")
+                    .HasColumnType("mediumtext");
+
+                b.Property<string>("Retention")
+                    .HasColumnType("text");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("TaskKey");
+
+                b.ToTable("ServerMaintenanceTasks");
+            });
+
         modelBuilder.Entity("MudSharp.Models.Shard", b =>
             {
                 var id = b.Property<long>("Id")
@@ -24126,6 +24248,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("ShopperId");
+
+                b.HasIndex("ShopperId", "DateTime", "Id");
+
+                b.HasIndex("ShopperId", "LogType", "DateTime", "Id")
+                    .HasAnnotation("MySql:IndexPrefixLength", new[] { 0, 32, 0, 0 });
 
                 b.ToTable("ShopperLogs");
             });
@@ -34055,6 +34182,23 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("Estate");
             });
 
+        modelBuilder.Entity("MudSharp.Models.EstateAuctionEvidence", b =>
+            {
+                b.HasOne("MudSharp.Models.AuctionHouse", null)
+                    .WithMany("EstateEvidence")
+                    .HasForeignKey("AuctionHouseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MudSharp.Models.Estate", "Estate")
+                    .WithMany()
+                    .HasForeignKey("EstateId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Estate");
+            });
+
         modelBuilder.Entity("MudSharp.Models.EstateClaim", b =>
             {
                 b.HasOne("MudSharp.Models.Estate", "Estate")
@@ -40772,6 +40916,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("NpcsArtificialIntelligences");
 
                 b.Navigation("NpctemplatesArtificalIntelligences");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.AuctionHouse", b =>
+            {
+                b.Navigation("EstateEvidence");
             });
 
         modelBuilder.Entity("MudSharp.Models.AuthorityGroup", b =>

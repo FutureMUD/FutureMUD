@@ -118,6 +118,8 @@ public partial class FuturemudDatabaseContext
 		modelBuilder.Entity<RestaurantTableSession>(entity =>
 		{
 			entity.ToTable("RestaurantTableSessions");
+			entity.HasIndex(e => new { e.Status, e.Id, e.ClosedAtUtc })
+				.HasDatabaseName("IX_RestaurantTableSessions_History");
 			entity.HasKey(e => e.Id).HasName("PRIMARY");
 			entity.HasIndex(e => e.RestaurantShopId).HasDatabaseName("FK_RestaurantTableSessions_Restaurants_idx");
 			entity.HasIndex(e => new { e.RestaurantShopId, e.TableGameItemId, e.Status }).HasDatabaseName("IX_RestaurantTableSessions_Table_Status");
@@ -160,6 +162,8 @@ public partial class FuturemudDatabaseContext
 		modelBuilder.Entity<RestaurantOrder>(entity =>
 		{
 			entity.ToTable("RestaurantOrders");
+			entity.HasIndex(e => new { e.OrderType, e.Id, e.LastUpdatedAtUtc, e.Status })
+				.HasDatabaseName("IX_RestaurantOrders_History");
 			entity.HasKey(e => e.Id).HasName("PRIMARY");
 			entity.HasIndex(e => e.RestaurantShopId).HasDatabaseName("FK_RestaurantOrders_Restaurants_idx");
 			entity.HasIndex(e => e.RestaurantTableSessionId).HasDatabaseName("FK_RestaurantOrders_Sessions_idx");

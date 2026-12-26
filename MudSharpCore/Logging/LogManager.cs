@@ -45,6 +45,9 @@ public class LogManager : ILogManager
         });
     }
 
+	public bool HasPendingCommand(long characterId) =>
+		_commandQueue.Any(x => x.CharacterId == characterId && x.RoomId != 0);
+
     private readonly List<ICustomLogger> _customLoggers = new();
 
     public void InstallLogger(ICustomLogger logger)
@@ -59,6 +62,23 @@ public class LogManager : ILogManager
             logger.HandleLog(type, arguments);
         }
     }
+
+	public void CloseCustomLogs()
+	{
+		foreach (var logger in _customLoggers)
+		{
+			try
+			{
+				using var writer = logger as IDisposable;
+				logger.SaveLog();
+			}
+			catch (Exception error)
+			{
+				Server.ExceptionReporter.WriteFallback(null, $"Closing {logger.GetType().Name} failed ({error.GetType().Name}).");
+			}
+		}
+		_customLoggers.Clear();
+	}
 
 	public void FlushLog()
 	{

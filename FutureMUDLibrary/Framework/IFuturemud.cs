@@ -97,6 +97,7 @@ namespace MudSharp.Framework
     public interface IFuturemud
     {
 #nullable enable annotations
+		IServerMaintenance? ServerMaintenance => null;
 		MudSharp.RPG.Influences.IInfluenceService? Influences => null;
 		MudSharp.Magic.Environment.IEnvironmentalMagicService? EnvironmentalMagic => null;
 		MudSharp.Magic.IMagicGatheringService? MagicGathering => null;

@@ -1,6 +1,10 @@
 #nullable enable
 
 using System;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using MudSharp.Database;
+using MudSharp.Models;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Economy;
 using MudSharp.Economy.Analytics;
@@ -10,6 +14,34 @@ namespace MudSharp_Unit_Tests.Economy;
 [TestClass]
 public class EconomicStatementRetentionTests
 {
+	[TestMethod]
+	public void VirtualCashBatch_RetainsUnsettledDonorDebitUntilItsOwnRequestCompletes()
+	{
+		using var db = new FuturemudDatabaseContext(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString("N"), options => options.EnableNullChecks(false)).Options);
+		var now = new DateTime(2026, 12, 25, 0, 0, 0, DateTimeKind.Utc);
+		var policy = new EconomyRetentionPolicy(30, 1, 10);
+		var request = new HospitalServiceRequest { Id = 55, HospitalId = 7 };
+		db.HospitalServiceRequests.Add(request);
+		foreach (var id in new[] { 7L, 8L })
+		{
+			db.VirtualCashLedgerEntries.Add(new VirtualCashLedgerEntry
+			{
+				Id = id, OwnerId = id, OwnerType = "Hospital", ReferenceId = request.Id,
+				SourceKind = "Hospital", DestinationKind = "BloodDonor", Amount = -5M,
+				ReferenceType = "HospitalServiceRequest", RealDateTime = now.AddDays(-100), CurrencyId = 1
+			});
+		}
+
+		db.SaveChanges();
+		EconomicStatementRetention.RunBatch(db, policy, now, 500, 2);
+		Assert.AreEqual(7L, db.VirtualCashLedgerEntries.Single().Id);
+		request.CompletedAtUtc = now;
+		db.SaveChanges();
+		EconomicStatementRetention.RunBatch(db, policy, now, 500, 2);
+		Assert.AreEqual(0, db.VirtualCashLedgerEntries.Count());
+	}
+
 	[TestMethod]
 	public void BankSummary_UsesTransactionTypeForCreditAndDebitDirection()
 	{

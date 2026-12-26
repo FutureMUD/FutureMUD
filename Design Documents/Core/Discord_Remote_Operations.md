@@ -154,7 +154,7 @@ Confirmations expire after two minutes. Cooldowns and per-user request limits pr
 
 A network/Discord timeout does not cancel a running prog. A failed prog can leave partial effects, and there is no general rollback. Interrupted invoking records become indeterminate on recovery and are never automatically replayed. Inspect the result and world state before deliberately starting a replacement action.
 
-Detailed request/result text expires after 30 days; minimal IDs/fingerprints/status attribution remain as replay-prevention tombstones. This retention must not delete the deduplication key for a completed mutation. Other callers' hook history/results require explicit audit authority and current definition visibility.
+After 30 real days the engine masks detailed request and result text on access and prevents stale writes from restoring it. The daily [discord maintenance job](Server_Maintenance.md) removes stored arguments, output and confirmation details in batches of 500, expiring outstanding confirmations. Minimal IDs, fingerprints and status attribution remain to prevent replay of completed mutations. Disabling the job delays physical redaction. It does not reopen access to old details. Other callers' hook history and results require explicit audit authority and current definition visibility.
 
 The wire uses FMD2, a big-endian payload length and UTF-8. Frames are limited to 64 KiB in both directions, including encoded remote envelopes. Length limits apply after JSON/base64 encoding. Incoming fragments/coalesced frames and complete writes are handled explicitly.
 

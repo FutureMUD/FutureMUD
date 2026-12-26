@@ -12,6 +12,7 @@ public partial class FuturemudDatabaseContext
 			entity.HasKey(e => e.Id)
 			      .HasName("PRIMARY");
 
+			entity.HasIndex(e => e.PositionTargetId);
 			entity.HasIndex(e => e.AnchorInstanceId)
 			      .HasDatabaseName("FK_CharacterInstances_AnchorInstance_idx");
 

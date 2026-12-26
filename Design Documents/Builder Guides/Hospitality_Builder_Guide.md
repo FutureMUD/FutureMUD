@@ -298,6 +298,8 @@ bill close
 
 `bill pay all` covers the entire outstanding table balance. `bill split equal` suggests contributions without changing liability. Close the table once the bill is fully paid. Going to the yard or the bedrooms leaves the restaurant and ends table participation, so have guests settle before they leave. For a pie to eat on the road, `order takeaway pie cash` prepays the order. Staff hand it over when it is ready.
 
+A founder can check `maintenance show restaurants` for the [restaurant history policy](../Core/Server_Maintenance.md#restaurant-bills-and-refunds). The job starts off. Resolve complaints before a settled bill expires. Once it is removed the manager cannot refund the order. Money still owed, active tables and serving containers awaiting return keep the related records. This policy is separate from clearing tables or disposing of hotel lost property.
+
 ## Open the stable yard
 
 ### Set boarding charges and permissions

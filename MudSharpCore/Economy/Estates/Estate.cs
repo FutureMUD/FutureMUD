@@ -940,6 +940,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
                !auctionHouse.UnclaimedItems.Any(x =>
                    x.AuctionItem.IsSeller(this) &&
                    x.AuctionItem.Asset.FrameworkItemEquals(asset.Asset.Id, asset.Asset.FrameworkItemType)) &&
+               !auctionHouse.HasExpiredEstateResult(Id, asset.Asset, false) &&
                !auctionHouse.AuctionResults.Any(x =>
                    x.SellerId == Id &&
                    x.SellerType.EqualTo(FrameworkItemType) &&

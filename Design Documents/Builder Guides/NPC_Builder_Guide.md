@@ -41,6 +41,14 @@ A template's **unique name** is a stable builder and script lookup key. Set it w
 
 While editing, `npc edit` displays the template and outstanding submission requirements. Complete the fields, use `npc edit submit`, then have a reviewer use `npc review <id>` and `accept edit <comment>`. Load the **Current** revision with `npc load <id or unique name>`. The new character appears at your exact location. Review later revisions the same way. To retire a design, obsolete its template and revisit its population sources. Existing people, their accounts and contracts need separate decisions. [Editable content and revision review](Generic_Editable_Item_Builder_Workflows.md)
 
+### Choose what survives death
+
+Only a draft under design can change its cleanup policy. If `npc clone` or `npc make` left an approved template open, use `npc edit <id>` to open a new revision. Use `npc edit close` to leave the editor.
+
+Use `npc set cleanup keep` for an NPC that might be resurrected. Choose `npc set cleanup archive` for a historical figure whose identity and attribution should survive permanent retirement. Choose `npc set cleanup delete` for a disposable population. A delete policy falls back to an archive if history refers to the NPC. A dependency that still needs a physical character blocks both outcomes.
+
+Simple templates default to archive and Variable templates default to delete. Check the policy with `npc edit` before submission. Older NPCs receive the more protective of their original and currently published settings. Publishing Keep protects existing characters immediately. Publishing Delete cannot strip an earlier Keep or Archive. Draft, rejected and pending changes do not override older characters. Founders must enable or manually run [ordinary NPC maintenance](../Core/Server_Maintenance.md) for the policy to take effect. **Both archive and delete permanently remove the body and prevent resurrection.**
+
 ### Teach a profession to many NPCs
 
 A fixed `npc set skill <skill> 45` assigns an ordinary simple-template rating. On a variable template `npc set skill <skill> 80% 45 5` means four in five generated characters should have the skill, centred on 45 with a standard deviation of 5. Optional skewness changes the shape of the spread. A missing skill and a low rating can lead to different check outcomes.

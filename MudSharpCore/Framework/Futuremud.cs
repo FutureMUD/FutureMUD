@@ -518,6 +518,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 			}
 
 			NpcAgentRuntime.Stop(this);
+			(ServerMaintenance as ServerMaintenanceService)?.Stop();
 			ForceOutgoingMessages();
 			LinearRouteMovement.MaterialiseAllForShutdown(this);
 			RouteVehicleMovementStrategy.MaterialiseAllForShutdown(this);
@@ -527,6 +528,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 			EffectScheduler.SaveScheduledEffectDurations();
             MudSharp.Server.ExceptionReporter.Operation = "Game loop: SaveFlush";
             SaveManager.Flush();
+			LogManager.CloseCustomLogs();
         }
         finally
         {
@@ -1820,16 +1822,16 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 
         if (_characters.Has(id))
         {
+            // Only successful native teardown can forget this actor. After a post-commit
+            // failure the retirement reconciler still needs the exact cached instance.
             var actor = _characters.Get(id);
-            if (actor is not Character.Character { IsArchived: true }) return actor;
-            ForgetArchivedCharacter(actor);
+            return actor is Character.Character { IsArchived: true } ? null : actor;
         }
 
         if (_actors.Has(id))
         {
             var actor = _actors.Get(id);
-            if (actor is not Character.Character { IsArchived: true }) return actor;
-            ForgetArchivedCharacter(actor);
+            return actor is Character.Character { IsArchived: true } ? null : actor;
         }
 
         if (_cachedActors.Has(id))
@@ -1837,9 +1839,9 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
             var cached = _cachedActors.Get(id);
             if (cached is Character.Character { IsArchived: true })
             {
-                ForgetArchivedCharacter(cached);
+                return null;
             }
-            else if (useCachedValues || cached.AffectedBy<EmploymentStasisEffect>() || _characterMaterialisationBootPhase == CharacterMaterialisationBootPhase.Disallowed)
+            if (useCachedValues || cached.AffectedBy<EmploymentStasisEffect>() || _characterMaterialisationBootPhase == CharacterMaterialisationBootPhase.Disallowed)
             {
                 return _cachedActors.Get(id);
             }

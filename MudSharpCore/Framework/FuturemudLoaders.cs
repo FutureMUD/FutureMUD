@@ -195,6 +195,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
 	}
     public IProximityEventService ProximityEventService { get; private set; }
     public IEconomyAnalyticsService EconomyAnalytics { get; }
+	public IServerMaintenance ServerMaintenance { get; private set; }
     public IComputerExecutionService ComputerExecutionService { get; private set; }
     public IComputerHelpService ComputerHelpService { get; private set; }
     public IComputerNetworkIdentityService ComputerNetworkIdentityService { get; private set; }
@@ -576,7 +577,6 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
 		MudSharp.Form.Material.EnvironmentalExposureService.For(this).Refresh();
 		HeartbeatManager.FuzzyMinuteHeartbeat -= ReconcileSpellOwnedNpcDeaths;
 		HeartbeatManager.FuzzyMinuteHeartbeat += ReconcileSpellOwnedNpcDeaths;
-        Track.CreateGlobalHeartbeatEvent();
         CommodityGameItemComponentProto.CreateGlobalHeartbeatEvent();
         EffectScheduler.SetupEffectSaver();
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, fm =>
@@ -630,6 +630,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
         // Boot-finished hooks can populate a large world. Begin the live heartbeat
         // after those callbacks so their runtime is not replayed as overdue ticks.
         HeartbeatManager.FuzzyFiveMinuteHeartbeat += () => EmploymentHiringPass.For(this).Run(this);
+		ServerMaintenance = ServerMaintenanceService.Start(this);
         HeartbeatManager.StartHeartbeatTick();
         ConsoleUtilities.WriteLine("\n#ECreating listening server thread...#0");
     }
@@ -1231,7 +1232,11 @@ For information on the syntax to use in emotes (such as those included in bracke
 #if DEBUG
         sw.Restart();
 #endif
+		if (!FMDB.WritesAreSuppressed)
+			Economy.Auctions.AuctionHouse.StampLegacyResults(FMDB.Context, DateTime.UtcNow);
         List<Models.AuctionHouse> auctionhouses = FMDB.Context.AuctionHouses
+								.Include(x => x.EstateEvidence)
+								.AsSplitQuery()
                                 .AsNoTracking()
                                 .ToList();
         foreach (Models.AuctionHouse auctionhouse in auctionhouses)

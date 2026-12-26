@@ -31,6 +31,7 @@ public abstract partial class NPCTemplateBase : EditableItem, INPCTemplate, IEdi
         BuilderNotes = string.IsNullOrWhiteSpace(template.BuilderNotes) ? null : template.BuilderNotes;
         RevisionNumber = template.RevisionNumber;
         XElement definition = XElement.Parse(template.Definition);
+        CleanupPolicy = ReadCleanupPolicy(template.Type, definition);
         XElement element = definition.Element("OnLoadProg");
         if (element != null)
         {
@@ -60,6 +61,7 @@ public abstract partial class NPCTemplateBase : EditableItem, INPCTemplate, IEdi
     protected NPCTemplateBase(IFuturemud gameworld, IAccount originator, string type) : base(originator)
     {
         Gameworld = gameworld;
+        CleanupPolicy = DefaultCleanupPolicy(type);
         var id = Gameworld.NpcTemplates.NextID();
         _name = $"NPC Template {id}";
         using (new FMDB())
@@ -98,6 +100,8 @@ public abstract partial class NPCTemplateBase : EditableItem, INPCTemplate, IEdi
     {
         switch (command.PopForSwitch())
         {
+            case "cleanup":
+                return BuildingCommandCleanup(actor, command);
             case "ai":
                 return BuildingCommandAI(actor, command);
             case "onload":

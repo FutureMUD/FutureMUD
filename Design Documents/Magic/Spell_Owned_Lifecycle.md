@@ -508,21 +508,9 @@ checkpoints below; the remaining item families remain separate completion requir
 
 ### Staff corpse maintenance
 
-`debug cleanupcorpses` retains ordinary dead NPC identities, bodies and history when no
-unique creation-proven retiring lifecycle exists. It reports each retained identity and
-its reason. Permanent, active, uncorrelated, ambiguous, foreign-body, projection and
-topology cases do not reach archival. An exact eligible NPC is passed to the existing
-archive service, whose reference and transaction guards remain authoritative. A service
-hold retains the graph and diagnostic; no lifecycle or death evidence is fabricated.
-The summary distinguishes archived, retained and failed attempts. A post-commit runtime
-failure is reported as failed, without claiming that the physical graph survived.
+`impdebug cleanupcorpses` proposes one `corpses` pass and one `deadnpcs` pass. The latter accepts only a unique, creation-proven retiring autonomous NPC lifecycle with the exact body and native death evidence. Missing, active, ambiguous, projection and foreign-body claims remain protected. A preview can identify a candidate without loading it. Execution still needs the native archive service, its exact lifecycle revision, and its reference checks. A hold preserves the graph. A post-commit failure may leave the durable archive in place and requires reconciliation.
 
-Maintenance never removes a canonical NPC's body alone. The restrictive body FK and
-body-or-archive check remain unchanged. Both corpse cleanup and the active orphan report
-track temporary offline PCs before registration, clean them in `finally`, attempt every
-quit even if one fails, and restore statistics recording. Partial preload failures use
-the same cleanup. Destructive orphan-item cleanup remains disabled. This is a manual
-staff maintenance boundary, not automatic summon creation/remains/evacuation integration.
+Ordinary dead NPCs have a separate, opt-in `ordinarynpcs` task. Neither its per-template policy nor the absence of remains grants authority to retire a spell creation. The archive keeps the original lifecycle ID for a summon and a null lifecycle ID with template provenance for ordinary NPCs. Both paths keep identity and history together when archiving. Corpse and orphan scans no longer preload offline players. The [maintenance guide](../Core/Server_Maintenance.md) covers eligibility, recovery, ordinary deletion, and equipment transfer.
 
 ## Creation and ownership
 

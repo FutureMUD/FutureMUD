@@ -48,6 +48,7 @@ public class DiscordRemoteInvocation
 	public string DefinitionFingerprint { get; set; } = "";
 	public string Status { get; set; } = "";
 	public string ResultText { get; set; } = "";
+	public bool DetailsExpired { get; set; }
 	public string? ConfirmationId { get; set; }
 	public DateTime CreatedUtc { get; set; }
 	public DateTime UpdatedUtc { get; set; }

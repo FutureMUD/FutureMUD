@@ -167,10 +167,16 @@ namespace MudSharp.Economy
         public string? PayoutTargetType { get; init; }
         public long SoldToId { get; init; }
         public bool PaidOutAtTime { get; init; }
+		public decimal? QueuedProceeds { get; init; }
+		public bool DeferredPaymentSettled { get; init; }
+		/// <summary>Real time first recorded. Legacy results share the first upgraded load of their house.</summary>
+		public DateTime? RecordedUtc { get; init; } = DateTime.UtcNow;
 
         public XElement SaveToXml()
         {
             return new XElement("Result",
+				new XAttribute("recordedutc", RecordedUtc is { Kind: DateTimeKind.Utc } stamp
+					? stamp.ToString("O", System.Globalization.CultureInfo.InvariantCulture) : "unknown"),
                 new XAttribute("itemid", AssetId),
                 new XAttribute("assetid", AssetId),
                 new XAttribute("assettype", AssetType),
@@ -183,6 +189,8 @@ namespace MudSharp.Economy
                 new XAttribute("sold", Sold),
                 new XAttribute("price", SalePrice),
                 new XAttribute("paid", PaidOutAtTime),
+				QueuedProceeds.HasValue ? new XAttribute("queuedproceeds", QueuedProceeds.Value) : null,
+				DeferredPaymentSettled ? new XAttribute("paidlater", true) : null,
                 new XElement("Date", ResultDateTime.GetDateTimeString()),
                 new XElement("Description", new XCData(AssetDescription))
             );
@@ -200,6 +208,7 @@ namespace MudSharp.Economy
         decimal AuctionListingFeeFlat { get; }
         decimal AuctionListingFeeRate { get; }
         IEnumerable<AuctionResult> AuctionResults { get; }
+		bool HasExpiredEstateResult(long estateId, IFrameworkItem asset, bool unsoldOnly);
         IEnumerable<UnclaimedAuctionItem> UnclaimedItems { get; }
         IEnumerable<AuctionItem> ActiveAuctionItems { get; }
         CollectionDictionary<AuctionItem, AuctionBid> AuctionBids { get; }

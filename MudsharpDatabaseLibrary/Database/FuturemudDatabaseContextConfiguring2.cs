@@ -1012,6 +1012,7 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<Crime>(entity =>
             {
+                entity.HasIndex(e => e.ThirdPartyId);
                 entity.HasIndex(e => e.AccuserId)
                     .HasDatabaseName("FK_Crimes_Accuser_idx");
 
@@ -3095,6 +3096,9 @@ namespace MudSharp.Database
                 entity.HasIndex(e => e.GameItemId)
                     .HasDatabaseName("FK_GameItemComponents_GameItems");
 
+                entity.HasIndex(e => new { e.GameItemComponentProtoId, e.GameItemComponentProtoRevision, e.GameItemId })
+                    .HasDatabaseName("IX_GameItemComponents_Prototype_Item");
+
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
 
                 entity.Property(e => e.Definition)
@@ -3408,6 +3412,8 @@ namespace MudSharp.Database
                     .HasCharSet("utf8")
                     .UseCollation("utf8_general_ci");
 
+                entity.HasIndex(e => e.OwnerId);
+                entity.HasIndex(e => e.PositionTargetId);
                 entity.HasIndex(e => e.ContainerId)
                     .HasDatabaseName("FK_GameItems_GameItems_Containers_idx");
 

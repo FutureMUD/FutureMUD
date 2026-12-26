@@ -225,6 +225,39 @@ public class FinancialPeriodCloseMySqlTests
 		Assert.AreEqual(7M, successorReport.SalesTax);
 		Assert.AreEqual((2, 2, 2), ReadCounts(zoneId));
 		Assert.AreEqual((10M, 2M, 2M), ReadPersistedBalances(zoneId, shopId));
+
+		// Lower retention without closing a third period. A stale runtime policy must not be
+		// allowed to remove records, even when there are excess periods at both limits.
+		var currentId = finalZone.CurrentFinancialPeriod.Id;
+		void SetRetention(int keep)
+		{
+			using var isolated = FMDB.BeginIndependentScope(requireWrites: true);
+			using var scope = new FMDB();
+			FMDB.Context.EconomicZones.Single(x => x.Id == zoneId).PreviousFinancialPeriodsToKeep = keep;
+			FMDB.Context.SaveChanges();
+		}
+
+		SetRetention(0);
+		var stale = LoadZone(CreateWorld(currencyId), zoneId);
+		Assert.AreEqual(2, stale.ExpiredPeriods().Count);
+		SetRetention(1);
+		Assert.ThrowsExactly<InvalidOperationException>(() => stale.TrimClosedPeriods(1));
+		Assert.AreEqual((2, 2, 2), ReadCounts(zoneId));
+		var trimming = LoadZone(CreateWorld(currencyId), zoneId);
+		Assert.AreEqual(1, trimming.TrimClosedPeriods(1));
+		Assert.AreEqual(0, trimming.TrimClosedPeriods(1));
+		Assert.AreEqual(currentId, trimming.CurrentFinancialPeriod.Id);
+		Assert.AreEqual(2, trimming.FinancialPeriods.Count());
+		Assert.AreEqual((2, 2, 1), ReadCounts(zoneId));
+		SetRetention(0);
+		var last = LoadZone(CreateWorld(currencyId), zoneId);
+		Assert.AreEqual(1, last.TrimClosedPeriods(100));
+		Assert.AreEqual(currentId, last.FinancialPeriods.Single().Id);
+		Assert.AreEqual((1, 1, 0), ReadCounts(zoneId));
+		Assert.AreEqual((10M, 2M, 2M), ReadPersistedBalances(zoneId, shopId));
+		var reloaded = LoadZone(CreateWorld(currencyId), zoneId);
+		Assert.AreEqual(currentId, reloaded.CurrentFinancialPeriod.Id);
+		Assert.AreEqual(0, reloaded.TrimClosedPeriods(100));
 	}
 
 	private static Mock<IFuturemud> CreateWorld(long currencyId)

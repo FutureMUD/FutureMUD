@@ -78,7 +78,9 @@ A detail page merges bounded per-book queries by UTC timestamp, book and local r
 
 ### Automated retention
 
-The engine runs economic history maintenance on its minute heartbeat independently of snapshot collection. Each pass uses a separate database session and a bounded transaction for each of five queues: journal, snapshots, bank statements, shop statements and virtual cash. A locked queue row serialises workers. The transaction saves the summary, removes the source rows and records a successful check together. A rollback leaves the input eligible for retry. Late receipts enter the same summary when they become eligible. A quiet world checks hourly. A world with a backlog processes another batch on subsequent heartbeats. `economy config` shows when each queue was last checked and whether it found work.
+The [engine maintenance service](../Core/Server_Maintenance.md) runs the `economy` task independently of snapshot collection. Each pass uses a separate database session and one bounded transaction for each of five queues covering the journal, snapshots, bank statements, shop statements and virtual cash. A locked queue row serialises workers. Each transaction records the summary, source removal and successful check together. A rollback leaves the input eligible for retry. Late receipts enter the same summary when eligible. Unfinished hospital donor payment receipts stay available to recovery.
+
+The built-in schedule checks each minute while busy and hourly when caught up. A change in retention policy wakes that schedule. An explicit founder schedule follows its configured interval, including a decision to disable automatic runs. Use `economy config` for the five queue checks and retention horizons. Use `maintenance show economy`, `maintenance history economy` and `maintenance run economy` for timing, recent results and a manual pass. A partial result identifies queue failures. An exception while refreshing live caches after commit pauses automatic runs for investigation.
 
 The default `EconomyHistoryRetention` setting is `90 2 10`. The first number retains detailed receipts for 90 real days, the second retains daily totals up to two real years from the original event, and the third retains monthly totals up to ten real years. Use `forever` in the third position for permanent monthly totals. Cutoffs use UTC. Only complete months move beyond the daily tier or expire. Changing a horizon affects future work; increasing a horizon cannot reconstruct details already removed.
 
@@ -90,6 +92,12 @@ The default `EconomyHistoryRetention` setting is `90 2 10`. The first number ret
 Maintenance reduces retained rows and allows InnoDB to reuse space. The on-disk high-water mark can exceed the size of the active data. No automatic database rebuild runs during gameplay.
 
 The builder-facing worked reconciliation and monitoring commands are in [Economic foundations](../Builder%20Guides/Economic_Foundations_Builder_Guide.md#read-the-ports-economy).
+
+### Opt-in business history
+
+The [maintenance catalogue](../Core/Server_Maintenance.md#retention-settings-and-consequences) gives founders separate real-day policies for `shopperlogs`, `auctions`, `restaurants` and `hospitals`. All four start off. Changing `economy config retention` affects the accounting queues only. For example, use `maintenance retain restaurants 270`, confirm it, then use `maintenance preview restaurants` to review the bills and refunds at stake. A manual run is destructive even while scheduling is off.
+
+Consult the estate markers and current lots together before relisting. A deleted restaurant order can no longer be refunded. The hospital pass may retire a completed booking's private employment task with the request. Inquiries requiring an individual order, treatment record, task approval or auction price need to finish before expiry. Ledger history, physical goods and debt settlement continue under their own rules.
 
 ## Scope
 

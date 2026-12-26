@@ -301,6 +301,37 @@ public static class HospitalPatientFlow
 
 	private const string PendingRecovery = "Recovery on return for patient instance #";
 
+	// The ordinary login path only needs the final line. Retention also guards malformed or
+	// superseded recovery markers until there is an explicit completion note.
+	internal static bool HasUnresolvedRecovery(string? notes)
+	{
+		if (string.IsNullOrWhiteSpace(notes)) return false;
+		var pending = false;
+		foreach (var line in notes.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			if (line.StartsWith(StagedBelongingsNotePrefix, StringComparison.OrdinalIgnoreCase)) return true;
+			if (line.StartsWith(PendingRecovery, StringComparison.OrdinalIgnoreCase)) pending = true;
+			if (line == "Hospital recovery on return checked.") pending = false;
+		}
+		return pending;
+	}
+
+	internal static (bool Valid, long? ItemId) DonorPaymentReceipt(IHospitalServiceRequest request)
+	{
+		// Gameplay can use the latest note to deliver a pile. Expiry needs an unambiguous
+		// receipt for every claim, so never silently ignore a duplicate or malformed note.
+		long? item = null;
+		foreach (var line in (request.OperationalNotes ?? string.Empty).AsSpan().EnumerateLines())
+		{
+			var note = line.Trim();
+			if (!note.StartsWith(DonationPaymentPrefix, StringComparison.InvariantCultureIgnoreCase)) continue;
+			if (item.HasValue || !long.TryParse(note[DonationPaymentPrefix.Length..], NumberStyles.None,
+				    CultureInfo.InvariantCulture, out var id) || id <= 0) return (false, null);
+			item = id;
+		}
+		return (true, item);
+	}
+
 	internal static bool HasPendingRecovery(IHospitalServiceRequest request)
 	{
 		var notes = request.OperationalNotes;

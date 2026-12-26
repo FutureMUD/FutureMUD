@@ -15,6 +15,7 @@ namespace MudSharp.NPC.Templates
     public interface INPCTemplate : IEditableRevisableItem, IProgVariable
     {
         string NPCTemplateType { get; }
+        NpcCleanupPolicy CleanupPolicy { get; }
         string? UniqueName { get; }
         string? BuilderNotes { get; }
         IFutureProg? OnLoadProg { get; }

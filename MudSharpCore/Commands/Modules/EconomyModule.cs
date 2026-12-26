@@ -8398,7 +8398,7 @@ The syntax for this command is as follows:
             else
             {
                 sb.AppendLine(
-                    $"Liquidation Progress: {activeLots.Count.ToString("N0", actor).ColourValue()} active lots, {unclaimedLots.Count.ToString("N0", actor).ColourValue()} unclaimed lots, {auctionResults.Count.ToString("N0", actor).ColourValue()} completed results.");
+                    $"Liquidation Progress: {activeLots.Count.ToString("N0", actor).ColourValue()} active lots, {unclaimedLots.Count.ToString("N0", actor).ColourValue()} unclaimed lots, {auctionResults.Count.ToString("N0", actor).ColourValue()} retained results.");
             }
         }
 
@@ -8830,7 +8830,8 @@ The syntax for this command is as follows:
 
         if (relist)
         {
-            bool priorUnsoldResult = EstateAuctionResults(estate).Any(x =>
+            bool priorUnsoldResult = auctionHouse.HasExpiredEstateResult(estate.Id, asset.Asset, true) ||
+				EstateAuctionResults(estate).Any(x =>
                 x.AssetId == asset.Asset.Id &&
                 x.AssetType.EqualTo(asset.Asset.FrameworkItemType) &&
                 !x.Sold);

@@ -2200,7 +2200,10 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         _nativeDeletionStarted = true;
         _active = false;
         ReleaseEvents();
-        EndHealthTick();
+        // A final-death corpse presents the character's injuries by proxy. Deleting
+        // the item must leave the canonical body's wounds and healing clock alone.
+        var proxiesBody = _overridingWoundBehaviourComponent is ICorpse { RepresentsFinalCharacterDeath: true };
+        if (!proxiesBody) EndHealthTick();
         EndMorphTimer();
         Gameworld.EffectScheduler.Destroy(this);
         Gameworld.Scheduler.Destroy(this);
@@ -2220,7 +2223,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
             _deletedComponents.Add(component);
         }
 
-        foreach (IWound wound in Wounds.ToList())
+        foreach (IWound wound in (proxiesBody ? _wounds : Wounds).ToList())
         {
             DeleteNativeItemWound(wound);
         }

@@ -373,6 +373,10 @@ public class CorpseGameItemComponent : GameItemComponent, ICorpse, ILazyLoadDuri
         }
     }
 
+    // Inspection must not materialise an offline character or assign its Corpse pointer.
+    internal long OriginalCharacterId => _originalCharacterId;
+    internal bool ReferencesResolved => _originalCharacter is not null && _originalBody is not null;
+
     public long OriginalBodyId => _originalBodyId;
 
     public MudSharp.Character.Heritage.IRace OriginalRace => OriginalBody?.Race;

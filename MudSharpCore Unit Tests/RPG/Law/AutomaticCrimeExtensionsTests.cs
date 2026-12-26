@@ -17,7 +17,10 @@ using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Law;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using MudSharp.Combat;
+using MudSharp.Database;
+using MudSharp.Health.Wounds;
+using MudSharp.TimeAndDate;
 using System.Linq;
 
 namespace MudSharp_Unit_Tests.RPG.Law;
@@ -173,32 +176,40 @@ public class AutomaticCrimeExtensionsTests
 	[TestMethod]
 	public void CrimeConstructor_ExplicitLocation_DerivesMudTimeFromCrimeLocation()
 	{
-		var crime = File.ReadAllText(GetSourcePath("MudSharpCore", "RPG", "Law", "Crime.cs"));
-		var constructorStart = crime.IndexOf(
-			"public Crime(ICharacter criminal, ICharacter? victim, IEnumerable<ICharacter> witnesses, ILaw law",
-			StringComparison.Ordinal);
-		var constructorEnd = crime.IndexOf("Gameworld.SaveManager.AddInitialisation(this);", constructorStart,
-			StringComparison.Ordinal);
-		Assert.IsTrue(constructorStart > 0);
-		Assert.IsTrue(constructorEnd > constructorStart);
+		var criminal = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		criminal.SetupGet(x => x.Id).Returns(71);
+		var origin = new Mock<IRoom>();
+		var scene = new Mock<IRoom>();
+		criminal.SetupGet(x => x.Location).Returns(origin.Object);
+		var time = MudDateTime.Never;
+		scene.Setup(x => x.DateTime(null!)).Returns(time);
 
-		var constructor = crime[constructorStart..constructorEnd];
-		StringAssert.Contains(constructor, "var resolvedCrimeLocation = crimeLocation ?? criminal.Location;");
-		StringAssert.Contains(constructor, "TimeOfCrime = resolvedCrimeLocation.DateTime();");
-		StringAssert.Contains(constructor, "CrimeLocation = resolvedCrimeLocation;");
+		var law = new Mock<ILaw> { DefaultValue = DefaultValue.Mock };
+		law.SetupGet(x => x.Gameworld).Returns(criminal.Object.Gameworld);
+		var crime = new Crime(criminal.Object, null, [], law.Object, crimeLocation: scene.Object);
+
+		Assert.AreSame(scene.Object, crime.CrimeLocation);
+		Assert.AreSame(time, crime.TimeOfCrime);
+		scene.Verify(x => x.DateTime(null!), Times.Once);
+		origin.Verify(x => x.DateTime(null!), Times.Never);
 	}
 
 	[TestMethod]
+	[DoNotParallelize]
 	public void SimpleWoundDatabaseInsert_PersistsFriendlyWoundExtras()
 	{
-		var simpleWound = File.ReadAllText(GetSourcePath("MudSharpCore", "Health", "Wounds", "SimpleWound.cs"));
-		var insertStart = simpleWound.IndexOf("public override object DatabaseInsert()", StringComparison.Ordinal);
-		var insertEnd = simpleWound.IndexOf("return dbitem;", insertStart, StringComparison.Ordinal);
-		Assert.IsTrue(insertStart > 0);
-		Assert.IsTrue(insertEnd > insertStart);
+		using var db = new InMemoryDatabaseTestScope();
+		using var session = new FMDB();
+		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
+		var owner = Mock.Of<IGameItem>(x => x.Id == 42);
+		var attacker = Mock.Of<ICharacter>(x => x.Id == 7 && x.Combat == Mock.Of<ICombat>(c => c.Friendly));
+		var wound = new SimpleWound(world.Object, owner, 5, DamageType.Crushing, null!, null!, null!, attacker);
 
-		var insert = simpleWound[insertStart..insertEnd];
-		StringAssert.Contains(insert, "dbitem.ExtraInformation = SaveExtras();");
+		var inserted = (MudSharp.Models.Wound)wound.DatabaseInsert();
+		db.Context.SaveChanges();
+		db.Context.ChangeTracker.Clear();
+		var reloaded = new SimpleWound(owner, db.Context.Wounds.Find(inserted.Id)!, world.Object);
+		Assert.IsTrue(reloaded.IsFriendlyWound);
 	}
 
 	[TestMethod]
@@ -611,14 +622,4 @@ public class AutomaticCrimeExtensionsTests
 		return item;
 	}
 
-	private static string GetSourcePath(params string[] parts)
-	{
-		return Path.GetFullPath(Path.Combine(
-			AppContext.BaseDirectory,
-			"..",
-			"..",
-			"..",
-			"..",
-			Path.Combine(parts)));
-	}
 }

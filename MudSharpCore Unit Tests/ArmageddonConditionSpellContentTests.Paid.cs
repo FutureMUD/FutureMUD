@@ -155,9 +155,10 @@ public partial class ArmageddonConditionSpellContentTests
 		var f = new Fixture(); var row = LoadPaid(f, "sow_sickness").SnapshotModel();
 		var definition = XElement.Parse(row.Definition); definition.Element("Effects")!.Elements().Single().Element(field)!.Value = formula;
 		row.Definition = definition.ToString(); f.Base.Spells[0] = new MagicSpell(row, f.Base.World.Object);
+		var initialBalance = f.Base.Balances[f.Base.Resources[1]];
 		var result = f.Base.Service.Cast(f.Base.Intent(7, false));
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(100.0, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(0, f.Base.Rolls);
+		Assert.AreEqual(initialBalance, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(0, f.Base.Rolls);
 		Assert.AreEqual(0, f.Infections.Count); Assert.AreEqual(0, f.Base.Store.Operations.Count);
 	}
 

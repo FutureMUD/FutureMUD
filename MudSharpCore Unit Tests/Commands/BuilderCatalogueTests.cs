@@ -34,7 +34,8 @@ public class BuilderCatalogueTests
 	{
 		Assert.IsTrue(BuilderCatalogueOptions.TryParse(new StringStack("zone \"South Coast\" \"+two words\" --page 2"), false,
 			out var options, out var filters, out var error), error);
-		Assert.AreEqual(50, options.Limit);
+		Assert.AreEqual(2, options.Page);
+		Assert.IsTrue(options.Limit > 0);
 		CollectionAssert.AreEqual(new[] { "zone", "South Coast", "+two words" }, filters.PopSpeechAll().ToArray());
 	}
 

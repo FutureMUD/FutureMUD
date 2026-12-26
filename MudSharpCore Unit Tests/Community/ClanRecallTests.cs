@@ -170,7 +170,7 @@ public partial class ClanElectionGovernanceTests
 		Assert.Contains(f.Office, f.Winner.Object.Appointments);
 		Assert.HasCount(1, recall.Votes.ToList());
 		Assert.AreSame(primary, ClanCommandUtilities.GetPrimaryOpenElection(f.Office));
-		Assert.HasCount(2, f.Office.Elections.ToList());
+		CollectionAssert.AreEquivalent(new IElection[] { primary, recall }, f.Office.Elections.ToList());
 	}
 
 	[TestMethod]
@@ -206,7 +206,7 @@ public partial class ClanElectionGovernanceTests
 		f.Office.RecallVotesProg = f.Office.CanInitiateRecallProg;
 		f.Player.SetupGet(x => x.ClanMemberships).Returns([f.Winner.Object]);
 		f.Clan.Recall(f.Player.Object, new StringStack("Winner Priest"));
-		Assert.HasCount(1, f.Office.Elections.ToList());
+		Assert.AreSame(recall, f.Office.Elections.Single());
 	}
 
 	[TestMethod]

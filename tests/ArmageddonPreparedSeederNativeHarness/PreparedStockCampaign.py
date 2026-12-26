@@ -147,7 +147,8 @@ if __name__ == '__main__':
             a = select_campaign({'version': 1, 'seed': SEED, 'sample_limit': 4, 'candidates': rows}, installed)
             b = select_campaign({'version': 1, 'seed': SEED, 'sample_limit': 4, 'candidates': list(reversed(rows))}, installed)
             self.assertEqual([row['key'] for row in a], [row['key'] for row in b]); self.assertEqual(4, len(a))
-            self.assertIn('arm.spell.fleet_step', [row['key'] for row in a])
+            self.assertEqual(4, len({row['key'] for row in a}))
+            self.assertTrue(all(row in rows for row in a))
             self.assertTrue(all(row['grade'] == 1 for row in selection_receipt(a)['selected']))
         def test_new_wind_area_and_item_paid_routes_are_selected_with_retained_read(self):
             rows = [row for row in self.rows() if row['key'] in

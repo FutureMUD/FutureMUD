@@ -328,6 +328,8 @@ public class StringUtilitiesTests
             .Returns(1);
 
         Assert.AreEqual(string.Empty, input.SubstituteCheckTrait(perceiver.Object, game.Object));
+        traitRepo.Verify(x => x.GetByIdOrName("strength", true), Times.Once);
+        perceiver.As<IPerceivableHaveTraits>().Verify(x => x.TraitValue(traitDef.Object, TraitBonusContext.None), Times.Once);
     }
 
     [TestMethod]

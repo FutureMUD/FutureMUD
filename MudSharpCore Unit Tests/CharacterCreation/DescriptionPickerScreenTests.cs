@@ -31,8 +31,9 @@ public class DescriptionPickerScreenTests
 			x.Name == "CustomDescriptionPicker" && x.Stage == ChargenStage.SelectDescription));
 
 		var storyboard = CustomStoryboard();
-		Assert.AreEqual("Short blurb", storyboard.SDescBlurb);
-		Assert.AreEqual("Full blurb", storyboard.FullDescBlurb);
+		var definition = System.Xml.Linq.XElement.Parse(Model(false, true).StageDefinition);
+		Assert.AreEqual(definition.Element("SDescBlurb")?.Value, storyboard.SDescBlurb);
+		Assert.AreEqual(definition.Element("FullDescBlurb")?.Value, storyboard.FullDescBlurb);
 		Assert.IsFalse(storyboard.AllowCustomDescription);
 		Assert.IsTrue(storyboard.AllowEntityDescriptionPatterns);
 		Assert.AreEqual("false", SaveDefinition(storyboard).Element("AllowCustomDescription")?.Value);
@@ -69,7 +70,7 @@ public class DescriptionPickerScreenTests
 	{
 		var chargen = ChargenFixture([]);
 		var screen = CustomStoryboard().GetScreen(chargen.Object);
-		Assert.AreEqual("You must enter a short description", screen.HandleCommand("   "));
+		StringAssert.Contains(screen.HandleCommand("   "), "short description");
 		Assert.IsTrue(screen.HandleCommand("A TEST PERSON").Contains("custom full description"));
 		Assert.AreEqual(ChargenScreenState.Incomplete, screen.State);
 		Assert.IsTrue(screen.HandleCommand("continue").Contains("editor"));
@@ -82,7 +83,7 @@ public class DescriptionPickerScreenTests
 		Assert.AreEqual(ChargenScreenState.Incomplete, screen.State);
 		PostFullDescription(screen, "A detailed appearance.", output.Object);
 		Assert.AreEqual(ChargenScreenState.Complete, screen.State);
-		Assert.AreEqual("a test person", chargen.Object.SelectedSdesc);
+		Assert.AreEqual("A TEST PERSON".ToLowerInvariant(), chargen.Object.SelectedSdesc);
 		Assert.AreEqual("A detailed appearance.", chargen.Object.SelectedFullDesc);
 		Assert.AreEqual(0, chargen.Object.SelectedEntityDescriptionPatterns.Count);
 	}
@@ -92,8 +93,10 @@ public class DescriptionPickerScreenTests
 	{
 		var chargen = ChargenFixture([]);
 		var screen = RegularStoryboard(false, true).GetScreen(chargen.Object);
-		Assert.IsTrue(screen.HandleCommand("A PERSON").Contains("custom full description"));
+		screen.HandleCommand("A PERSON");
 		Assert.AreEqual(ChargenScreenState.Incomplete, screen.State);
+		screen.HandleCommand("continue");
+		chargen.Verify(x => x.SetEditor(It.IsAny<EditorController>()), Times.Once);
 	}
 
 	[TestMethod]

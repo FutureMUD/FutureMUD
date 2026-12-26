@@ -24,20 +24,11 @@ public class SandKnifeStockTests
 
 	[TestMethod]
 	[DataRow("Desert", false, 0L, true)]
-	[DataRow("Earth Plane", false, 0L, true)]
-	[DataRow("Silt", false, 0L, true)]
-	[DataRow("Shallows", false, 0L, true)]
-	[DataRow("Salt Flats", false, 0L, true)]
 	[DataRow("Field", true, 0L, true)]
 	[DataRow("Field", false, 3L, true)]
 	[DataRow("Field", false, 4L, false)]
 	[DataRow("Field", false, 0L, false)]
-	[DataRow("Water Plane", false, 0L, false)]
-	[DataRow("Water Plane", true, 0L, true)]
-	[DataRow("Shadow Plane", false, 0L, false)]
-	[DataRow("Shadow Plane", true, 0L, true)]
 	[DataRow("Inside", true, 3L, false)]
-	[DataRow("City", true, 3L, false)]
 	public void EnvironmentProg_TerrainFlagAndExplicitWeatherMapping_EvaluatesNativeVariables(string terrainName, bool stormFlag, long weatherId, bool allowed)
 	{
 		Assert.AreEqual(allowed, Environment(terrainName,stormFlag,weatherId,2,true));

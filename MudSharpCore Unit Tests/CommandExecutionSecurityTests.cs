@@ -220,12 +220,13 @@ public class CommandExecutionSecurityTests
 		target.Setup(x => x.GetItemType<IOpenable>()).Returns((IOpenable)null!);
 		target.Setup(x => x.GetItemType<ISealable>()).Returns(sealable.Object);
 		actor.Setup(x => x.TargetItem("letter")).Returns(target.Object);
-		actor.Setup(x => x.CanManipulateItem(target.Object)).Returns((false, "You cannot reach that."));
+		const string refusal = "You cannot reach that.";
+		actor.Setup(x => x.CanManipulateItem(target.Object)).Returns((false, refusal));
 
 		InvokeLiteracyCommand("Read", actor.Object, "read letter");
 
 		sealable.Verify(x => x.BreakSeal(It.IsAny<ICharacter>(), It.IsAny<string>()), Times.Never);
-		output.Verify(x => x.Send("You cannot reach that.", true, false), Times.Once);
+		output.Verify(x => x.Send(refusal, true, false), Times.Once);
 	}
 
 	[TestMethod]
@@ -273,7 +274,7 @@ public class CommandExecutionSecurityTests
 
 		sourceField.Verify(x => x.DriveHerdTo(It.IsAny<IAgricultureField>(), It.IsAny<IAgricultureHerdDefinition>(),
 			It.IsAny<int>(), actor.Object, out It.Ref<string>.IsAny), Times.Never);
-		output.Verify(x => x.Send("You cannot drive the herd through that exit.", true, false), Times.Once);
+		output.Verify(x => x.Send(It.Is<string>(text => text.Contains("cannot drive the herd")), true, false), Times.Once);
 	}
 
 	[TestMethod]
@@ -303,13 +304,14 @@ public class CommandExecutionSecurityTests
 		actor.Setup(x => x.TargetHeldItem("vial")).Returns(target.Object);
 		actor.Setup(x => x.TargetItem("source")).Returns(source.Object);
 		actor.Setup(x => x.CanManipulateItem(target.Object)).Returns((true, string.Empty));
-		actor.Setup(x => x.CanManipulateItem(source.Object)).Returns((false, "You cannot reach that."));
+		const string refusal = "You cannot reach that.";
+		actor.Setup(x => x.CanManipulateItem(source.Object)).Returns((false, refusal));
 
 		InvokeStatic(typeof(ManipulationModule), "FillGas", actor.Object, "fillgas vial source");
 
 		Assert.AreEqual(5.0, sourceContainer.Object.GasVolumeAtOneAtmosphere, 0.0001);
 		Assert.AreEqual(0.0, targetContainer.Object.GasVolumeAtOneAtmosphere, 0.0001);
-		output.Verify(x => x.Send("You cannot reach that.", true, false), Times.Once);
+		output.Verify(x => x.Send(refusal, true, false), Times.Once);
 	}
 
 	[TestMethod]
@@ -599,13 +601,14 @@ public class CommandExecutionSecurityTests
 		Assert.IsTrue(trap.Disarm());
 		actor.SetupGet(x => x.OutputHandler).Returns(output.Object);
 		actor.Setup(x => x.TargetItem("box")).Returns(target.Object);
-		actor.Setup(x => x.CanManipulateItem(target.Object)).Returns((false, "You cannot reach that."));
+		const string refusal = "You cannot reach that.";
+		actor.Setup(x => x.CanManipulateItem(target.Object)).Returns((false, refusal));
 		target.Setup(x => x.EffectsOfType<TrapEffect>(It.IsAny<Predicate<TrapEffect>>())).Returns([trap]);
 
 		InvokeStatic(typeof(ManipulationModule), "Arm", actor.Object, "arm box");
 
 		Assert.AreEqual(TrapState.Disarmed, trap.State);
-		output.Verify(x => x.Send("You cannot reach that.", true, false), Times.Once);
+		output.Verify(x => x.Send(refusal, true, false), Times.Once);
 	}
 
 	[TestMethod]
@@ -630,10 +633,21 @@ public class CommandExecutionSecurityTests
 			.Returns([]);
 		target.Setup(x => x.EffectsOfType<TrapEffect>(It.IsAny<Predicate<TrapEffect>>())).Returns([trap]);
 
+		var messages = new List<string>();
+		output.Setup(x => x.Send(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()))
+			.Callback<string, bool, bool>((text, _, _) => messages.Add(text)).Returns(true);
 		InvokeStatic(typeof(ManipulationModule), "Arm", actor.Object, "arm box");
-
 		Assert.AreEqual(TrapState.Disarmed, trap.State);
-		output.Verify(x => x.Send("a box does not have an armable explosive trigger.", true, false), Times.Once);
+		var hiddenResponse = messages.Single();
+		messages.Clear();
+
+		var ordinary = new Mock<IGameItem>();
+		ordinary.Setup(x => x.HowSeen(actor.Object, true, It.IsAny<DescriptionType>(), It.IsAny<bool>(),
+			It.IsAny<PerceiveIgnoreFlags>())).Returns("a box");
+		actor.Setup(x => x.TargetItem("ordinary")).Returns(ordinary.Object);
+		actor.Setup(x => x.CanManipulateItem(ordinary.Object)).Returns((true, string.Empty));
+		InvokeStatic(typeof(ManipulationModule), "Arm", actor.Object, "arm ordinary");
+		Assert.AreEqual(messages.Single(), hiddenResponse);
 	}
 
 	[TestMethod]
@@ -659,7 +673,7 @@ public class CommandExecutionSecurityTests
 		InvokeStatic(typeof(ManipulationModule), "Arm", actor.Object, "arm box");
 
 		Assert.AreEqual(TrapState.Armed, trap.State);
-		output.Verify(x => x.Send("Only an unarmed or disarmed trap can be armed this way.", true, false), Times.Once);
+		output.Verify(x => x.Send(It.Is<string>(s => s.Contains("unarmed or disarmed")), true, false), Times.Once);
 	}
 
 	[TestMethod]

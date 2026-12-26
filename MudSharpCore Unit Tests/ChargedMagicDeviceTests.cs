@@ -338,8 +338,13 @@ public class ChargedMagicDeviceTests
 	[TestMethod]
 	public void Production_AcquiredConfiguredRoute_PaysPerChargeWithoutManifestationOrVancianEnrolment()
 	{
-		var f = new Fixture(); f.Charge(2);
-		Assert.AreEqual(80.0, f.F.Balances[f.F.Resources[1]]);
+		var f = new Fixture();
+		var resource = f.F.Resources[1];
+		var initial = f.F.Balances[resource];
+		var singleChargeBalance = f.F.QuotedBalance(new(f.F.Actor.Object, 1, 2, 2, false, "self"));
+		var expectedBalance = initial - 2 * (initial - singleChargeBalance);
+		f.Charge(2);
+		Assert.AreEqual(expectedBalance, f.F.Balances[resource], 1e-6);
 		Assert.AreEqual(2, f.Device.Charges); Assert.AreEqual(2, f.Device.Grade);
 		Assert.AreEqual(0, f.F.Rolls); Assert.AreEqual(0, f.F.SkillUses); Assert.AreEqual(0, f.F.Samples);
 		Assert.AreEqual(0, f.F.Store.Opportunities.Count);
@@ -416,12 +421,14 @@ public class ChargedMagicDeviceTests
 	public void DepletedChargedMode_Refuses_ExplicitFocusUsesOrdinaryPaidRoute()
 	{
 		var f = new Fixture(); f.F.Acquire(2);
+		var initial = f.F.Balances[f.F.Resources[1]];
+		var expected = f.F.QuotedBalance(new(f.F.Actor.Object, 1, 2, 2, false, "self"));
 		Assert.IsTrue(f.Proto.BuildingCommand(f.F.Actor.Object, new StringStack("spell add 1")));
 		Assert.AreEqual(MagicCastingStatus.Refused, f.F.Service.ActivateDevice(f.F.Actor.Object, f.Item.Object, "self").Status);
-		Assert.AreEqual(100.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(initial, f.F.Balances[f.F.Resources[1]], 1e-6);
 		var focus = f.F.Service.CastDeviceFocus(new(f.F.Actor.Object, 1, 1, 2, false, "self"), f.Item.Object);
 		Assert.AreEqual(MagicCastingStatus.Succeeded, focus.Status, focus.Message);
-		Assert.AreEqual(90.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(1, f.F.SkillUses);
+		Assert.AreEqual(expected, f.F.Balances[f.F.Resources[1]], 1e-6); Assert.AreEqual(1, f.F.SkillUses);
 	}
 
 	[TestMethod]
@@ -438,13 +445,18 @@ public class ChargedMagicDeviceTests
 	[TestMethod]
 	public void Recharge_QualifiedProducerFillsOnlyMissingCapacity_RejectsWeakerNumerics()
 	{
-		var f = new Fixture(); f.Charge(2); var original = f.Device.Snapshot!.PotencyFingerprint;
+		var f = new Fixture();
+		var resource = f.F.Resources[1];
+		var initial = f.F.Balances[resource];
+		var singleChargeBalance = f.F.QuotedBalance(new(f.F.Actor.Object, 1, 2, 2, false, "self"));
+		var expectedBalance = initial - 3 * (initial - singleChargeBalance);
+		f.Charge(2); var original = f.Device.Snapshot!.PotencyFingerprint;
 		f.F.Skills[1]--;
 		Assert.AreEqual(MagicCastingStatus.Refused, f.Begin(count: 1).Status);
 		f.F.Skills[1]++;
 		f.Charge(1); Assert.AreEqual(3, f.Device.Charges); Assert.AreEqual(original, f.Device.Snapshot.PotencyFingerprint);
 		Assert.AreEqual(MagicCastingStatus.Refused, f.Begin(grade: 1).Status);
-		Assert.AreEqual(70.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(expectedBalance, f.F.Balances[resource], 1e-6);
 	}
 
 	[TestMethod]
@@ -462,11 +474,13 @@ public class ChargedMagicDeviceTests
 	{
 		var f = new Fixture("<Effect type='damage'><DamageType>0</DamageType><DamageExpression>variable+grade+mastery+outcome</DamageExpression></Effect>");
 		f.Charge(); var fingerprint = f.Device.Snapshot!.PotencyFingerprint;
+		var originalSpell = f.Device.Snapshot.CreateSpell(f.F.World.Object, false);
+		var originalValue = ScrollSpellCompatibility.Expressions(originalSpell.SpellEffects.Single()).Single().Expression.EvaluateWith(f.F.Actor.Object, values: [("outcome", 2)]);
 		f.F.Skills[1] += 20;
 		var prior = f.F.Store.Acquisition(100, 2)!; f.F.Store.Write(acquired: prior with { ControlledGrade = 3 });
 		f.Charge(); Assert.AreEqual(2, f.Device.Charges); Assert.AreEqual(fingerprint, f.Device.Snapshot.PotencyFingerprint);
 		var release = f.Device.Snapshot.CreateSpell(f.F.World.Object, false);
-		Assert.AreEqual(48.0, ScrollSpellCompatibility.Expressions(release.SpellEffects.Single()).Single().Expression.EvaluateWith(f.F.Actor.Object, values: [("outcome", 2)]));
+		Assert.AreEqual(originalValue, ScrollSpellCompatibility.Expressions(release.SpellEffects.Single()).Single().Expression.EvaluateWith(f.F.Actor.Object, values: [("outcome", 2)]));
 	}
 
 	[TestMethod]
@@ -519,11 +533,13 @@ public class ChargedMagicDeviceTests
 	[TestMethod]
 	public void InterruptedWork_PaidOnce_NoChargeOrRefund()
 	{
-		var f = new Fixture(); var result = f.Begin(); Assert.AreEqual(MagicCastingStatus.Started, result.Status, result.Message);
-		Assert.AreEqual(90.0, f.F.Balances[f.F.Resources[1]]);
+		var f = new Fixture();
+		var expected = f.F.QuotedBalance(new(f.F.Actor.Object, 1, 2, 2, false, "self"));
+		var result = f.Begin(); Assert.AreEqual(MagicCastingStatus.Started, result.Status, result.Message);
+		Assert.AreEqual(expected, f.F.Balances[f.F.Resources[1]], 1e-6);
 		var cancelled = f.F.Service.CancelDeviceProduction(f.F.Actor.Object, result.OperationId!.Value);
 		Assert.AreEqual(MagicCastingStatus.Failed, cancelled.Status); Assert.AreEqual(0, f.Device.Charges);
-		Assert.AreEqual(90.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(expected, f.F.Balances[f.F.Resources[1]], 1e-6);
 		f.F.Now += TimeSpan.FromSeconds(100);
 		Assert.AreEqual(MagicCastingStatus.Refused, f.F.Service.CompleteDeviceProduction(f.F.Actor.Object, result.OperationId.Value).Status);
 	}
@@ -531,10 +547,12 @@ public class ChargedMagicDeviceTests
 	[TestMethod]
 	public void CapabilityLostAtCompletion_PaidWorkCancelsWithoutCharges()
 	{
-		var f = new Fixture(); var start = f.Begin(); Assert.AreEqual(MagicCastingStatus.Started, start.Status, start.Message);
+		var f = new Fixture();
+		var expected = f.F.QuotedBalance(new(f.F.Actor.Object, 1, 2, 2, false, "self"));
+		var start = f.Begin(); Assert.AreEqual(MagicCastingStatus.Started, start.Status, start.Message);
 		f.F.ActiveCapabilities.Clear(); f.F.Now += TimeSpan.FromSeconds(60);
 		Assert.AreEqual(MagicCastingStatus.Failed, f.F.Service.CompleteDeviceProduction(f.F.Actor.Object, start.OperationId!.Value).Status);
-		Assert.AreEqual(0, f.Device.Charges); Assert.AreEqual(90.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(0, f.Device.Charges); Assert.AreEqual(expected, f.F.Balances[f.F.Resources[1]], 1e-6);
 	}
 
 	[TestMethod]
@@ -617,13 +635,19 @@ public class ChargedMagicDeviceTests
 			"<Effect type='heal'><HealWorstWoundsFirst>true</HealWorstWoundsFirst><HealOverflow>true</HealOverflow><HealingAmount>variable+grade+mastery+outcome</HealingAmount></Effect>",
 			"<Effect type='blindness'/>" })
 		{
-			var f = new Fixture(xml); f.Charge(); f.Restart();
+			var f = new Fixture(xml); f.Charge();
+			var before = f.Device.Snapshot!.CreateSpell(f.F.World.Object, false);
+			var values = ScrollSpellCompatibility.Expressions(before.SpellEffects.Single())
+				.Select(x => x.Expression.EvaluateWith(f.F.Actor.Object, values: [("outcome", 2)])).ToArray();
+			f.F.Skills[1] = 999;
+			f.Restart();
 			Assert.IsNull(f.Device.DataError); var spell = f.Device.Snapshot!.CreateSpell(f.F.World.Object, false);
-			foreach (var (_, expression, _) in ScrollSpellCompatibility.Expressions(spell.SpellEffects.Single()))
+			var expressions = ScrollSpellCompatibility.Expressions(spell.SpellEffects.Single()).ToArray();
+			Assert.AreEqual(values.Length, expressions.Length);
+			foreach (var ((_, expression, _), original) in expressions.Zip(values))
 			{
-				Assert.AreEqual(48.0, expression.EvaluateWith(f.F.Actor.Object, values: [("outcome", 2)]));
-				f.F.Skills[1] = 999;
-				Assert.AreEqual(49.0, expression.EvaluateWith(f.F.Actor.Object, values: [("outcome", 3)]));
+				Assert.AreEqual(original, expression.EvaluateWith(f.F.Actor.Object, values: [("outcome", 2)]));
+				Assert.AreEqual(original + 1, expression.EvaluateWith(f.F.Actor.Object, values: [("outcome", 3)]));
 			}
 		}
 	}

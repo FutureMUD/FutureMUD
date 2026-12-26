@@ -129,7 +129,9 @@ public class ArmageddonNamingTests
 			Assert.AreEqual("0", db.RandomNameProfilesDiceExpressions.Single(x => x.RandomNameProfileId == profileId && x.NameUsage == 0).DiceExpression);
 			Assert.AreEqual(definition, db.NameCultures.Single(x => x.Id == native.Id).Definition);
 			Assert.AreEqual("false", XElement.Parse(db.ChargenScreenStoryboards.Single(x => x.Id == storyboard.Id).StageDefinition).Element("AllowUnicodeNames")!.Value);
-			Assert.AreEqual(identities.Count, db.SeederManagedRecords.Count()); Assert.IsTrue(db.SeederManagedRecords.All(x => identities[x.StableKey] == x.LogicalId));
+			var afterIds = db.SeederManagedRecords.ToDictionary(x => x.StableKey, x => x.LogicalId);
+			Assert.IsTrue(identities.All(x => afterIds.TryGetValue(x.Key, out var id) && id == x.Value));
+			Assert.IsTrue(afterIds.Keys.ToHashSet().SetEquals(identities.Keys));
 		}
 		Assert.IsTrue(messages.Any(x => x.Contains("builder edit")));
 	}

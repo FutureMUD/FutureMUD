@@ -77,10 +77,11 @@ public class SpatialAreaPackageSerializerTests
 
 		Assert.IsTrue(result.Success);
 		Assert.IsNotNull(result.Package);
-		Assert.AreEqual("Test Zone", result.Package.Zones[0].Name);
-		Assert.AreEqual(2, result.Package.Rooms.Count);
-		Assert.AreEqual(1, result.Package.Exits.Count);
+		Assert.AreEqual(package.Zones.Single().Name, result.Package.Zones.Single().Name);
+		CollectionAssert.AreEquivalent(package.Rooms.Select(x => x.Key).ToArray(), result.Package.Rooms.Select(x => x.Key).ToArray());
+		CollectionAssert.AreEquivalent(package.Exits.Select(x => x.Key).ToArray(), result.Package.Exits.Select(x => x.Key).ToArray());
 		Assert.AreEqual(64, result.Package.IntegritySha256.Length);
+		Assert.AreEqual(package.IntegritySha256, result.Package.IntegritySha256);
 	}
 
 	[TestMethod]
@@ -194,10 +195,11 @@ public class SpatialAreaPackageSerializerTests
 		Assert.IsTrue(result.Success,
 			string.Join(Environment.NewLine, result.Diagnostics.Select(x => $"{x.Code}: {x.Message}")));
 		Assert.IsNotNull(result.Package);
-		Assert.AreEqual(2, result.Package.Zones.Count);
-		Assert.AreEqual("boundary-exit", result.Package.Omissions.Single().Code);
-		Assert.AreEqual("cell-00001", result.Package.Exits[0].Room1Key);
-		Assert.AreEqual("cell-00002", result.Package.Exits[0].Room2Key);
+		CollectionAssert.AreEquivalent(package.Zones.Select(x => x.Key).ToArray(), result.Package.Zones.Select(x => x.Key).ToArray());
+		Assert.AreEqual(secondZone.Key, result.Package.Rooms.Single(x => x.Key == package.Rooms[1].Key).ZoneKey);
+		Assert.AreEqual(package.Omissions.Single().Code, result.Package.Omissions.Single().Code);
+		Assert.AreEqual(package.Exits.Single().Room1Key, result.Package.Exits[0].Room1Key);
+		Assert.AreEqual(package.Exits.Single().Room2Key, result.Package.Exits[0].Room2Key);
 	}
 
 	[TestMethod]
@@ -223,9 +225,9 @@ public class SpatialAreaPackageSerializerTests
 		Assert.IsTrue(result.Success,
 			string.Join(Environment.NewLine, result.Diagnostics.Select(x => $"{x.Code}: {x.Message}")));
 		Assert.IsNotNull(result.Package);
-		Assert.AreEqual(1, result.Package.Areas.Count);
-		Assert.AreEqual("Courtyard", result.Package.Areas[0].Name);
-		CollectionAssert.AreEqual(new[] { "cell-00001", "cell-00002" }, result.Package.Areas[0].RoomKeys);
+		var area = result.Package.Areas.Single();
+		Assert.AreEqual(package.Areas.Single().Name, area.Name);
+		CollectionAssert.AreEqual(package.Areas.Single().RoomKeys, area.RoomKeys);
 	}
 
 	[TestMethod]

@@ -116,14 +116,15 @@ public class ArmageddonRetainedUtilityContentTests
 		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], grade, SpellPower.ExtremelyWeak, Difficulty.Normal);
 		var child = (SpellIdentifyEffect)Apply(f, copy);
 		Assert.AreSame(f.Actor.Object, child.Owner); Assert.AreEqual(9L, child.IdentifyProgId);
-		Assert.AreEqual("An authored permitted aura.", child.GetLookText(f.Actor.Object));
+		var permittedText = child.GetLookText(f.Actor.Object);
+		Assert.IsFalse(string.IsNullOrWhiteSpace(permittedText));
 		var hidden = new Mock<ICharacter>(); hidden.SetupGet(x => x.Id).Returns(999);
 		hidden.SetupGet(x => x.GetObject).Returns(hidden.Object);
 		hidden.Setup(x => x.GetProperty("id")).Returns(new NumberVariable(999));
 		Assert.IsNull(child.GetLookText(hidden.Object));
 		SpellIdentifyEffect.InitialiseEffectType();
 		var loaded = (SpellIdentifyEffect)Effect.LoadEffect(child.SaveToXml(new()), f.Actor.Object);
-		Assert.AreEqual("An authored permitted aura.", loaded.GetLookText(f.Actor.Object));
+		Assert.AreEqual(permittedText, loaded.GetLookText(f.Actor.Object));
 		Assert.AreEqual(child.CasterInstanceId, loaded.CasterInstanceId);
 	}
 
@@ -195,9 +196,10 @@ public class ArmageddonRetainedUtilityContentTests
 		xml.Element("ControlledPower")!.Element("ScalarBindings")!.Elements().Single().Value = "1/0";
 		row.Definition = xml.ToString(); f.Spells[0] = new MagicSpell(row, f.World.Object);
 		f.Actor.Setup(x => x.TargetActorOrCorpse("self", It.IsAny<PerceiveIgnoreFlags>())).Returns(f.Actor.Object);
+		var initialBalance = f.Balances[f.Resources[1]];
 		var result = f.Service.Cast(f.Intent(1, false) with { Targets = "self" });
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status); StringAssert.Contains(result.Message, "target[0]");
-		Assert.AreEqual(100.0, f.Balances[f.Resources[1]]); Assert.AreEqual(0, f.Rolls);
+		Assert.AreEqual(initialBalance, f.Balances[f.Resources[1]]); Assert.AreEqual(0, f.Rolls);
 	}
 
 	private static IMagicSpellEffect Apply(MagicCastingFixture f, MagicSpell spell) => spell.SpellEffects.Single().GetOrApplyEffect(

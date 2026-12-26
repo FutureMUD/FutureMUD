@@ -719,18 +719,22 @@ public class ArenaBettingServiceTests
 
         ArenaBettingService service = CreateService(context, financeMock, paymentMock, characters);
         IArenaEvent evt = BuildEvent(arena, BettingModel.PariMutuel, ArenaEventState.RegistrationOpen, sideCount: 3);
-        service.PlaceBet(characters[21L], evt, 0, 100m);
-        service.PlaceBet(characters[22L], evt, 1, 100m);
-        service.PlaceBet(characters[23L], evt, 2, 100m);
+        var stake = 100m;
+        service.PlaceBet(characters[21L], evt, 0, stake);
+        service.PlaceBet(characters[22L], evt, 1, stake);
+        service.PlaceBet(characters[23L], evt, 2, stake);
 
+        var takeRate = service.GetQuote(evt, 0).PariMutuel!.Value.TakeRate;
         service.Settle(evt, ArenaOutcome.Win, new[] { 0, 1 });
 
         List<decimal> payouts = context.ArenaBetPayouts
             .OrderBy(x => x.CharacterId)
             .Select(x => x.Amount)
             .ToList();
-        CollectionAssert.AreEqual(new[] { 145.0m, 145.0m }, payouts);
-        Assert.AreEqual(290.0m, payouts.Sum());
+        var distributable = stake * (1m - takeRate);
+        var winnerShare = stake + distributable / 2m;
+        CollectionAssert.AreEqual(new[] { winnerShare, winnerShare }, payouts);
+        Assert.AreEqual(2m * stake + distributable, payouts.Sum());
     }
 
     [TestMethod]

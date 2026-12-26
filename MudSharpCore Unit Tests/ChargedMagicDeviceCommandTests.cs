@@ -31,7 +31,7 @@ public class ChargedMagicDeviceCommandTests
 			output.Clear();
 			Assert.IsTrue(tree.Commands.Execute(actor.Object, "magicdevice show wand", actor.Object.State,
 				tree.PermissionLevel, actor.Object.OutputHandler));
-			Assert.IsTrue(output.Any(x => x.Contains("0/5 charges")), string.Join("\n", output));
+			Assert.IsTrue(output.Any(x => x.Contains($"{fixture.Device.Charges}/{fixture.Device.Capacity} charges")), string.Join("\n", output));
 		}
 
 		output.Clear();

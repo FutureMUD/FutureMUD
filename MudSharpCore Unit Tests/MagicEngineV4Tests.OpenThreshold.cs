@@ -103,15 +103,15 @@ public partial class MagicEngineV4Tests
 	[DataRow(false)] [DataRow(true)]
 	public void OpenThreshold_ArcaneMarkUseCommitsBeforePortalAndUncertaintyNeverReplays(bool uncertain)
 	{
-		var f = new ThresholdFixture(); using var clock = RuntimeClock.Push(f.Clock); var mark = f.AddMark(); var debits = 0;
+		var f = new ThresholdFixture(); using var clock = RuntimeClock.Push(f.Clock); var mark = f.AddMark(); var uses = mark.RemainingUses; var debits = 0;
 		var committer = new Mock<ISpellMarkedRoomUseService>(); f.Pair.F.World.SetupGet(x => x.SpellMarkedRoomUses).Returns(committer.Object);
-		committer.Setup(x => x.Debit(500, f.Pair.F.Body.Object.Id, It.IsAny<Guid>(), 81, f.Pair.Destination.Object.Id, 2, It.IsAny<Func<bool>>()))
+		committer.Setup(x => x.Debit(500, f.Pair.F.Body.Object.Id, It.IsAny<Guid>(), 81, f.Pair.Destination.Object.Id, uses, It.IsAny<Func<bool>>()))
 			.Callback<long, long, Guid, long, long, int, Func<bool>>((_, _, _, _, _, _, current) =>
 			{ Assert.IsTrue(current()); Assert.AreEqual(0, f.Exits.Count); debits++; if (uncertain) throw new InvalidOperationException("Commit acknowledgement lost."); });
 		var result = f.Cast(1, "mark sigil"); Assert.AreEqual(1, debits);
 		if (uncertain)
-		{ Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status); Assert.AreEqual(0, f.Exits.Count); Assert.AreEqual(2, mark.RemainingUses); }
-		else { Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message); Assert.AreEqual(1, f.Exits.Count); Assert.AreEqual(1, mark.RemainingUses); }
+		{ Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status); Assert.AreEqual(0, f.Exits.Count); Assert.AreEqual(uses, mark.RemainingUses); }
+		else { Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message); Assert.AreEqual(1, f.Exits.Count); Assert.AreEqual(uses - 1, mark.RemainingUses); }
 		Assert.AreEqual(MagicCastingStatus.Refused, f.Pair.F.Service.Cast(new(f.Pair.F.Actor.Object, f.Pair.F.Earth.Id, 1, 1, false, "mark sigil", OriginId: result.OperationId)).Status);
 		Assert.AreEqual(1, debits);
 	}

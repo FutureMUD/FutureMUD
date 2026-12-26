@@ -92,34 +92,38 @@ public class BarrierTraversalTests
 	[TestMethod, DataRow(false), DataRow(true)]
 	public void NativeDestroyableContactGear_PositiveControlProducesNativeItemWound(bool prosthetic)
 	{
-		var f = new Fixture(); Assert.AreEqual(MagicCastingStatus.Succeeded, f.F.Service.Cast(f.Intent(1)).Status);
+		var f = new Fixture(); const int grade = 1;
+		Assert.AreEqual(MagicCastingStatus.Succeeded, f.F.Service.Cast(f.Intent(grade)).Status);
+		var expectedDamage = (double)f.DamagePerGrade * grade;
 		var gear = f.InstallNativeGear(prosthetic);
 		var movement = f.Move(); movement.IntermediateStep();
 		Assert.IsTrue(movement.Cancelled);
 		Assert.IsInstanceOfType(gear.GetItemType<IDestroyable>(), typeof(DestroyableGameItemComponent));
-		Assert.AreEqual(3.0, gear.Wounds.Sum(x => x.CurrentDamage), 0.000001);
+		Assert.AreEqual(expectedDamage, gear.Wounds.Sum(x => x.CurrentDamage), 0.000001);
 		Assert.IsInstanceOfType(gear.Wounds.Single(), typeof(SimpleWound));
-		Assert.AreEqual(prosthetic ? 0.0 : 1.5, f.Body.Wounds.Sum(x => x.CurrentDamage), 0.000001);
+		Assert.AreEqual(prosthetic ? 0.0 : expectedDamage * f.ArmourPassThrough, f.Body.Wounds.Sum(x => x.CurrentDamage), 0.000001);
 		f.Victim.Verify(x => x.ExecuteMove(It.IsAny<IMovement>(), It.IsAny<IMoveSpeed>()), Times.Never);
 	}
 	[TestMethod, DataRow(DamageType.Burning, 1), DataRow(DamageType.Burning, 7), DataRow(DamageType.Piercing, 1), DataRow(DamageType.Piercing, 7), DataRow(DamageType.Slashing, 1), DataRow(DamageType.Slashing, 7)]
 	public void PaidBarrier_NativeMovementInflictsExactGradeThenBlocksOnce(DamageType type, int grade)
 	{
 		var f = new Fixture(type); var intent = f.Intent(grade);
+		var expectedDamage = (double)f.DamagePerGrade * grade;
+		var expectedBalance = f.F.QuotedBalance(intent);
 		var result = f.F.Service.Cast(intent);
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
 		var child = f.ExitEffects.OfType<SpellDamagingExitBarrierEffect>().Single();
-		Assert.AreEqual(3.0 * grade, child.DamageAmount); Assert.AreEqual(type, child.DamageType);
-		Assert.AreEqual(TimeSpan.FromSeconds(60 * grade), f.ExitEffects.OfType<MagicSpellParent>().Single().ResolvedDuration);
+		Assert.AreEqual(expectedDamage, child.DamageAmount); Assert.AreEqual(type, child.DamageType);
+		Assert.AreEqual(TimeSpan.FromSeconds(f.DurationSecondsPerGrade * grade), f.ExitEffects.OfType<MagicSpellParent>().Single().ResolvedDuration);
 		Assert.IsFalse(f.Victim.Object.CanCross(f.Direction.Object).Success); Assert.IsFalse(f.Body.Wounds.Any());
 		var movement = f.Move(); movement.IntermediateStep();
-		Assert.IsTrue(movement.Cancelled); Assert.AreEqual(3.0 * grade, f.Body.Wounds.Sum(x => x.CurrentDamage));
+		Assert.IsTrue(movement.Cancelled); Assert.AreEqual(expectedDamage, f.Body.Wounds.Sum(x => x.CurrentDamage));
 		Assert.IsInstanceOfType(f.Body.Wounds.Single(), typeof(SimpleOrganicWound));
 		f.Victim.Verify(x => x.ExecuteMove(It.IsAny<IMovement>(), It.IsAny<IMoveSpeed>()), Times.Never);
-		movement.IntermediateStep(); Assert.AreEqual(3.0 * grade, f.Body.Wounds.Sum(x => x.CurrentDamage));
+		movement.IntermediateStep(); Assert.AreEqual(expectedDamage, f.Body.Wounds.Sum(x => x.CurrentDamage));
 		Assert.AreEqual(MagicCastingStatus.Refused, f.F.Service.Cast(intent).Status);
-		Assert.AreEqual(100.0 - 5 * grade, f.F.Balances[f.F.Resources[1]]);
-		f.Move().IntermediateStep(); Assert.AreEqual(6.0 * grade, f.Body.Wounds.Sum(x => x.CurrentDamage));
+		Assert.AreEqual(expectedBalance, f.F.Balances[f.F.Resources[1]]);
+		f.Move().IntermediateStep(); Assert.AreEqual(expectedDamage * 2, f.Body.Wounds.Sum(x => x.CurrentDamage));
 	}
 	[TestMethod, DataRow("door"), DataRow("guard"), DataRow("movement"), DataRow("legacy")]
 	public void OrdinaryDeniedAttemptAndQueries_NeverInflictContactDamage(string reason)
@@ -141,17 +145,19 @@ public class BarrierTraversalTests
 		if (cause == "world") f.Destination.SetupGet(x => x.Gameworld).Returns(Mock.Of<IFuturemud>());
 		if (cause == "opposite") f.Reverse.SetupGet(x => x.Exit).Returns(Mock.Of<IExit>());
 		if (cause == "remote") f.Boundary.Setup(x => x.RoomExitFor(f.Origin.Object)).Returns((IRoomExit)null!);
+		var initialBalance = f.F.Balances[f.F.Resources[1]];
 		var result = f.F.Service.Cast(f.Intent(1)); Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.IsNull(result.OperationId); Assert.AreEqual(100.0, f.F.Balances[f.F.Resources[1]]); Assert.IsFalse(f.ExitEffects.Any());
+		Assert.IsNull(result.OperationId); Assert.AreEqual(initialBalance, f.F.Balances[f.F.Resources[1]]); Assert.IsFalse(f.ExitEffects.Any());
 	}
 	[TestMethod, DataRow("BeforePayment"), DataRow("Committed")]
 	public void PaidExitSelectionDrift_RefusesOrQuarantinesWithoutReplay(string stage)
 	{
 		var f = new Fixture(); var reached = false;
 		f.F.Checkpoint = current => { if (current == stage) { reached = true; f.Reverse.SetupGet(x => x.Destination).Returns(Mock.Of<IRoom>()); } };
+		var initialBalance = f.F.Balances[f.F.Resources[1]];
 		var intent = f.Intent(1); var result = f.F.Service.Cast(intent);
 		Assert.IsTrue(reached); Assert.AreEqual(stage == "BeforePayment" ? MagicCastingStatus.Refused : MagicCastingStatus.NeedsReview, result.Status, result.Message);
-		Assert.AreEqual(stage == "BeforePayment" ? 100.0 : 95.0, f.F.Balances[f.F.Resources[1]]); Assert.IsFalse(f.ExitEffects.Any());
+		Assert.AreEqual(stage == "BeforePayment" ? initialBalance : initialBalance - 5.0, f.F.Balances[f.F.Resources[1]]); Assert.IsFalse(f.ExitEffects.Any());
 		if (stage == "Committed") Assert.AreEqual(MagicCastingStatus.Refused, f.F.Service.Cast(intent).Status);
 	}
 	[TestMethod, DataRow("body"), DataRow("exit"), DataRow("door")]
@@ -321,11 +327,13 @@ public class BarrierTraversalTests
 	}
 
 	[TestMethod]
-	[DataRow(true, 6.0)] [DataRow(false, 0.0)]
-	public void VehicleExposure_NativeOccupantInjuryFollowsPrototypePolicy(bool exposed, double expectedDamage)
+	[DataRow(true)] [DataRow(false)]
+	public void VehicleExposure_NativeOccupantInjuryFollowsPrototypePolicy(bool exposed)
 	{
 		var f = new Fixture();
-		Assert.AreEqual(MagicCastingStatus.Succeeded, f.F.Service.Cast(f.Intent(2)).Status);
+		const int grade = 2;
+		var expectedDamage = exposed ? (double)f.DamagePerGrade * grade : 0.0;
+		Assert.AreEqual(MagicCastingStatus.Succeeded, f.F.Service.Cast(f.Intent(grade)).Status);
 		var item = new Mock<IGameItem>();
 		item.SetupGet(x => x.Id).Returns(501);
 		item.SetupGet(x => x.Gameworld).Returns(f.F.World.Object);
@@ -371,6 +379,9 @@ public class BarrierTraversalTests
 		internal NativeBody Body { get; }
 		internal SimpleOrganicWound SourceWound { get; }
 		internal MagicSpell Spell { get; }
+		internal int DamagePerGrade => 3;
+		internal int DurationSecondsPerGrade => 60;
+		internal double ArmourPassThrough => 0.5;
 		internal Fixture(DamageType type = DamageType.Burning)
 		{
 			F.Body.SetupGet(x => x.Actor).Returns(F.Actor.Object);
@@ -430,10 +441,10 @@ public class BarrierTraversalTests
 				? (false, new MudSharp.PerceptionEngine.Outputs.EmoteOutput(new MudSharp.PerceptionEngine.Parsers.Emote("@ stop|stops.", Victim.Object, Victim.Object))) : (true, null!));
 			F.World.Setup(x => x.GetStaticDouble("MaximumMoveTimeMilliseconds")).Returns(1000);
 			DamagingExitBarrierEffect.RegisterFactory(); F.Spells.Remove(F.Spell);
-			Spell = F.NewSpell(1, "Contact barrier", $"<Effect type='damagingexitbarrier'><DamageType>{(int)type}</DamageType><DamagePerGrade>3</DamagePerGrade></Effect>");
+			Spell = F.NewSpell(1, "Contact barrier", $"<Effect type='damagingexitbarrier'><DamageType>{(int)type}</DamageType><DamagePerGrade>{DamagePerGrade}</DamagePerGrade></Effect>");
 			Assert.IsTrue(Spell.BuildingCommand(F.Actor.Object, new StringStack("grades fixture")));
 			Assert.IsTrue(Spell.BuildingCommand(F.Actor.Object, new StringStack("trigger new exit")));
-			Spell.EffectDurationExpression = new TraitExpression("60*grade", F.World.Object); F.Skills[1] = 100; F.Acquire(7);
+			Spell.EffectDurationExpression = new TraitExpression($"{DurationSecondsPerGrade}*grade", F.World.Object); F.Skills[1] = 100; F.Acquire(7);
 		}
 		internal MagicCastingIntent Intent(int grade) => new(F.Actor.Object, F.Earth.Id, 1, grade, false, "target", OriginId: Guid.NewGuid());
 		internal Mock<ICharacter> OrderedSource()
@@ -471,7 +482,7 @@ public class BarrierTraversalTests
 			var definition = new XElement("Definition");
 			foreach (var name in new[] { "DissipateExpressions", "AbsorbExpressions", "DissipateExpressionsPain", "AbsorbExpressionsPain", "DissipateExpressionsStun", "AbsorbExpressionsStun" })
 				definition.Add(new XElement(name, new XElement("Expression", new XAttribute("damagetype", (int)DamageType.Burning),
-					name == "AbsorbExpressions" ? "damage*0.5" : name.EndsWith("Pain") || name.EndsWith("Stun") ? "0" : "damage")));
+					name == "AbsorbExpressions" ? FormattableString.Invariant($"damage*{ArmourPassThrough}") : name.EndsWith("Pain") || name.EndsWith("Stun") ? "0" : "damage")));
 			var armourType = new ArmourType(new MudSharp.Models.ArmourType { Id = 9, Name = "Native worn armour", MinimumPenetrationDegree = (int)OpposedOutcomeDegree.Major, Definition = definition.ToString() }, F.World.Object);
 			var armour = new Mock<IArmour>(); armour.SetupGet(x => x.Parent).Returns(gear); armour.SetupGet(x => x.ArmourType).Returns(armourType);
 			armour.Setup(x => x.PassiveSufferDamage(It.IsAny<IDamage>(), ref It.Ref<List<IWound>>.IsAny))

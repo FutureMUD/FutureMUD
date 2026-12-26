@@ -43,8 +43,7 @@ public class AccentlessSpeakSecurityTests
 	{
 		var f = new Fixture();
 		f.Speak("speak");
-		StringAssert.Contains(f.Messages[0], "You are currently speaking");
-		StringAssert.Contains(f.Messages[0], "Test language");
+		Assert.IsTrue(f.Messages[0].Contains(f.Language.Object.Name, StringComparison.OrdinalIgnoreCase));
 		Assert.IsNull(f.Actor.Object.CurrentAccent);
 		f.Actor.Verify(x => x.LearnAccent(It.IsAny<IAccent>(), It.IsAny<Difficulty>()), Times.Never);
 	}
@@ -58,7 +57,7 @@ public class AccentlessSpeakSecurityTests
 		f.Speak("speak test");
 		Assert.AreSame(f.Language.Object, f.Actor.Object.CurrentLanguage);
 		Assert.IsNull(f.Actor.Object.CurrentAccent);
-		StringAssert.Contains(f.Messages[0], "You will now speak in");
+		Assert.IsTrue(f.Messages[0].Contains(f.Language.Object.Name, StringComparison.OrdinalIgnoreCase));
 	}
 
 	[TestMethod]
@@ -70,7 +69,7 @@ public class AccentlessSpeakSecurityTests
 		f.Actor.Object.CurrentLanguage = previous;
 		f.Actor.Object.CurrentAccent = accent;
 		f.Speak("speak test nonexistent");
-		StringAssert.Contains(f.Messages[0], "You do not know that accent");
+		StringAssert.Contains(f.Messages[0], "do not know that accent");
 		Assert.AreSame(previous, f.Actor.Object.CurrentLanguage);
 		Assert.AreSame(accent, f.Actor.Object.CurrentAccent);
 	}
@@ -81,12 +80,13 @@ public class AccentlessSpeakSecurityTests
 		var f = new Fixture();
 		var accent = new Mock<IAccent>();
 		accent.SetupGet(x => x.Language).Returns(f.Language.Object);
-		accent.SetupGet(x => x.AccentSuffix).Returns("with a familiar accent");
+		const string suffix = "with a familiar accent";
+		accent.SetupGet(x => x.AccentSuffix).Returns(suffix);
 		f.Language.SetupGet(x => x.Accents).Returns(new[] { accent.Object });
 		f.Actor.Setup(x => x.AcquisitionAccent(f.Language.Object)).Returns(accent.Object);
 		f.Speak("speak");
 		Assert.AreSame(accent.Object, f.Actor.Object.CurrentAccent);
-		StringAssert.Contains(f.Messages[0], "with a familiar accent.");
+		StringAssert.Contains(f.Messages[0], suffix);
 		f.Actor.Verify(x => x.LearnAccent(accent.Object, Difficulty.Normal), Times.Once);
 	}
 }

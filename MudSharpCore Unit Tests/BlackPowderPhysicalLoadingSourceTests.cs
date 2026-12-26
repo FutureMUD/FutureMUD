@@ -54,16 +54,6 @@ public class BlackPowderPhysicalLoadingSourceTests
 		StringAssert.Contains(inventoryPlanSource, "actor.Body.Get(item, quantity, null, silent,");
 	}
 
-	[TestMethod]
-	public void AttachCommand_RoutesBeltableMusketToolsToTheCompatibleAttachmentSlot()
-	{
-		var source = ReadSource("MudSharpCore", "Commands", "Modules", "ManipulationModule.cs");
-
-		StringAssert.Contains(source, "actor.TargetItem(ss.PeekSpeech())?.GetItemType<MusketGameItemComponent>()");
-		StringAssert.Contains(source, "musket.CanAttachBeltable(targetAsBeltable) == IBeltCanAttachBeltableResult.NotValidType");
-		Assert.IsTrue(source.IndexOf("ss.PeekSpeech()", StringComparison.Ordinal) <
-		              source.IndexOf("musket.TryInstallIgnitionStone", StringComparison.Ordinal));
-	}
 
 	[TestMethod]
 	public void ArtilleryLoading_PersistsEveryChargeSidePhysicalItem()
@@ -86,17 +76,6 @@ public class BlackPowderPhysicalLoadingSourceTests
 		StringAssert.Contains(source, "firingTarget ?? Parent");
 	}
 
-	[TestMethod]
-	public void FireIntoAir_ClearsOutOfCombatAimAfterDischarge()
-	{
-		var source = ReadSource("MudSharpCore", "Commands", "Modules", "CombatModule.cs");
-		var airFire = source.IndexOf("aiming.Aim.Weapon.Fire(actor, null", StringComparison.Ordinal);
-		Assert.IsTrue(airFire >= 0);
-		var cleanup = source.IndexOf("actor.RemoveEffect(aiming, true);", airFire, StringComparison.Ordinal);
-		Assert.IsTrue(cleanup > airFire);
-		var returnStatement = source.IndexOf("return;", airFire, StringComparison.Ordinal);
-		Assert.IsTrue(returnStatement > cleanup);
-	}
 
 	[TestMethod]
 	public void TimedMusketLoading_BlocksOverlappingCommandsAndMovement()

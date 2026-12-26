@@ -50,20 +50,26 @@ public class ChangingNeedsModelBaseTests
     [TestMethod]
     public void GetHungerStatus_ScalesThresholdsWithFoodLimit()
     {
-        Assert.AreEqual(NeedsResult.AbsolutelyStuffed, ChangingNeedsModelBase.GetHungerStatus(540.0, 720.0));
-        Assert.AreEqual(NeedsResult.Full, ChangingNeedsModelBase.GetHungerStatus(360.0, 720.0));
-        Assert.AreEqual(NeedsResult.Peckish, ChangingNeedsModelBase.GetHungerStatus(180.0, 720.0));
-        Assert.AreEqual(NeedsResult.Hungry, ChangingNeedsModelBase.GetHungerStatus(0.1, 720.0));
-        Assert.AreEqual(NeedsResult.Starving, ChangingNeedsModelBase.GetHungerStatus(0.0, 720.0));
+        foreach (var foodLimit in new[] { 80.0, 160.0 })
+        {
+            Assert.AreEqual(NeedsResult.AbsolutelyStuffed, ChangingNeedsModelBase.GetHungerStatus(0.75 * foodLimit, foodLimit));
+            Assert.AreEqual(NeedsResult.Full, ChangingNeedsModelBase.GetHungerStatus(0.5 * foodLimit, foodLimit));
+            Assert.AreEqual(NeedsResult.Peckish, ChangingNeedsModelBase.GetHungerStatus(0.25 * foodLimit, foodLimit));
+            Assert.AreEqual(NeedsResult.Hungry, ChangingNeedsModelBase.GetHungerStatus(0.0001 * foodLimit, foodLimit));
+            Assert.AreEqual(NeedsResult.Starving, ChangingNeedsModelBase.GetHungerStatus(0.0, foodLimit));
+        }
     }
 
     [TestMethod]
     public void GetThirstStatus_ScalesThresholdsWithDrinkLimit()
     {
-        Assert.AreEqual(NeedsResult.Sated, ChangingNeedsModelBase.GetThirstStatus(180.0, 240.0));
-        Assert.AreEqual(NeedsResult.NotThirsty, ChangingNeedsModelBase.GetThirstStatus(120.0, 240.0));
-        Assert.AreEqual(NeedsResult.Thirsty, ChangingNeedsModelBase.GetThirstStatus(0.1, 240.0));
-        Assert.AreEqual(NeedsResult.Parched, ChangingNeedsModelBase.GetThirstStatus(0.0, 240.0));
+        foreach (var drinkLimit in new[] { 80.0, 160.0 })
+        {
+            Assert.AreEqual(NeedsResult.Sated, ChangingNeedsModelBase.GetThirstStatus(0.75 * drinkLimit, drinkLimit));
+            Assert.AreEqual(NeedsResult.NotThirsty, ChangingNeedsModelBase.GetThirstStatus(0.5 * drinkLimit, drinkLimit));
+            Assert.AreEqual(NeedsResult.Thirsty, ChangingNeedsModelBase.GetThirstStatus(0.0001 * drinkLimit, drinkLimit));
+            Assert.AreEqual(NeedsResult.Parched, ChangingNeedsModelBase.GetThirstStatus(0.0, drinkLimit));
+        }
     }
 
     [TestMethod]
@@ -239,12 +245,13 @@ public class ChangingNeedsModelBaseTests
     [TestMethod]
 	public void ExertionMultiplierOnlyAppliesAtHeavyOrAbove()
     {
-        Assert.AreEqual(0.0, ChangingNeedsModelBase.GetExertionSatiationBurnMultiplier(ExertionLevel.Rest), 1e-6);
-        Assert.AreEqual(0.5, ChangingNeedsModelBase.GetExertionSatiationBurnMultiplier(ExertionLevel.Heavy), 1e-6);
-        Assert.AreEqual(1.0, ChangingNeedsModelBase.GetExertionSatiationBurnMultiplier(ExertionLevel.VeryHeavy), 1e-6);
-		Assert.AreEqual(1.5,
-			ChangingNeedsModelBase.GetExertionSatiationBurnMultiplier(ExertionLevel.ExtremelyHeavy), 1e-6);
-	}
+        var rest = ChangingNeedsModelBase.GetExertionSatiationBurnMultiplier(ExertionLevel.Rest);
+        var heavy = ChangingNeedsModelBase.GetExertionSatiationBurnMultiplier(ExertionLevel.Heavy);
+        var veryHeavy = ChangingNeedsModelBase.GetExertionSatiationBurnMultiplier(ExertionLevel.VeryHeavy);
+        var extreme = ChangingNeedsModelBase.GetExertionSatiationBurnMultiplier(ExertionLevel.ExtremelyHeavy);
+        Assert.AreEqual(0.0, rest, 1e-6);
+        Assert.IsTrue(heavy > rest && veryHeavy > heavy && extreme > veryHeavy);
+    }
 
 	[TestMethod]
 	public void ActiveNoThirstNeedsModel_ConsumesFoodAndAlcoholWithoutTrackingThirst()
@@ -252,6 +259,7 @@ public class ChangingNeedsModelBaseTests
 		Mock<ICharacter> character = CreateNeedsCharacter();
 		var model = new ActiveNoThirstNeedsModel(character.Object);
 		double initialWater = model.WaterLitres;
+		double initialDrink = model.DrinkSatiatedHours;
 		double initialFood = model.FoodSatiatedHours;
 
 		NeedsResult fulfilled = model.FulfilNeeds(new NeedFulfiller
@@ -263,7 +271,7 @@ public class ChangingNeedsModelBaseTests
 		}, true);
 
 		Assert.AreEqual(ActiveNoThirstNeedsModel.ModelNameValue, model.ModelName);
-		Assert.AreEqual(8.0, model.DrinkSatiatedHours, 1e-6);
+		Assert.AreEqual(initialDrink, model.DrinkSatiatedHours, 1e-6);
 		Assert.AreEqual(initialWater, model.WaterLitres, 1e-6);
 		Assert.IsTrue(model.FoodSatiatedHours < initialFood);
 		Assert.IsTrue(model.AlcoholLitres > 0.0);
@@ -284,7 +292,7 @@ public class ChangingNeedsModelBaseTests
 
 		Assert.IsTrue(model.FoodSatiatedHours < foodBeforeHeartbeat);
 		Assert.IsTrue(model.AlcoholLitres < alcoholBeforeHeartbeat);
-		Assert.AreEqual(8.0, model.DrinkSatiatedHours, 1e-6);
+		Assert.AreEqual(initialDrink, model.DrinkSatiatedHours, 1e-6);
 		Assert.AreEqual(initialWater, model.WaterLitres, 1e-6);
 	}
 
@@ -316,10 +324,13 @@ public class ChangingNeedsModelBaseTests
 		Assert.AreEqual(4.0, converted.FoodSatiatedHours, 1e-6);
 		Assert.AreEqual(0.4, converted.AlcoholLitres, 1e-6);
 		Assert.AreEqual(0.75, converted.SatiationReserve, 1e-6);
-		Assert.AreEqual(8.0, converted.DrinkSatiatedHours, 1e-6);
+		var defaultDrink = new ActiveNoThirstNeedsModel(character.Object).DrinkSatiatedHours;
+		Assert.AreEqual(defaultDrink, converted.DrinkSatiatedHours, 1e-6);
+		Assert.AreEqual(NeedsResult.Sated, converted.Status & NeedsResult.ThirstOnly);
 		Assert.AreEqual(ActiveNoThirstNeedsModel.ModelNameValue, loaded.ModelName);
 		Assert.AreEqual(3.0, loaded.FoodSatiatedHours, 1e-6);
-		Assert.AreEqual(8.0, loaded.DrinkSatiatedHours, 1e-6);
+		Assert.AreEqual(defaultDrink, loaded.DrinkSatiatedHours, 1e-6);
+		Assert.AreEqual(NeedsResult.Sated, loaded.Status & NeedsResult.ThirstOnly);
 	}
 
 	private static Mock<ICharacter> CreateNeedsCharacter()

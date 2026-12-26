@@ -34,7 +34,9 @@ public class BodyInternalLocationTests
         var sternum = (IBone)AddPart(fixture, "sternum", BodypartTypeEnum.MinorBone);
 
         Assert.IsTrue(heart.BuildingCommand(fixture.Actor, new StringStack("inside chest 25% upper")));
-        Assert.IsTrue(heart.BuildingCommand(fixture.Actor, new StringStack("inside chest 27% upper")));
+        const int heartChance = 27;
+		const int coverageChance = 25;
+		Assert.IsTrue(heart.BuildingCommand(fixture.Actor, new StringStack($"inside chest {heartChance}% upper")));
         Assert.IsTrue(heart.BuildingCommand(fixture.Actor, new StringStack("inside abdomen 50% lower")));
         Assert.IsTrue(liver.BuildingCommand(fixture.Actor, new StringStack("inside chest 35% upper")));
         Assert.IsTrue(liver.BuildingCommand(fixture.Actor, new StringStack("primary chest")));
@@ -44,7 +46,7 @@ public class BodyInternalLocationTests
         Assert.IsTrue(sternum.BuildingCommand(fixture.Actor, new StringStack("inside chest 30% upper")));
         Assert.IsTrue(sternum.BuildingCommand(fixture.Actor, new StringStack("primary chest")));
         Assert.IsTrue(rib.BuildingCommand(fixture.Actor, new StringStack("primary abdomen")));
-        Assert.IsTrue(rib.BuildingCommand(fixture.Actor, new StringStack("cover heart 25%")));
+        Assert.IsTrue(rib.BuildingCommand(fixture.Actor, new StringStack($"cover heart {coverageChance}%")));
 
         Assert.IsFalse(chest.OrganInfo[heart].IsPrimaryInternalLocation);
         Assert.IsTrue(abdomen.OrganInfo[heart].IsPrimaryInternalLocation);
@@ -52,7 +54,7 @@ public class BodyInternalLocationTests
         Assert.IsFalse(chest.BoneInfo[rib].IsPrimaryInternalLocation);
         Assert.IsTrue(abdomen.BoneInfo[rib].IsPrimaryInternalLocation);
         Assert.IsTrue(chest.BoneInfo[sternum].IsPrimaryInternalLocation);
-        Assert.AreEqual(27.0, chest.OrganInfo[heart].HitChance);
+        Assert.AreEqual((double)heartChance, chest.OrganInfo[heart].HitChance);
         Assert.AreEqual(35.0, chest.OrganInfo[liver].HitChance);
         Assert.AreEqual(15.0, chest.BoneInfo[rib].HitChance);
         Assert.AreEqual(30.0, chest.BoneInfo[sternum].HitChance);
@@ -70,9 +72,9 @@ public class BodyInternalLocationTests
         Assert.IsTrue(chest.Bones.Contains(sternum));
         Assert.AreEqual(1, chest.Organs.Count(x => x == heart));
         Assert.AreEqual(1, chest.Bones.Count(x => x == rib));
-        Assert.IsTrue(fixture.Outputs.Any(x => x.Contains("27.000", System.StringComparison.Ordinal)));
-        Assert.IsTrue(fixture.Outputs.Any(x => x.Contains("25.000", System.StringComparison.Ordinal)));
-        Assert.IsTrue(database.Context.BoneOrganCoverages.Any(x => x.BoneId == rib.Id && x.OrganId == heart.Id && x.CoverageChance == 25.0));
+        Assert.IsTrue(fixture.Outputs.Any(x => x.Contains(heartChance.ToString("F3", System.Globalization.CultureInfo.InvariantCulture), System.StringComparison.Ordinal)));
+        Assert.IsTrue(fixture.Outputs.Any(x => x.Contains(coverageChance.ToString("F3", System.Globalization.CultureInfo.InvariantCulture), System.StringComparison.Ordinal)));
+        Assert.IsTrue(database.Context.BoneOrganCoverages.Any(x => x.BoneId == rib.Id && x.OrganId == heart.Id && x.CoverageChance == coverageChance));
 
         Assert.IsTrue(heart.BuildingCommand(fixture.Actor, new StringStack("removeinternal chest")));
         Assert.IsFalse(chest.OrganInfo.ContainsKey(heart));

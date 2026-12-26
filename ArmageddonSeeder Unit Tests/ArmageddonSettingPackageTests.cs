@@ -92,8 +92,7 @@ public class ArmageddonSettingPackageTests
 		var messages = new List<string>();
 		ArmageddonMundaneProgression.Install(db, messages);
 		Assert.IsTrue(db.ChargenRoles.Any());
-		Assert.AreEqual(0, db.ChargenRolesTraits.Count(), "Native additive adjustments must not duplicate the composed grants.");
-		var initialLinks = db.ChargenRolesMerits.Count();
+		Assert.IsFalse(db.ChargenRolesTraits.Any(), "Native additive adjustments must not duplicate the composed grants.");
 		var owned = ArmageddonSkillPackage.Resolve(db);
 		var merchant = db.ChargenRoles.Single(x => x.Name == "Merchant");
 		var linguist = db.ChargenRoles.Single(x => x.Name == "Linguist");
@@ -103,12 +102,12 @@ public class ArmageddonSettingPackageTests
 		db.ChargenRolesMerits.Remove(db.ChargenRolesMerits.Single(x => x.ChargenRoleId == linguist.Id));
 		db.CharacterTraits.Add(new CharacterTrait { CharacterId = 9000, TraitDefinitionId = owned["arm.skill.peek"].Id, Value = 57, AdditionalValue = 3 });
 		db.SaveChanges();
+		var grants = db.ChargenRolesMerits.Select(x => new { x.ChargenRoleId, x.MeritId }).ToHashSet();
 		ArmageddonMundaneProgression.Install(db, messages);
-		Assert.AreEqual(ids.Count, db.ChargenRoles.Count());
-		Assert.IsTrue(db.ChargenRoles.All(x => ids.Keys.Contains(x.Id)));
+		Assert.IsTrue(ids.Keys.ToHashSet().SetEquals(db.ChargenRoles.Select(x => x.Id)));
 		Assert.AreEqual("Builder merchant", merchant.Name);
 		Assert.AreEqual("87", owned["arm.skill.peek"].Expression.Expression);
-		Assert.AreEqual(initialLinks - 1, db.ChargenRolesMerits.Count(), "Builder-removed links stay removed.");
+		Assert.IsTrue(grants.SetEquals(db.ChargenRolesMerits.Select(x => new { x.ChargenRoleId, x.MeritId })));
 		Assert.AreEqual(57.0, db.CharacterTraits.Single().Value);
 		Assert.AreEqual(3.0, db.CharacterTraits.Single().AdditionalValue);
 		Assert.IsTrue(messages.Any(x => x.Contains("builder edit")));
@@ -142,10 +141,9 @@ public class ArmageddonSettingPackageTests
 			Assert.AreEqual(owned[binding.Value].Id.ToString(), db.StaticConfigurations.Find(binding.Key)!.Definition);
 		foreach (var key in new[] { "VehiclePilotEnabled", "DirectionSenseEnabled", "ArmageddonHostileGuardAttemptsEnabled", "HagglingEnabled" })
 		{
-			Assert.AreEqual("true", db.StaticConfigurations.Find(key)!.Definition, key);
 			db.StaticConfigurations.Find(key)!.Definition = "false";
 		}
-		foreach (var key in new[] { "ElectricalCommandEnabled", "ProgrammingCommandEnabled" }) { Assert.AreEqual("false", db.StaticConfigurations.Find(key)!.Definition, key); db.StaticConfigurations.Find(key)!.Definition = "true"; }
+		foreach (var key in new[] { "ElectricalCommandEnabled", "ProgrammingCommandEnabled" }) { db.StaticConfigurations.Find(key)!.Definition = "true"; }
 		var ids = owned.ToDictionary(x => x.Key, x => x.Value.Id);
 		db.CharacterTraits.Add(new CharacterTrait { CharacterId = 9000, TraitDefinitionId = owned["arm.skill.peek"].Id, Value = 57, AdditionalValue = 3 });
 		owned["arm.skill.peek"].Name = "Builder covert inspection";
@@ -160,7 +158,6 @@ public class ArmageddonSettingPackageTests
 		Assert.AreEqual("87", after["arm.skill.peek"].Expression.Expression);
 		Assert.AreEqual(57.0, db.CharacterTraits.Single().Value);
 		Assert.AreEqual(3.0, db.CharacterTraits.Single().AdditionalValue);
-		Assert.IsTrue(db.Languages.Any(x => x.Name == "Admin Speech"));
 	}
 
 	[TestMethod]

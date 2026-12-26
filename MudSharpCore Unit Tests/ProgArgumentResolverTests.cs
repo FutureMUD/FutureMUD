@@ -67,7 +67,28 @@ public class ProgArgumentResolverTests
 	public void GetArgument_EveryCurrentConcreteValueType_HasResolver(string name)
 	{
 		var type = FutureProg.GetTypeByName(name);
-		ProgModule.GetArgument(type, "missing", 1, _actor.Object);
+		if (type == ProgVariableTypes.Character || type == ProgVariableTypes.Location)
+		{
+			var self = type == ProgVariableTypes.Character;
+			var target = ProgModule.GetArgument(type, self ? "self" : "here", 1, _actor.Object);
+			Assert.IsTrue(target.success, name);
+			Assert.AreSame(self ? (object)_actor.Object : _cell.Object, target.result, name);
+			return;
+		}
+
+		if (type == ProgVariableTypes.Boolean || type == ProgVariableTypes.Number || type == ProgVariableTypes.Text)
+		{
+			var input = type == ProgVariableTypes.Boolean ? "true" : "37";
+			object expected = type == ProgVariableTypes.Boolean ? true : type == ProgVariableTypes.Number ? 37M : input;
+			var value = ProgModule.GetArgument(type, input, 1, _actor.Object);
+			Assert.IsTrue(value.success, name);
+			Assert.AreEqual(expected, value.result, name);
+			return;
+		}
+
+		// A reference can accept explicit null before dispatch, even with no resolver.
+		var probe = ProgModule.GetArgument(type, "missing", 1, _actor.Object);
+		Assert.IsTrue(probe.success || _messages.Count > 0, name);
 		Assert.IsFalse(_messages.Any(x => x.Contains("not yet supported", StringComparison.OrdinalIgnoreCase)), name);
 	}
 

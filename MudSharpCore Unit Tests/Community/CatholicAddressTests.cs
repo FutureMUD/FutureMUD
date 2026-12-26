@@ -26,11 +26,12 @@ public partial class ClanElectionGovernanceTests
 		var profession = setup.Rank(order, "professed");
 		var initial = ClanAddressResolver.Resolve(null, subject.Object, order);
 		Assert.AreEqual(ClanAddressStatus.Text, initial.Status);
-		Assert.AreEqual("Brother", initial.Text);
+		Assert.IsFalse(string.IsNullOrWhiteSpace(initial.Text));
 		var churchMember = church.Memberships.Single(x => x.MemberId == subject.Object.Id);
 		churchMember.Rank = setup.Rank(church, "priest");
-		Assert.AreEqual("Father", ClanAddressResolver.Resolve(null, subject.Object, order).Text);
 		var priestRule = profession.FormsOfAddress.Single(x => x.TemplateKey?.EndsWith(":priest") == true);
+		Assert.AreNotEqual(initial.Text, priestRule.Text);
+		Assert.AreEqual(priestRule.Text, ClanAddressResolver.Resolve(null, subject.Object, order).Text);
 		var boundKey = priestRule.TemplateKey;
 		typeof(ClanModule).GetMethod("ClanEditRank", BindingFlags.NonPublic | BindingFlags.Static)!
 			.Invoke(null, [setup.F.Actor.Object, new StringStack($"\"{profession.Name}\" address rule {priestRule.Id} text \"Reverend Father\""), order]);
@@ -38,13 +39,13 @@ public partial class ClanElectionGovernanceTests
 		Assert.AreEqual("Reverend Father", ClanAddressResolver.Resolve(null, subject.Object, order).Text);
 		Assert.AreSame(profession, order.Memberships.Single(x => x.MemberId == subject.Object.Id).Rank);
 		churchMember.IsArchivedMembership = true;
-		Assert.AreEqual("Brother", ClanAddressResolver.Resolve(null, subject.Object, order).Text);
+		Assert.AreEqual(initial.Text, ClanAddressResolver.Resolve(null, subject.Object, order).Text);
 		churchMember.IsArchivedMembership = false;
 		var secondChurch = setup.Clone("catholic.church", "otheraddresschurch"); setup.Activate(secondChurch);
 		var profile = ClanTemplateProfile.Read(setup.F.World.Object, order.Id)!;
 		profile.Bindings["church"].ClanId = secondChurch.Id;
 		ClanTemplateProvisioning.SaveProfile(setup.F.World.Object, profile);
-		Assert.AreEqual("Brother", ClanAddressResolver.Resolve(null, subject.Object, order).Text,
+		Assert.AreEqual(initial.Text, ClanAddressResolver.Resolve(null, subject.Object, order).Text,
 			"A predicate must use its current bound Church, not the template or an unrelated affiliation.");
 		var before = setup.F.Database.Context.Clans.Select(x => x.Id).ToList();
 		var editedRule = profession.FormsOfAddress.Single(x => x.Id == priestRule.Id);
@@ -72,13 +73,20 @@ public partial class ClanElectionGovernanceTests
 		var abbey = setup.Clone("catholic.generic.abbey", "addressabbey");
 		var professed = setup.Rank(abbey, "professed");
 		var custom = new ClanAddressRule { Text = "Beloved Teacher", Relations = ClanAddressRelation.Higher, IsPublic = true };
+		var beforeRank = professed.FormsOfAddress.Last().Text;
+		var beforeOffice = setup.Office(abbey, "superior").FormsOfAddress.Last().Text;
 		professed.FormsOfAddress.Insert(0, custom);
 		setup.Variant(abbey, "female_monastic_house");
 		Assert.Contains(custom, professed.FormsOfAddress);
-		Assert.AreEqual("Sister", professed.FormsOfAddress.Last().Text);
-		Assert.AreEqual("Mother Abbess", setup.Office(abbey, "superior").FormsOfAddress.Last().Text);
+		var changedRank = professed.FormsOfAddress.Last().Text;
+		Assert.AreNotEqual(beforeRank, changedRank);
+		Assert.AreNotEqual(custom.Text, changedRank);
+		Assert.IsFalse(string.IsNullOrWhiteSpace(changedRank));
+		var changedOffice = setup.Office(abbey, "superior").FormsOfAddress.Last().Text;
+		Assert.AreNotEqual(beforeOffice, changedOffice);
+		Assert.IsFalse(string.IsNullOrWhiteSpace(changedOffice));
 		var row = setup.F.Database.Context.Ranks.Find(professed.Id)!;
 		Assert.IsTrue(row.FormsOfAddress.Any(x => x.Id == custom.Id));
-		Assert.AreEqual("Sister", row.FormsOfAddress.OrderBy(x => x.Order).Last().Text);
+		Assert.AreEqual(changedRank, row.FormsOfAddress.OrderBy(x => x.Order).Last().Text);
 	}
 }

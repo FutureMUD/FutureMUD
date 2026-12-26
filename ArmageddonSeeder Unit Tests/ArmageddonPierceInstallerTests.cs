@@ -55,7 +55,14 @@ public class ArmageddonPierceInstallerTests
 			var installed = Run(db, plan); Completed(installed);
 			var before = db.SeederManagedRecords.Where(x => x.Module == ArmageddonPierceInstaller.Module).AsNoTracking().ToDictionary(x => x.StableKey, x => (x.LogicalId, x.SeedBaseline, x.AppliedAt));
 			Completed(Run(db, plan));
-			foreach (var row in db.SeederManagedRecords.Where(x => x.Module == ArmageddonPierceInstaller.Module)) Assert.AreEqual(before[row.StableKey], (row.LogicalId, row.SeedBaseline, row.AppliedAt));
+			var after = db.SeederManagedRecords.Where(x => x.Module == ArmageddonPierceInstaller.Module)
+				.ToDictionary(x => x.StableKey, x => (x.LogicalId, x.SeedBaseline, x.AppliedAt));
+			Assert.IsTrue(after.Keys.ToHashSet().SetEquals(before.Keys));
+			foreach (var entry in before)
+			{
+				Assert.IsTrue(after.TryGetValue(entry.Key, out var value));
+				Assert.AreEqual(entry.Value, value);
+			}
 			var spell = db.MagicSpells.Find(installed.Identities[ArmageddonReviewedPierceContent.Key])!; spell.Name = "Builder Pierce";
 			var xml = XElement.Parse(spell.Definition); xml.Descendants("LifetimePolicy").Single().Remove(); spell.Definition = xml.ToString(); spell.AppliedEffectsAreExclusive = false;
 			var clone = (MagicSpell)db.Entry(spell).CurrentValues.ToObject(); clone.Id = 0; clone.Name = "Unowned Pierce clone"; db.MagicSpells.Add(clone);

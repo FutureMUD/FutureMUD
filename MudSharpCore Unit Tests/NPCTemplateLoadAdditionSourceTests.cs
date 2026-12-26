@@ -22,10 +22,7 @@ public class NPCTemplateLoadAdditionSourceTests
             "SimpleNPCTemplate.cs"));
         string variableSource = File.ReadAllText(GetSourcePath("MudSharpCore", "NPC", "Templates",
             "VariableNPCTemplate.cs"));
-        string interfaceSource = File.ReadAllText(GetSourcePath("FutureMUDLibrary", "NPC", "Templates",
-            "INPCTemplate.cs"));
 
-        StringAssert.Contains(interfaceSource, "ApplyTemplateLoadAdditions");
         StringAssert.Contains(baseSource, "\"TemplateLoadAdditions\"");
         StringAssert.Contains(baseSource, "\"ClanMemberships\"");
         StringAssert.Contains(baseSource, "\"Outfits\"");

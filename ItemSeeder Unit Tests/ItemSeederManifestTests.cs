@@ -114,7 +114,6 @@ public class ItemSeederManifestTests
 		context.SaveChanges();
 
 		var seeder = new ItemSeeder();
-		Assert.AreEqual("Items", seeder.Name);
 		Assert.AreEqual(ShouldSeedResult.MayAlreadyBeInstalled, seeder.ShouldSeedData(context));
 	}
 

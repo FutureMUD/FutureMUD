@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Collections.Generic;
 using Moq;
 using MudSharp.Character;
 using MudSharp.Combat;
@@ -8,19 +9,13 @@ using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework;
 using System;
-using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace MudSharp_Unit_Tests;
 
 [TestClass]
 public class ClinchEffectTests
 {
-	private static readonly Regex ClinchRemovalCall = new(
-		@"RemoveAllEffects\s*(?:<\s*ClinchEffect\s*>)?\s*\(.*?\);",
-		RegexOptions.Singleline | RegexOptions.Compiled);
-
 	[TestMethod]
 	public void ClincherLeavesCombat_ExpiresEffect()
 	{
@@ -86,28 +81,28 @@ public class ClinchEffectTests
 	[TestMethod]
 	public void ClinchRemovalPaths_FireRemovalEffect()
 	{
-		var corePath = Path.GetFullPath(Path.Combine(
-			AppContext.BaseDirectory,
-			"..",
-			"..",
-			"..",
-			"..",
-			"MudSharpCore"));
-		var removalCalls = Directory
-			.EnumerateFiles(corePath, "*.cs", SearchOption.AllDirectories)
-			.SelectMany(path => ClinchRemovalCall
-				.Matches(File.ReadAllText(path))
-				.Select(match => (Path: path, Call: match.Value)))
-			.Where(x => x.Call.Contains("ClinchEffect"))
-			.ToList();
+		var combat = new Mock<ICombat>();
+		var runner = CreateCharacter(combat.Object);
+		var room = new Mock<MudSharp.Construction.IRoom>();
+		runner.SetupGet(x => x.Location).Returns(room.Object);
+		runner.SetupGet(x => x.Body).Returns(Mock.Of<MudSharp.Body.IBody>());
+		runner.SetupGet(x => x.State).Returns(MudSharp.Character.CharacterState.Awake);
+		runner.SetupGet(x => x.PositionState).Returns(MudSharp.Body.Position.PositionStates.PositionStanding.Instance);
+		runner.SetupGet(x => x.OutputHandler).Returns(Mock.Of<MudSharp.PerceptionEngine.IOutputHandler>());
+		runner.SetupProperty(x => x.MeleeRange, true);
+		combat.SetupGet(x => x.Combatants).Returns([runner.Object]);
+		combat.Setup(x => x.CanFreelyLeaveCombat(runner.Object)).Returns(false);
+		new MudSharp.Combat.Moves.FleeMove { Assailant = runner.Object, AllowedRooms = new HashSet<long>() }.ResolveMove(null!);
+		runner.Verify(x => x.RemoveAllEffects<ClinchEffect>(null!, true), Times.Once);
 
-		Assert.IsTrue(removalCalls.Any(), "Expected at least one direct clinch-removal path.");
-		foreach (var removalCall in removalCalls)
-		{
-			Assert.IsTrue(
-				Regex.IsMatch(removalCall.Call, @"(?:,\s*true|fireRemovalAction\s*:\s*true)\s*\);$"),
-				$"Clinch removal must fire its removal lifecycle: {removalCall.Path}");
-		}
+		var (clinch, enforcer, criminal) = CreateFixture();
+		enforcer.Setup(x => x.ColocatedWith(criminal.Object)).Returns(true);
+		MudSharp.RPG.Law.EnforcementCustodyHelper.ReleaseGrapplesAndCombatAgainst(criminal.Object, [enforcer.Object]);
+		enforcer.Verify(x => x.RemoveAllEffects<ClinchEffect>(
+			It.Is<Predicate<ClinchEffect>>(p => p(clinch)), true), Times.Once);
+		var reverse = new ClinchEffect(criminal.Object, enforcer.Object);
+		criminal.Verify(x => x.RemoveAllEffects<ClinchEffect>(
+			It.Is<Predicate<ClinchEffect>>(p => p(reverse)), true), Times.Once);
 	}
 
 	private static (ClinchEffect Effect, Mock<ICharacter> Clincher, Mock<ICharacter> Target) CreateFixture()

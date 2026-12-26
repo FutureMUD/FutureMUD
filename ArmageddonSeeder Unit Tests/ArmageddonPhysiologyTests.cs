@@ -37,9 +37,11 @@ public class ArmageddonPhysiologyTests
 			ArmageddonHeritage.Install(db, messages);
 			db.ChangeTracker.Clear();
 			Assert.IsFalse(db.RacesMerits.Any(x => x.RaceId == dwarf.Id));
-			Assert.AreEqual("27", XElement.Parse(db.Merits.Single(x => x.Id == reserveId).Definition).Element("Bonus")!.Value);
+			Assert.AreEqual(custom.Element("Bonus")!.Value, XElement.Parse(db.Merits.Single(x => x.Id == reserveId).Definition).Element("Bonus")!.Value);
 			StringAssert.Contains(db.FutureProgs.Single(x => x.FunctionName == "ArmageddonDesertElfEnvironmentalThirst").FunctionText, "ToTerrain(900)");
-			Assert.IsTrue(db.SeederManagedRecords.All(x => identities[x.StableKey] == x.LogicalId));
+			var afterIds = db.SeederManagedRecords.ToDictionary(x => x.StableKey, x => x.LogicalId);
+			Assert.IsTrue(identities.All(x => afterIds.TryGetValue(x.Key, out var id) && id == x.Value));
+			Assert.IsTrue(afterIds.Keys.ToHashSet().SetEquals(identities.Keys));
 		}
 	}
 }

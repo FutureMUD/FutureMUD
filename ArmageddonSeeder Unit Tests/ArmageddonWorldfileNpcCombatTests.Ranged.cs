@@ -44,8 +44,12 @@ public partial class ArmageddonWorldfileNpcCombatTests
 		{
 			var item = source.Items.Single(x => ranged.Name.StartsWith("Armageddon Vnum " + x.Vnum + " ", StringComparison.Ordinal));
 			Assert.AreEqual(ArmageddonWorldfileWriter.SourceThrowRange(item), ranged.DefaultRangeInRooms);
-			Assert.AreEqual("damage", ranged.PainBonusExpression);
-			Assert.AreEqual(ArmageddonWorldfileWriter.RangedStunFormula, ranged.StunBonusExpression);
+			double Channel(string expression, int distance) => new NativeExpression(expression, runtime.World.Object)
+				.EvaluateWith(runtime.Actor.Mock.Object, values: [("damage", 12), ("range", distance)]);
+			Assert.AreEqual(12.0, Channel(ranged.PainBonusExpression, 1));
+			Assert.AreEqual(12.0, Channel(ranged.StunBonusExpression, 0));
+			var distantStun = Channel(ranged.StunBonusExpression, 1);
+			Assert.IsTrue(distantStun is > 0.0 and < 12.0);
 			var damage = new NativeExpression(ranged.DamageBonusExpression, runtime.World.Object)
 				.EvaluateWith(runtime.Actor.Mock.Object, values: [("variable", 50), ("range", 0)]);
 			Assert.IsTrue(double.IsFinite(damage) && damage >= 0, "Finite native throw formula for " + item.Vnum);

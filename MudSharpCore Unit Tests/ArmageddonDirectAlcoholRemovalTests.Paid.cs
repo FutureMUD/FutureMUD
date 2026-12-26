@@ -44,8 +44,9 @@ public partial class ArmageddonDirectAlcoholRemovalTests
 		row.Definition = definition.ToString();
 		var spell = new MagicSpell(row, f.World.Object); f.Spells[0] = spell;
 		Assert.IsTrue(spell.GradeConfigurationErrors().Any(x => x.Contains("needdelta")));
+		var initialBalance = f.Balances[f.Resources[1]];
 		Assert.AreEqual(MagicCastingStatus.Refused, f.Service.Cast(f.Intent(7, false)).Status);
-		Assert.AreEqual(100.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(initialBalance, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(0, f.Rolls);
 		Assert.AreEqual(0, f.Store.Operations.Count);
 	}
@@ -60,10 +61,11 @@ public partial class ArmageddonDirectAlcoholRemovalTests
 		var definition = XElement.Parse(row.Definition);
 		definition.Element("ControlledPower")!.Element("ScalarBindings")!.Element("Binding")!.Value = formula;
 		row.Definition = definition.ToString(); f.Spells[0] = new MagicSpell(row, f.World.Object);
+		var initialBalance = f.Balances[f.Resources[1]];
 		var result = f.Service.Cast(f.Intent(7, false));
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
 		Assert.AreEqual(0.1, needs.AlcoholLitres, 1e-12);
-		Assert.AreEqual(100.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(initialBalance, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(0, f.Rolls); Assert.AreEqual(0, f.Store.Operations.Count);
 	}
 

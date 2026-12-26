@@ -166,6 +166,8 @@ public class MagicCastingPracticeTests
 		var (f, effects) = Setup(); var started = f.Service.Cast(Intent(f));
 		Assert.AreEqual(MagicCastingStatus.Started, started.Status, started.Message);
 		var action = effects.OfType<MagicPracticeAction>().Single();
+		var deadline = f.Service.Acquisition(f.Actor.Object, 1)!.NextMasteryUtc;
+		Assert.IsTrue(deadline > f.Now);
 		switch (kind)
 		{
 			case "quit": f.Actor.Raise(x => x.OnQuit += null, f.Actor.Object); break;
@@ -182,7 +184,7 @@ public class MagicCastingPracticeTests
 		Assert.AreEqual("PracticeInterrupted", f.Store.Operation(started.OperationId!.Value)!.Stage);
 		Assert.AreEqual(85.0, f.Balances[f.Resources[1]]); Assert.AreEqual(0, f.Rolls); Assert.AreEqual(0, f.SkillUses); Assert.AreEqual(0, f.Samples);
 		Assert.AreEqual(1, f.Service.Acquisition(f.Actor.Object, 1)!.ControlledGrade);
-		Assert.AreEqual(new DateTime(2026, 9, 27, 1, 10, 0, DateTimeKind.Utc), f.Service.Acquisition(f.Actor.Object, 1)!.NextMasteryUtc);
+		Assert.AreEqual(deadline, f.Service.Acquisition(f.Actor.Object, 1)!.NextMasteryUtc);
 		Assert.AreEqual(0, f.Store.Unresolved().Count); Assert.AreEqual(0, effects.Count);
 	}
 

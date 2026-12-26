@@ -102,14 +102,14 @@ public class CommandHelpInfoTests
 		var installHelp = commands["install"].HelpInfo;
 		Assert.IsNotNull(installHelp);
 		Assert.AreEqual(AutoHelp.HelpArgOrNoArg, installHelp.AutoHelpSetting);
-		StringAssert.Contains(installHelp.DefaultHelp, "#3install <door> <exit> [inwards|outwards]#0");
-		StringAssert.Contains(installHelp.DefaultHelp, "#3install <lock> <door|container|exit>#0");
+		StringAssert.Contains(installHelp.DefaultHelp, "<door> <exit> [inwards|outwards]");
+		StringAssert.Contains(installHelp.DefaultHelp, "<lock> <door|container|exit>");
 
 		var uninstallHelp = commands["uninstall"].HelpInfo;
 		Assert.IsNotNull(uninstallHelp);
 		Assert.AreEqual(AutoHelp.HelpArgOrNoArg, uninstallHelp.AutoHelpSetting);
-		StringAssert.Contains(uninstallHelp.DefaultHelp, "#3uninstall <door|exit>#0");
-		StringAssert.Contains(uninstallHelp.DefaultHelp, "#3uninstall <door|container|exit> [<lock>]#0");
+		StringAssert.Contains(uninstallHelp.DefaultHelp, "<door|exit>");
+		StringAssert.Contains(uninstallHelp.DefaultHelp, "<door|container|exit> [<lock>]");
 	}
 
 	[TestMethod]

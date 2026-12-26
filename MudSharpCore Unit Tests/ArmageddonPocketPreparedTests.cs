@@ -31,9 +31,10 @@ public class ArmageddonPocketPreparedTests
 	{
 		var f = new PocketFrameFixture();
 		f.Cast.Checkpoint = stage => { if (stage == "BeforePayment") f.Change(change); };
+		var initialBalance = f.Cast.Balances[f.Cast.Resources[1]];
 		var result = f.Cast.Service.Cast(f.Intent);
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(100.0, f.Cast.Balances[f.Cast.Resources[1]]);
+		Assert.AreEqual(initialBalance, f.Cast.Balances[f.Cast.Resources[1]]);
 		Assert.AreEqual(0, f.Cast.Rolls); Assert.AreEqual(0, f.Cast.Store.Operations.Count);
 		f.Service.Verify(x => x.CreatePrepared(It.IsAny<ICharacter>(), It.IsAny<IGameItem>(), It.IsAny<SpellPocketConfiguration>(),
 			It.IsAny<SpellLifecycleOrigin>(), It.IsAny<Func<bool>>()), Times.Never);
@@ -48,11 +49,12 @@ public class ArmageddonPocketPreparedTests
 		var token = effect.CapturePreparedSelection(f.Cast.Actor.Object, f.Source.Object)!;
 		f.Service.Setup(x => x.AdmissionError(f.Cast.Actor.Object, f.Source.Object, f.Configuration, 1))
 			.Callback(() => f.Change("quantity")).Returns((string?)null);
+		var initialBalance = f.Cast.Balances[f.Cast.Resources[1]];
 		var admitted = phase == "confirm"
 			? effect.TryConfirmPreparedSelection(f.Cast.Actor.Object, f.Source.Object, out _)
 			: effect.TryReusePreparedSelection(token, f.Cast.Actor.Object, f.Source.Object, out _);
 		Assert.IsFalse(admitted); Assert.IsFalse(((IMagicSpellEffectPreparedSelectionRawToken)token).IsCurrent);
-		Assert.AreEqual(100.0, f.Cast.Balances[f.Cast.Resources[1]]); Assert.AreEqual(0, f.Cast.Store.Operations.Count);
+		Assert.AreEqual(initialBalance, f.Cast.Balances[f.Cast.Resources[1]]); Assert.AreEqual(0, f.Cast.Store.Operations.Count);
 	}
 
 	[TestMethod]

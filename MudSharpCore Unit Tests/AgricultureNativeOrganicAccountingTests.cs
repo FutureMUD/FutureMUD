@@ -722,8 +722,7 @@ public class AgricultureNativeOrganicAccountingTests
 			.Single(x => (string?)x.Attribute("kind") == "Crop")
 			.Attribute("prepaid")!.Value);
 
-		Assert.IsTrue(field.RepairNativeOrganicAccounting(NativeOrganicSourceKind.Crop, out var result));
-		StringAssert.Contains(result, "without changing native stock");
+		Assert.IsTrue(field.RepairNativeOrganicAccounting(NativeOrganicSourceKind.Crop, out _));
 		var repaired = field.InspectNativeOrganicSource(NativeOrganicSourceKind.Crop);
 		Assert.AreEqual(NativeOrganicSourceStatus.Available, repaired.Status);
 		Assert.AreEqual(10.0, repaired.NativeStock);

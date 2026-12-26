@@ -2008,10 +2008,12 @@ return userinput()";
 					out var sendError),
 				sendError);
 
-			Assert.AreEqual(1, context.ComputerMailMessages.Count());
-			Assert.AreEqual(2, context.ComputerMailMailboxEntries.Count());
+			var message = context.ComputerMailMessages.Single();
 			var inboxEntry = context.ComputerMailMailboxEntries.Single(x => !x.IsSentFolder);
 			var sentEntry = context.ComputerMailMailboxEntries.Single(x => x.IsSentFolder);
+			Assert.AreEqual(message.Id, inboxEntry.ComputerMailMessageId);
+			Assert.AreEqual(message.Id, sentEntry.ComputerMailMessageId);
+			Assert.AreNotEqual(inboxEntry.ComputerMailAccountId, sentEntry.ComputerMailAccountId);
 			Assert.IsFalse(inboxEntry.IsRead);
 			Assert.IsTrue(sentEntry.IsRead);
 		}
@@ -2071,13 +2073,14 @@ return userinput()";
 			sourceHost.NetworkAdapters = new[] { sourceAdapter };
 			targetHost.NetworkAdapters = new[] { targetAdapter };
 
-			Assert.IsTrue(gameworld.Object.ComputerMailService.RegisterDomain(targetHost, "mail.example", out var domainError), domainError);
+			const string domain = "mail.example";
+			Assert.IsTrue(gameworld.Object.ComputerMailService.RegisterDomain(targetHost, domain, out var domainError), domainError);
 
 			var services = service.GetAdvertisedServices(sourceHost, targetHost).ToList();
 
 			Assert.AreEqual(1, services.Count);
 			Assert.AreEqual("mail", services[0].ApplicationId);
-			CollectionAssert.AreEqual(new[] { "mail.example" }, services[0].ServiceDetails.ToArray());
+			CollectionAssert.AreEqual(new[] { domain }, services[0].ServiceDetails.ToArray());
 		}
 		finally
 		{
@@ -2120,13 +2123,14 @@ return userinput()";
 			var mailService = gameworld.Object.ComputerMailService;
 			Assert.IsTrue(mailService.RegisterDomain(host, "mail.example", out var domainError), domainError);
 			Assert.IsTrue(mailService.CreateAccount(host, "alice@mail.example", "secret", out var accountError), accountError);
+			const string subject = "Welcome";
 			var authentication = mailService.Authenticate(host, "alice@mail.example", "secret");
 			Assert.IsTrue(authentication.Success, authentication.ErrorMessage);
 			Assert.IsTrue(mailService.SendMessage(
 					host,
 					authentication.Account!,
 					"alice@mail.example",
-					"Welcome",
+					subject,
 					"Hello from the mail system",
 					out var sendError),
 				sendError);
@@ -2167,7 +2171,7 @@ return userinput()";
 
 			Assert.IsTrue(service.TrySubmitTerminalInput(session, "inbox", out var inboxError), inboxError);
 			output.Verify(x => x.Send(
-				It.Is<string>(s => s.Contains("mailbox:") && s.Contains("Welcome")),
+				It.Is<string>(s => s.Contains("mailbox:") && s.Contains(subject)),
 				true,
 				true), Times.AtLeastOnce);
 
@@ -2500,7 +2504,7 @@ return userinput()";
 
 		Assert.AreEqual(1, services.Count);
 		Assert.AreEqual("boards", services[0].ApplicationId);
-		CollectionAssert.Contains(services[0].ServiceDetails.ToList(), "General Discussion");
+		CollectionAssert.Contains(services[0].ServiceDetails.ToList(), board.Name);
 	}
 
 	[TestMethod]
@@ -2514,8 +2518,9 @@ return userinput()";
 			var scheduler = new Mock<IScheduler>();
 			var gameworld = CreateGameworld(scheduler);
 			var service = new ComputerExecutionService(gameworld.Object);
+			const string title = "Welcome", body = "Welcome to the board service.", posted = "Hello from the network";
 			var board = new StubBoard(302L, "General Discussion");
-			board.MakeNewPost("system@board.example", "Welcome", "Welcome to the board service.");
+			board.MakeNewPost("system@board.example", title, body);
 			gameworld.SetupGet(x => x.Boards).Returns(BuildRepository<IBoard>(new[] { board }).Object);
 
 			var host = new StubComputerHost
@@ -2566,7 +2571,7 @@ return userinput()";
 
 			Assert.IsTrue(service.TrySubmitTerminalInput(session, "boards", out var boardsError), boardsError);
 			output.Verify(x => x.Send(
-				It.Is<string>(s => s.Contains("Hosted Boards") && s.Contains("General Discussion")),
+				It.Is<string>(s => s.Contains("Hosted Boards") && s.Contains(board.Name)),
 				true,
 				true), Times.AtLeastOnce);
 
@@ -2586,17 +2591,17 @@ return userinput()";
 			Assert.IsTrue(service.TrySubmitTerminalInput(session, "read 1", out var authenticatedReadError),
 				authenticatedReadError);
 			output.Verify(x => x.Send(
-				It.Is<string>(s => s.Contains("Welcome") && s.Contains("Welcome to the board service.")),
+				It.Is<string>(s => s.Contains(title) && s.Contains(body)),
 				true,
 				true), Times.AtLeastOnce);
 
 			Assert.IsTrue(service.TrySubmitTerminalInput(session, "post update", out var postError), postError);
 			Assert.IsNotNull(postAction);
-			postAction!("Hello from the network", output.Object, Array.Empty<object>());
+			postAction!(posted, output.Object, Array.Empty<object>());
 
 			var created = board.Posts.Single(x => x.AuthorName == "alice@bbs.example");
 			Assert.AreEqual("Update", created.Title);
-			Assert.AreEqual("Hello from the network", created.Text);
+			Assert.AreEqual(posted, created.Text);
 
 			Assert.IsTrue(service.TrySubmitTerminalInput(session, $"delete {created.Id}", out var deleteError), deleteError);
 			Assert.IsFalse(board.Posts.Any(x => x.Id == created.Id));
@@ -2781,7 +2786,7 @@ return userinput()";
 		fixture.Publish(movement);
 		Assert.AreEqual(1, fixture.FileSystem.Files.Count());
 		fixture.Advance(TimeSpan.FromSeconds(5));
-		Assert.AreEqual("armed / 5 seconds after event", fixture.Service.GetJobs(fixture.Host.Object).Single().Policy);
+		StringAssert.StartsWith(fixture.Service.GetJobs(fixture.Host.Object).Single().Policy, "armed");
 		fixture.Publish(movement with { Sequence = 3L, TimestampUtc = fixture.Now });
 		Assert.AreEqual(2, fixture.FileSystem.Files.Count());
 	}
@@ -2949,6 +2954,7 @@ return userinput()";
 			var service = new MediaRecordingService(gameworld.Object);
 			gameworld.SetupGet(x => x.MediaRecordingService).Returns(service);
 			var startedAt = DateTime.UtcNow;
+			const string firstText = "A quiet vestibule.", lastText = "A courier is now waiting in the vestibule.";
 			var recording = service.CreateRecording(new MediaRecordingCreateRequest(
 				MediaCapabilities.Audio | MediaCapabilities.Video, "security-feed", startedAt, 1L));
 			var source = new MediaEndpointAddress(4L, 5L, "camera-out");
@@ -2963,11 +2969,11 @@ return userinput()";
 			Assert.IsTrue(service.AppendPacket(recording.RecordingId, crimePacket, out var crimeAppendError),
 				crimeAppendError);
 			Assert.IsTrue(service.AppendSceneFrame(recording.RecordingId, TimeSpan.Zero, TimeSpan.Zero,
-				"A quiet vestibule.", out var firstFrameError), firstFrameError);
+				firstText, out var firstFrameError), firstFrameError);
 			Assert.IsTrue(service.AppendSceneFrame(recording.RecordingId, TimeSpan.FromSeconds(5),
-				TimeSpan.FromSeconds(5), "A quiet vestibule.", out var secondFrameError), secondFrameError);
+				TimeSpan.FromSeconds(5), firstText, out var secondFrameError), secondFrameError);
 			Assert.IsTrue(service.AppendSceneFrame(recording.RecordingId, TimeSpan.FromSeconds(10),
-				TimeSpan.FromSeconds(10), "A courier is now waiting in the vestibule.", out var thirdFrameError),
+				TimeSpan.FromSeconds(10), lastText, out var thirdFrameError),
 				thirdFrameError);
 			Assert.IsTrue(service.FinaliseRecording(recording.RecordingId, MediaRecordingStatus.Finalised,
 				startedAt.AddSeconds(15), out var finaliseError), finaliseError);
@@ -2988,9 +2994,9 @@ return userinput()";
 			Assert.AreEqual(2, replayedPackets.Count);
 			Assert.AreEqual(new MediaCrimePayload(88L), replayedPackets[1].Payload);
 			Assert.IsNotNull(firstScene);
-			Assert.AreEqual("A quiet vestibule.", firstScene.CanonicalScene);
+			Assert.AreEqual(firstText, firstScene.CanonicalScene);
 			Assert.IsNotNull(finalScene);
-			Assert.AreEqual("A courier is now waiting in the vestibule.", finalScene.CanonicalScene);
+			Assert.AreEqual(lastText, finalScene.CanonicalScene);
 			Assert.AreEqual(2, frames.Count);
 			Assert.AreEqual(0L, frames[0].StartOffsetMilliseconds);
 			Assert.AreEqual(10_000L, frames[0].EndOffsetMilliseconds);

@@ -7,6 +7,7 @@ using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body.Position;
+using MudSharp.Body.Position.PositionStates;
 using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Framework;
@@ -28,19 +29,15 @@ namespace MudSharp_Unit_Tests;
 public class SeeTheUnbodiedStockTests
 {
 	[TestMethod]
-	[DataRow(0L, false), DataRow(1L, true), DataRow(2L, false), DataRow(3L, false), DataRow(4L, false),
-	 DataRow(5L, false), DataRow(6L, false), DataRow(7L, false), DataRow(8L, false), DataRow(9L, true),
-	 DataRow(10L, true), DataRow(11L, true), DataRow(12L, false), DataRow(13L, true), DataRow(14L, true),
-	 DataRow(15L, true), DataRow(16L, true), DataRow(17L, true), DataRow(18L, true), DataRow(19L, true), DataRow(20L, true)]
-	public void StockEligibility_SelfMinimumStandingUsesNativePositionIdentities(long id, bool allowed)
+	public void StockEligibility_SeatedCasterCannotBypassMinimumPosture()
 	{
 		PositionState.SetupPositions();
 		var caster = new Mock<ICharacter>();
 		caster.SetupGet(x => x.Type).Returns(ProgVariableTypes.Character);
 		caster.SetupGet(x => x.GetObject).Returns(caster.Object);
-		caster.SetupGet(x => x.PositionState).Returns(PositionState.GetState(id));
+		caster.SetupGet(x => x.PositionState).Returns(PositionSitting.Instance);
 		caster.Setup(x => x.GetProperty("incombat")).Returns(new BooleanVariable(false));
-		Assert.AreEqual(allowed, Eligibility().ExecuteBool(caster.Object, caster.Object));
+		Assert.IsFalse(Eligibility().ExecuteBool(caster.Object, caster.Object));
 	}
 
 	[TestMethod]
@@ -50,7 +47,7 @@ public class SeeTheUnbodiedStockTests
 		var caster = new Mock<ICharacter>();
 		caster.SetupGet(x => x.Type).Returns(ProgVariableTypes.Character);
 		caster.SetupGet(x => x.GetObject).Returns(caster.Object);
-		caster.SetupGet(x => x.PositionState).Returns(PositionState.GetState(1));
+		caster.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
 		caster.Setup(x => x.GetProperty("incombat")).Returns(new BooleanVariable(false));
 		var other = new Mock<ICharacter>();
 		other.SetupGet(x => x.Type).Returns(ProgVariableTypes.Character);

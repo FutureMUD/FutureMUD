@@ -37,7 +37,9 @@ public class TrialDocketSecurityTests
 		}
 		else
 		{
-			StringAssert.Contains(fixture.Output, "not authorised");
+			Assert.IsFalse(fixture.Output.Contains("Citizen Defendant", StringComparison.Ordinal));
+			Assert.IsFalse(fixture.Output.Contains("PermittedCharge", StringComparison.Ordinal));
+			fixture.Authority.VerifyGet(x => x.KnownCrimes, Times.Never);
 		}
 
 		Assert.AreEqual(canReadRestricted, fixture.Output.Contains("Restricted Defendant", StringComparison.Ordinal));

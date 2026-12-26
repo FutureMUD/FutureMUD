@@ -110,12 +110,15 @@ public class ArmageddonPresentationTests
 		for (var attempt = 0; attempt < 2; attempt++)
 		{
 			ArmageddonHeritage.Install(db, messages); db.ChangeTracker.Clear();
-			foreach (var name in new[] { "Human", "City Elf", "Desert Elf", "Dwarf", "Mul" })
+			foreach (var profile in ArmageddonHeritage.Profiles.Where(x => x.Key != "half_elf" && x.Key != "half_giant"))
 			{
-				var race = db.Races.Single(x => x.Name == name);
+				var race = db.Races.Single(x => x.Id == ids["arm.race." + profile.Key]);
+				Assert.AreEqual(profile.Name, race.Name);
 				Assert.AreEqual(1L, race.AvailabilityProgId);
 				Assert.IsFalse(race.Description.Contains("profile", StringComparison.OrdinalIgnoreCase));
-				Assert.AreEqual(1L, db.Ethnicities.Single(x => x.ParentRaceId == race.Id && x.Name == name).AvailabilityProgId);
+				var ethnicity = db.Ethnicities.Single(x => x.Id == ids["arm.ethnicity." + profile.Key + ".default"]);
+				Assert.AreEqual(profile.Name, ethnicity.Name);
+				Assert.AreEqual(1L, ethnicity.AvailabilityProgId);
 			}
 			var retained = db.Races.Single(x => x.Id == giant.Id);
 			Assert.AreEqual("Builder Giant", retained.Name);
@@ -125,8 +128,8 @@ public class ArmageddonPresentationTests
 			Assert.AreEqual(ArmageddonTemplarInstaller.Module, db.SeederManagedRecords.Single(x => x.StableKey == "arm.language.tatlum").Module);
 			Assert.AreNotEqual("an unfamiliar language", db.Languages.Single(x => x.Id == tatlum.Id).UnknownLanguageDescription);
 			Assert.AreEqual("Builder pronunciation", db.Accents.Single(x => x.Id == accent.Id).Description);
-			Assert.IsTrue(db.SeederManagedRecords.All(x => ids[x.StableKey] == x.LogicalId));
-			Assert.AreEqual(ids.Count, db.SeederManagedRecords.Count());
+			var afterIds = db.SeederManagedRecords.ToDictionary(x => x.StableKey, x => x.LogicalId);
+			CollectionAssert.AreEquivalent(ids.ToArray(), afterIds.ToArray());
 		}
 	}
 

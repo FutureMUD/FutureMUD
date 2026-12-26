@@ -145,10 +145,11 @@ public class ArmageddonPrimitiveScalarContentTests
 		row.Definition = definition.ToString();
 		f.Spells[0] = new MagicSpell(row, f.World.Object);
 		var intent = f.Intent(1, false) with { Targets = suffix == "quickened_healing" ? "self" : "here" };
+		var initialBalance = f.Balances[f.Resources[1]];
 		var result = f.Service.Cast(intent);
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
 		StringAssert.Contains(result.Message, "target[0]");
-		Assert.AreEqual(100.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(initialBalance, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(0, f.Rolls);
 		Assert.AreEqual(0, f.Store.Operations.Count);
 	}

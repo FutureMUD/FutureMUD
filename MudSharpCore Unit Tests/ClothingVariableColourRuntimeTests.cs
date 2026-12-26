@@ -18,10 +18,10 @@ namespace MudSharp_Unit_Tests;
 public class ClothingVariableColourRuntimeTests
 {
 	[TestMethod]
-	[DataRow("colour=\"oak-gall black\"", "oak-gall black")]
-	[DataRow("colour=blue-green", "blue-green")]
-	[DataRow("colour=\"banana yellow (stock colour 284)\"", "banana yellow (stock colour 284)")]
-	[DataRow("colour=\"madder/red\"", "madder/red")]
+	[DataRow("colour=\"test-gall black\"", "test-gall black")]
+	[DataRow("colour=test-blue-green", "test-blue-green")]
+	[DataRow("colour=\"test yellow (stock colour 284)\"", "test yellow (stock colour 284)")]
+	[DataRow("colour=\"test/red\"", "test/red")]
 	public void PunctuatedColourLookup_IsSelectedWithoutPrefixTruncationOrRandomFallback(string arguments, string name)
 	{
 		var world = new Mock<IFuturemud>();
@@ -43,9 +43,9 @@ public class ClothingVariableColourRuntimeTests
 	}
 
 	[TestMethod]
-	[DataRow("banana yellow", 284L, 6, 255, 255, 0)]
-	[DataRow("ebony", 25L, 0, 0, 0, 0)]
-	[DataRow("cerulean", 91L, 11, 0, 75, 255)]
+	[DataRow("test yellow", 284L, 6, 255, 255, 0)]
+	[DataRow("test dark", 25L, 0, 0, 0, 0)]
+	[DataRow("test blue", 91L, 11, 0, 75, 255)]
 	public void QualifiedStockLookup_PreservesVisibleColourAndPersistedSelection(
 		string name, long colourId, int basic, int red, int green, int blue)
 	{
@@ -79,7 +79,7 @@ public class ClothingVariableColourRuntimeTests
 		world.Setup(x => x.CharacteristicProfiles).Returns(Collection(profile.Object));
 		world.Setup(x => x.CharacteristicValues).Returns(Collection<ICharacteristicValue>(qualified));
 		var proto = new TestVariableProto(world.Object);
-		Assert.AreSame(qualified, proto.GetValuesFromString("colour=23")[definition.Object]);
+		Assert.AreSame(qualified, proto.GetValuesFromString($"colour={stored.Id}")[definition.Object]);
 		Assert.AreSame(qualified, proto.GetValuesFromString($"colour=\"{stored.Name}\"")[definition.Object]);
 		profile.Verify(x => x.GetRandomCharacteristic(), Times.Never);
 		var parent = new Mock<IGameItem>();

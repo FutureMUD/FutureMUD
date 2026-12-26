@@ -111,13 +111,13 @@ public class HaggleTests
 	{
 		Complete();
 		var expiry = State().WindowExpiresAtUtc;
-		Assert.AreEqual(RuntimeClock.UtcNow.AddHours(6), expiry);
-		Assert.AreEqual(-0.10M, Price().SaleAdjustment);
+		Assert.AreEqual(RuntimeClock.UtcNow.AddHours(_world.Object.GetStaticDouble("HaggleWindowDurationHours")), expiry);
+		Assert.AreEqual(-_settings.SaleDiscount, Price().SaleAdjustment);
 		_clock.Advance(TimeSpan.FromHours(1));
 		_outcome = Outcome.MajorFail;
 		Complete();
-		Assert.AreEqual(0.20M, Price().SaleAdjustment);
-		Assert.AreEqual(-0.20M, Price().BuyAdjustment);
+		Assert.AreEqual(_settings.SaleMarkup, Price().SaleAdjustment);
+		Assert.AreEqual(-_settings.BuyPenalty, Price().BuyAdjustment);
 		Assert.AreEqual(expiry, Price().WindowExpiresAtUtc);
 		_outcome = Outcome.MinorFail;
 		Complete();

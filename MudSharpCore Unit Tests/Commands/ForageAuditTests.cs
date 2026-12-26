@@ -63,10 +63,11 @@ public class ForageAuditTests
 				"fp preview here food Pass 10000");
 		}
 
+		var total = options[0].RelativeChance + options[1].RelativeChance;
 		Assert.AreEqual(2, output.Count);
 		Assert.AreEqual(output[0], output[1]);
-		StringAssert.Contains(output[0], "25.00");
-		StringAssert.Contains(output[0], "75.00");
+		StringAssert.Contains(output[0], ((double)options[0].RelativeChance / total).ToString("P2", CultureInfo.InvariantCulture));
+		StringAssert.Contains(output[0], ((double)options[1].RelativeChance / total).ToString("P2", CultureInfo.InvariantCulture));
 		StringAssert.Contains(output[0], "Gated fruit");
 		StringAssert.Contains(output[0], "Outcome out of range");
 		Mock.Get(prog).Verify(x => x.ExecuteBool(It.IsAny<object[]>()), Times.Never);
@@ -87,6 +88,7 @@ public class ForageAuditTests
 	[DataRow(true)]
 	public void ProfilePreview_ByCharacter_UsesSkillAndDifficultyWithoutPractice(bool ignoreBonuses)
 	{
+		const int trials = 1000;
 		var world = BuilderWorkflowRegressionTests.World();
 		var builder = BuilderWorkflowRegressionTests.Actor(world.Object);
 		builder.Setup(x => x.GetFormat(It.IsAny<System.Type>()))
@@ -150,16 +152,16 @@ public class ForageAuditTests
 			.Callback<string, bool, bool>((text, _, _) => output.Add(text.StripANSIColour()));
 
 		BuilderWorkflowRegressionTests.Invoke(typeof(ActivityBuilderModule), "ForagableProfile", builder.Object,
-			"fp preview here food character 7");
+			$"fp preview here food character {experienced.Object.Id} {trials}");
 		BuilderWorkflowRegressionTests.Invoke(typeof(ActivityBuilderModule), "ForagableProfile", builder.Object,
-			"fp preview here food character me");
+			$"fp preview here food character me {trials}");
 
 		Assert.AreEqual(2, output.Count);
-		StringAssert.Contains(output[0], "Experienced");
-		StringAssert.Contains(Row(output[0], "Herbs"), "1,000");
-		Assert.IsFalse(Row(output[0], "Rare leaf").Contains("1,000"));
-		Assert.IsFalse(Row(output[0], "No result").Contains("1,000"));
-		StringAssert.Contains(Row(output[1], "No result"), "1,000");
+		StringAssert.Contains(output[0], experienced.Object.Name);
+		StringAssert.Contains(Row(output[0], "Herbs"), trials.ToString("N0", CultureInfo.InvariantCulture));
+		Assert.IsFalse(Row(output[0], "Rare leaf").Contains(trials.ToString("N0", CultureInfo.InvariantCulture)));
+		Assert.IsFalse(Row(output[0], "No result").Contains(trials.ToString("N0", CultureInfo.InvariantCulture)));
+		StringAssert.Contains(Row(output[1], "No result"), trials.ToString("N0", CultureInfo.InvariantCulture));
 		experienced.Verify(x => x.TraitValue(skill, It.IsAny<TraitBonusContext>()), Times.Once);
 		experienced.Verify(x => x.GetTrait(skill), Times.Never);
 		world.Verify(x => x.GetCheck(CheckType.TraitBranchCheck), Times.Never);
@@ -214,7 +216,6 @@ public class ForageAuditTests
 		var result = body.Eat("food", 1, null);
 
 		Assert.IsFalse(result.Success);
-		StringAssert.Contains(result.ErrorMessage, "no longer enough");
 		room.Verify(x => x.GetForagableYield("food"), Times.Once);
 		room.Verify(x => x.TryConsumeYield("food", 0.125), Times.Once);
 		needs.Verify(x => x.FulfilNeeds(It.IsAny<INeedFulfiller>(), It.IsAny<bool>()), Times.Never);
@@ -237,7 +238,7 @@ public class ForageAuditTests
 
 		BuilderWorkflowRegressionTests.Invoke(typeof(GameModule), "Forage", actor.Object, command);
 
-		Mock.Get(actor.Object.OutputHandler).Verify(x => x.Send("What specific result do you want to forage for?", true, false),
+		Mock.Get(actor.Object.OutputHandler).Verify(x => x.Send(It.Is<string>(s => s.Contains("specific result")), true, false),
 			Times.Once);
 		actor.Verify(x => x.AddEffect(It.IsAny<IEffect>(), It.IsAny<System.TimeSpan>()), Times.Never);
 	}

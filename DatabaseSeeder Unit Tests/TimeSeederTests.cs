@@ -489,14 +489,15 @@ public class TimeSeederTests
             context.ChangeTracker.Clear();
         }
 
-        Assert.AreEqual(installed.Count, context.Calendars.Count());
+        Assert.IsTrue(installed.Keys.ToHashSet().SetEquals(context.Calendars.Select(x => x.Id)));
         foreach (var calendar in context.Calendars)
         {
             Assert.AreEqual(installed[calendar.Id], (calendar.Date, calendar.Definition));
         }
 
         CollectionAssert.AreEquivalent(installed.Keys.ToList(), context.ShardsCalendars.Select(x => x.CalendarId).ToList());
-        Assert.AreEqual(1, context.Clocks.Count());
+        var clock = context.Clocks.Single();
+        Assert.IsTrue(context.Calendars.All(x => x.FeedClockId == clock.Id));
         AssertRuntimeLoadable(context, modes[0]);
     }
 

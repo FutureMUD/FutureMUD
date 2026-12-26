@@ -51,27 +51,13 @@ public class AccountRegistrationConfigurationTests
 	}
 
 	[TestMethod]
-	public void IsRegistered_WhenEmailRegistrationDisabled_TreatsUnregisteredAccountAsRegistered()
+	[DataRow(false, true, true)]
+	[DataRow(false, false, false)]
+	[DataRow(true, false, true)]
+	public void IsRegistered_UsesEmailPolicyAndStoredFlag(bool registered, bool disabled, bool expected)
 	{
-		var account = CreateAccount(isRegistered: false, disableAccountRegistrationByEmail: true);
-
-		Assert.IsTrue(account.IsRegistered);
-	}
-
-	[TestMethod]
-	public void IsRegistered_WhenEmailRegistrationEnabled_UsesStoredRegistrationFlag()
-	{
-		var account = CreateAccount(isRegistered: false, disableAccountRegistrationByEmail: false);
-
-		Assert.IsFalse(account.IsRegistered);
-	}
-
-	[TestMethod]
-	public void IsRegistered_WhenStoredRegistered_RemainsRegistered()
-	{
-		var account = CreateAccount(isRegistered: true, disableAccountRegistrationByEmail: false);
-
-		Assert.IsTrue(account.IsRegistered);
+		var account = CreateAccount(isRegistered: registered, disableAccountRegistrationByEmail: disabled);
+		Assert.AreEqual(expected, account.IsRegistered);
 	}
 
 	private static RuntimeAccount CreateAccount(bool isRegistered, bool disableAccountRegistrationByEmail)

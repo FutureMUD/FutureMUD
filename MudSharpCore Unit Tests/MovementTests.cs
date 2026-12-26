@@ -1,6 +1,7 @@
 ﻿#nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MudSharp.Framework.Save;
 using Moq;
 using MudSharp.Body;
 using MudSharp.Character;
@@ -9,6 +10,7 @@ using MudSharp.Body.Position.PositionStates;
 using MudSharp.Commands;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
+using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
 using MudSharp.Form.Shape;
@@ -17,7 +19,7 @@ using MudSharp.Movement;
 using MudSharp.PerceptionEngine;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Reflection;
 using System.Linq;
 
 namespace MudSharp_Unit_Tests;
@@ -98,52 +100,40 @@ public class MovementTests
 	}
 
 	[TestMethod]
-	public void ExecuteMove_SwimToLand_ChoosesLandMovementPosition()
+	[DataRow(true, false)]
+	[DataRow(false, true)]
+	[DataRow(false, false)]
+	public void ExecuteMove_SwimToLand_ChoosesBestAvailableLandPosition(bool canStand, bool canKneel)
 	{
-		var movementSource = File.ReadAllText(GetCoreSourcePath("Character", "CharacterMovement.cs"));
-		var executeMoveStart = movementSource.IndexOf("public void ExecuteMove(IMovement movement",
-			StringComparison.Ordinal);
-		Assert.IsTrue(executeMoveStart >= 0, "Character.ExecuteMove should exist.");
-		var transitionStart = movementSource.IndexOf("case RoomMovementTransition.SwimToLand:",
-			executeMoveStart, StringComparison.Ordinal);
-		Assert.IsTrue(transitionStart >= 0, "ExecuteMove should handle SwimToLand transitions.");
-		var transitionEnd = movementSource.IndexOf("break;", transitionStart, StringComparison.Ordinal);
-
-		Assert.IsTrue(transitionEnd > transitionStart, "The SwimToLand transition should terminate with break.");
-		var transitionBlock = movementSource[transitionStart..transitionEnd];
-		StringAssert.Contains(transitionBlock, "MostUprightLandMovementPosition()");
-		StringAssert.Contains(transitionBlock, "PositionSprawled.Instance");
-		Assert.IsFalse(transitionBlock.Contains("SetPosition(PositionSwimming.Instance", StringComparison.Ordinal),
-			"Reaching dry land must not preserve the swimming position.");
+		var f = new NativeMovementFixture(PositionSwimming.Instance);
+		f.Body.Setup(x => x.CanStand(false)).Returns(canStand);
+		f.Body.Setup(x => x.CanKneel(false)).Returns(canKneel);
+		f.Actor.AddEffect(new Immwalk(f.Actor));
+		var movement = f.Movement(RoomMovementTransition.SwimToLand);
+		f.Actor.ExecuteMove(movement.Object);
+		var expected = canStand ? (IPositionState)PositionStanding.Instance :
+			canKneel ? PositionProstrate.Instance : PositionSprawled.Instance;
+		Assert.AreSame(expected, f.Actor.PositionState);
 	}
 
 	[TestMethod]
-	public void Immwalk_UsesOnlyTopologyValidationAndPreservesNonSwimmingPosture()
+	public void Immwalk_ValidatesTopologyAndDoesNotForceSwimming()
 	{
-		var movementSource = File.ReadAllText(GetCoreSourcePath("Character", "CharacterMovement.cs"));
-		int canMoveStart = movementSource.IndexOf("public CanMoveResponse CanMove(IRoomExit exit",
-			StringComparison.Ordinal);
-		int couldMoveStart = movementSource.IndexOf("public (bool Success, IPositionState MovingState, IMoveSpeed Speed) CouldMove",
-			StringComparison.Ordinal);
-		int startMoveStart = movementSource.IndexOf("public void StartMove(IMovement movement)",
-			StringComparison.Ordinal);
-		int executeMoveStart = movementSource.IndexOf("public void ExecuteMove(IMovement movement",
-			StringComparison.Ordinal);
-
-		Assert.IsTrue(canMoveStart >= 0 && couldMoveStart > canMoveStart && startMoveStart >= 0 &&
-			executeMoveStart > startMoveStart);
-		string canMove = movementSource[canMoveStart..couldMoveStart];
-		string startMove = movementSource[startMoveStart..canMoveStart];
-		string executeMove = movementSource[executeMoveStart..];
-
-		int topologyGuard = canMove.IndexOf("RoomMovementTransition.NoViableTransition", StringComparison.Ordinal);
-		int immwalkBypass = canMove.IndexOf("EffectsOfType<IImmwalkEffect>().Any()", StringComparison.Ordinal);
-		Assert.IsTrue(topologyGuard >= 0 && immwalkBypass > topologyGuard,
-			"Immwalk must retain exit and layer topology validation before bypassing physical movement checks.");
-		StringAssert.Contains(startMove,
-			"requiredPosition == PositionSwimming.Instance && EffectsOfType<IImmwalkEffect>().Any()");
-		StringAssert.Contains(executeMove,
-			"PositionState != PositionSwimming.Instance && !EffectsOfType<IImmwalkEffect>().Any()");
+		var f = new NativeMovementFixture(PositionStanding.Instance);
+		var movement = f.Movement(RoomMovementTransition.SwimOnly);
+		var exit = movement.Object.Exit!;
+		Assert.IsFalse(f.Actor.CanMove(exit, CanMoveFlags.None).Result);
+		f.Actor.AddEffect(new Immwalk(f.Actor));
+		Assert.IsTrue(f.Actor.CanMove(exit, CanMoveFlags.None).Result);
+		f.Actor.StartMove(movement.Object);
+		Assert.AreSame(PositionStanding.Instance, f.Actor.PositionState);
+		f.Actor.ExecuteMove(movement.Object);
+		Assert.AreSame(PositionStanding.Instance, f.Actor.PositionState);
+		var wrongOrigin = new Mock<IRoomExit>();
+		wrongOrigin.SetupGet(x => x.Origin).Returns(f.Destination.Object);
+		wrongOrigin.SetupGet(x => x.Destination).Returns(f.Origin.Object);
+		Assert.IsFalse(f.Actor.CanMove(wrongOrigin.Object, CanMoveFlags.None).Result);
+		Assert.IsFalse(f.Actor.CanMove(f.Movement(RoomMovementTransition.NoViableTransition).Object.Exit!, CanMoveFlags.None).Result);
 	}
 
 	[TestMethod]
@@ -220,25 +210,27 @@ public class MovementTests
         leader.Verify(x => x.Move(It.IsAny<string>()), Times.Never);
     }
 
-    [TestMethod]
-    public void CharacterMove_MountedRiderDelegatesToMountAuthorizationBeforeCreatingMovement()
-    {
-        string movementSource = File.ReadAllText(GetCoreSourcePath("Character", "CharacterMovement.cs"));
-        int moveStart = movementSource.IndexOf("public bool Move(IRoomExit exit", StringComparison.Ordinal);
-        int staminaStart = movementSource.IndexOf("protected double StaminaForMovement", StringComparison.Ordinal);
-
-        Assert.IsTrue(moveStart >= 0, "Character.Move(IRoomExit) should exist.");
-        Assert.IsTrue(staminaStart > moveStart, "Character.Move(IRoomExit) should appear before StaminaForMovement.");
-
-        string moveMethod = movementSource[moveStart..staminaStart];
-        int mountedGuard = moveMethod.IndexOf("if (RidingMount is not null)", StringComparison.Ordinal);
-        int riderMove = moveMethod.IndexOf("return RidingMount.RiderMove(exit, this, emote, ignoreSafeMovement);", StringComparison.Ordinal);
-        int createMovement = moveMethod.IndexOf("Movement.CreateMovement(this, exit, emote, ignoreSafeMovement, silent)", StringComparison.Ordinal);
-
-        Assert.IsTrue(mountedGuard >= 0, "Mounted riders must be handled before generic movement creation.");
-        Assert.IsTrue(riderMove > mountedGuard, "Mounted rider movement must delegate through RiderMove.");
-        Assert.IsTrue(createMovement > riderMove, "RiderMove authorization must happen before creating a movement group.");
-    }
+	[TestMethod]
+	[DataRow(false, false)]
+	[DataRow(false, true)]
+	[DataRow(true, false)]
+	[DataRow(true, true)]
+	public void CharacterMove_MountedRiderUsesMountAuthorization(bool allowed, bool ignoreSafeMovement)
+	{
+		var f = new NativeMovementFixture(PositionRiding.Instance);
+		var mount = new Mock<ICharacter>();
+		var exit = new Mock<IRoomExit>();
+		f.Actor.RidingMount = mount.Object;
+		mount.Setup(x => x.RiderMove(exit.Object, f.Actor, null, ignoreSafeMovement))
+			.Returns(() =>
+			{
+				Assert.IsNull(f.Actor.Movement);
+				return allowed;
+			});
+		Assert.AreEqual(allowed, f.Actor.Move(exit.Object, null, ignoreSafeMovement));
+		Assert.IsNull(f.Actor.Movement);
+		mount.Verify(x => x.RiderMove(exit.Object, f.Actor, null, ignoreSafeMovement), Times.Once);
+	}
 
     [TestMethod]
     public void EvaluateCharacterForAdditionToMovement_MountedRiderKeepsRiderInMovementSet()
@@ -385,19 +377,60 @@ public class MovementTests
         return (movement, mover, exit, destination, queuedCommands);
     }
 
-    private static string GetCoreSourcePath(params string[] segments)
-    {
-        return Path.GetFullPath(Path.Combine(
-            new[]
-            {
-                AppContext.BaseDirectory,
-                "..",
-                "..",
-                "..",
-                "..",
-                "MudSharpCore"
-            }.Concat(segments).ToArray()));
-    }
+	private sealed class NativeMovementFixture
+	{
+		public MudSharp.Character.Character Actor { get; }
+		public Mock<IBody> Body { get; } = new();
+		public Mock<IRoom> Origin { get; } = new();
+		public Mock<IRoom> Destination { get; } = new();
+
+		public NativeMovementFixture(IPositionState initial)
+		{
+			var world = new Mock<IFuturemud>();
+			world.SetupGet(x => x.Vehicles).Returns(new All<MudSharp.Vehicles.IVehicle>());
+			Body.SetupProperty(x => x.PositionState, initial);
+			Origin.SetupGet(x => x.Id).Returns(1);
+			Destination.SetupGet(x => x.Id).Returns(2);
+			Body.Setup(x => x.GetNoSave()).Returns(true);
+			Body.SetupGet(x => x.ValidPositions).Returns([PositionStanding.Instance, PositionProstrate.Instance, PositionProne.Instance]);
+			Body.SetupGet(x => x.ExternalItems).Returns([]);
+			Body.SetupGet(x => x.Limbs).Returns([]);
+			Body.SetupGet(x => x.Prototype.MinimumLegsToStand).Returns(0);
+			Body.SetupGet(x => x.Merits).Returns([]);
+			Body.SetupGet(x => x.CurrentSpeeds).Returns(new Dictionary<IPositionState, IMoveSpeed>
+			{
+				[PositionStanding.Instance] = Mock.Of<IMoveSpeed>(),
+				[PositionProstrate.Instance] = Mock.Of<IMoveSpeed>(),
+				[PositionProne.Instance] = Mock.Of<IMoveSpeed>()
+			});
+			Actor = TestObjectFactory.CreateUninitialized<MudSharp.Character.Character>();
+			Actor.SetNoSave(true);
+			typeof(MudSharp.Character.Character).GetProperty(nameof(MudSharp.Character.Character.Body))!.SetValue(Actor, Body.Object);
+			typeof(MudSharp.Character.Character).GetField("_merits", BindingFlags.Instance | BindingFlags.NonPublic)!
+				.SetValue(Actor, new List<MudSharp.RPG.Merits.IMerit>());
+			typeof(MudSharp.Character.Character).GetField("_riders", BindingFlags.Instance | BindingFlags.NonPublic)!
+				.SetValue(Actor, new List<ICharacter>());
+			typeof(LateKeywordedInitialisingItem).GetField("<Gameworld>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
+				.SetValue(Actor, world.Object);
+			typeof(PerceivedItem).GetProperty(nameof(PerceivedItem.EffectHandler))!.SetValue(Actor, new EffectHandler(Actor));
+			typeof(PerceivedItem).GetProperty(nameof(PerceivedItem.Location))!.SetValue(Actor, Origin.Object);
+			var terrain = new Mock<ITerrain>();
+			terrain.SetupGet(x => x.GravityModel).Returns(GravityModel.Normal);
+			Origin.Setup(x => x.Terrain(It.IsAny<IPerceiver>())).Returns(terrain.Object);
+			Destination.Setup(x => x.Terrain(It.IsAny<IPerceiver>())).Returns(terrain.Object);
+		}
+
+		public Mock<IMovement> Movement(RoomMovementTransition transition)
+		{
+			var exit = new Mock<IRoomExit>();
+			exit.SetupGet(x => x.Origin).Returns(Origin.Object);
+			exit.SetupGet(x => x.Destination).Returns(Destination.Object);
+			exit.Setup(x => x.MovementTransition(Actor)).Returns((transition, RoomLayer.GroundLevel));
+			var movement = new Mock<IMovement>();
+			movement.SetupGet(x => x.Exit).Returns(exit.Object);
+			return movement;
+		}
+	}
 
     private static Mock<ICharacter> CreateMoverMock(Queue<string> queuedCommands)
     {

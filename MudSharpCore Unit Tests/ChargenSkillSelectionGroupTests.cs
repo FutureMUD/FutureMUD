@@ -215,14 +215,17 @@ public class ChargenSkillSelectionGroupTests
 	[DataRow(typeof(SkillBoostSkipperScreenStoryboard))]
 	public void SG03_SG15_SG20_AllScreens_EnterSharedRequiredPhaseAndRenderFullNames(Type type)
 	{
-		var f = new Fixture(); f.Mandatory.Add(f.Skills[2]); f.Group();
+		var f = new Fixture(); f.Mandatory.Add(f.Skills[2]); var group = f.Group();
 		var storyboard = (IChargenScreenStoryboard)Activator.CreateInstance(type, true)!;
 		type.GetProperty("FreeSkillsProg")!.SetValue(storyboard, f.Free.Object);
 		var screen = storyboard.GetScreen(f.Chargen);
 		Assert.IsInstanceOfType(screen, typeof(SkillGroupScreen)); Assert.AreNotEqual(ChargenScreenState.Complete, screen.State);
-		var text = screen.Display(); Assert.IsTrue(text.IndexOf("Mandatory skills", StringComparison.Ordinal) < text.IndexOf("Household Training", StringComparison.Ordinal));
-		StringAssert.Contains(text, "Hearthcraft"); StringAssert.Contains(text, "Mending");
-		screen.HandleCommand("pick Hearthcraft"); screen.HandleCommand("done");
+		var text = screen.Display();
+		var mandatory = text.IndexOf("Mandatory skills", StringComparison.Ordinal);
+		var groupHeading = text.IndexOf(group.Name, StringComparison.Ordinal);
+		Assert.IsTrue(mandatory >= 0 && groupHeading > mandatory);
+		StringAssert.Contains(text, f.Skills[0].Name); StringAssert.Contains(text, f.Skills[1].Name);
+		screen.HandleCommand($"pick {f.Skills[0].Name}"); screen.HandleCommand("done");
 		Assert.AreNotEqual(ChargenScreenState.Complete, screen.State);
 	}
 

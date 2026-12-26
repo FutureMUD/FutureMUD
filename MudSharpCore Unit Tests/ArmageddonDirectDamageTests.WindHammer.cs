@@ -141,9 +141,10 @@ public partial class ArmageddonDirectDamageTests
 		{
 			if (stage == "BeforePayment") exit.Exit.SetupGet(x => x.Destination).Returns(new Mock<IRoom>().Object);
 		};
+		var initialBalance = f.F.Balances[f.F.Resources[1]];
 		var result = f.F.Service.Cast(WindIntent(f, 1));
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(100.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(initialBalance, f.F.Balances[f.F.Resources[1]]);
 		Assert.IsFalse(f.Body.Wounds.Any());
 		f.Victim.Verify(x => x.Teleport(It.IsAny<IRoom>(), It.IsAny<RoomLayer>(),
 			It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);

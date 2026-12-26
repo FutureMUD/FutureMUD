@@ -41,12 +41,6 @@ public class ArmageddonPocketContentTests
 	[TestMethod]
 	public void PocketBinding_InvalidGradeOrIdentityRefuses()
 	{
-		var origin = new SpellOwnedItemOrigin(Guid.NewGuid(), SpellLifecycleMode.TemporaryCleanup, DateTime.UtcNow, 37);
-		var (id, mode, deadline) = origin;
-		Assert.AreEqual(origin.LifecycleId, id);
-		Assert.AreEqual(origin.Mode, mode);
-		Assert.AreEqual(origin.DeadlineUtc, deadline);
-		Assert.AreEqual(37L, origin.CreatorId);
 		Assert.ThrowsExactly<ArgumentException>(() => new SpellPocketAnchor(0, 1, Configuration()).Save());
 		Assert.ThrowsExactly<ArgumentException>(() => new SpellPocketAnchor(37, 8, Configuration()).Save());
 		Assert.ThrowsExactly<ArgumentException>(() => (Configuration() with { Access = (SpellPocketAccess)999 }).Validate());

@@ -104,8 +104,8 @@ public class ArenaEventResolveTests
 		pending.Fire();
 		Assert.AreEqual(ArenaEventState.RegistrationOpen, bout.State);
 		Assert.IsTrue(bout.RegistrationOpensAt >= before);
-		Assert.AreEqual(bout.RegistrationOpensAt!.Value.AddMinutes(11), bout.ScheduledAt);
-		Assert.IsTrue(pending.Duration > TimeSpan.FromMinutes(9));
+		Assert.AreEqual(bout.RegistrationOpensAt!.Value + bout.RegistrationDuration + bout.PreparationDuration, bout.ScheduledAt);
+		Assert.IsTrue(pending.Duration > bout.RegistrationDuration / 2);
 	}
 
     private static ArenaEvent LoadEvent(Mock<IFuturemud> gameworld, ArenaEventState state, bool settled = false,

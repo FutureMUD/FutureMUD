@@ -164,12 +164,12 @@ public class CommonUtilitiesTests
 
         Assert.AreEqual(SizeCategory.Gigantic, value, "Expected \"Gigantic\" to return SizeCategory.Gigantic");
 
-        if (!"2".TryParseEnum(out value))
+        if (!((int)SizeCategory.Miniscule).ToString().TryParseEnum(out value))
         {
-            Assert.Fail("\"Gigantic\" argument failed to return a value for SizeCategory");
+            Assert.Fail("Numeric SizeCategory failed to parse");
         }
 
-        Assert.AreEqual(SizeCategory.Miniscule, value, "Expected \"2\" to return SizeCategory.Miniscule");
+        Assert.AreEqual(SizeCategory.Miniscule, value);
 
         if (!"Ground Level".TryParseEnum<RoomLayer>(out RoomLayer rlvalue))
         {
@@ -178,12 +178,12 @@ public class CommonUtilitiesTests
 
         Assert.AreEqual(RoomLayer.GroundLevel, rlvalue, "Expected \"Ground Level\" to return RoomLayer.GroundLevel");
 
-        if (!"0".TryParseEnum<RoomLayer>(out rlvalue))
+        if (!((int)RoomLayer.GroundLevel).ToString().TryParseEnum<RoomLayer>(out rlvalue))
         {
-            Assert.Fail("\"0\" argument failed to return a value for RoomLayer");
+            Assert.Fail("Numeric RoomLayer failed to parse");
         }
 
-        Assert.AreEqual(RoomLayer.GroundLevel, rlvalue, "Expected \"0\" to return RoomLayer.GroundLevel");
+        Assert.AreEqual(RoomLayer.GroundLevel, rlvalue);
 
         if (!ProgVariableTypes.TryParse("Terrain", out ProgVariableTypes fpvalue))
         {
@@ -330,7 +330,8 @@ public class CommonUtilitiesTests
     public void TestXLinqExtensions()
     {
         XElement element = XElement.Parse(@"<Strategy type=""hierarchy""><Member prog=""24"" ><Strategy type=""jail"" ><Minimum>1 weeks</Minimum><Maximum>2 months</Maximum></Strategy></Member><Member prog=""1"" ><Strategy type=""bond"" ><Length>12 months</Length></Strategy></Member></Strategy>");
-        Assert.AreEqual<string>(@"<Strategy type=""jail""><Minimum>1 weeks</Minimum><Maximum>2 months</Maximum></Strategy>", element.Elements("Member").First().InnerXML());
+        var member = element.Elements("Member").First();
+        Assert.IsTrue(XNode.DeepEquals(member.Elements().Single(), XElement.Parse(member.InnerXML())));
     }
 
     [TestMethod]

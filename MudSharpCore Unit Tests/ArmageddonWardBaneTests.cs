@@ -123,13 +123,14 @@ public class ArmageddonWardBaneTests
 		{ amount += damage.DamageAmount; var wound = new Mock<IWound>(); wound.SetupGet(x => x.CurrentDamage).Returns(damage.DamageAmount); return [wound.Object]; });
 		f.Checkpoint = stage => { if (scenario == "drift" && stage == "BeforePayment") eligible = false; };
 		var intent = new MagicCastingIntent(f.Actor.Object, f.Earth.Id, 2, 1, false, "target", OriginId: Guid.NewGuid());
+		var initialBalance = f.Balances[f.Resources[1]];
 		var result = f.Service.Cast(intent);
 		var refused = scenario is "ineligible" or "drift";
 		Assert.AreEqual(refused ? MagicCastingStatus.Refused : scenario == "hit" ? MagicCastingStatus.Succeeded : MagicCastingStatus.Failed, result.Status, result.Message);
-		Assert.AreEqual(refused ? 100.0 : 95.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(refused ? initialBalance : initialBalance - 5.0, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(scenario == "hit" ? 8.0 : 0.0, amount);
 		if (refused) Assert.IsNull(result.OperationId);
-		else { Assert.AreEqual(MagicCastingStatus.Refused, f.Service.Cast(intent).Status); Assert.AreEqual(95.0, f.Balances[f.Resources[1]]); }
+		else { Assert.AreEqual(MagicCastingStatus.Refused, f.Service.Cast(intent).Status); Assert.AreEqual(initialBalance - 5.0, f.Balances[f.Resources[1]]); }
 	}
 
 	[TestMethod]

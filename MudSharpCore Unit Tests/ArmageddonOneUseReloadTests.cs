@@ -90,13 +90,14 @@ public partial class ArmageddonOneUseReloadTests
 	public void ConfirmedNativeDose_ConsumesOnceAndCapsHealingAtBoundGradeBudget(int grade)
 	{
 		var f = MudFixture(activeOrigin: true, confirmed: true, grade: grade);
+		var initialDamage = f.Wound.Object.CurrentDamage;
 		f.Component.Apply(f.Body.Object, f.Part.Object, 0.0, null!);
-		Assert.AreEqual(80.0 - 10.0 * grade, f.Wound.Object.CurrentDamage, 0.000001);
+		Assert.AreEqual(initialDamage - 10.0 * grade, f.Wound.Object.CurrentDamage, 0.000001);
 		f.Service.Verify(x => x.TryCommitComponentConsumption(f.Component, f.Origin), Times.Once);
 		f.Parent.Verify(x => x.Delete(), Times.Once);
 
 		f.Component.Apply(f.Body.Object, f.Part.Object, 0.0, null!);
-		Assert.AreEqual(80.0 - 10.0 * grade, f.Wound.Object.CurrentDamage, 0.000001, "A second application must not replay the dose.");
+		Assert.AreEqual(initialDamage - 10.0 * grade, f.Wound.Object.CurrentDamage, 0.000001, "A second application must not replay the dose.");
 		f.Service.Verify(x => x.TryCommitComponentConsumption(f.Component, f.Origin), Times.Once);
 	}
 

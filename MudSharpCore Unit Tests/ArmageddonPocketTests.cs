@@ -164,12 +164,13 @@ public class ArmageddonPocketTests
 		f.Actor.Setup(x => x.TargetItem("focus")).Returns(source.Object);
 		f.Checkpoint = stage => { if (scenario == "drift" && stage == "BeforePayment") allowed = false; };
 		var intent = new MagicCastingIntent(f.Actor.Object, f.Earth.Id, 2, 1, false, "focus", OriginId: Guid.NewGuid());
+		var initialBalance = f.Balances[f.Resources[1]];
 		var result = f.Service.Cast(intent);
 		Assert.AreEqual(scenario == "paid" ? MagicCastingStatus.Succeeded : MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(scenario == "paid" ? 95.0 : 100.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(scenario == "paid" ? initialBalance - 5.0 : initialBalance, f.Balances[f.Resources[1]]);
 		service.Verify(x => x.CreatePrepared(f.Actor.Object, source.Object, config, It.Is<SpellLifecycleOrigin>(o => o.Grade == 1 && o.Provenance == new SpellPocketAnchor(9, 1, config).Save()), It.IsAny<Func<bool>>()),
 			scenario == "paid" ? Times.Once() : Times.Never());
-		if (scenario == "paid") { Assert.AreEqual(MagicCastingStatus.Refused, f.Service.Cast(intent).Status); Assert.AreEqual(95.0, f.Balances[f.Resources[1]]); }
+		if (scenario == "paid") { Assert.AreEqual(MagicCastingStatus.Refused, f.Service.Cast(intent).Status); Assert.AreEqual(initialBalance - 5.0, f.Balances[f.Resources[1]]); }
 	}
 	[TestMethod]
 	public void PocketComponent_CopyDoesNotDuplicateBindingOrAccess()

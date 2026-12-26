@@ -99,7 +99,9 @@ public class ArmageddonPhysicalPolicyTests
 			Assert.AreEqual("Retain", XElement.Parse(db.ChargenScreenStoryboards.Single(x => x.Id == screen.Id).StageDefinition).Element("BuilderNote")!.Value);
 			Assert.AreEqual("Builder hair policy", db.CharacteristicProfiles.Single(x => x.Id == hair.Id).Description);
 			Assert.IsFalse(db.EthnicitiesCharacteristics.Any(x => x.EthnicityId == ethnicity.Id && x.CharacteristicDefinitionId == 110));
-			Assert.IsTrue(db.SeederManagedRecords.All(x => ids[x.StableKey] == x.LogicalId));
+			var afterIds = db.SeederManagedRecords.ToDictionary(x => x.StableKey, x => x.LogicalId);
+			Assert.IsTrue(ids.All(x => afterIds.TryGetValue(x.Key, out var id) && id == x.Value));
+			Assert.IsTrue(afterIds.Keys.ToHashSet().SetEquals(ids.Keys));
 		}
 	}
 

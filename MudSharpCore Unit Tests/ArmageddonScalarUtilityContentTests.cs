@@ -89,9 +89,10 @@ public class ArmageddonScalarUtilityContentTests
 		var row=Load(f,content).SnapshotModel();var xml=XElement.Parse(row.Definition);
 		xml.Element("ControlledPower")!.Element("ScalarBindings")!.Elements().ElementAt(index).Value=formula;
 		row.Definition=xml.ToString();f.Spells[0]=new MagicSpell(row,f.World.Object);
+		var initialBalance = f.Balances[f.Resources[1]];
 		var result=f.Service.Cast(f.Intent(1,false) with {Targets="here"});
 		Assert.AreEqual(MagicCastingStatus.Refused,result.Status,result.Message);StringAssert.Contains(result.Message,"target["+index+"]");
-		Assert.AreEqual(100.0,f.Balances[f.Resources[1]]);Assert.AreEqual(0,f.Rolls);Assert.AreEqual(0,f.Store.Operations.Count);
+		Assert.AreEqual(initialBalance, f.Balances[f.Resources[1]]);Assert.AreEqual(0,f.Rolls);Assert.AreEqual(0,f.Store.Operations.Count);
 	}
 
 	private static MagicSpell Load(MagicCastingFixture f,ArmageddonUtilitySpellContent content)

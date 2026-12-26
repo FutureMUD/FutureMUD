@@ -23,6 +23,27 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class ScatterStrategyUtilitiesTests
 {
+	[TestMethod]
+	[DataRow("Arcing")]
+	[DataRow("Ballistic")]
+	[DataRow("Light")]
+	[DataRow("Spread")]
+	public void MissingTargetLocation_ReturnsNoScatterResult(string name)
+	{
+		IRangedScatterStrategy strategy = name switch
+		{
+			"Arcing" => ArcingScatterStrategy.Instance,
+			"Ballistic" => BallisticScatterStrategy.Instance,
+			"Light" => LightScatterStrategy.Instance,
+			"Spread" => SpreadScatterStrategy.Instance,
+			_ => throw new ArgumentOutOfRangeException(nameof(name))
+		};
+
+		var target = new Mock<IPerceiver>();
+		target.SetupGet(x => x.Location).Returns((IRoom)null!);
+		Assert.IsNull(strategy.GetScatterTarget(Mock.Of<ICharacter>(), target.Object, []));
+	}
+
     [TestMethod]
     public void GetRoomInfos_ReturnsDistancesAndDirections()
     {
@@ -111,15 +132,6 @@ public class BallisticScatterStrategyTests
         Assert.IsNull(result.Target);
         Assert.AreEqual(target.Object.RoomLayer, result.RoomLayer);
     }
-
-    [TestMethod]
-    public void GetScatterTarget_ReturnsNullWhenTargetLocationMissing()
-    {
-        Mock<ICharacter> shooter = new();
-        Mock<IPerceiver> target = new();
-        target.SetupGet(x => x.Location).Returns((IRoom)null);
-        Assert.IsNull(BallisticScatterStrategy.Instance.GetScatterTarget(shooter.Object, target.Object, null));
-    }
 }
 
 [TestClass]
@@ -171,15 +183,6 @@ public class ArcingScatterStrategyTests
         double higherWeight = (double)weightMethod.Invoke(null, new object[] { higher.Object, target.Object });
         Assert.IsTrue(higherWeight > lowerWeight);
     }
-
-    [TestMethod]
-    public void GetScatterTarget_ReturnsNullWhenTargetLocationMissing()
-    {
-        Mock<ICharacter> shooter = new();
-        Mock<IPerceiver> target = new();
-        target.SetupGet(x => x.Location).Returns((IRoom)null);
-        Assert.IsNull(ArcingScatterStrategy.Instance.GetScatterTarget(shooter.Object, target.Object, null));
-    }
 }
 
 [TestClass]
@@ -215,15 +218,6 @@ public class LightScatterStrategyTests
         Assert.AreEqual(weights[expectedIndex].Info.DirectionFromOrigin, result.DirectionFromTarget);
         Assert.IsNull(result.Target);
         Assert.AreEqual(target.Object.RoomLayer, result.RoomLayer);
-    }
-
-    [TestMethod]
-    public void GetScatterTarget_ReturnsNullWhenTargetLocationMissing()
-    {
-        Mock<ICharacter> shooter = new();
-        Mock<IPerceiver> target = new();
-        target.SetupGet(x => x.Location).Returns((IRoom)null);
-        Assert.IsNull(LightScatterStrategy.Instance.GetScatterTarget(shooter.Object, target.Object, null));
     }
 }
 
@@ -274,14 +268,6 @@ public class SpreadScatterStrategyTests
         Assert.AreEqual(target.Object.RoomLayer, result.RoomLayer);
     }
 
-    [TestMethod]
-    public void GetScatterTarget_ReturnsNullWhenTargetLocationMissing()
-    {
-        Mock<ICharacter> shooter = new();
-        Mock<IPerceiver> target = new();
-        target.SetupGet(x => x.Location).Returns((IRoom)null);
-        Assert.IsNull(SpreadScatterStrategy.Instance.GetScatterTarget(shooter.Object, target.Object, null));
-    }
 
 	[TestMethod]
 	public void GetScatterTarget_RouteRoomWithoutNearbyCandidate_PreservesOriginalCoordinate()

@@ -86,7 +86,11 @@ public partial class Election : SaveableItem, IElection
         SetupListeners(ElectionStage);
     }
 
-    public Election(Models.Election election, IAppointment appointment)
+	public Election(Models.Election election, IAppointment appointment) : this(election, appointment, true)
+	{
+	}
+
+	internal Election(Models.Election election, IAppointment appointment, bool setupListeners)
     {
         Gameworld = appointment.Gameworld;
         Appointment = appointment;
@@ -122,7 +126,10 @@ public partial class Election : SaveableItem, IElection
         }
 
         Gameworld.Add(this);
-        SetupListeners(ElectionStage);
+		if (setupListeners)
+		{
+			SetupListeners(ElectionStage);
+		}
     }
 
     public override void Save()
@@ -197,6 +204,27 @@ public partial class Election : SaveableItem, IElection
         {
             return false;
         }
+        // A missed voting-start listener (e.g. downtime) must not turn an empty
+        // nomination period into a completed vote that unseats the incumbents.
+        if (now >= VotingStartDate && ElectionStage < ElectionStage.Voting && !Nominees.Any())
+        {
+            var covered = ClanCommandUtilities.GetOpenByElectionAppointmentSlots(Appointment, this);
+            FinishElection(now);
+            var runoff = ClanCommandUtilities.GetOpenByElectionAppointmentSlots(Appointment) > covered;
+            var echo = $"There were no nominees in the election for the position of {Appointment.Name.ColourValue()} in {Appointment.Clan.FullName.ColourName()}. " +
+                       (runoff ? "A by-election has been called." : "No additional by-election is required.");
+            Gameworld.SystemMessage(echo, ch => ch.ClanMemberships.Any(x =>
+                x.Clan == Appointment.Clan && x.NetPrivileges.HasFlag(ClanPrivilegeType.CanViewClanOfficeHolders)));
+            Gameworld.DiscordConnection?.NotifyAdmins(echo.RawText());
+            if (Appointment.Clan.DiscordChannelId is not null)
+            {
+                Gameworld.DiscordConnection?.NotifyCustomChannel(Appointment.Clan.DiscordChannelId.Value,
+                    "Runoff Election Notification", echo.RawText());
+            }
+
+            return true;
+        }
+
         if (now >= VotingEndDate && ElectionStage < ElectionStage.Preinstallation)
         {
             ElectionStage = ElectionStage.Preinstallation;
@@ -333,17 +361,7 @@ public partial class Election : SaveableItem, IElection
                 }
             }
 
-            IsFinalised = true;
-            Appointment.CheckForByElections();
-            if (!IsByElection && Appointment.ElectionTerm > TimeSpan.Zero)
-            {
-                Election next = new(Appointment, false, Appointment.MaximumSimultaneousHolders,
-                    (now > ResultsInEffectDate ? now : ResultsInEffectDate) + Appointment.ElectionTerm);
-                Appointment.AddElection(next);
-            }
-
-            _activeListener = null;
-            Changed = true;
+            FinishElection(now);
             return true;
         }
 
@@ -364,7 +382,7 @@ public partial class Election : SaveableItem, IElection
                         $"Voting Start Notification", echo.RawText());
                 }
             }
-            else if (Nominees.Any())
+            else
             {
                 string echo =
                     $"Voting has begun in the election for the position of {Appointment.Name.ColourValue()} in {Appointment.Clan.FullName.ColourName()}. The nominees are {Nominees.Select(x => x.PersonalName.GetName(NameStyle.FullName).ColourName()).ListToString()}.\nThe voting period will last for {Appointment.VotingPeriod.Describe().ColourValue()}.\n{"As there are more positions up for election than there are nominees, any nominee who receives at least one vote will be automatically elected.".Colour(Telnet.Red)}";
@@ -378,43 +396,6 @@ public partial class Election : SaveableItem, IElection
                     Gameworld.DiscordConnection?.NotifyCustomChannel(Appointment.Clan.DiscordChannelId.Value,
                         $"Voting Start Notification", echo.RawText());
                 }
-            }
-            else
-            {
-                var followUpSeats = IsByElection
-                    ? ClanCommandUtilities.GetUncoveredAppointmentVacancies(Appointment, Appointment.Clan.Memberships,
-                        Appointment.Clan.ExternalControls, this)
-                    : Math.Max(0,
-                        NumberOfAppointments -
-                        ClanCommandUtilities.GetOpenByElectionAppointmentSlots(Appointment, this));
-                string echo =
-                    followUpSeats > 0
-                        ? $"There were no nominees in the election for the position of {Appointment.Name.ColourValue()} in {Appointment.Clan.FullName.ColourName()}. A by-election will be automatically triggered."
-                        : $"There were no nominees in the election for the position of {Appointment.Name.ColourValue()} in {Appointment.Clan.FullName.ColourName()}, but no additional by-election is required.";
-                Gameworld.SystemMessage(echo,
-                    ch => ch.ClanMemberships.Any(x =>
-                        x.Clan == Appointment.Clan &&
-                        x.NetPrivileges.HasFlag(ClanPrivilegeType.CanViewClanOfficeHolders)));
-                Gameworld.DiscordConnection?.NotifyAdmins(echo.RawText());
-                if (Appointment.Clan.DiscordChannelId is not null)
-                {
-                    Gameworld.DiscordConnection?.NotifyCustomChannel(Appointment.Clan.DiscordChannelId.Value,
-                        $"Runoff Election Notification", echo.RawText());
-                }
-
-                if (followUpSeats > 0)
-                {
-                    Election runoff = new(Appointment, true, followUpSeats,
-                        Appointment.Clan.Calendar.CurrentDateTime + Appointment.NominationPeriod +
-                        Appointment.VotingPeriod + Appointment.ElectionLeadTime);
-                    Appointment.AddElection(runoff);
-                }
-
-                ElectionStage = ElectionStage.Finalised;
-                Changed = true;
-                _activeListener = null;
-                IsFinalised = true;
-                return true;
             }
 
             ElectionStage = ElectionStage.Voting;
@@ -445,6 +426,23 @@ public partial class Election : SaveableItem, IElection
 
         return false;
     }
+
+	private void FinishElection(MudDateTime now)
+	{
+		ElectionStage = ElectionStage.Finalised;
+		IsFinalised = true;
+		_activeListener?.CancelListener();
+		_activeListener = null;
+		Changed = true;
+		if (!IsByElection && Appointment.ElectionTerm > TimeSpan.Zero &&
+		    ClanCommandUtilities.GetPrimaryOpenElection(Appointment) is null)
+		{
+			var nextTerm = (now > ResultsInEffectDate ? now : ResultsInEffectDate) + Appointment.ElectionTerm;
+			Appointment.AddElection(new Election(Appointment, false, Appointment.MaximumSimultaneousHolders, nextTerm));
+		}
+
+		Appointment.CheckForByElections();
+	}
 
 	private void PromoteVictor(IClanMembership victor)
 	{

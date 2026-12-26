@@ -143,6 +143,91 @@ public partial class ClanElectionGovernanceTests
 	}
 
 	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void EmptyPrimary_RetainsIncumbentAndSchedulesOneFutureTermEvenAfterDowntime(bool overdue)
+	{
+		using var f = new Fixture();
+		f.Office.ElectionTerm = TimeSpan.FromDays(365);
+		f.Winner.Object.Appointments.Add(f.Office);
+		var election = f.Ballot(f.Now + TimeSpan.FromDays(overdue ? -2 : 1), isByElection: false);
+		election.WithdrawNomination(f.Winner.Object);
+		election.MoveTo(ElectionStage.Nomination);
+		election.VotingStartDate = f.Now - TimeSpan.FromDays(4);
+		election.VotingEndDate = election.ResultsInEffectDate;
+
+		Assert.IsTrue(election.CheckElectionStage());
+		Assert.IsTrue(election.CheckElectionStage());
+		Assert.Contains(f.Office, f.Winner.Object.Appointments);
+		Assert.AreEqual(ElectionStage.Finalised, election.ElectionStage);
+		var next = f.Office.Elections.Single(x => !x.IsFinalised);
+		Assert.IsFalse(next.IsByElection);
+		Assert.AreEqual((overdue ? f.Now : election.ResultsInEffectDate) + f.Office.ElectionTerm, next.ResultsInEffectDate);
+		Assert.IsTrue(f.Database.Context.Elections.Any(x => x.Id == next.Id && !x.IsFinalised && !x.IsByElection));
+	}
+
+	[TestMethod]
+	[DataRow(false, false)]
+	[DataRow(false, true)]
+	[DataRow(true, false)]
+	[DataRow(true, true)]
+	public void LoadElections_OverdueEmptyBallotHonoursSavedSuccessorInEitherOrder(bool vacancy, bool newestFirst)
+	{
+		using var f = new Fixture();
+		f.Office.ElectionTerm = vacancy ? TimeSpan.Zero : TimeSpan.FromDays(365);
+		if (!vacancy)
+		{
+			f.Winner.Object.Appointments.Add(f.Office);
+		}
+
+		MudSharp.Models.Election Stored(long id, ElectionStage stage, MudDateTime result) => new()
+		{
+			Id = id,
+			AppointmentId = f.Office.Id,
+			IsByElection = vacancy,
+			NumberOfAppointments = 1,
+			ElectionStage = (int)stage,
+			NominationStartDate = (result - TimeSpan.FromDays(2)).GetDateTimeString(),
+			VotingStartDate = (result - TimeSpan.FromDays(1)).GetDateTimeString(),
+			VotingEndDate = result.GetDateTimeString(),
+			ResultsInEffectDate = result.GetDateTimeString()
+		};
+
+		var overdue = Stored(10, ElectionStage.Nomination, f.Now - TimeSpan.FromDays(1));
+		var next = Stored(11, ElectionStage.Preelection, f.Now + TimeSpan.FromDays(7));
+		f.Database.Context.Elections.AddRange(overdue, next);
+		f.Database.Context.SaveChanges();
+		f.Office.LoadElections(newestFirst ? [next, overdue] : [overdue, next]);
+
+		Assert.IsTrue(f.Office.Elections.Single(x => x.Id == overdue.Id).IsFinalised);
+		Assert.AreEqual(next.Id, f.Office.Elections.Single(x => !x.IsFinalised).Id);
+		Assert.AreEqual(2, f.Database.Context.Elections.Count());
+		Assert.AreEqual(!vacancy, f.Winner.Object.Appointments.Contains(f.Office));
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void EmptyBallot_OnlyReopensUncoveredVacancyAndKeepsTermRules(bool indefinite)
+	{
+		using var f = new Fixture();
+		f.Office.MaximumSimultaneousHolders = 2;
+		f.Office.ElectionTerm = indefinite ? TimeSpan.Zero : TimeSpan.FromDays(365);
+		f.Winner.Object.Appointments.Add(f.Office);
+		var election = f.Ballot(f.Now + TimeSpan.FromDays(1), isByElection: indefinite);
+		election.WithdrawNomination(f.Winner.Object);
+		election.MoveTo(ElectionStage.Nomination);
+		election.VotingEndDate = election.ResultsInEffectDate;
+
+		Assert.IsTrue(election.CheckElectionStage());
+		f.Office.CheckForByElections();
+		Assert.Contains(f.Office, f.Winner.Object.Appointments);
+		var open = f.Office.Elections.Where(x => !x.IsFinalised).ToList();
+		Assert.AreEqual(1, open.Single(x => x.IsByElection).NumberOfAppointments);
+		Assert.AreEqual(indefinite ? 0 : 1, open.Count(x => !x.IsByElection));
+	}
+
+	[TestMethod]
 	public void Resign_DefaultAllowsAndOpensOneByElectionWhileKeepingMembershipAndOtherHolders()
 	{
 		using var f = new Fixture();

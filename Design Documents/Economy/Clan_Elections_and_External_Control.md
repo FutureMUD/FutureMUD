@@ -190,7 +190,8 @@ Important behaviours:
 - nominees with no votes are not elected;
 - newly installed victors below the appointment's minimum holding rank are promoted to that rank; higher ranks are retained, and no promotion occurs while confirmation or installation is pending;
 - if fewer victors exist than positions, the runtime schedules a by-election;
-- if no nominees exist at voting start, the runtime finalises the empty election and creates a by-election;
+- if nominations close with no candidates, the runtime leaves incumbents in office and finalises the empty ballot. This also applies when startup catches up after the voting deadline. Only uncovered vacancies need a by-election. A regular ballot schedules the next term from the later of the scheduled result and the current date, even when no one stood for election.
+- on restart an appointment registers all its saved ballots before acting on overdue deadlines. A saved successor is reused regardless of the order in which the database returns the ballots.
 - by-elections remain separate from the regular term cycle.
 
 By-elections fill uncovered appointment vacancies rather than replacing the whole office. During by-election finalisation, existing holders of the same appointment keep their positions unless they are separately removed by another workflow. Victors are only installed while free appointment slots remain, so a stale or manually superseded by-election cannot overfill the appointment.

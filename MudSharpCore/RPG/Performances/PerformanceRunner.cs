@@ -333,6 +333,29 @@ public sealed partial class PerformanceService
 			return false;
 		}
 		var prop = p.Props.TryGetValue(cue.Target,out var itemId) ? _world.Items.Get(itemId) : null;
+		if (cue.Verb == PerformanceVerb.Trigger)
+		{
+			if (!StaffBooking(p))
+			{
+				CancelUnauthorised(p, "The item trigger requires a current staff booking.");
+				return false;
+			}
+			// An arriving performer is already in the destination room during the
+			// second half of a move. No callback has been attempted at this point.
+			if (a.Movement is not null)
+			{
+				p.Reason = $"Waiting for {cue.Role} to finish arriving at {cue.Place}.";
+				return false;
+			}
+			if (!PerformanceActions.Trigger(a, prop, cue.Text, out var rejection))
+			{
+				// A declining prog may already have acted. Do not retry it on every heartbeat.
+				End(p, false, rejection);
+				return false;
+			}
+			if (cue.Seconds > 0) p.FinishAfterUtc = DateTime.UtcNow.AddSeconds(cue.Seconds);
+			return true;
+		}
 		var recipient = cue.Verb == PerformanceVerb.Give ? Actor(p.LiveCast.GetValueOrDefault(cue.Text)) : null;
 		if (prop is not null && cue.Verb is PerformanceVerb.Get or PerformanceVerb.Give)
 			PreparePropReturn(p, cue, a, recipient, prop);

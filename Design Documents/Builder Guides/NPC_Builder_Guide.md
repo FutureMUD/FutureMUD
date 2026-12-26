@@ -29,6 +29,8 @@ Junior Admins can use `npc` and manage live groups. Editing individual AIs, skil
 
 Use `npc edit new simple` for a named individual whose starting features you choose yourself. Use `npc edit new variable` for a population with authored variation. A simple template can produce any number of copies. Naming it after one official does nothing to enforce uniqueness. Use `npc clone <approved-template> [new name]` to start from an existing template of the right kind. `npc make <character>` can take a PC as the starting point for a simple template.
 
+A simple template built from a character template saves its chosen name and copies the selected knowledges, including script knowledge. Check that readers also have the appropriate language and literacy skills.
+
 | Decision | Simple template | Variable template |
 | --- | --- | --- |
 | Heritage and identity | Select race, culture, ethnicity, gender, a personal name, birthday, height, weight and handedness. | Set race and culture, choose an ethnicity or allow a compatible one to be selected. Weight the allowed genders and give each a ready random-name profile and height/weight model. Set an age range in years or racial age categories. |

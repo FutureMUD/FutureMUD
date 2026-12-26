@@ -167,10 +167,18 @@ public static class PerformanceAuthoring
 				return $"Cue refers to unknown exit '{cue.Target}'.";
 			}
 
-			if ((cue.Verb is PerformanceVerb.Give or PerformanceVerb.Get or PerformanceVerb.Play or PerformanceVerb.Stop) &&
+			if ((cue.Verb is PerformanceVerb.Give or PerformanceVerb.Get or PerformanceVerb.Play or PerformanceVerb.Stop or PerformanceVerb.Trigger) &&
 			    !work.Props.Contains(cue.Target, StringComparer.Ordinal))
 			{
 				return $"Cue refers to unknown prop '{cue.Target}'.";
+			}
+
+			if (cue.Verb == PerformanceVerb.Trigger)
+			{
+				if (work.Roles.First(r => r.Key == cue.Role).Mode != PerformanceMode.Npc)
+					return "An item trigger requires an NPC-only role.";
+				if (!ValidTriggerWord(cue.Text))
+					return "An item trigger needs one command word without arguments or wildcards.";
 			}
 
 			if (cue.Verb == PerformanceVerb.Give && !roles.Contains(cue.Text))
@@ -223,11 +231,16 @@ public static class PerformanceAuthoring
 		return null;
 	}
 
+	internal static bool ValidTriggerWord(string? word) =>
+		!string.IsNullOrEmpty(word) && word.All(c => char.IsLetterOrDigit(c) || c is '-' or '_');
+
 	/// <summary>Validates builder-visible rule references after validating the serialisable definition.</summary>
 	public static string? Validate(ICharacter actor, PerformanceWork work)
 	{
 		var error = ValidateDefinition(work);
 		if (error is not null) return error;
+		if (work.Cues.Any(c => c.Verb == PerformanceVerb.Trigger) && !actor.IsAdministrator())
+			return "Only staff may publish works with item triggers. Remove those cues before publishing your copy.";
 
 		foreach (var role in work.Roles.Where(x => x.EligibilityProgId != 0))
 		{
@@ -601,7 +614,7 @@ public static class PerformanceAuthoring
 		if (args.IsFinished) return "Specify a cue verb after its role and place.";
 		var verbText = args.PopSpeech();
 		if (!Enum.TryParse(verbText, true, out PerformanceVerb verb) || !Enum.IsDefined(verb))
-			return $"'{verbText}' is not a supported cue action. Choose speak, sing, emote, travel, give, get, play, stop, guard, stage, unstage or wait.";
+			return $"'{verbText}' is not a supported cue action. Choose speak, sing, emote, travel, give, get, play, stop, guard, stage, unstage, wait or trigger (staff).";
 		if (args.IsFinished) return $"Specify a target for the {verb.DescribeEnum()} cue, or '-' when this action has no target.";
 		var target = NormalizeKey(args.PopSpeech());
 		if (args.IsFinished) return "Specify the cue duration in whole seconds before the cue text.";
@@ -610,6 +623,8 @@ public static class PerformanceAuthoring
 		if (secondsError is not null) return secondsError;
 		var seconds = int.Parse(secondsText, NumberStyles.Integer, CultureInfo.InvariantCulture);
 		var text = args.SafeRemainingArgument.Trim();
+		if (verb == PerformanceVerb.Trigger && !ValidTriggerWord(text))
+			return "After the duration supply one item command word without arguments or wildcards.";
 		if (verb is PerformanceVerb.Speak or PerformanceVerb.Sing or PerformanceVerb.Emote && text.Length == 0)
 			return $"A {verb.DescribeEnum()} cue needs text after the duration.";
 		work.Cues.Add(new PerformanceCue { Role = role == "-" ? string.Empty : role, Place = place == "-" ? string.Empty : place,
@@ -910,6 +925,8 @@ Fixture keys supply editable starting scripts. They do not bind rooms, props or 
 	private const string BuilderHelp = PlayerHelp + @"
 
 #5Staff building tools#0
+Use #3performance work edit <work> cue add <npc-role> <place> trigger <prop> 0 <word>#0 for one conditional CommandInput hook on a reachable item. Only staff can publish and book these works. A declined trigger cancels this occurrence.
+
 Use #3performance work list#0 to see all drafts and their work IDs. Use an ID in place of a work name to inspect, copy, edit, validate or publish a particular revision. Editing a published revision creates a new draft.
 
 #3performance work edit <work> role eligibility <role> <prog name or ID>#0 accepts compatible public and private rules. A player copying a work with a private rule must replace or clear that rule before publication. Check #3performance work show <work>#0 to see the prog's name, ID and visibility.";

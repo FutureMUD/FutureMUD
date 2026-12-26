@@ -4110,6 +4110,11 @@ The syntax is #3editstaticstring <whichstring>#0, which will drop you into an ed
     {
         string which = args[0].ToString();
         text = text.SanitiseExceptNumbered(10);
+		if (AmbientEchoService.CheckEdit((IFuturemud)args[1], which, text) is { } echoError)
+		{
+			handler.Send($"The ambient echo change was not saved. {echoError}".ColourError());
+			return;
+		}
 
         try
         {

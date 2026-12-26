@@ -631,6 +631,8 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
         // after those callbacks so their runtime is not replayed as overdue ticks.
         HeartbeatManager.FuzzyFiveMinuteHeartbeat += () => EmploymentHiringPass.For(this).Run(this);
 		ServerMaintenance = ServerMaintenanceService.Start(this);
+		_ambientEchoes ??= new AmbientEchoService(this, TimeProvider.System, Random.Shared);
+		_ambientEchoes.Reload();
         HeartbeatManager.StartHeartbeatTick();
         ConsoleUtilities.WriteLine("\n#ECreating listening server thread...#0");
     }

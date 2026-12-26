@@ -17,6 +17,7 @@ internal partial class StorytellerModule
 	#3storyarea show <area id>#0 - lists the queue and history
 	#3storyarea preview <area id> <arc id>#0 - shows the frozen ballot and bindings
 	#3storyarea queue <area id> <template id> <vote minutes> <caretaker minutes> <gate> <resolver> <effect> <key> <minutes> <key> <minutes> ... [weight <prog>] [at <minute> ...]#0
+	#3storyarea queueopinion <area id> <template id> <investigation minutes> <reply minutes> <gate> <effect> [at <minute> ...]#0
 	#3storyarea remove <area id> <queued arc id>#0
 	#3storyarea pause|resume <area id>#0 - stops or restarts dispatch. Deadlines still run.
 	#3storyarea acknowledge <area id> <arc id> <reason>#0 - confirm an interrupted effect after repair, without replaying it
@@ -70,6 +71,22 @@ Example for a two-answer template with a seven-day vote and no callbacks
 			var arcs = db.StoryArcs.Where(x => x.StoryAreaId == id);
 			switch (action)
 			{
+				case "queueopinion":
+					try
+					{
+						var opinion = ParseOpinion(actor.Gameworld, ss);
+						db.StoryArcs.Add(new StoryArc
+						{
+							StoryAreaId = id, Definition = JsonSerializer.Serialize(opinion), Phase = StoryProgress.Queued
+						});
+						db.SaveChanges();
+						actor.OutputHandler.Send("Queued the personal opinion consultation.");
+					}
+					catch (InvalidOperationException ex)
+					{
+						actor.OutputHandler.Send(ex.Message.ColourError());
+					}
+					return;
 				case "show":
 					var report = new StringBuilder(DescribeArea(actor, area));
 					foreach (var arc in arcs.OrderBy(x => x.Id))
@@ -139,6 +156,8 @@ Example for a two-answer template with a seven-day vote and no callbacks
 					{
 						var plan = StoryDefinition.Read(target);
 						var text = new StringBuilder($"Arc #{arcId.ToString("N0", actor)} · {plan.Name.ColourName()} · {target.Phase.ColourValue()}");
+						if (plan.Opinion)
+							text.AppendLine($"Personal opinion consultation. Investigation {plan.PreludeMinutes:N0} minutes, replies {plan.VoteMinutes:N0} minutes.");
 						text.AppendLine();
 						string DisplayId(long? progId, string fallback = "none") =>
 							progId is { } value ? $"#{value.ToString("0", actor)}".ColourValue() : fallback;
@@ -264,5 +283,43 @@ Example for a two-answer template with a seven-day vote and no callbacks
 		if (weight.HasValue) definition = definition with { Electorate = weight, Weighted = true };
 		new StoryCallbacks(world).Validate(definition);
 		return definition;
+	}
+
+	internal static StoryDefinition ParseOpinion(IFuturemud world, StringStack ss)
+	{
+		if (!long.TryParse(ss.PopSpeech(), out var id) || world.ScriptedEvents.Get(id) is not { } template)
+			throw new InvalidOperationException("Supply a Scripted Event template ID.");
+		if (!int.TryParse(ss.PopSpeech(), out var prelude) || prelude < 0 || prelude > 525600 ||
+		    !int.TryParse(ss.PopSpeech(), out var replies) || replies < 1 || replies > 525600)
+			throw new InvalidOperationException("Supply investigation minutes (zero or more) and positive reply minutes.");
+		long? Prog()
+		{
+			var token = ss.PopSpeech();
+			if (token.EqualTo("none")) return null;
+			return long.TryParse(token, out var value) && value > 0 ? value :
+				throw new InvalidOperationException("Supply a numeric prog ID or none.");
+		}
+		var gate = Prog();
+		var effect = Prog();
+		List<int> steps = [];
+		if (!ss.IsFinished)
+		{
+			if (!ss.PopSpeech().EqualTo("at") || ss.IsFinished)
+				throw new InvalidOperationException("Use AT followed by increasing investigation minute offsets.");
+			while (!ss.IsFinished)
+			{
+				if (!int.TryParse(ss.PopSpeech(), out var minute) || minute <= 0 || minute >= prelude || steps.Count >= 32)
+					throw new InvalidOperationException("Use at most 32 positive offsets within the investigation.");
+				steps.Add(minute);
+			}
+		}
+		if (!steps.SequenceEqual(steps.Distinct().Order()) || prelude > 0 && effect is null || steps.Count > 0 && effect is null)
+			throw new InvalidOperationException("Offsets must increase and an investigation requires an effect prog.");
+		var choices = template.MultipleChoiceQuestions.SelectMany(x => x.Answers)
+			.Select((_, i) => ($"answer{i + 1}", 1)).ToList();
+		var plan = StoryDefinition.Capture(template, replies, 1, choices, gate, null, effect, []);
+		plan = plan with { Opinion = true, PreludeMinutes = prelude, Developments = steps.ToArray() };
+		new StoryCallbacks(world).Validate(plan);
+		return plan;
 	}
 }

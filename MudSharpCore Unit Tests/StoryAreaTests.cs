@@ -22,6 +22,54 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class StoryAreaTests
 {
+	[TestMethod]
+	public void OpinionPrelude_ResumesWithoutChoosingAWinnerOrRepeatingEffects()
+	{
+		var store = Store();
+		var calls = new List<string>();
+		long id;
+		var plan = Plan() with { Opinion = true, PreludeMinutes = 60, VoteMinutes = 30, Developments = [15, 30] };
+		using (var db = new FuturemudDatabaseContext(store))
+		{
+			var arc = Queue(db, 1);
+			id = arc.Id;
+			StoryProgress.BeginPrelude(db, arc, plan, Opened, calls.Add);
+			Assert.AreEqual(StoryProgress.Investigating, arc.Phase);
+			StoryProgress.AdvancePrelude(db, arc, plan, Opened.AddMinutes(15), calls.Add);
+		}
+		using (var db = new FuturemudDatabaseContext(store))
+		{
+			var arc = db.StoryArcs.Single(x => x.Id == id);
+			StoryProgress.AdvancePrelude(db, arc, plan, Opened.AddMinutes(15), calls.Add);
+			StoryProgress.AdvancePrelude(db, arc, plan, Opened.AddMinutes(61), calls.Add);
+			StoryProgress.Open(db, arc, plan, "Inquiry", new() { [11] = 1 }, Opened.AddMinutes(61));
+			Assert.AreEqual(Opened.AddMinutes(60), arc.OpenedUtc);
+			Assert.AreEqual(Opened.AddMinutes(90), arc.ClosesUtc);
+			StoryProgress.Advance(db, arc, plan, Opened.AddMinutes(90), () => throw new Exception(), calls.Add);
+			Assert.AreEqual(StoryProgress.Complete, arc.Phase);
+			Assert.AreEqual("opinion", arc.Outcome);
+			Assert.IsNull(arc.Tally);
+			StoryProgress.Advance(db, arc, plan, Opened.AddHours(3), () => throw new Exception(), calls.Add);
+		}
+		CollectionAssert.AreEqual(new[] { "start", "step1", "finish" }, calls);
+	}
+
+	[TestMethod]
+	public void OpinionMissedWindow_DoesNotReopenOrReplayClues()
+	{
+		using var db = new FuturemudDatabaseContext(Store());
+		var arc = Queue(db, 1);
+		var plan = Plan() with { Opinion = true, PreludeMinutes = 60, VoteMinutes = 30, Developments = [15] };
+		var calls = new List<string>();
+		StoryProgress.BeginPrelude(db, arc, plan, Opened, calls.Add);
+		StoryProgress.AdvancePrelude(db, arc, plan, Opened.AddHours(2), calls.Add);
+		Assert.AreEqual(StoryProgress.Voting, arc.Phase);
+		Assert.AreEqual(Opened.AddMinutes(90), arc.ClosesUtc);
+		Assert.AreEqual(0, db.ScriptedEvents.Count());
+		StoryProgress.Advance(db, arc, plan, Opened.AddHours(2), () => throw new Exception(), calls.Add);
+		CollectionAssert.AreEqual(new[] { "start", "finish" }, calls);
+	}
+
 	private static readonly DateTime Opened = new(2025, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
 	private static StoryDefinition Plan() => new(42, "Council", "Choose.", null, 60, 30,

@@ -7,7 +7,8 @@ using MudSharp.Server;
 namespace MudSharp.Framework.Scheduling;
 
 internal sealed record MaintenanceResult(string Summary, long Cursor = 0, Action? Apply = null,
-	int? DefaultDelayMinutes = null, bool Retry = false, bool KeepReceipt = true);
+	int? DefaultDelayMinutes = null, bool Retry = false, bool KeepReceipt = true,
+	bool MoreWork = false, ItemReportPage? Report = null, long? BacklogCursor = null);
 
 internal sealed record MaintenanceJob(string Key, string Description, int? DefaultMinutes,
 	Func<MaintenanceTaskInfo, string> Preview, Func<MaintenanceTaskInfo, Task<MaintenanceResult>> Start,
@@ -17,7 +18,7 @@ internal sealed record MaintenanceJob(string Key, string Description, int? Defau
 /// All transitions and world access run on the game thread. An isolated database worker can
 /// return a commit callback for the next tick. No timer, external scheduler or arbitrary command.
 /// </summary>
-internal sealed class ServerMaintenanceService : IServerMaintenance
+internal sealed partial class ServerMaintenanceService : IServerMaintenance
 {
 	internal const int MaximumRetentionDays = 36500;
 	internal const int MaximumShopperMinimum = 1000;
@@ -191,6 +192,8 @@ internal sealed class ServerMaintenanceService : IServerMaintenance
 			return new(false, "Maintenance requires a writable running world and a staff account.");
 		if (task.Revision != revision) return new(false, "The task changed. Review its current settings and try again.");
 		if (task.Outcome is "Invalid" or "Uncertain") return StorageFailure;
+		if (ActiveBacklog?.Key == task.Key)
+			return new(false, $"Cancel the {task.Key} backlog and let its current pass finish first.");
 		if (_active == task.Key) return new(false, "That task is already running.");
 		return null;
 	}
@@ -212,16 +215,28 @@ internal sealed class ServerMaintenanceService : IServerMaintenance
 		}
 
 		var now = Now;
+		if (ActiveBacklog is { } active && BudgetExpired(active)) EndBacklog("Time limit reached.");
+		var backlog = ActiveBacklog;
 		var due = _states.Values
-			.Where(x => !x.Paused && x.IntervalMinutes.HasValue &&
+			.Where(x => !x.Paused && x.Key != backlog?.Key && x.IntervalMinutes.HasValue &&
 				(x.NextRunUtc <= now || _wakeEconomy && x.Key == "economy" && x.ConfiguredByAccountId is null))
 			.MinBy(x => x.NextRunUtc);
-		if (due is not null) Begin(due, null);
+		// Give overdue work the next turn between backlog passes, even when a job stays due.
+		if (backlog is not null && (due is null || !_offerScheduledTurn))
+		{
+			BeginBacklogPass(backlog);
+		}
+		else if (due is not null)
+		{
+			_offerScheduledTurn = false;
+			Begin(due, null);
+		}
 	}
 
 	internal void Stop()
 	{
 		_stopping = true;
+		EndBacklog("Server stopping.");
 		_world.HeartbeatManager.SecondHeartbeat -= Tick;
 		if (_pending is null) return;
 		// Do not tear down world services under a committed background batch.
@@ -229,7 +244,7 @@ internal sealed class ServerMaintenanceService : IServerMaintenance
 		Finish();
 	}
 
-	private MaintenanceReply Begin(MaintenanceTaskInfo task, long? accountId)
+	private MaintenanceReply Begin(MaintenanceTaskInfo task, long? accountId, bool backlogPass = false)
 	{
 		var claim = task with
 		{
@@ -238,6 +253,7 @@ internal sealed class ServerMaintenanceService : IServerMaintenance
 		};
 		if (!Persist(claim)) return StorageFailure;
 		_active = task.Key;
+		_backlogPass = backlogPass;
 		if (task.Key == "economy") _wakeEconomy = false;
 		try
 		{
@@ -263,16 +279,26 @@ internal sealed class ServerMaintenanceService : IServerMaintenance
 			var next = task.NextRunUtc;
 			if (task.IntervalMinutes is { } minutes && next.HasValue)
 			{
-				if (task.ConfiguredByAccountId is null && result.DefaultDelayMinutes is { } delay)
+				if (task.ConfiguredByAccountId is null && result.DefaultDelayMinutes is { } delay &&
+				    (!_backlogPass || next <= finished))
 					next = finished.AddMinutes(delay);
 				else if (next <= finished)
 					next = Advance(next.Value, minutes, finished);
 			}
 
+			// Regular intervals rotate through busy owners. A one-off sweep finishes
+			// the current owner before advancing and persists that same resume point.
+			if (_backlogPass && result.BacklogCursor is { } resume) result = result with { Cursor = resume };
+			var progress = BacklogProgress(result);
+			var summary = progress is null ? result.Summary :
+				$"Backlog pass {progress.CompletedPasses:N0} of up to {progress.MaximumPasses:N0}. " +
+				(progress.StopReason is { } reason ? reason + " " : "") + result.Summary;
 			var receipt = Complete(task, finished, result.Retry ? "Partial" : "Succeeded",
-				result.Summary, result.KeepReceipt);
+				summary, result.KeepReceipt);
 			if (!Persist(receipt with { NextRunUtc = next, Cursor = result.Cursor })) return StorageFailure;
-			return new(!result.Retry, result.Summary);
+			if (progress is not null) Backlog = progress;
+			if (result.Report is { } report) PublishReport(task.Cursor, report, result.Cursor == 0);
+			return new(!result.Retry, summary);
 		}
 		catch (Exception error)
 		{
@@ -282,6 +308,7 @@ internal sealed class ServerMaintenanceService : IServerMaintenance
 		{
 			_active = null;
 			_pending = null;
+			_backlogPass = false;
 		}
 	}
 
@@ -316,6 +343,8 @@ internal sealed class ServerMaintenanceService : IServerMaintenance
 		var task = _states[_active!];
 		_pending = null;
 		_active = null;
+		if (_backlogPass) EndBacklog("Pass failed. Review before retrying.");
+		_backlogPass = false;
 		LogFailure(task.Key, error);
 		const string message = "The pass failed and may have committed changes. Inspect the server log before running or rescheduling.";
 		if (!Persist(Complete(task, Now, "Failed", message) with { Paused = true }))
@@ -338,6 +367,7 @@ internal sealed class ServerMaintenanceService : IServerMaintenance
 		}
 		catch (Exception error)
 		{
+			if (ActiveBacklog?.Key == task.Key) EndBacklog("Maintenance state is uncertain.");
 			// This may be a lost commit reply. Never retry work under an uncertain claim.
 			LogFailure(task.Key, error);
 			_states[task.Key] = _states[task.Key] with

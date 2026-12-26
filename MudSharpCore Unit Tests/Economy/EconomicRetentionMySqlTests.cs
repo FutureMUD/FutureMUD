@@ -35,7 +35,7 @@ public class EconomicRetentionMySqlTests
 
 	private static void Exercise()
 	{
-		var now = new DateTime(DateTime.UtcNow.Year + 12, 8, 20, 0, 0, 0, DateTimeKind.Utc);
+		var now = new DateTime(DateTime.UtcNow.Year + 12, 8, 20, 0, 0, 0, DateTimeKind.Utc).AddTicks(7_654_321);
 		var when = now.AddDays(-150);
 		using var independent = FMDB.BeginIndependentScope(requireWrites: true);
 		long coinId, zoneId, periodId, bankId, shopId, innId;
@@ -78,9 +78,17 @@ public class EconomicRetentionMySqlTests
 			db.Add(account);
 			db.SaveChanges();
 			(coinId, zoneId, periodId, bankId, shopId, innId) = (coin.Id, zone.Id, period.Id, account.Id, shop.Id, inn.Id);
-			db.Add(new BankAccountTransaction { BankAccountId = account.Id,
-				TransactionType = (int)BankTransactionType.Deposit, Amount = 5M, AccountBalanceAfter = 5M,
-				TransactionDescription = "Historical deposit", TransactionTime = "Port time" });
+			// One account straddles the real 500-row boundary. The queue must merge into
+			// the existing summary when it reopens its context for the next pass.
+			for (var i = 1; i <= 501; i++)
+			{
+				db.Add(new BankAccountTransaction
+				{
+					BankAccountId = account.Id, TransactionType = (int)BankTransactionType.Deposit,
+					Amount = 1M, AccountBalanceAfter = i,
+					TransactionDescription = "Historical deposit", TransactionTime = "Port time"
+				});
+			}
 			foreach (var (offset, amount, balance) in new[] { (0, 10M, 10M), (1, -3M, 7M) })
 			{
 				db.Add(new BankAccountTransaction { BankAccountId = account.Id, RealDateTime = when.AddHours(offset), CurrencyIdAtBooking = coin.Id,
@@ -171,7 +179,7 @@ public class EconomicRetentionMySqlTests
 		using (new FMDB())
 		{
 			var db = FMDB.Context;
-			Assert.IsNull(db.BankAccountTransactions.Single(x => x.BankAccountId == bankId).RealDateTime);
+			Assert.AreEqual(501, db.BankAccountTransactions.Count(x => x.BankAccountId == bankId && x.RealDateTime == null));
 			Assert.AreEqual(7M, db.BankAccounts.Find(bankId)!.CurrentBalance);
 			Assert.AreEqual(7M, db.VirtualCashBalances.Single(x => x.CurrencyId == coinId).Balance);
 			Assert.AreEqual(20M, db.EconomicActivityDailyAggregates.Where(x => x.CurrencyId == coinId && x.AttributionId == 49).Sum(x => x.Amount));
@@ -182,16 +190,54 @@ public class EconomicRetentionMySqlTests
 			Assert.AreEqual(10M, close);
 		}
 
+		VerifyLowerHalfSecond(policy, now.Date.AddTicks(4_999_999), bankId);
+		var due = now.AddDays(policy.DetailDays);
+		Assert.IsFalse(Batch(2, due.AddTicks(-1), size: 500));
+		Assert.IsTrue(Batch(2, due, size: 500));
+		using (new FMDB())
+		{
+			var db = FMDB.Context;
+			Assert.AreEqual(1, db.BankAccountTransactions.Count(x => x.BankAccountId == bankId));
+			var committed = db.Set<EconomicStatementRetentionSummary>()
+				.Where(x => x.SourceType == (int)EconomicStatementSource.Bank &&
+				            x.PeriodType == (int)EconomicStatementPeriodType.UndatedLegacy).ToArray();
+			Assert.AreEqual(2, committed.Length);
+			Assert.IsTrue(committed.All(x => x.PeriodStartUtc == now.Date && x.TransactionCount == 500));
+			// Recreate a previously committed DATETIME(0) summary on a rounding server.
+			foreach (var row in committed) row.PeriodStartUtc = now.Date.AddSeconds(1);
+			db.SaveChanges();
+		}
+
+		Assert.IsTrue(Batch(2, due, commit: false, size: 500));
+		// A nested FMDB handle in the test's outer scope would reuse the 500-row entity.
+		// Read the rollback and the subsequent commit in fresh sessions.
+		using (FMDB.BeginIndependentScope())
+		using (new FMDB())
+		{
+			Assert.AreEqual(1, FMDB.Context.BankAccountTransactions.Count(x => x.BankAccountId == bankId));
+			Assert.AreEqual(500L, FMDB.Context.Set<EconomicStatementRetentionSummary>().Single(x =>
+				x.OwnerId == bankId && x.OwnerType == "BankAccount" && x.CurrencyId == 0 && x.CategoryKey == "__total").TransactionCount);
+		}
+
+		Assert.IsTrue(Batch(2, due, size: 500));
+		Assert.IsFalse(Batch(2, due, size: 500));
 		// Advance beyond daily retention with the original period still open. Its input must survive.
 		var later = now.AddYears(3);
 		Drain(later);
 		Assert.AreEqual(baseline, ClosingFigures());
+		using (FMDB.BeginIndependentScope())
 		using (new FMDB())
 		{
 			var legacy = FMDB.Context.Set<EconomicStatementRetentionSummary>().Single(x =>
 				x.OwnerType == "BankAccount" && x.OwnerId == bankId && x.CurrencyId == 0 && x.CategoryKey == "__total");
 			Assert.AreEqual((int)EconomicStatementPeriodType.UndatedLegacy, legacy.PeriodType);
-			Assert.AreEqual((0M, 5M, 5M), (legacy.OpeningBalance, legacy.Credits, legacy.ClosingBalance));
+			Assert.AreEqual(now.Date.AddSeconds(1), legacy.PeriodStartUtc);
+			Assert.AreEqual(501L, legacy.TransactionCount);
+			Assert.AreEqual((0M, 501M, 501M), (legacy.OpeningBalance, legacy.Credits, legacy.ClosingBalance));
+			var category = FMDB.Context.Set<EconomicStatementRetentionSummary>().Single(x =>
+				x.OwnerType == "BankAccount" && x.OwnerId == bankId && x.CurrencyId == 0 && x.CategoryKey != "__total");
+			Assert.AreEqual((legacy.PeriodStartUtc, 501L, 501M), (category.PeriodStartUtc, category.TransactionCount, category.Credits));
+			Assert.IsFalse(FMDB.Context.BankAccountTransactions.Any(x => x.BankAccountId == bankId));
 		}
 		using (new FMDB())
 		{
@@ -231,5 +277,31 @@ public class EconomicRetentionMySqlTests
 			Assert.IsFalse(FMDB.Context.Set<EconomicStatementRetentionSummary>().Any(x => x.CurrencyId == coinId));
 			Assert.AreEqual(7M, FMDB.Context.BankAccounts.Find(bankId)!.CurrentBalance);
 		}
+	}
+
+	// Exercise the other side of the DATETIME rounding boundary without installing a
+	// second world. Roll back the marker and both batches before the restart scenario.
+	private static void VerifyLowerHalfSecond(EconomyRetentionPolicy policy, DateTime adoption, long bankId)
+	{
+		using var independent = FMDB.BeginIndependentScope(requireWrites: true);
+		using var handle = new FMDB();
+		var db = FMDB.Context;
+		using var tx = db.Database.BeginTransaction();
+		db.StaticConfigurations.Single(x => x.SettingName == "EconomyRetentionBankLegacyAdoptionUtc")
+			.Definition = adoption.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+		db.SaveChanges();
+		var due = adoption.AddDays(policy.DetailDays);
+		Assert.IsFalse(EconomicStatementRetention.RunBatch(db, policy, due.AddTicks(-1), 500, 0).WorkPerformed);
+		foreach (var expected in new[] { 500, 1 })
+		{
+			var result = EconomicStatementRetention.RunBatch(db, policy, due, 500, 0);
+			Assert.AreEqual(expected, result.BankTransactionIds.Count);
+			db.ChangeTracker.Clear();
+		}
+
+		var summary = db.Set<EconomicStatementRetentionSummary>().Single(x =>
+			x.OwnerType == "BankAccount" && x.OwnerId == bankId && x.CurrencyId == 0 && x.CategoryKey == "__total");
+		Assert.AreEqual((adoption.Date, 501L, 501M), (summary.PeriodStartUtc, summary.TransactionCount, summary.Credits));
+		tx.Rollback();
 	}
 }

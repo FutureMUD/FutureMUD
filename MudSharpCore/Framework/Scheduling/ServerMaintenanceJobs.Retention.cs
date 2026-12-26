@@ -122,7 +122,7 @@ internal static partial class ServerMaintenanceJobs
 		return new($"Before {cutoff:u}, {count:N0} {"command".Pluralise(count != 1)} {(apply ? "removed" : "eligible")} " +
 			$"with {holds.Length:N0} account {"hold".Pluralise(holds.Length != 1)}.{oldest}" +
 			(next > 0 ? " More remain." : "") +
-			(holds.Length > 0 && next > 0 ? $" Resume at command #{next:N0}." : ""), holds.Length == 0 ? 0 : next);
+			(holds.Length > 0 && next > 0 ? $" Resume at command #{next:N0}." : ""), holds.Length == 0 ? 0 : next, MoreWork: next > 0);
 	}
 
 	internal static MaintenanceResult ShopperLogs(FuturemudDatabaseContext db, MaintenanceTaskInfo task,
@@ -135,7 +135,8 @@ internal static partial class ServerMaintenanceJobs
 			.OrderBy(x => x.Id).Select(x => x.Id).Take(shoppersPerPage + 1).ToArray();
 		var total = 0;
 		var details = new List<string>();
-		var last = 0L;
+		var last = task.Cursor;
+		long? resume = null;
 		foreach (var shopper in page.Take(shoppersPerPage))
 		{
 			using var transaction = apply ? db.Database.BeginTransaction() : null;
@@ -175,12 +176,17 @@ internal static partial class ServerMaintenanceJobs
 			transaction?.Commit();
 			if (count > 0) details.Add($"#{shopper} ({count:N0})");
 			total += count;
+			if (total >= BatchSize) resume = last;
 			last = shopper;
-			if (total >= BatchSize) break;
+			if (resume.HasValue) break;
 		}
 
-		var next = page.Length > 0 && page[^1] > last ? last : 0;
+		var more = page.Length > 0 && page[^1] > last;
+		var next = more ? last : 0;
 		return new($"Before {cutoff:u}, {total:N0} shopper {"entry".Pluralise(total != 1)} {(apply ? "removed" : "eligible")}." +
-			(details.Count > 0 ? $" Shoppers {string.Join(", ", details)}." : "") + (next > 0 ? $" Continue after shopper #{next}." : " End of scan."), next);
+			(details.Count > 0 ? $" Shoppers {string.Join(", ", details)}." : "") +
+			(resume.HasValue ? " Full batch. More may remain for this shopper." :
+				more ? $" Continue after shopper #{next}." : " End of scan."),
+			next, MoreWork: resume.HasValue, BacklogCursor: resume);
 	}
 }

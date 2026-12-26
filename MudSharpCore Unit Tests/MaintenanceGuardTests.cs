@@ -27,6 +27,7 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
+using MudSharp.Magic;
 using MudSharp.Movement;
 using MudSharp.NPC;
 using MudSharp.NPC.Templates;
@@ -97,6 +98,99 @@ public class MaintenanceGuardTests
 	[DataRow("Variable", "<Definition><DeadNpcCleanup xml:lang='en'>Delete</DeadNpcCleanup></Definition>", NpcCleanupPolicy.Keep)]
 	public void OrdinaryNpcPolicy_UsesDefinitionAndFailsClosed(string type, string xml, NpcCleanupPolicy expected) =>
 		Assert.AreEqual(expected, CharacterArchiveService.OrdinaryPolicy(type, xml));
+
+	[TestMethod]
+	public void OrdinaryPage_PrefiltersPersistedClaimsAndRespectsDeathGraceAndCursor()
+	{
+		using var db = new FuturemudDatabaseContext(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString(), options => options.EnableNullChecks(false)).Options);
+		var cutoff = new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc);
+		foreach (var id in Enumerable.Range(1, 12))
+		{
+			db.Npcs.Add(new Db.Npc
+			{
+				Id = id, CharacterId = id, TemplateId = 4, TemplateRevnum = 3,
+				Character = new Db.Character
+				{
+					Id = id, BodyId = id + 100, Body = new Db.Body
+					{
+						Id = id + 100, EffectData = id == 8 ? "<bad" : "<Effects/>"
+					},
+					AccountId = id == 10 ? 100 : null,
+					Status = (int)CharacterStatus.Deceased,
+					State = (int)(id == 11 ? CharacterState.Awake : CharacterState.Dead),
+					EffectData = id == 7 ? "<Effects><Effect/></Effects>" : "<Effects />",
+					DeathTime = id == 12 ? cutoff.AddTicks(1) : cutoff
+				}
+			});
+		}
+		db.BodiesSeveredParts.Add(new Db.BodiesSeveredParts { BodiesId = 102, BodypartProtoId = 6 });
+		db.Infections.Add(new Db.Infection { Id = 1, OwnerId = 103 });
+		db.BodiesGameItems.Add(new Db.BodiesGameItems { GameItemId = 2, BodyId = 104 });
+		db.MagicSpellOwnedEntities.AddRange(
+			new Db.MagicSpellOwnedEntity { Kind = (int)SpellOwnedEntityKind.Body, EntityId = 105 },
+			new Db.MagicSpellOwnedEntity { Kind = (int)SpellOwnedEntityKind.AutonomousCharacter, EntityId = 6 });
+		db.SaveChanges();
+		db.ChangeTracker.Clear();
+		var page = OrdinaryNpcMaintenance.ReadPage(db, 1, cutoff);
+		CollectionAssert.AreEqual(Enumerable.Range(2, 8).Select(x => (long)x).ToArray(), page.Select(x => x.CharacterId).ToArray());
+		Assert.IsTrue(page[0].HasSeveredParts);
+		Assert.IsTrue(page[1].HasInfections);
+		Assert.IsTrue(page[2].HasPossessions);
+		Assert.IsTrue(page[3].SpellOwned && page[4].SpellOwned);
+		Assert.IsFalse(NpcArchiveReferencePolicy.IsEmptyEffects(page[5].CharacterEffects));
+		Assert.IsFalse(NpcArchiveReferencePolicy.IsEmptyEffects(page[6].BodyEffects));
+		Assert.IsFalse(page[7].HasInfections || page[7].HasPossessions || page[7].HasSeveredParts || page[7].SpellOwned);
+		Assert.IsTrue(NpcArchiveReferencePolicy.IsEmptyEffects(page[7].CharacterEffects));
+		Assert.IsTrue(NpcArchiveReferencePolicy.IsEmptyEffects(page[7].BodyEffects));
+		Assert.IsFalse(db.ChangeTracker.Entries().Any());
+	}
+
+	[TestMethod]
+	public void ItemReport_TypedComponentsExcludeOnlyActualChildrenAndRecheckChangedPayloads()
+	{
+		using var db = new FuturemudDatabaseContext(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString(), options => options.EnableNullChecks(false)).Options);
+		var next = 1;
+		Db.GameItemComponent Component(string type, string xml)
+		{
+			var id = next++;
+			db.GameItemComponentProtos.Add(new Db.GameItemComponentProto { Id = id, RevisionNumber = 3, Type = type });
+			var component = new Db.GameItemComponent { Id = id, GameItemId = 100, GameItemComponentProtoId = id,
+				GameItemComponentProtoRevision = 3, Definition = $"<Definition>{xml}</Definition>" };
+			db.GameItemComponents.Add(component);
+			return component;
+		}
+
+		Component("Belt", "<Connected>1</Connected><Connected>1</Connected>");
+		Component("BoltAction", "<ChamberedRound>2</ChamberedRound><Magazine>3</Magazine>");
+		Component("Laser", "<PowerPack>4</PowerPack><RemainingUses>10</RemainingUses>");
+		Component("Bow", "<Loaded>5</Loaded>");
+		Component("Crossbow", "<Loaded>6</Loaded><Magazine><Item>11</Item></Magazine>");
+		Component("Pile", "<Contained>7</Contained>");
+		Component("Container", "<Contained>8</Contained><Locks><Lock>9</Lock></Locks>");
+		Component("Sheath", "<Content />");
+		Component("Unrelated", "<Loaded>10</Loaded>");
+		var changing = Component("Sheath", "<Contents><Content>100</Content></Contents>");
+		db.SaveChanges();
+		var documents = new PhysicalReferenceDocuments();
+		var ids = Enumerable.Range(1, 11).Select(x => (long)x).Append(100).ToArray();
+		var result = ComponentItemClaims.Exclude(db, ids, documents);
+		Assert.IsFalse(result.Incomplete);
+		Assert.AreEqual(10, result.Protected);
+		CollectionAssert.AreEqual(new long[] { 10, 100 }, result.Candidates);
+		changing.Definition = "<Definition><Content>10</Content></Definition>";
+		db.SaveChanges();
+		CollectionAssert.AreEqual(new long[] { 100 }, ComponentItemClaims.Exclude(db, ids, documents).Candidates);
+		changing.Definition = "<bad";
+		db.SaveChanges();
+		result = ComponentItemClaims.Exclude(db, ids, documents);
+		Assert.IsTrue(result.Incomplete);
+		CollectionAssert.AreEqual(new long[] { 10, 100 }, result.Candidates);
+		changing.Definition = "<Definition><Content>not-an-id</Content></Definition>";
+		db.SaveChanges();
+		Assert.IsTrue(ComponentItemClaims.Exclude(db, ids, documents).Incomplete);
+	}
 
 	[TestMethod]
 	public void ProcessClaims_CraftMatchesOnlyDetachedItemsAndProducts()
@@ -354,6 +448,7 @@ public class MaintenanceGuardTests
 		db.CharacterInstances.Add(new Db.CharacterInstance { Id = 1, PositionTargetId = 4, PositionTargetType = "Item" });
 		db.SaveChanges();
 		CollectionAssert.AreEqual(new long[] { 5 }, ItemCustodyReport.WithoutKnownClaims(db).Select(x => x.Id).ToArray());
+		CollectionAssert.AreEqual(new long[] { 5 }, ItemCustodyReport.UnplacedItems(db, [1, 2, 3, 4, 5, 6, 7, 8]));
 	}
 
 	[TestMethod]

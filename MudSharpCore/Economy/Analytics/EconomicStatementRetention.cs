@@ -160,12 +160,43 @@ public static class EconomicStatementRetention
 			.ToList();
 	}
 
+	private static IQueryable<DateTime> LegacyBankPeriods(FuturemudDatabaseContext db) =>
+		db.Set<EconomicStatementRetentionSummary>()
+			.Where(x => x.SourceType == (int)EconomicStatementSource.Bank &&
+			            x.PeriodType == (int)EconomicStatementPeriodType.UndatedLegacy)
+			.Select(x => x.PeriodStartUtc);
+
+	// The adoption marker is the eligibility clock. Its round-trip timestamp can have
+	// seven fractional digits, while the original MySQL DATETIME key stores none.
+	// Resume the actual key from an interrupted legacy run, including servers which
+	// rounded up on insert. Never guess between two partially populated buckets.
+	internal static DateTime LegacyBankPeriod(FuturemudDatabaseContext db, DateTime adoptionUtc)
+	{
+		var second = adoptionUtc.AddTicks(-(adoptionUtc.Ticks % TimeSpan.TicksPerSecond));
+		var periods = LegacyBankPeriods(db).Distinct().Take(2).ToArray();
+		if (periods.Length == 0) return second;
+		if (periods.Length == 1 && (periods[0] == second ||
+		    adoptionUtc - second >= TimeSpan.FromMilliseconds(500) && periods[0] - second == TimeSpan.FromSeconds(1)))
+		{
+			return DateTime.SpecifyKind(periods[0], DateTimeKind.Utc);
+		}
+
+		throw new InvalidOperationException(
+			"Existing undated bank statement periods disagree with the adoption time. Review the legacy summaries before continuing.");
+	}
+
 	private static EconomicStatementRetentionBatchResult RunBankBatch(
 		FuturemudDatabaseContext db, EconomyRetentionPolicy policy, DateTime nowUtc, int batchSize)
 	{
 		var adoptionSetting = db.StaticConfigurations.SingleOrDefault(x => x.SettingName == LegacyBankAdoptionSetting);
 		if (adoptionSetting is null)
 		{
+			if (LegacyBankPeriods(db).Any())
+			{
+				throw new InvalidOperationException(
+					$"Undated bank summaries already exist. Restore the original {LegacyBankAdoptionSetting} before continuing.");
+			}
+
 			adoptionSetting = new StaticConfiguration
 			{
 				SettingName = LegacyBankAdoptionSetting,
@@ -175,15 +206,16 @@ public static class EconomicStatementRetention
 			return new EconomicStatementRetentionBatchResult { WorkPerformed = true };
 		}
 
-		if (!DateTime.TryParse(adoptionSetting.Definition, CultureInfo.InvariantCulture,
-				System.Globalization.DateTimeStyles.RoundtripKind, out var adoptionUtc))
+		// The engine always writes a round-trip UTC instant. A date alone could
+		// grant eligibility early. Surface a failed queue instead of reporting it caught up.
+		if (!DateTime.TryParseExact(adoptionSetting.Definition, "O", CultureInfo.InvariantCulture,
+			    System.Globalization.DateTimeStyles.RoundtripKind, out var adoptionUtc) || adoptionUtc.Kind != DateTimeKind.Utc)
 		{
-			// A corrupt marker must never make undated historic records eligible for deletion.
-			return new EconomicStatementRetentionBatchResult();
+			throw new InvalidOperationException(
+				$"Invalid {LegacyBankAdoptionSetting}. Restore the original UTC timestamp before continuing.");
 		}
 
-		adoptionUtc = DateTime.SpecifyKind(adoptionUtc, DateTimeKind.Utc);
-		if ((nowUtc - adoptionUtc).TotalDays >= policy.DetailDays)
+		if (nowUtc - adoptionUtc >= TimeSpan.FromDays(policy.DetailDays))
 		{
 			var legacyRows = db.BankAccountTransactions
 				.Where(x => x.RealDateTime == null)
@@ -192,12 +224,13 @@ public static class EconomicStatementRetention
 				.ToList();
 			if (legacyRows.Count > 0)
 			{
+				var period = LegacyBankPeriod(db, adoptionUtc);
 				var inputs = legacyRows.Select(row => new DetailRow(
 					row.Id,
 					"BankAccount",
 					row.BankAccountId,
 					row.CurrencyIdAtBooking ?? 0L,
-					adoptionUtc,
+					period,
 					$"bank:type:{row.TransactionType}",
 					BankTransactionFlow((BankTransactionType)row.TransactionType, row.Amount),
 					row.AccountBalanceAfter,

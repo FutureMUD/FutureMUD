@@ -60,7 +60,7 @@ public static class PhysicalReferenceGuard
 		if ((checkRemains || checkCreators) &&
 		    !Check(ReferenceComponents(context, excludingItemId, checkRemains, checkCreators), "GameItemComponent",
 			    x => x.Id, x => x.Definition, x => PhysicalReferenceCodecs.Component(x.Type, x.Definition,
-				    id => owners.GetValueOrDefault(id)), targets, out diagnostic)) return false;
+				    id => owners.GetValueOrDefault(id), targets.Documents), targets, out diagnostic)) return false;
 		// Apply the payload budget to possible references. Empty native Effects envelopes
 		// are the common case and must not use up the entire limit on established worlds.
 		// Combine owner, position and effect checks in one read of each table. Shared

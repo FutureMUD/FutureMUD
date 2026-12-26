@@ -19,7 +19,7 @@ namespace MudSharp.Character;
 public sealed partial class CharacterArchiveService
 {
 	private sealed record OrdinaryRequest(IFuturemud World, long CharacterId, long BodyId, long TemplateId, int Revision,
-		NpcDisposition Disposition, DateTime Cutoff, bool Apply)
+		NpcDisposition Disposition, DateTime Cutoff, bool Apply, PhysicalReferenceDocuments? Documents)
 	{
 		public NpcCleanupPolicy Policy => Disposition.Effective;
 	}
@@ -83,11 +83,11 @@ public sealed partial class CharacterArchiveService
 	// An offline, accountless identity needs no controller, AI or login just to inspect
 	// its saved graph. A resident NPC must also pass the native runtime guards.
 	internal static string ProcessOrdinaryNpc(IFuturemud world, long characterId, long bodyId, long templateId, int revision,
-		NpcDisposition disposition, DateTime now, DateTime cutoff, bool apply)
+		NpcDisposition disposition, DateTime now, DateTime cutoff, bool apply, PhysicalReferenceDocuments? documents = null)
 	{
 		var actor = world.Actors.Get(characterId) ?? world.CachedActors.Get(characterId) ??
 		            world.Characters.Get(characterId) ?? world.NPCs.FirstOrDefault(x => x.Id == characterId);
-		var ordinary = new OrdinaryRequest(world, characterId, bodyId, templateId, revision, disposition, cutoff, apply);
+		var ordinary = new OrdinaryRequest(world, characterId, bodyId, templateId, revision, disposition, cutoff, apply, documents);
 		var result = ArchiveNpc(null, 0, actor, now, ordinary);
 		return result.Success ? result.Diagnostic : $"Held NPC #{characterId}. {result.Diagnostic}";
 	}

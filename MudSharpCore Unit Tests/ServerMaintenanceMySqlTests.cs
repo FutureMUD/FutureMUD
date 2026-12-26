@@ -2,6 +2,7 @@
 
 using System;
 using System.Linq;
+using System.Threading;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -53,22 +54,41 @@ public class ServerMaintenanceMySqlTests
 			Assert.IsTrue(preview.Success, preview.Message);
 			StringAssert.Contains(preview.Message, "Review #8, #9");
 			Assert.AreEqual(0, ServerMaintenanceStore.Load().Count);
-			Assert.IsTrue(service.Run("orphans", 0, 123).Success);
+			void Scan(ServerMaintenanceService owner, long revision)
+			{
+				var reply = owner.Run("orphans", revision, 123);
+				Assert.IsTrue(reply.Success, reply.Message);
+				Assert.IsTrue(SpinWait.SpinUntil(() =>
+				{
+					if (owner.Tasks.Single(x => x.Key == "orphans").Outcome == "Running") owner.Tick();
+					return owner.Tasks.Single(x => x.Key == "orphans").Outcome == "Succeeded";
+				}, TimeSpan.FromSeconds(30)));
+			}
+
+			Assert.IsNull(service.OrphanReport);
+			Scan(service, 0);
 			var first = service.Tasks.Single(x => x.Key == "orphans");
-			Assert.AreEqual(27L, first.Cursor);
+			Assert.AreEqual(500L, first.Cursor);
+			CollectionAssert.AreEqual(Enumerable.Range(8, 493).Select(i => (long)i).ToArray(),
+				service.OrphanReport!.Candidates.ToArray());
+			Assert.IsFalse(service.OrphanReport.ReachedEnd);
 			Assert.IsFalse(first.Result.Contains("#28", StringComparison.Ordinal));
 			var restarted = new ServerMaintenanceService(world.Object, TimeProvider.System, jobs,
 				ServerMaintenanceStore.Load(), ServerMaintenanceStore.Save);
 			var restored = restarted.Tasks.Single(x => x.Key == "orphans");
-			Assert.AreEqual(27L, restored.Cursor);
+			Assert.AreEqual(500L, restored.Cursor);
+			Assert.IsNull(restarted.OrphanReport);
 			Assert.AreEqual(DateTimeKind.Utc, restored.LastFinishedUtc!.Value.Kind);
 			Assert.AreEqual(first.Result, restored.Result);
 			Assert.AreEqual(first.History.Single(), restored.History.Single());
 			Assert.AreEqual(first.Result, restored.History.Single().Result);
 			Assert.AreEqual(first.Revision, restored.Revision);
 			Assert.AreEqual(123L, restored.LastRunByAccountId);
-			Assert.IsTrue(restarted.Run("orphans", restored.Revision, 123).Success);
-			StringAssert.Contains(restarted.Tasks.Single(x => x.Key == "orphans").Result, "Review #28, #29");
+			Scan(restarted, restored.Revision);
+			StringAssert.Contains(restarted.Tasks.Single(x => x.Key == "orphans").Result, "Review #501, #502");
+			Assert.AreEqual(500L, restarted.OrphanReport!.AfterId);
+			Assert.IsTrue(restarted.OrphanReport.ReachedEnd);
+			CollectionAssert.AreEqual(new long[] { 501, 502 }, restarted.OrphanReport.Candidates.ToArray());
 			Assert.AreEqual(0L, restarted.Tasks.Single(x => x.Key == "orphans").Cursor);
 			Assert.ThrowsExactly<DbUpdateConcurrencyException>(() =>
 				ServerMaintenanceStore.Save(first with { Revision = first.Revision + 1, Outcome = "Running" }));
@@ -104,7 +124,7 @@ public class ServerMaintenanceMySqlTests
 
 			using var isolated = FMDB.BeginIndependentScope(requireWrites: true);
 			using var session = new FMDB();
-			Assert.AreEqual(29, FMDB.Context.GameItems.Count());
+			Assert.AreEqual(502, FMDB.Context.GameItems.Count());
 			Assert.AreEqual(4L, FMDB.Context.ServerMaintenanceTasks.Single(x => x.TaskKey == "orphans").Revision);
 			VerifyVisitsAndDiscord(FMDB.Context, now);
 			VerifyCraftClaims(FMDB.Context, now);
@@ -118,7 +138,7 @@ public class ServerMaintenanceMySqlTests
 
 	private static void Seed(FuturemudDatabaseContext db, DateTime now)
 	{
-		var rows = Enumerable.Range(1, 29).Select(id => new Db.GameItem
+		var rows = Enumerable.Range(1, 502).Select(id => new Db.GameItem
 		{
 			Id = id, GameItemProtoId = 8, EffectData = "<Effects/>", SurfaceLiquidData = "",
 			OwnerId = id == 2 ? 77 : null,

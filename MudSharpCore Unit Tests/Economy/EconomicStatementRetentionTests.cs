@@ -43,6 +43,85 @@ public class EconomicStatementRetentionTests
 	}
 
 	[TestMethod]
+	[DataRow(0, -1, 0)]
+	[DataRow(2_965_422, -1, 0)]
+	[DataRow(9_999_999, -1, 0)]
+	[DataRow(4_999_999, 0, 0)]
+	[DataRow(7_000_000, 0, 0)]
+	[DataRow(5_000_000, 1, 1)]
+	[DataRow(9_999_999, 1, 1)]
+	public void LegacyBankPeriod_UsesStableStoredSecondAcrossRestarts(int fractionalTicks, int storedOffset, int expected)
+	{
+		using var db = LegacyDatabase();
+		var whole = new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+		if (storedOffset >= 0) AddLegacyPeriod(db, whole.AddSeconds(storedOffset));
+		var period = EconomicStatementRetention.LegacyBankPeriod(db, whole.AddTicks(fractionalTicks));
+		Assert.AreEqual(whole.AddSeconds(expected), period);
+		Assert.AreEqual(DateTimeKind.Utc, period.Kind);
+	}
+
+	[TestMethod]
+	public void LegacyBankPeriod_SplitOrUnrelatedPeriods_StopBeforeRemovingAnyDetail()
+	{
+		using var db = LegacyDatabase();
+		var whole = new DateTime(2026, 12, 26, 10, 39, 24, DateTimeKind.Utc);
+		AddLegacyPeriod(db, whole);
+		Assert.ThrowsExactly<InvalidOperationException>(() =>
+			EconomicStatementRetention.LegacyBankPeriod(db, whole.AddDays(1)));
+		Assert.ThrowsExactly<InvalidOperationException>(() =>
+			EconomicStatementRetention.LegacyBankPeriod(db, whole.AddSeconds(-1).AddMilliseconds(499)));
+		AddLegacyPeriod(db, whole.AddSeconds(1));
+		Assert.ThrowsExactly<InvalidOperationException>(() =>
+			EconomicStatementRetention.LegacyBankPeriod(db, whole.AddMilliseconds(765)));
+	}
+
+	[TestMethod]
+	[DataRow(null)]
+	[DataRow("bad timestamp")]
+	[DataRow("2020-01-01")]
+	[DataRow("2020-01-01T05:10:30.1234567")]
+	public void LegacyBankAdoption_UnusableClockFailsWithoutDeletingOrResettingHistory(string? marker)
+	{
+		using var db = LegacyDatabase();
+		var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+		if (marker is null)
+		{
+			AddLegacyPeriod(db, now.AddYears(-1));
+		}
+		else
+		{
+			db.StaticConfigurations.Add(new StaticConfiguration
+			{
+				SettingName = "EconomyRetentionBankLegacyAdoptionUtc", Definition = marker
+			});
+		}
+
+		db.BankAccountTransactions.Add(new BankAccountTransaction { Id = 7, BankAccountId = 1 });
+		db.SaveChanges();
+		var error = Assert.ThrowsExactly<InvalidOperationException>(() =>
+			EconomicStatementRetention.RunBatch(db, new EconomyRetentionPolicy(90, 2, 10), now, 500, 0));
+		StringAssert.Contains(error.Message, "EconomyRetentionBankLegacyAdoptionUtc");
+		Assert.IsFalse(db.ChangeTracker.HasChanges());
+		Assert.AreEqual(7L, db.BankAccountTransactions.Single().Id);
+	}
+
+	private static FuturemudDatabaseContext LegacyDatabase() => new(
+		new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString("N"), options => options.EnableNullChecks(false)).Options);
+
+	private static void AddLegacyPeriod(FuturemudDatabaseContext db, DateTime instant)
+	{
+		db.Add(new EconomicStatementRetentionSummary
+		{
+			SourceType = (int)EconomicStatementSource.Bank,
+			PeriodType = (int)EconomicStatementPeriodType.UndatedLegacy,
+			PeriodStartUtc = DateTime.SpecifyKind(instant, DateTimeKind.Unspecified),
+			OwnerType = "BankAccount", OwnerId = 1, CategoryKey = "__total"
+		});
+		db.SaveChanges();
+	}
+
+	[TestMethod]
 	public void BankSummary_UsesTransactionTypeForCreditAndDebitDirection()
 	{
 		var openingBalance = 0M;

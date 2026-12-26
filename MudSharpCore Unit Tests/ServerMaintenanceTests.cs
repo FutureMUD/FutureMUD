@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Accounts;
+using MudSharp.Character;
 using MudSharp.Commands.Modules;
 using MudSharp.Framework;
 using MudSharp.Framework.Scheduling;
@@ -23,6 +24,9 @@ public class ServerMaintenanceTests
 	{
 		public DateTime Now { get; set; } = new(2026, 12, 20, 4, 30, 0, DateTimeKind.Utc);
 		public override DateTimeOffset GetUtcNow() => new(Now);
+		public long Elapsed { get; set; }
+		public override long GetTimestamp() => Elapsed;
+		public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 	}
 
 	private static MaintenanceJob Job(string name = "test", int? minutes = null,
@@ -405,6 +409,223 @@ public class ServerMaintenanceTests
 		Assert.AreEqual("Succeeded", service.Tasks.Single(x => x.Key == "other").Outcome);
 		Assert.IsTrue(service.Tasks.Single(x => x.Key == "tracks").NextRunUtc > clock.Now.AddMinutes(59));
 		Assert.AreEqual(1, ServerMaintenanceJobs.TrackBacklogDelay(0, 2));
+	}
+
+	[TestMethod]
+	public void Backlog_ContinuesOverHeldPagesAndCursorlessBatchesWithoutChangingTheScheduleOrHolds()
+	{
+		var clock = new Clock();
+		var visited = new List<long>();
+		var job = Job("log", start: cursor =>
+		{
+			visited.Add(cursor);
+			return Task.FromResult(visited.Count switch
+			{
+				1 => new MaintenanceResult("All held", 500),
+				2 => new MaintenanceResult("Removed", MoreWork: true),
+				_ => new MaintenanceResult("Done")
+			});
+		}) with { DefaultRetention = new(15, null, [], null) };
+		var service = Create(clock, [job, Job("other")]);
+		MaintenanceTaskInfo State() => service.Tasks.Single(x => x.Key == job.Key);
+		Assert.IsTrue(service.SetAccountHold("log", 0, 42, 56, true).Success);
+		Assert.IsFalse(service.StartBacklog("log", 0, 42, 10).Success);
+		Assert.IsFalse(service.StartBacklog("log", 1, 0, 10).Success);
+		Assert.IsFalse(service.StartBacklog("log", 1, 42, 0).Success);
+		Assert.IsFalse(service.StartBacklog("log", 1, 42, 10001).Success);
+		Assert.IsTrue(service.StartBacklog("LOG", 1, 42, 10).Success);
+		Assert.AreEqual(1, visited.Count);
+		Assert.AreEqual(500L, State().Cursor);
+		Assert.AreEqual(1, service.Backlog!.CompletedPasses);
+		Assert.IsNull(service.Backlog.StopReason);
+		Assert.IsFalse(service.StartBacklog("other", 0, 42, 10).Success);
+		Assert.IsFalse(service.CancelBacklog("other", 42).Success);
+		Assert.IsFalse(service.CancelBacklog("log", 0).Success);
+		Assert.IsFalse(service.Configure("log", State().Revision, 42, 10, null).Success);
+		Assert.IsFalse(service.SetAccountHold("log", State().Revision, 42, 56, false).Success);
+		Assert.IsFalse(service.SetRetention("log", State().Revision, 42, 1, null).Success);
+		Assert.IsFalse(service.Run("log", State().Revision, 42).Success);
+		service.Tick();
+		Assert.AreEqual(2, visited.Count);
+		Assert.IsNull(service.Backlog.StopReason);
+		service.Tick();
+		service.Tick();
+		CollectionAssert.AreEqual(new long[] { 0, 500, 0 }, visited);
+		Assert.AreEqual(3, service.Backlog.CompletedPasses);
+		StringAssert.Contains(service.Backlog.StopReason!, "end");
+		Assert.AreEqual(7L, State().Revision);
+		Assert.AreEqual(56L, State().Retention!.HeldAccountIds!.Single());
+		Assert.IsNull(State().NextRunUtc);
+		Assert.IsTrue(State().History.All(x => x.AccountId == 42));
+		Assert.IsFalse(service.CancelBacklog("log", 42).Success);
+	}
+
+	[TestMethod]
+	public void Backlog_FinishesBusyOwnerWhileOneOffPassesRotate()
+	{
+		var job = Job(start: _ => Task.FromResult(new MaintenanceResult("More", Cursor: 51,
+			MoreWork: true, BacklogCursor: 30)));
+		var service = Create(new Clock(), [job]);
+		Assert.IsTrue(service.StartBacklog("test", 0, 7, 1).Success);
+		Assert.AreEqual(30L, service.Tasks.Single().Cursor);
+		Assert.IsTrue(service.Run("test", 2, 7).Success);
+		Assert.AreEqual(51L, service.Tasks.Single().Cursor);
+	}
+
+	[TestMethod]
+	public void Backlog_SharesTurnsWithOverdueWorkAndKeepsAnchoredDueTime()
+	{
+		var clock = new Clock();
+		var jobs = new[] { Job("manual", 60), Job("due", 1, _ =>
+			Task.FromResult(new MaintenanceResult("Still due", DefaultDelayMinutes: 0))) };
+		var service = Create(clock, jobs);
+		var due = service.Tasks.First(x => x.Key == "manual").NextRunUtc;
+		clock.Now = clock.Now.AddMinutes(1);
+		Assert.IsTrue(service.StartBacklog("manual", 0, 41, 3).Success);
+		service.Tick();
+		Assert.AreEqual(1, service.Backlog!.CompletedPasses);
+		service.Tick();
+		Assert.AreEqual(2, service.Backlog.CompletedPasses);
+		service.Tick();
+		service.Tick();
+		Assert.AreEqual(3, service.Backlog.CompletedPasses);
+		StringAssert.Contains(service.Backlog.StopReason!, "Pass limit");
+		Assert.AreEqual(2, service.Tasks.Single(x => x.Key == "due").History.Count);
+		var task = service.Tasks.Single(x => x.Key == "manual");
+		Assert.AreEqual(due, task.NextRunUtc);
+		Assert.AreEqual(3L, task.Cursor);
+		Assert.IsTrue(service.StartBacklog("manual", task.Revision, 41, 10).Success);
+		Assert.AreEqual(4L, service.Tasks.Single(x => x.Key == "manual").Cursor);
+		clock.Now = clock.Now.Add(ServerMaintenanceService.BacklogBudget);
+		service.Tick();
+		StringAssert.Contains(service.Backlog.StopReason!, "Time limit");
+		Assert.AreEqual(1, service.Backlog.CompletedPasses);
+	}
+
+	[TestMethod]
+	public void Backlog_MonotonicLimitStopsNewPassesAfterUtcClockMovesBack()
+	{
+		var clock = new Clock();
+		var service = Create(clock, [Job()]);
+		Assert.IsTrue(service.StartBacklog("test", 0, 7, 10).Success);
+		clock.Now = clock.Now.AddDays(-1);
+		clock.Elapsed += ServerMaintenanceService.BacklogBudget.Ticks;
+		service.Tick();
+		Assert.AreEqual(1, service.Backlog!.CompletedPasses);
+		StringAssert.Contains(service.Backlog.StopReason!, "Time limit");
+		Assert.AreEqual(2L, service.Tasks.Single().Revision);
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void Backlog_CancellationAndShutdownFinishAnInFlightPassExactlyOnce(bool shutdown)
+	{
+		var clock = new Clock();
+		var pending = new TaskCompletionSource<MaintenanceResult>();
+		var started = 0;
+		var applied = 0;
+		var service = Create(clock, [Job(start: _ => { started++; return pending.Task; })]);
+		Assert.IsTrue(service.StartBacklog("test", 0, 7, 50).Success);
+		Assert.AreEqual("Running", service.Tasks.Single().Outcome);
+		Assert.AreEqual(0, service.Backlog!.CompletedPasses);
+		if (!shutdown)
+		{
+			Assert.IsTrue(service.CancelBacklog("test", 9).Success);
+			Assert.IsFalse(service.StartBacklog("test", 1, 9, 50).Success);
+		}
+		pending.SetResult(new MaintenanceResult("More", 17, () => applied++));
+		if (shutdown) service.Stop();
+		service.Tick();
+		service.Tick();
+		Assert.AreEqual(1, started);
+		Assert.AreEqual(1, applied);
+		Assert.AreEqual(1, service.Backlog.CompletedPasses);
+		StringAssert.Contains(service.Backlog.StopReason!, shutdown ? "stopping" : "#9");
+		Assert.AreEqual(17L, service.Tasks.Single().Cursor);
+		Assert.AreEqual(7L, service.Tasks.Single().LastRunByAccountId);
+	}
+
+	[TestMethod]
+	[DataRow("partial", "Partial")]
+	[DataRow("fail", "Failed")]
+	[DataRow("claim", "Uncertain")]
+	[DataRow("receipt", "Uncertain")]
+	public void Backlog_StopsAfterPartialFailureAndUncertainCommit(string mode, string outcome)
+	{
+		var clock = new Clock();
+		var calls = 0;
+		var service = Create(clock, [Job(start: _ =>
+		{
+			calls++;
+			if (mode == "fail") throw new InvalidOperationException("deliberate failure");
+			return Task.FromResult(new MaintenanceResult("More", 5, Retry: mode == "partial"));
+		})], task =>
+		{
+			if (mode == "claim" && task.Revision == 1 || mode == "receipt" && task.Revision == 2)
+				throw new InvalidOperationException("lost reply");
+		});
+		Assert.IsFalse(service.StartBacklog("test", 0, 7, 10).Success);
+		service.Tick();
+		service.Tick();
+		Assert.AreEqual(outcome, service.Tasks.Single().Outcome);
+		Assert.IsNotNull(service.Backlog!.StopReason);
+		Assert.AreEqual(mode == "claim" ? 0 : 1, calls);
+		if (outcome != "Partial")
+			Assert.IsFalse(service.StartBacklog("test", service.Tasks.Single().Revision, 7, 3).Success);
+	}
+
+	[TestMethod]
+	public void OrphanReport_SeparatesReceiptSamplesFromScanPositionAndCapsCompletePages()
+	{
+		var clock = new Clock();
+		var service = Create(clock, [Job("orphans", start: after =>
+		{
+			var ids = Enumerable.Range((int)after + 1, 500).Select(x => (long)x).ToArray();
+			return Task.FromResult(new MaintenanceResult("Sample", after + 500,
+				Report: new ItemReportPage(ids[^1], ids, after == 500)));
+		}) with { ReportOnly = true }]);
+		Assert.IsTrue(service.StartBacklog("orphans", 0, 42, 300).Success);
+		var actor = Mock.Of<ICharacter>();
+		service.Tick();
+		var report = service.OrphanReport!;
+		Assert.AreEqual(1000, report.Candidates.Count);
+		Assert.AreEqual(0L, report.AfterId);
+		Assert.AreEqual(1000L, report.ThroughId);
+		Assert.IsTrue(report.Incomplete);
+		StringAssert.Contains(ImplementorModule.DescribeOrphanReport(report, 2, actor), "#51");
+		StringAssert.Contains(ImplementorModule.DescribeOrphanReport(report, int.MaxValue, actor), "Choose a page");
+		for (var i = 0; i < 300; i++) service.Tick();
+		Assert.AreEqual(ServerMaintenanceService.ReportCapacity, service.OrphanReport!.Candidates.Count);
+		Assert.AreEqual(200, service.Backlog!.CompletedPasses);
+		StringAssert.Contains(service.Backlog.StopReason!, "Report full");
+		var cursor = service.Tasks.Single().Cursor;
+		Assert.AreEqual(ServerMaintenanceService.ReportCapacity, cursor);
+		Assert.IsTrue(service.Run("orphans", service.Tasks.Single().Revision, 7).Success);
+		Assert.AreEqual(cursor, service.OrphanReport.AfterId);
+		Assert.AreEqual(cursor + 1, service.OrphanReport.Candidates[0]);
+		Assert.AreEqual(500, service.OrphanReport.Candidates.Count);
+		Assert.IsFalse(service.OrphanReport.Incomplete);
+	}
+
+	[TestMethod]
+	public void Backlog_AuthorisationDoesNotSurviveAServiceRestart()
+	{
+		var row = new ServerMaintenanceTask { TaskKey = "test", Revision = 2, LastOutcome = "Succeeded", Cursor = 1 };
+		var clock = new Clock();
+		var service = Create(clock, [Job()], null, row);
+		service.Tick();
+		Assert.IsNull(service.Backlog);
+		Assert.AreEqual(1L, service.Tasks.Single().Cursor);
+		Assert.IsTrue(service.StartBacklog("test", 2, 7, 10).Success);
+		Assert.IsTrue(service.CancelBacklog("test", 7).Success);
+		service.Tick();
+		Assert.AreEqual(2L, service.Tasks.Single().Cursor);
+		Assert.IsTrue(service.Configure("test", 4, 7, 60, null).Success);
+		row.LastOutcome = "Running";
+		service = Create(clock, [Job()], null, row);
+		Assert.IsFalse(service.StartBacklog("test", 2, 7, 10).Success);
+		Assert.AreEqual("Interrupted", service.Tasks.Single().Outcome);
 	}
 
 	[TestMethod]

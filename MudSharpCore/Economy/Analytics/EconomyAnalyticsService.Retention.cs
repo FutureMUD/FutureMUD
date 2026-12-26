@@ -75,7 +75,7 @@ public sealed partial class EconomyAnalyticsService
 			var summary = string.Join(", ", batches.Select(x =>
 				$"{RetentionQueues[x.Queue]} {(x.Failure is not null ? "failed" : x.Worked ? "compacted" : "caught up")}"));
 			return new MaintenanceResult(summary, Apply: () => ApplyRetentionPass(batches),
-				DefaultDelayMinutes: worked == 0 && failed == 0 ? 60 : 1, Retry: failed != 0);
+				DefaultDelayMinutes: worked == 0 && failed == 0 ? 60 : 1, Retry: failed != 0, MoreWork: worked > 0);
 		});
 	}
 

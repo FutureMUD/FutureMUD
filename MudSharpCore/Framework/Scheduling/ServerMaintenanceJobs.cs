@@ -1,5 +1,6 @@
 #nullable enable
 
+using MudSharp.Character;
 using MudSharp.Database;
 using MudSharp.Discord;
 using MudSharp.Economy;
@@ -25,7 +26,7 @@ internal static partial class ServerMaintenanceJobs
 
 		yield return new("periods",
 			"Trim up to 100 excess closed periods across zones using their existing retention counts. Period close still trims atomically. This never closes a period, collects tax or changes a calendar.",
-			null, _ => Periods(world, false), _ => Task.FromResult(new MaintenanceResult(Periods(world, true))));
+			null, _ => Periods(world, false).Summary, _ => Task.FromResult(Periods(world, true)));
 
 		yield return new("tracks",
 			"Trim up to 500 tracks above MaximumTrackCount, oldest persisted IDs first. The stock schedule takes another batch next heartbeat while over the cap. Local weather decay runs independently.",
@@ -35,7 +36,7 @@ internal static partial class ServerMaintenanceJobs
 				var count = Track.TrimExcess(world, BatchSize);
 				var remaining = Track.ExcessCount(world);
 				return Task.FromResult(new MaintenanceResult($"Removed {count:N0} tracks. {remaining:N0} still above the cap.",
-					DefaultDelayMinutes: TrackBacklogDelay(count, remaining)));
+					DefaultDelayMinutes: TrackBacklogDelay(count, remaining), MoreWork: count > 0 && remaining > 0));
 			});
 
 		yield return new("visits",
@@ -60,15 +61,17 @@ internal static partial class ServerMaintenanceJobs
 			null, task => RemainsMaintenance.DeadNpcs(world, task.Cursor, false).Summary,
 			task => Task.FromResult(RemainsMaintenance.DeadNpcs(world, task.Cursor, true)));
 
+		var documents = new PhysicalReferenceDocuments();
 		yield return new("ordinarynpcs",
 			"Inspect up to 100 ordinary dead NPCs past DeadNpcMaintenanceGraceDays. Check one physical graph per pass. Use the more protective of its original and currently published template policies. History forces archival. Both removal paths permanently prevent resurrection.",
-			null, task => OrdinaryNpcMaintenance.Inspect(world, task.Cursor, false).Summary,
-			task => Task.FromResult(OrdinaryNpcMaintenance.Inspect(world, task.Cursor, true)));
+			null, task => OrdinaryNpcMaintenance.Inspect(world, task.Cursor, false, documents).Summary,
+			task => Task.FromResult(OrdinaryNpcMaintenance.Inspect(world, task.Cursor, true, documents)));
 
+		var itemDocuments = new PhysicalReferenceDocuments();
 		yield return new("orphans",
-			"Report unplaced, unloaded items after checking known links, craft inputs, pending products and auction escrow. Other serialized references may exist. This task never deletes items.",
+			"Report unplaced, unloaded items after checking known links, components, craft inputs, pending products and auction escrow. Other serialized references may exist. This task never deletes items.",
 			null, task => ItemCustodyReport.Inspect(world, task.Cursor).Summary,
-			task => Task.FromResult(ItemCustodyReport.Inspect(world, task.Cursor)), ReportOnly: true);
+			task => ItemCustodyReport.Start(world, task.Cursor, itemDocuments), ReportOnly: true);
 
 		foreach (var job in RetentionJobs(world)) yield return job;
 	}
@@ -120,10 +123,10 @@ internal static partial class ServerMaintenanceJobs
 			using var handle = new FMDB();
 			var count = run(FMDB.Context);
 			return new MaintenanceResult($"{label}: {count:N0}." + (count == BatchSize ? " More may remain." : ""),
-				DefaultDelayMinutes: count == BatchSize ? 0 : null);
+				DefaultDelayMinutes: count == BatchSize ? 0 : null, MoreWork: count == BatchSize);
 		});
 
-	private static string Periods(IFuturemud world, bool apply)
+	private static MaintenanceResult Periods(IFuturemud world, bool apply)
 	{
 		var total = 0;
 		var removed = 0;
@@ -137,7 +140,7 @@ internal static partial class ServerMaintenanceJobs
 			if (apply && removed < 100) removed += zone.TrimClosedPeriods(100 - removed);
 		}
 
-		return $"{total:N0} excess closed periods. " + (apply ? $"Removed {removed:N0}. " : "") +
-		       string.Join(", ", zones);
+		return new MaintenanceResult($"{total:N0} excess closed periods. " + (apply ? $"Removed {removed:N0}. " : "") +
+			string.Join(", ", zones), MoreWork: removed > 0 && total > removed);
 	}
 }

@@ -43,7 +43,7 @@ public sealed partial class EmploymentPersistenceStore
 
 		if (apply) db.SaveChanges();
 		return new($"{pending.Length:N0} legacy hospital action steps {(apply ? "indexed" : "need indexing")}. " +
-			"No requests removed. Continue on the next pass.", cursor);
+			"No requests removed. Continue on the next pass.", cursor, MoreWork: true);
 	}
 
 	private static readonly JsonSerializerOptions HospitalLinkOptions = new()

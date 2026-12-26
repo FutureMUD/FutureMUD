@@ -10,6 +10,8 @@ The EconomicSettlementRecords migration adds the settlement index and the payrol
 
 The retention migration creates empty summary tables and five maintenance queue records. A world uses the default horizons on its first run. Existing journal history is compacted incrementally, with the same rules as later activity. Builders may change the horizons through `economy config retention`. [Automated retention](Economy_System_Workflows_and_Integration.md#automated-retention) The engine creates the default schedule on a writable startup. Founders manage it with [server maintenance](../Core/Server_Maintenance.md).
 
+The one-off backlog and whole-second legacy bank summary key use existing storage. They need no new migration or seeder replay. Preserve the existing `EconomyRetentionBankLegacyAdoptionUtc` setting when resuming a partial bank compaction.
+
 The `MaintenanceHistoryRetention` upgrade and blank snapshot add the policy, attribution, estate evidence and lookup columns and indexes. The engine supplies the disabled defaults without inserting active schedules. On the first writable upgraded load each existing auction house receives a UTC baseline for its legacy results. The first confirmed hospital history passes can index earlier action steps without expiring requests. No catalogue answers or world-specific seeder changes are required.
 
 ## Scope

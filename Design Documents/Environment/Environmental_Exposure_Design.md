@@ -46,6 +46,8 @@ Saving and display reads do not advance wetness, weather or exposure. The clock 
 
 Registry loading does not create the exposure service or evaluate partially loaded targets. Boot-time advances only reset the clock; the complete world registers its initial active set before the heartbeat starts. Loading saved contamination therefore starts a new interval without an offline injury backlog.
 
+An offline lookup can restore a character's saved location and effects after boot. That character and its body remain outside the exposure clock while in stasis and absent from the room. Login starts a fresh interval. An embodied projection anchor in stasis still receives exposure while that exact instance occupies the room. Another instance of the same identity cannot stand in for it. Corpse items retain their own exposure path.
+
 ## Ground contact
 
 A terrain can carry one optional `GroundHazard` with a damage type and two nonnegative rates. The exposure clock registers bodies in affected ground-level rooms even when both the body and the floor are dry. Movement start and stop settle elapsed time before switching rates. Terrain definition changes settle and refresh active exposure. Each substep uses rate × bodypart area × transmission × seconds × world scale for both damage and pain. The source key includes the room and damage type. Ground contact supplies no liquid or reagent.

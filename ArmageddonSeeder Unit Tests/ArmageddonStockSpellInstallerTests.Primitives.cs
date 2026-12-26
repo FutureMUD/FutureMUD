@@ -46,9 +46,16 @@ public partial class ArmageddonStockSpellInstallerTests
 		var settings = ArmageddonInstallation.Read(db)!;
 		if (missing == "strength") db.TraitDefinitions.Remove(db.TraitDefinitions.Single(x => x.Alias == "str"));
 		else if (missing == "viewer") db.FutureProgs.Single(x => x.Id == settings.NativeBindings[ArmageddonNativeBinding.AlwaysTrueProg]).AcceptsAnyParameters = false;
-		else db.SeederManagedRecords.Single(x => x.StableKey == ArmageddonProgressionInstaller.ManaResourceKey).Retired = true;
 		db.SaveChanges();
-		var result = ArmageddonStockSpellInstaller.Install(ArmageddonInstallationSettingsTests.Factory(db));
+		// All spells need the shared reserve. Lose it between the last committed slice and primitive preflight.
+		var result = ArmageddonStockSpellInstaller.Install(ArmageddonInstallationSettingsTests.Factory(db), (key, stage) =>
+		{
+			if (missing == "reserve" && key == "arm.spell.folded_pocket" && stage == ArmageddonInstallCheckpoint.AfterCommit)
+			{
+				db.SeederManagedRecords.Single(x => x.StableKey == ArmageddonProgressionInstaller.ManaResourceKey).Retired = true;
+				db.SaveChanges();
+			}
+		});
 		Assert.AreEqual(ArmageddonInstallStatus.Blocked, result.Status, string.Join("\n", result.Messages));
 		Assert.IsTrue(db.SeederManagedRecords.Any(x => x.StableKey == ArmageddonStockSpellContent.ReadAttunementKey));
 		Assert.IsFalse(db.SeederManagedRecords.Any(x => x.StableKey == "arm.spell.borrowed_tongues"));

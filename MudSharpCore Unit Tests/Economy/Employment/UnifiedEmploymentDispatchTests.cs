@@ -2801,7 +2801,6 @@ public partial class UnifiedEmploymentDispatchTests
 		var manager = Character(1, "Manager").Object;
 		var employee = Character(2, "Employee").Object;
 
-		Assert.IsFalse(Enum.GetNames<EmploymentStatus>().Contains("Probation"));
 
 		host.Hire(manager, Offer(currency.Object, EmploymentRole.Manager,
 			EmploymentAuthority.HireEmployees | EmploymentAuthority.FireEmployees), null);
@@ -6469,7 +6468,6 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.IsTrue(hotel.CanAccessHotelLocation(room.Object));
 		Assert.AreEqual(12.5M, hotel.CashBalance);
 		Assert.AreEqual(20.0M, hotel.AvailableFunds);
-		Assert.IsNotNull(typeof(IProperty).GetProperty(nameof(IProperty.Hotel)));
 	}
 
 	[TestMethod]

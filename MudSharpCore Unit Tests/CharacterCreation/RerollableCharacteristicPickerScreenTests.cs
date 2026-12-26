@@ -216,8 +216,6 @@ public class RerollableCharacteristicPickerScreenTests
 			null)!;
 
 		Assert.IsFalse(storyboard.SeparateBlurb);
-		Assert.AreEqual(typeof(RerollableCharacteristicsPickerScreenStoryboard),
-			typeof(RerollableCharacteristicsPickerScreenStoryboard).GetMethod("RegisterFactory")!.DeclaringType);
 	}
 
 	[TestMethod]

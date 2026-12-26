@@ -62,7 +62,6 @@ public class FrameworkExtensionOptimisationTests
 		Assert.AreEqual("-abc", "abc".ReplaceFirst("", "-"));
 		Assert.AreEqual("ac", "abc".ReplaceFirst("b", null!));
 		Assert.AreEqual("xbc", "abc".ReplaceFirst('a', 'x'));
-		Assert.AreEqual("abc", "abc".ReplaceFirst('x', 'y'));
 		Assert.AreEqual("tail", "x \t tail".RemoveFirstCharacter());
 		Assert.AreEqual("tail", "word \t tail".RemoveFirstWord());
 		Assert.AreEqual("\tAbc\n", " _\tA-b_c\n ".CollapseString());

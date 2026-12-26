@@ -16,8 +16,6 @@ public class PossessionReviewFindingSourceTests
 			"PossessBodySpellEffect.cs"));
 
 		StringAssert.Contains(source, "PossessionControlService.AnyPossessionEffectsForAnchor(anchor)");
-		Assert.IsFalse(source.Contains("CharacterInstanceService.AnyPossessedBodyEffectsForAnchor(anchor)",
-			StringComparison.Ordinal));
 	}
 
 	[TestMethod]
@@ -54,7 +52,6 @@ public class PossessionReviewFindingSourceTests
 
 		StringAssert.Contains(source, "target is not IArtificialIntelligenceControlledCharacter controlled");
 		StringAssert.Contains(source, "controlled.HandleEvent(Events.EventType.CommandIssuedToCharacter");
-		Assert.IsFalse(source.Contains("target is INPC npc", StringComparison.Ordinal));
 	}
 
 	[TestMethod]

@@ -18,6 +18,12 @@ namespace DatabaseSeeder_Unit_Tests;
 [TestClass]
 public class PsionicCombatSeederTests
 {
+	private static MagicCapability Capability(FuturemudDatabaseContext context, string school)
+	{
+		var id = context.MagicSchools.Single(x => x.Name == school).Id;
+		return context.MagicCapabilities.Single(x => x.MagicSchoolId == id);
+	}
+
 	private static FuturemudDatabaseContext Context()
 	{
 		var context = new FuturemudDatabaseContext(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
@@ -34,15 +40,17 @@ public class PsionicCombatSeederTests
 	public void Install_AdvancedSuiteCoversAllMechanics_WithoutBasicAccess()
 	{
 		using var context = Context(); new PsionicsSeeder().SeedData(context, new Dictionary<string, string> { ["install-psionics"] = "yes" });
+		var advanced = XElement.Parse(Capability(context, "Advanced Psionics").Definition);
+		var basic = XElement.Parse(Capability(context, "Basic Psionics").Definition);
 		foreach (var stock in PsionicStockContent.CombatPowers)
 		{
 			var power = context.MagicPowers.Single(x => x.Name == stock.Name);
 			var xml = XElement.Parse(power.Definition);
 			Assert.AreEqual(stock.Defense.HasValue ? "magicdefense" : "magicattack", power.PowerModel);
-			var entry = XElement.Parse(context.MagicCapabilities.Single(x => x.Name == "Advanced Psionics").Definition)
+			var entry = advanced
 				.Elements("Power").Single(x => (long?)x.Attribute("power") == power.Id);
 			Assert.AreEqual(stock.Band, (int)entry.Attribute("minvalue")!);
-			Assert.IsFalse(XElement.Parse(context.MagicCapabilities.Single(x => x.Name == "Basic Psionics").Definition)
+			Assert.IsFalse(basic
 				.Elements("Power").Any(x => (long?)x.Attribute("power") == power.Id));
 			if (!stock.Defense.HasValue) Assert.IsNotNull(context.WeaponAttacks.Find((long)xml.Element("WeaponAttack")!));
 			Assert.IsTrue(stock.Cost > 0 && stock.Cost <= PsionicStockContent.FocusCap);
@@ -62,7 +70,7 @@ public class PsionicCombatSeederTests
 		var power = context.MagicPowers.Single(x => x.Name == "Force Lance");
 		var definition = XElement.Parse(power.Definition); definition.SetElementValue("RangeInRooms", 7); power.Definition = definition.ToString();
 		var attack = context.WeaponAttacks.Find((long)definition.Element("WeaponAttack")!)!; attack.BaseDelay = 17;
-		var capability = context.MagicCapabilities.Single(x => x.Name == "Advanced Psionics");
+		var capability = Capability(context, "Advanced Psionics");
 		var cap = XElement.Parse(capability.Definition); cap.Elements("Power").Single(x => (long?)x.Attribute("power") == power.Id).SetAttributeValue("minvalue", 73);
 		var removed = context.MagicPowers.Single(x => x.Name == "Kinetic Parry");
 		cap.Elements("Power").Single(x => (long?)x.Attribute("power") == removed.Id).Remove(); capability.Definition = cap.ToString();

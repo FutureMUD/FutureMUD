@@ -22,6 +22,22 @@ namespace MudSharp_Unit_Tests;
 [TestCategory("Integration")]
 public partial class ArmageddonPreparedWorldSeederTests
 {
+	private static MagicCapability OwnedCapability(FuturemudDatabaseContext db, string variant, bool tracking = true)
+	{
+		var key = "arm.capability." + variant;
+		var id = db.SeederManagedRecords.AsNoTracking().Single(x => x.StableKey == key).LogicalId;
+		var capabilities = tracking ? db.MagicCapabilities.AsTracking() : db.MagicCapabilities.AsNoTracking();
+		return capabilities.Single(x => x.Id == id);
+	}
+
+	private static IEnumerable<MagicCapability> PersistedCapabilities(FuturemudDatabaseContext db)
+	{
+		foreach (var variant in new[] { "defiler", "preserver", "sorcerer" })
+		{
+			yield return OwnedCapability(db, variant, false);
+		}
+	}
+
 	private static readonly InMemoryDatabaseRoot PreparedStores = new();
 	private static DbContextOptions<FuturemudDatabaseContext> PreparedOptions() =>
 		new DbContextOptionsBuilder<FuturemudDatabaseContext>()
@@ -141,7 +157,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 		var (db, bindings) = Fixture(); using (db)
 		{
 			Completed(ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings));
-			var owned = db.MagicCapabilities.Single(x => x.Name == "Partial defiler"); var xml = XElement.Parse(owned.Definition);
+			var owned = OwnedCapability(db, "defiler"); var xml = XElement.Parse(owned.Definition);
 			xml.Element("Casting")!.Elements("Admission").Last().Remove(); owned.Definition = xml.ToString(); db.SaveChanges();
 			var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings); Completed(result);
 			Assert.AreEqual(3, result.Availability.Single(x => x.Variant == "defiler").StoredAdmissions.Count);

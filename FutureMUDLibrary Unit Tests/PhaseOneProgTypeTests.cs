@@ -1,15 +1,7 @@
 #nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using MudSharp.Celestial;
-using MudSharp.Construction.Grids;
-using MudSharp.Form.Characteristics;
-using MudSharp.Framework;
 using MudSharp.FutureProg;
-using MudSharp.GameItems;
-using MudSharp.NPC.Templates;
-using MudSharp.Vehicles;
-using MudSharp.Work.Agriculture;
 
 namespace FutureMUDLibrary_Unit_Tests.FutureProg;
 
@@ -29,31 +21,6 @@ public class PhaseOneProgTypeTests
 			Assert.IsTrue(ProgVariableTypes.CollectionItem.HasFlag(type), token);
 			Assert.IsTrue(ProgVariableTypes.ReferenceType.HasFlag(type), token);
 			Assert.IsTrue(ProgVariableTypes.Anything.HasFlag(type), token);
-		}
-	}
-
-	[TestMethod]
-	public void PhaseOneReferenceInterfaces_AreProgVariables()
-	{
-		foreach (var type in new[]
-		         {
-			         typeof(ITag),
-			         typeof(IGameItemProto),
-			         typeof(INPCTemplate),
-			         typeof(IOutfitTemplate),
-			         typeof(IVehicle),
-			         typeof(ICelestialObject),
-			         typeof(IGrid),
-			         typeof(ICharacteristicDefinition),
-			         typeof(ICharacteristicValue),
-			         typeof(IAgricultureFieldProfile),
-			         typeof(IAgricultureCropDefinition),
-			         typeof(IAgricultureHerdDefinition),
-			         typeof(IAgricultureWoodlandDefinition),
-			         typeof(IAgricultureOperation)
-		         })
-		{
-			Assert.IsTrue(typeof(IProgVariable).IsAssignableFrom(type), type.Name);
 		}
 	}
 

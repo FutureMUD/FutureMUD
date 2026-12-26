@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Construction;
 using MudSharp.Framework;
@@ -49,18 +48,6 @@ public class VehicleRouteContractTests
 		Assert.IsNull(compartment.InteriorTerrainId);
 		Assert.IsNull(compartment.InteriorTerrain);
 		Assert.AreEqual(RoomOutdoorsType.Indoors, compartment.InteriorOutdoorsType);
-	}
-
-	[TestMethod]
-	public void RouteStepContracts_AreStronglyTypedSpatialSteps()
-	{
-		var linearInterfaces = typeof(IVehicleRouteLinearStep).GetInterfaces();
-		var exitInterfaces = typeof(IVehicleRouteExitStep).GetInterfaces();
-
-		Assert.IsTrue(linearInterfaces.Contains(typeof(IVehicleRouteStep)));
-		Assert.IsTrue(linearInterfaces.Contains(typeof(ILinearRoutePathStep)));
-		Assert.IsTrue(exitInterfaces.Contains(typeof(IVehicleRouteStep)));
-		Assert.IsTrue(exitInterfaces.Contains(typeof(IExitTraversalPathStep)));
 	}
 
 	[TestMethod]

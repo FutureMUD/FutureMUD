@@ -55,19 +55,18 @@ public class StringTests
     public void TestExplodedStrings()
     {
         ExplodedString explode1 = new("This is a simple sentence to explode.");
-        ExplodedString explode2 = new("This one-has some \"nuances involved\"");
-        ExplodedString explode3 = new("a simple leather-bound book titled \"Grave Mistakes\"");
-        ExplodedString explode4 = new("");
+        ExplodedString explode2 = new("a simple leather-bound book titled \"Grave Mistakes\"");
+        Assert.AreEqual(0, new ExplodedString("").Words.Count);
 
         Assert.AreEqual(7, explode1.Words.Count);
         Assert.AreEqual("simple", explode1.Words[3]);
         Assert.AreEqual("explode", explode1.Words[6]);
 
-        Assert.AreEqual(8, explode3.Words.Count);
-        Assert.AreEqual("bound", explode3.Words[3]);
-        Assert.AreEqual("book", explode3.Words[4]);
-        Assert.AreEqual("Grave", explode3.Words[6]);
-        Assert.AreEqual("Mistakes", explode3.Words[7]);
+        Assert.AreEqual(8, explode2.Words.Count);
+        Assert.AreEqual("bound", explode2.Words[3]);
+        Assert.AreEqual("book", explode2.Words[4]);
+        Assert.AreEqual("Grave", explode2.Words[6]);
+        Assert.AreEqual("Mistakes", explode2.Words[7]);
     }
 
     [TestMethod]

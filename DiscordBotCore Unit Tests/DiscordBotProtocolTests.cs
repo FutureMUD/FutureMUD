@@ -22,6 +22,21 @@ namespace MudSharp_Unit_Tests;
 public class DiscordBotProtocolTests
 {
 	[TestMethod]
+	public void LongAnswersRemainVisibleBeforeTheConfirmationButton()
+	{
+		var reply = new DiscordRemoteResponse
+		{
+			Status = "confirmation", Text = "Accept for Marin\n" + new string('x', 3900) + "\nFinal words @everyone"
+		};
+		var chunks = DiscordResponseText.Split(DiscordResponseText.Confirmation(reply));
+		Assert.IsTrue(chunks.Count >= 3);
+		StringAssert.Contains(chunks[0], "Accept for Marin");
+		StringAssert.Contains(chunks[^1], "Final words");
+		StringAssert.Contains(chunks[^1], "Confirm this operation");
+		Assert.IsFalse(chunks[^1].Contains("@everyone"));
+	}
+
+	[TestMethod]
 	public void BotInboundDecoder_LegacyEngineDelimiter_PreservesNotificationCompatibility()
 	{
 		var decoder = TcpConnection.CreateInboundDecoder();

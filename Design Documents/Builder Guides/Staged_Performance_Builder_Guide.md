@@ -133,10 +133,14 @@ performance scene arm "Gate conversation run" repeat 300
 
 Replace the NPC keyword with a suitable local NPC. Use `performance scene here`
 as a player at the mark, then `performance scene start "Gate conversation run"`.
-The prompt supplies the run ID, cue number and answer key for
-`performance scene answer "<plan>" <run> <cue> <key>`. Use
-`performance scene status "<plan>"` to redisplay the current prompt. A response
-requires the same present, able player on the marked layer before the deadline.
+Each option includes a command such as `performance reply a24b80e1-2 peace`.
+Use the actual code on screen. It identifies that run and question. The longer
+`performance scene answer "<plan>" <run GUID> <cue> <key>` also works.
+Use `performance scene status "<plan>"` to repeat an open prompt. The reply
+window starts when the prompt appears. Only the initiating player can
+answer, using the same focused body at the question's room and layer.
+Guests cannot join. If the visitor is absent when a question starts, the
+ordinary cue grace period bounds the wait for their return.
 A timeout follows the authored timeout destination. Destinations are one-based
 cue numbers or `end` and must move forward. `scene end` stops fall-through
 between branches. Remove a question before removing a cue it targets. To name a cue, use
@@ -144,6 +148,12 @@ between branches. Remove a question before removing a cue it targets. To name a 
 exists, use it as a destination in `scene option` or change a timeout with
 `scene timeout <ask cue> <label|cue|end>`. Labels resolve to cue numbers
 when the command is entered. Use `scene label <cue> clear` to remove a label.
+
+Use `performance work edit "<draft>"` before each of the following operations. You can change a question or one option without rebuilding its branches.
+
+- `scene revise 2 gate 45 end Who sent you?` changes the prompt and timing while keeping the label and answers.
+- `scene option 2 peace 3 Request a hearing` updates the existing `peace` option in its original position. A new key adds an option. The keys `timeout` and `complete` are reserved for the runner.
+- `scene removeoption 2 leave` removes that response. Keep at least two options when publishing. Retarget affected options and timeouts before deleting a destination cue.
 
 Use `performance scene arm "<plan>" once 0` for a single attempt. Repeat cooldowns are
 real seconds from start. An attempt consumes the one-shot even if gathering or
@@ -158,13 +168,19 @@ for the existing grace period and then cancel.
 The full arm syntax is `performance scene arm "<plan>" once|repeat
 <seconds> [eligibility prog|none] [outcome prog|none]`. Quote prog names
 containing spaces. The eligibility prog must return Boolean and take one
-Character. The outcome prog must return Void and take Number and Text.
-It receives the plan ID and the last answer key, `timeout` if the final
-answer timed out, or `complete` if no question was answered. Use distinct
-keys for different outcomes. A staff-authored outcome can update registers
+Character. Choose a Void outcome prog with one of these signatures.
+
+| Parameters in order | Use |
+| --- | --- |
+| Number, Text | The production ID and final answer key. |
+| Number, Text, Text | Also receive the run ID. Store this value when an occurrence should grant a reward only once. |
+| Number, Text, Text, Character | Also receive the initiating visitor. Interactive scenes only. The callback requires that body to be available at completion. |
+
+The key is `timeout` if the final question timed out, or `complete` if
+there was no question. Use distinct keys for different outcomes. A staff-authored outcome can update registers
 or post to a board using existing FutureProg functions. It runs only after
 successful completion. A failed or interrupted invocation is marked pending
-and blocks further starts until staff inspect the effects and use
+and blocks further starts. Select the production and use `performance preview` to find the run ID, result key, participant and outcome prog. Check that occurrence against the applied effects before using
 `performance scene acknowledge "<plan>"`. Effects already applied are not
 rolled back or automatically retried.
 

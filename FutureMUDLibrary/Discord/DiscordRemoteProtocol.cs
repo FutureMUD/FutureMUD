@@ -20,6 +20,20 @@ public sealed record DiscordRemoteRequest
 	public Guid? ConfirmationId { get; init; }
 }
 
+/// <summary>Private, optional presentation hints. Controls never authorise or execute an answer.</summary>
+public enum DiscordEventPanel
+{
+	Inbox,
+	MultipleChoice,
+	FreeText,
+	Finish,
+	Continue,
+	Completed
+}
+
+public sealed record DiscordEventControls(DiscordEventPanel Panel, long AssignmentId = 0, string Prompt = "",
+	int Choices = 0, int Page = 1, int Pages = 1, long[]? Assignments = null);
+
 /// <summary>An attributed outcome, including a confirmation challenge or durable invocation identifier.</summary>
 public sealed record DiscordRemoteResponse
 {
@@ -28,6 +42,9 @@ public sealed record DiscordRemoteResponse
 	public string Text { get; init; } = "";
 	public Guid? InvocationId { get; init; }
 	public Guid? ConfirmationId { get; init; }
+
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public DiscordEventControls? EventControls { get; init; }
 }
 
 /// <summary>Encodes the versioned remote payload without quote/newline ambiguity in the compatibility command router.</summary>

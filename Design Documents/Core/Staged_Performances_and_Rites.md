@@ -344,7 +344,14 @@ start the scene without a player. Keep tokens in private staff-controlled progs
 and rotate them by disarming and rearming.
 
 An optional guarded outcome prog receives the plan ID and final answer key.
-The engine records a pending invocation before execution. A failed or
+It may also take the unique run ID as text and, on interactive plans, the
+initiating character. The plan preserves the visitor's identity and physical
+instance. A reply code identifies the run and cue. The engine checks the
+speaker independently, starts the timer at the first private prompt, and
+uses the cue grace period for an absent visitor.
+The engine records a pending invocation before execution and flushes
+world saves before clearing it, including when no borrowed cast or props
+need to be returned. A failed or
 interrupted callback requires staff review and acknowledgement before another
 start. No automatic replay is attempted because a prog may already have
 changed world state. See the [builder walkthrough](../Builder%20Guides/Staged_Performance_Builder_Guide.md)

@@ -23,10 +23,12 @@ internal sealed partial class DiscordRemoteService
 
 	internal DiscordRemoteService(IFuturemud world, IDiscordRemoteStore? store = null,
 		Func<DateTime>? utcNow = null, Func<long, IAccount?>? resolveAccount = null,
-		Func<IFuturemud, long, string, Action<bool, string>, string?>? submitEconomicSearch = null)
+		Func<IFuturemud, long, string, Action<bool, string>, string?>? submitEconomicSearch = null,
+		Func<long, IReadOnlyDictionary<long, string>>? eventRecipients = null)
 	{
 		_world = world;
 		_store = store ?? new DiscordRemoteStore();
+		_eventRecipients = eventRecipients ?? EventRecipients;
 		_utcNow = utcNow ?? (() => DateTime.UtcNow);
 		_resolveAccount = resolveAccount ?? (id =>
 		{
@@ -98,8 +100,11 @@ internal sealed partial class DiscordRemoteService
 
 	internal DiscordRemoteResponse? Process(DiscordRemoteRequest request, Action<DiscordRemoteResponse>? completed)
 	{
+		// A JSON serializer may use six characters for each escaped UTF-16 code unit.
+		// Keep the ordinary command limit and validate the decoded answer separately.
+		var argumentLimit = request.Operation == "events.answer" ? EventTextLimit * 6 + 512 : 8000;
 		if (request.RequestId == Guid.Empty || request.DiscordUserId == 0 || request.ChannelId == 0 ||
-		    request.Operation is null || request.Arguments is null || request.Arguments.Length > 8000)
+		    request.Operation is null || request.Arguments is null || request.Arguments.Length > argumentLimit)
 		{
 			return Response(request, "error", "Invalid Discord request.");
 		}
@@ -166,8 +171,10 @@ internal sealed partial class DiscordRemoteService
 					: Response(request, "denied", "Request ID belongs to a different operation or account.");
 			}
 			if (request.Operation == "hooks.run") { ValidateRunnableHook(hook!); }
-			string? confirmationPrompt = null;
-			var definitionFingerprint = hook is not null ? HookFingerprint(hook) :
+			var privateEvent = request.Operation.StartsWith("events.", StringComparison.Ordinal);
+			var reply = request.Operation == "events.answer" ? PrepareEventReply(args, account!.Id) : null;
+			string? confirmationPrompt = reply?.Confirmation;
+			var definitionFingerprint = reply is not null ? reply.View.Token : hook is not null ? HookFingerprint(hook) :
 				DiscordRemotePolicy.RequiresConfirmation(request.Operation, request.Arguments) &&
 				request.Operation is not ("account.unlink" or "admin.deauthorise")
 					? Hash(ReportConfirmationFingerprint(request, account, out confirmationPrompt)) : "";
@@ -195,7 +202,8 @@ internal sealed partial class DiscordRemoteService
 				}
 				if (request.ConfirmationId?.ToString("D") != existing.ConfirmationId)
 				{
-					return FromInvocation(request, existing);
+					return reply is null ? FromInvocation(request, existing)
+						: FromInvocation(request, existing) with { Text = reply.Confirmation };
 				}
 			}
 			else if (request.ConfirmationId is not null)
@@ -205,7 +213,7 @@ internal sealed partial class DiscordRemoteService
 			var invocation = existing ?? new DiscordRemoteInvocation
 			{
 				Id = request.RequestId.ToString("D"), DiscordUserId = request.DiscordUserId.ToString(CultureInfo.InvariantCulture),
-				AccountId = account?.Id, Operation = request.Operation, Arguments = request.Arguments,
+				AccountId = account?.Id, Operation = request.Operation, Arguments = privateEvent ? "{}" : request.Arguments,
 				Fingerprint = fingerprint, DefinitionFingerprint = definitionFingerprint, HookId = hook?.Id,
 				ProgId = hook?.ProgId, HookRevision = hook?.Revision,
 				CreatedUtc = now, UpdatedUtc = now
@@ -216,10 +224,11 @@ internal sealed partial class DiscordRemoteService
 				invocation.Status = "confirmation";
 				invocation.ConfirmationId = Guid.NewGuid().ToString("D");
 				invocation.ExpiresUtc = now.AddMinutes(2);
-				invocation.ResultText = confirmationPrompt ?? $"Confirm {request.Operation}. Arguments: {request.Arguments}. " +
+				invocation.ResultText = privateEvent ? "Private event confirmation pending." : confirmationPrompt ?? $"Confirm {request.Operation}. Arguments: {request.Arguments}. " +
 				                        "This may change persistent world state. Confirmation expires in two minutes.";
 				_store.SaveInvocation(invocation);
-				return FromInvocation(request, invocation);
+				return reply is null ? FromInvocation(request, invocation)
+					: FromInvocation(request, invocation) with { Text = reply.Confirmation };
 			}
 
 			if (request.Operation == "hooks.run" &&
@@ -227,6 +236,8 @@ internal sealed partial class DiscordRemoteService
 			{
 				return Response(request, "denied", "That hook is cooling down. Please wait before trying again.");
 			}
+			string? privateResult = null;
+			DiscordEventControls? controls = null;
 			invocation.Status = "invoking";
 			invocation.ConfirmationId = null;
 			invocation.UpdatedUtc = now;
@@ -240,9 +251,24 @@ internal sealed partial class DiscordRemoteService
 					if (error is null) return null;
 					throw new ArgumentException(error);
 				}
-				var text = ExecuteOperation(request, args, account, link, hook);
+				var text = request.Operation switch
+				{
+					"events.list" => ListEvents(account!.Id, args, out controls),
+					"events.show" => ShowEvent(ReadEvent(args, account!.Id), args, out controls),
+					"events.answer" => SubmitEventReply(reply!, out controls),
+					_ => ExecuteOperation(request, args, account, link, hook)
+				};
 				invocation.Status = "completed";
-				invocation.ResultText = text.Length > 12000 ? text[..12000] + "\n[Result truncated]" : text;
+				if (privateEvent)
+				{
+					// Preserve request idempotence without copying personal answers or story text into action history.
+					privateResult = text;
+					invocation.ResultText = "Private event request completed. Use /events list for the current state.";
+				}
+				else
+				{
+					invocation.ResultText = text.Length > 12000 ? text[..12000] + "\n[Result truncated]" : text;
+				}
 			}
 			catch (ArgumentException error)
 			{
@@ -256,7 +282,8 @@ internal sealed partial class DiscordRemoteService
 			}
 			invocation.UpdatedUtc = _utcNow();
 			_store.SaveInvocation(invocation);
-			return FromInvocation(request, invocation);
+			return privateResult is null ? FromInvocation(request, invocation)
+				: FromInvocation(request, invocation) with { Text = privateResult, EventControls = controls };
 		}
 		catch (Exception error) when (error is ArgumentException or JsonException or FormatException)
 		{
@@ -292,6 +319,17 @@ internal sealed partial class DiscordRemoteService
 	{
 		switch (request.Operation)
 		{
+			case "events.alerts":
+				if (args.TryGetProperty("enabled", out var alerts))
+				{
+					if (alerts.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+						throw new ArgumentException("Supply true or false for enabled.");
+					link!.EventAlertsEnabled = alerts.GetBoolean();
+					_store.SaveLink(link);
+				}
+				return link!.EventAlertsEnabled
+					? "Private Scripted Event alerts are on. You will receive a DM when an event is available."
+					: "Private Scripted Event alerts are off. You can still use /events list.";
 			case "economy.digest":
 				if (args.TryGetProperty("enabled", out var digestEnabled))
 				{
@@ -310,7 +348,8 @@ internal sealed partial class DiscordRemoteService
 					: "Your economy risk digest is off.";
 			case "account.linkstatus":
 				return ReportField("Linked account", $"{account!.Name} (#{account.Id})") + "\n" +
-				       ReportField("Private notifications", link!.NotificationsEnabled ? "On" : "Off");
+				       ReportField("Private notifications", link!.NotificationsEnabled ? "On" : "Off") + "\n" +
+				       ReportField("Scripted Event alerts", link.EventAlertsEnabled ? "On" : "Off");
 			case "account.unlink":
 				_store.RemoveLink(link!.DiscordUserId);
 				return "Your Discord account link and pending confirmations have been revoked.";

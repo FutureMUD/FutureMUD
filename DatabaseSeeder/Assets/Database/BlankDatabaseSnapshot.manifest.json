@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.12.1.0",
-  "LatestMigrationId": "20261222103613_TimedStoryAreas",
-  "GeneratedUtc": "2026-12-22T10:45:40.1541703Z"
+  "LatestMigrationId": "20261226023543_DiscordStoryDispatch",
+  "GeneratedUtc": "2026-12-26T02:46:05.4097212Z"
 }

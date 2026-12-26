@@ -119,6 +119,23 @@ public class DiscordCommandParityTests
 	}
 
 	[TestMethod]
+	public void BothEventPathsEncodeLongMultilingualAnswersWithinOneRequestFrame()
+	{
+		var answer = new string('港', 4000);
+		var payload = RemoteDiscordCommands.SerializeArguments("events.answer", [42L, "token", answer]);
+		Assert.IsTrue(RemoteDiscordCommands.TryParsePrefixArguments("events.answer", $"42 token {answer}",
+			out var prefix, out var error), error);
+		Assert.AreEqual(payload, prefix);
+		var frame = MudSharp.Discord.DiscordRemoteWire.SerializeRequest(new MudSharp.Discord.DiscordRemoteRequest
+		{
+			Operation = "events.answer", DiscordUserId = 42, ChannelId = 77, Arguments = payload
+		});
+		Assert.IsTrue(frame.Length + 7 <= MudSharp.Discord.DiscordBridgeProtocol.MaximumPayloadBytes);
+		using var parsed = JsonDocument.Parse(MudSharp.Discord.DiscordRemoteWire.DeserializeRequest(frame).Arguments);
+		Assert.AreEqual(answer, parsed.RootElement.GetProperty("response").GetString());
+	}
+
+	[TestMethod]
 	public void EventAnswersPreserveFreeTextAndMatchSlashPayload()
 	{
 		const string response = "I saw the cart: it had a red wheel.";

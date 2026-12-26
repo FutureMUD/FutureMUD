@@ -145,7 +145,7 @@ public static class PerformanceAuthoring
 			if (!work.RestrictedScene || sceneCue.Seconds is < 1 or > 3600 ||
 			    string.IsNullOrWhiteSpace(sceneCue.Text) || sceneCue.Answers.Count < 2 ||
 			    sceneCue.Answers.Select(a => a.Key).Distinct(StringComparer.Ordinal).Count() != sceneCue.Answers.Count ||
-			    sceneCue.Answers.Any(a => !IsSceneKey(a.Key) || string.IsNullOrWhiteSpace(a.Text) ||
+			    sceneCue.Answers.Any(a => !IsAnswerKey(a.Key) || string.IsNullOrWhiteSpace(a.Text) ||
 			        a.NextCue != -1 && (a.NextCue <= i || a.NextCue >= work.Cues.Count)) ||
 			    sceneCue.TimeoutCue != -1 && (sceneCue.TimeoutCue <= i || sceneCue.TimeoutCue >= work.Cues.Count))
 				return "Scene questions require a restricted work, two distinct answers, a timeout and forward-only destinations or end.";
@@ -437,7 +437,7 @@ public static class PerformanceAuthoring
 		actor.OutputHandler.Send($"Draft {candidate.Name.ColourName()} updated. Run {$"performance work validate \"{candidate.Name}\"".ColourCommand()} before publishing.");
 	}
 
-	private static string? EditScene(PerformanceWork work, StringStack args)
+	internal static string? EditScene(PerformanceWork work, StringStack args)
 	{
 		var op = args.PopSpeech().ToLowerInvariant();
 		if (op == "restrict")
@@ -461,7 +461,7 @@ public static class PerformanceAuthoring
 		{
 			if (!int.TryParse(args.PopSpeech(), out var n) || n < 1 || n > work.Cues.Count ||
 			    work.Cues[n-1].Verb != PerformanceVerb.Ask ||
-			    !SceneDestination(work, args.PopSpeech(), out var destination))
+			    !SceneDestination(work, args.PopSpeech(), out var destination) || destination >= 0 && destination < n)
 				return "Use scene timeout <ask cue> <later cue|label|end>.";
 			work.Cues[n-1].TimeoutCue = destination;
 			return null;
@@ -471,31 +471,53 @@ public static class PerformanceAuthoring
 			work.Cues.Add(new PerformanceCue { Verb = PerformanceVerb.EndScene });
 			return null;
 		}
-		if (op == "ask")
+		if (op is "ask" or "revise")
 		{
+			var index = work.Cues.Count + 1;
+			if (op == "revise" && (!int.TryParse(args.PopSpeech(), out index) || index < 1 || index > work.Cues.Count ||
+			                      work.Cues[index - 1].Verb != PerformanceVerb.Ask))
+				return "Use scene revise <ask cue> <place> <seconds> <timeout cue|end> <question>.";
 			var place = NormalizeKey(args.PopSpeech());
 			var seconds = args.PopSpeech();
 			var timeout = args.PopSpeech();
 			if (!int.TryParse(seconds, out var duration) || duration is < 1 or > 3600 ||
-			    !SceneDestination(work, timeout, out var destination) || string.IsNullOrWhiteSpace(args.SafeRemainingArgument))
-				return "Use scene ask <place> <seconds> <timeout cue|end> <question>.";
-			work.Cues.Add(new PerformanceCue { Verb = PerformanceVerb.Ask, Place = place,
-				Seconds = duration, TimeoutCue = destination, Text = args.SafeRemainingArgument });
+			    !SceneDestination(work, timeout, out var destination) || destination >= 0 && destination < index ||
+			    string.IsNullOrWhiteSpace(args.SafeRemainingArgument))
+				return "Give a place, 1 to 3600 seconds, a later timeout cue or end, and a question.";
+			var cue = op == "ask" ? new PerformanceCue { Verb = PerformanceVerb.Ask } : work.Cues[index - 1];
+			cue.Place = place;
+			cue.Seconds = duration;
+			cue.TimeoutCue = destination;
+			cue.Text = args.SafeRemainingArgument;
+			if (op == "ask") work.Cues.Add(cue);
 			return null;
 		}
-		if (op == "option")
+		if (op is "option" or "removeoption")
 		{
-			var number = args.PopSpeech();
+			if (!int.TryParse(args.PopSpeech(), out var n) || n < 1 || n > work.Cues.Count ||
+			    work.Cues[n - 1].Verb != PerformanceVerb.Ask)
+				return "Supply the number of an existing scene question.";
+			var answers = work.Cues[n - 1].Answers;
 			var key = NormalizeKey(args.PopSpeech());
-			var target = args.PopSpeech();
-			if (!int.TryParse(number, out var n) || n < 1 || n > work.Cues.Count ||
-			    work.Cues[n-1].Verb != PerformanceVerb.Ask || !IsSceneKey(key) ||
-			    !SceneDestination(work, target, out var destination) || string.IsNullOrWhiteSpace(args.SafeRemainingArgument))
-				return "Use scene option <ask cue> <key> <destination cue|end> <answer text>.";
-			work.Cues[n-1].Answers.Add(new SceneAnswer { Key = key, Text = args.SafeRemainingArgument, NextCue = destination });
+			var index = answers.FindIndex(a => a.Key == key);
+			if (op == "removeoption")
+			{
+				if (index < 0 || !args.IsFinished) return "Use scene removeoption <ask cue> <existing key>.";
+				answers.RemoveAt(index);
+				return null;
+			}
+
+			if (!IsAnswerKey(key))
+				return "Use a key made of letters, digits, hyphens or underscores. The keys timeout and complete are reserved.";
+			if (!SceneDestination(work, args.PopSpeech(), out var destination) || destination >= 0 && destination < n ||
+			    string.IsNullOrWhiteSpace(args.SafeRemainingArgument))
+				return "Use scene option <ask cue> <key> <later cue|label|end> <answer text>.";
+			var answer = new SceneAnswer { Key = key, Text = args.SafeRemainingArgument, NextCue = destination };
+			if (index < 0) answers.Add(answer);
+			else answers[index] = answer;
 			return null;
 		}
-		return "Use scene restrict, ask, label, timeout, option, or end.";
+		return "Use scene restrict, ask, revise, label, timeout, option, removeoption, or end.";
 	}
 
 	private static bool SceneDestination(PerformanceWork work, string value, out int index)
@@ -688,7 +710,7 @@ public static class PerformanceAuthoring
 			var removed = index - 1;
 			if (work.Cues.Where((_, i) => i != removed).Any(c => c.Verb == PerformanceVerb.Ask &&
 			    (c.TimeoutCue == removed || c.Answers.Any(a => a.NextCue == removed))))
-				return "A scene branch targets this cue. Remove its question first.";
+				return "A scene branch targets this cue. Retarget its option or timeout before removing it.";
 			work.Cues.RemoveAt(removed);
 			foreach (var cue in work.Cues.Where(c => c.Verb == PerformanceVerb.Ask))
 			{
@@ -803,6 +825,8 @@ public static class PerformanceAuthoring
 
 	private static bool IsSceneKey(string key) => IsCanonicalKey(key) &&
 		key.All(c => char.IsLetterOrDigit(c) || c is '-' or '_');
+
+	private static bool IsAnswerKey(string key) => IsSceneKey(key) && key is not ("timeout" or "complete");
 
 	private static bool IsSceneLabel(string key) => IsSceneKey(key) &&
 		!key.EqualTo("end") && !key.EqualTo("clear") && !int.TryParse(key, out _);
@@ -1031,7 +1055,7 @@ Fixture keys supply editable starting scripts. They do not bind rooms, props or 
 #5Staff building tools#0
 Use #3performance work list#0 to see all drafts and their work IDs. Use an ID in place of a work name to inspect, copy, edit, validate or publish a particular revision. Editing a published revision creates a new draft.
 
-#3performance work edit <work> scene restrict#0 hides a work from players. Use #3scene ask <place> <seconds> <timeout cue|end> <question>#0, #3scene option <ask cue> <key> <later cue|label|end> <text>#0, #3scene label <cue> <key>#0, #3scene timeout <ask cue> <cue|label|end>#0 and #3scene end#0 to build a scene. See #3performance scene help#0 for arming and triggers.
+#3performance work edit <work> scene restrict#0 hides a work from players. Use #3scene ask <place> <seconds> <timeout cue|end> <question>#0, #3scene option <ask cue> <key> <later cue|label|end> <text>#0, #3scene label <cue> <key>#0, #3scene timeout <ask cue> <cue|label|end>#0 and #3scene end#0 to build a scene. Repeat an option key to change its text and destination. Use #3scene removeoption <ask cue> <key>#0 to delete it. Use #3scene revise <ask cue> <place> <seconds> <later cue|end> <question>#0 to edit a question in place. The answer keys timeout and complete are reserved. See #3performance scene help#0 for arming and triggers.
 
 #3performance work edit <work> role eligibility <role> <prog name or ID>#0 accepts compatible public and private rules. A player copying a work with a private rule must replace or clear that rule before publication. Check #3performance work show <work>#0 to see the prog's name, ID and visibility.";
 }

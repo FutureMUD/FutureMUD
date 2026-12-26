@@ -340,6 +340,8 @@ public sealed partial class DiscordConnection : IDiscordConnection
                     Console.WriteLine($"Rejected malformed Discord command ({error.GetType().Name}).");
                 }
             }
+
+			PumpStoryDeliveries();
         }
         catch (Exception error) when (error is SocketException or IOException or DecoderFallbackException)
         {
@@ -354,6 +356,9 @@ public sealed partial class DiscordConnection : IDiscordConnection
         if (!_authenticated && commandName is not ("authsuccess" or "authfailure")) { return; }
         switch (commandName)
         {
+			case "storyreceipt":
+				if (_frameDecoder.IsVersion2) HandleStoryReceipt(ss);
+				return;
             case "remote":
                 if (!_frameDecoder.IsVersion2) { return; }
                 HandleRemoteCommand(ss);

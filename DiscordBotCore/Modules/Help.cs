@@ -65,7 +65,7 @@ public class Help : BaseCommandModule
                 **Linking your MUD account**
                 Log into a character on this game. Run `/register account:YourAccount` or `!register YourAccount`, then accept the request in the MUD. Check `/account linkstatus` or `!account linkstatus`. If you linked before the verified-link upgrade, register again and accept in game.
 
-                Use `/events list` to find your available scripted events. Use `/events show` with the assignment ID to read the current question and obtain its prompt token. Submit the ID, token and response with `/events answer` and confirm privately. Check the deadline before answering. If a prompt has changed, list and show the event again. The game records the outcome. You can continue in game with `events`.
+                Use `/events list` or **Open inbox** on a reminder. Select an event, read the question and press an option or **Write reply**. Review your response before selecting **Confirm**. For typed answers use `/events show` with the assignment ID, then submit the ID, prompt token and response with `/events answer`. Check the deadline before answering. If a prompt has changed, list and show the event again. The game records the outcome. You can continue in game with `events`.
 
                 Use `/events alerts` to view or change event notification preferences. Prefix commands also work, including `!events answer <id> <prompt> <text>` in a direct message. Use slash commands for private answers in servers. Private responses are never sent to a public channel.
 

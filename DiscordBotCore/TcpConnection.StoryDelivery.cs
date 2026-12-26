@@ -13,11 +13,32 @@ namespace Discord_Bot;
 
 public partial class TcpConnection
 {
-	private sealed class DeliveryProgress
+	internal sealed class DeliveryProgress(DiscordStoryDelivery delivery)
 	{
-		public required string Fingerprint { get; init; }
-		public int NextChunk { get; set; }
-		public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
+		private readonly string _kind = delivery.Kind;
+		private readonly ulong _destination = delivery.Destination;
+		private IReadOnlyList<string>? _remaining;
+		private bool _complete;
+
+		internal int NextChunk { get; private set; }
+		internal DateTime UpdatedUtc { get; private set; } = DateTime.UtcNow;
+
+		internal IReadOnlyList<string> Prepare(DiscordStoryDelivery current)
+		{
+			if (current.Kind != _kind || current.Destination != _destination)
+				throw new InvalidOperationException("Delivery destination changed.");
+			// Honour edits until publication starts. Then keep the same version for every remaining
+			// chunk. A lost receipt on an already complete post only needs another acknowledgement.
+			if (_complete) return [];
+			return _remaining ?? DiscordResponseText.Split(StoryText(current.Text));
+		}
+
+		internal void Sent(IReadOnlyList<string> chunks)
+		{
+			UpdatedUtc = DateTime.UtcNow;
+			_complete = ++NextChunk == chunks.Count;
+			_remaining = _complete ? null : chunks;
+		}
 	}
 
 	private static readonly SemaphoreSlim DeliveryGate = new(1, 1);
@@ -56,15 +77,13 @@ public partial class TcpConnection
 			var cutoff = DateTime.UtcNow.AddHours(-24);
 			foreach (var id in new List<Guid>(Deliveries.Keys))
 				if (Deliveries[id].UpdatedUtc < cutoff) Deliveries.Remove(id);
-			var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-				System.Text.Encoding.UTF8.GetBytes(delivery.Encode())));
 			if (!Deliveries.TryGetValue(delivery.Id, out var progress))
 			{
 				if (Deliveries.Count >= 4096) throw new InvalidOperationException("Delivery cache full.");
-				Deliveries.Add(delivery.Id, progress = new DeliveryProgress { Fingerprint = fingerprint });
+				Deliveries.Add(delivery.Id, progress = new DeliveryProgress(delivery));
 			}
-			if (progress.Fingerprint != fingerprint) throw new InvalidOperationException("Delivery ID reused.");
-			var chunks = DiscordResponseText.Split(StoryText(delivery.Text));
+
+			var chunks = progress.Prepare(delivery);
 			// Resolve the destination before sending. A failed DM never falls back to a channel.
 			DiscordChannel? channel = null;
 			DiscordDmChannel? dm = null;
@@ -81,11 +100,15 @@ public partial class TcpConnection
 			while (progress.NextChunk < chunks.Count)
 			{
 				var message = new DiscordMessageBuilder().WithContent(chunks[progress.NextChunk]);
-				if (dm is not null) await dm.SendMessageAsync(message);
+				if (dm is not null)
+				{
+					if (progress.NextChunk == chunks.Count - 1)
+						message.AddComponents(DiscordEventComponents.Inbox(delivery.Destination));
+					await dm.SendMessageAsync(message);
+				}
 				else if (channel is not null) await channel.SendMessageAsync(message);
 				else throw new InvalidOperationException("Missing destination.");
-				progress.NextChunk++;
-				progress.UpdatedUtc = DateTime.UtcNow;
+				progress.Sent(chunks);
 			}
 			ok = true;
 		}

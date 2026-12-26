@@ -82,6 +82,12 @@ internal class ScriptedEventFreeTextQuestion : SaveableItem, IScriptedEventFreeT
     public bool IsAnswered { get; private set; }
     public int DisplayOrder { get; private set; }
 
+	internal void AcceptPersistedText(string text)
+	{
+		Answer = text;
+		IsAnswered = true;
+	}
+
     public void SetAnswer(string answer)
     {
         Answer = answer;

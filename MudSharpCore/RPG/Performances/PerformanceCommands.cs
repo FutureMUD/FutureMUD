@@ -13,6 +13,12 @@ public sealed partial class PerformanceService
 	public const string Help = """
 		A work is a reusable script. A production is one staging of a published revision with a cast, venue and props.
 
+		#5Local NPC scenes#0
+		  #3performance scene here#0 - find a scene at your current location.
+		  #3performance scene start "<production>"#0 - begin an available scene.
+		  #3performance reply <code> <key>#0 - type the short command in your personal prompt.
+		  #3performance scene status "<production>"#0 - repeat an open question.
+
 		#5Taking part#0
 		  #3performance calls#0 — list parts you qualify for at your present room and layer.
 		  #3performance signin "<production>" <role>#0 — register in person for a part assigned to you.
@@ -43,7 +49,7 @@ public sealed partial class PerformanceService
 
 	public const string StaffHelp = Help + "\n\n" + """
 		#5Staff building tools#0
-		  #3performance scene help#0 � author, arm and control restricted NPC scenes.
+		  #3performance scene help#0 - author, arm and control restricted NPC scenes.
 		  #3performance work list#0 also includes other authors' drafts. Use a work ID to disambiguate revisions.
 		  #3performance bind place <mark> <room ID>#0 — bind a room remotely at your current layer.
 		  #3performance bind exit <leg> <direction>#0 — resolve an exit from its bound origin. Bind both endpoints first.
@@ -60,6 +66,7 @@ public sealed partial class PerformanceService
 		var cmd = args.PopSpeech().ToLowerInvariant();
 		if (cmd == "work") { PerformanceAuthoring.Execute(a,args,this); return; }
 		if (cmd == "scene") { a.OutputHandler.Send(SceneCommand(a, args)); return; }
+		if (cmd == "reply") { a.OutputHandler.Send(ReplyToScene(a, args)); return; }
 		a.OutputHandler.Send(Dispatch(a,cmd,args));
 	}
 

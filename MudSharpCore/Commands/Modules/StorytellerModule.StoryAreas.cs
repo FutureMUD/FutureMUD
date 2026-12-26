@@ -75,12 +75,13 @@ Example for a two-answer template with a seven-day vote and no callbacks
 					try
 					{
 						var opinion = ParseOpinion(actor.Gameworld, ss);
-						db.StoryArcs.Add(new StoryArc
+						var consultation = new StoryArc
 						{
 							StoryAreaId = id, Definition = JsonSerializer.Serialize(opinion), Phase = StoryProgress.Queued
-						});
+						};
+						db.StoryArcs.Add(consultation);
 						db.SaveChanges();
-						actor.OutputHandler.Send("Queued the personal opinion consultation.");
+						actor.OutputHandler.Send($"Queued personal opinion consultation #{consultation.Id.ToString("N0", actor).ColourValue()}.");
 					}
 					catch (InvalidOperationException ex)
 					{
@@ -94,6 +95,15 @@ Example for a two-answer template with a seven-day vote and no callbacks
 						var plan = StoryDefinition.Read(arc);
 						report.AppendLine();
 						report.Append($"#{arc.Id.ToString("N0", actor)} {plan.Name.ColourName()} {arc.Phase.ColourValue()}");
+						if (plan.Opinion)
+						{
+							if (arc.Phase == StoryProgress.Investigating && arc.StartedUtc is { } start)
+								report.Append($" | replies open {LocalTime(actor, start.AddMinutes(plan.PreludeMinutes))}");
+							if (arc.EndsUtc is { } end) report.Append($" | reply deadline {LocalTime(actor, end)}");
+							if (arc.Outcome is not null) report.Append(" | common outcome");
+							continue;
+						}
+
 						if (arc.ClosesUtc.HasValue) report.Append($" | voting deadline {LocalTime(actor, arc.ClosesUtc.Value)}");
 						if (arc.Winner is not null && arc.Tally is not null)
 						{
@@ -156,18 +166,28 @@ Example for a two-answer template with a seven-day vote and no callbacks
 					{
 						var plan = StoryDefinition.Read(target);
 						var text = new StringBuilder($"Arc #{arcId.ToString("N0", actor)} · {plan.Name.ColourName()} · {target.Phase.ColourValue()}");
-						if (plan.Opinion)
-							text.AppendLine($"Personal opinion consultation. Investigation {plan.PreludeMinutes:N0} minutes, replies {plan.VoteMinutes:N0} minutes.");
 						text.AppendLine();
+						if (plan.Opinion)
+						{
+							var replyWindow = TimeSpan.FromMinutes(plan.VoteMinutes).Describe(actor);
+							text.AppendLine(plan.PreludeMinutes == 0
+								? $"Personal opinion consultation. Replies open immediately for {replyWindow}."
+								: $"Personal opinion consultation. Investigation {TimeSpan.FromMinutes(plan.PreludeMinutes).Describe(actor)}, replies {replyWindow}.");
+							text.AppendLine("Everyone reaches the same outcome. Abstention is available.");
+						}
 						string DisplayId(long? progId, string fallback = "none") =>
 							progId is { } value ? $"#{value.ToString("0", actor)}".ColourValue() : fallback;
-						text.AppendLine($"Template {DisplayId(plan.TemplateId)}, electorate {DisplayId(plan.Electorate, "all active PCs")}, gate {DisplayId(plan.Gate)}, resolver {DisplayId(plan.Resolve)}, effect {DisplayId(plan.Effect)}");
+						text.Append($"Template {DisplayId(plan.TemplateId)}, electorate {DisplayId(plan.Electorate, "all active PCs")}, gate {DisplayId(plan.Gate)}");
+						if (!plan.Opinion) text.Append($", resolver {DisplayId(plan.Resolve)}");
+						text.AppendLine($", effect {DisplayId(plan.Effect)}");
 						if (plan.Weighted) text.AppendLine("Weighted electorate. Each positive point total is fixed at opening.");
-						text.AppendLine($"Vote {TimeSpan.FromMinutes(plan.VoteMinutes).Describe(actor)}, caretaker {TimeSpan.FromMinutes(plan.CaretakerMinutes).Describe(actor)}");
+						if (!plan.Opinion)
+							text.AppendLine($"Vote {TimeSpan.FromMinutes(plan.VoteMinutes).Describe(actor)}, caretaker {TimeSpan.FromMinutes(plan.CaretakerMinutes).Describe(actor)}");
 						text.AppendLine(plan.Question.SubstituteANSIColour());
 						foreach (var option in plan.Options)
 						{
-							text.AppendLine($"{option.Key.ColourName()} ({TimeSpan.FromMinutes(option.WorkMinutes).Describe(actor)}) {option.Before.SubstituteANSIColour()}");
+							if (!plan.Opinion) text.Append($"{option.Key.ColourName()} ({TimeSpan.FromMinutes(option.WorkMinutes).Describe(actor)}) ");
+							text.AppendLine(option.Before.SubstituteANSIColour());
 							text.AppendLine(option.After.SubstituteANSIColour());
 						}
 
@@ -178,8 +198,8 @@ Example for a two-answer template with a seven-day vote and no callbacks
 						else
 						{
 							var offsets = plan.Developments.Select(x => TimeSpan.FromMinutes(x).Describe(actor));
-							text.AppendLine($"Developments occur {offsets.ListToString()} after work starts.");
-							if (target.Phase is StoryProgress.Active or StoryProgress.Developing &&
+							text.AppendLine($"Developments occur {offsets.ListToString()} after {(plan.Opinion ? "the investigation" : "work")} starts.");
+							if (target.Phase is StoryProgress.Active or StoryProgress.Developing or StoryProgress.Investigating &&
 							    target.NextStep < plan.Developments.Length &&
 							    target.StartedUtc?.AddMinutes(plan.Developments[target.NextStep]) is { } due &&
 							    due < target.EndsUtc)

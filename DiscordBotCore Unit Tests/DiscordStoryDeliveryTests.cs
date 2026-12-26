@@ -33,6 +33,27 @@ public class DiscordStoryDeliveryTests
 	}
 
 	[TestMethod]
+	public void EditedBoardDelivery_RetriesTheLatestUnsentPostButNeverMixesPublishedRevisions()
+	{
+		var original = new DiscordStoryDelivery(Guid.NewGuid(), "board", 88, "Old title");
+		var pending = new TcpConnection.DeliveryProgress(original);
+		Assert.AreEqual("Old title", pending.Prepare(original)[0]);
+		// The first attempt failed before sending. The author then edited the title and body.
+		var edited = original with { Text = "Updated title " + new string('x', 2200) };
+		var chunks = pending.Prepare(edited);
+		StringAssert.StartsWith(chunks[0], "Updated title");
+		Assert.AreEqual(2, chunks.Count);
+		pending.Sent(chunks);
+		var latest = original with { Text = "An unrelated revision" };
+		Assert.AreSame(chunks, pending.Prepare(latest));
+		Assert.AreEqual(1, pending.NextChunk);
+		pending.Sent(chunks);
+		Assert.AreEqual(0, pending.Prepare(latest).Count);
+		Assert.ThrowsExactly<InvalidOperationException>(() => pending.Prepare(latest with { Destination = 91 }));
+		Assert.ThrowsExactly<InvalidOperationException>(() => pending.Prepare(latest with { Kind = "event" }));
+	}
+
+	[TestMethod]
 	public void StoryDelivery_RequiresAuthentication()
 	{
 		Assert.IsTrue(DiscordTcpCommandRouter.TryParse("storydelivery abc", out var command));

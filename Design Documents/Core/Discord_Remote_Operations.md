@@ -8,7 +8,7 @@ Deploy the updated bot before the updated engine. The bot accepts legacy engine 
 
 Run the normal engine database upgrade. The original Discord migration creates `DiscordAccountLinks`, `DiscordHooks`, `DiscordIntegrationSettings` and `DiscordRemoteInvocations`. Migration `20261125040236_AddDiscordEconomyRiskDigest` adds each recipient’s subscription and last observed incidents to their account link. Existing and new links start opted out. The engine owns these records. The bot keeps a local `accountlinks.data` mirror for legacy commands.
 
-Configure the Discord application with the bot and application-command installation permissions. The bot registers the standalone commands and the `/game`, `/account`, `/admin`, `/justice`, `/npc`, `/storyteller`, `/economy` and `/hooks` groups. All of these commands also accept the configured message prefix or a bot mention. Set the engine’s `UseDiscordBot` configuration to true to enable the bridge. Each privileged request checks the linked MUD account’s current authority.
+Configure the Discord application with the bot and application-command installation permissions. The bot registers the standalone commands and the `/game`, `/account`, `/events`, `/admin`, `/justice`, `/npc`, `/storyteller`, `/economy` and `/hooks` groups. All of these commands also accept the configured message prefix or a bot mention. Set the engine’s `UseDiscordBot` configuration to true to enable the bridge. Each privileged request checks the linked MUD account’s current authority.
 
 Bot settings include explicit installation-owner Discord IDs for bot administration. Protect the bot token and shared bridge secret. Bind the listener to loopback for same-host deployment; explicitly select a private interface/protected transport when deploying across hosts. Existing engine connection/authentication settings remain implementor-restricted.
 
@@ -26,6 +26,31 @@ Slash results are ephemeral. Expanded prefix commands and sensitive compatibilit
 
 Both command forms use bold labels for fields and fixed-width blocks for tables and diagnostics. Each part of a long fixed-width report has its own code fence. Ordinary replies show the result directly. Confirmation prompts and unsuccessful outcomes retain their status headings.
 
+## Private Scripted Events
+
+Use a verified account with Player authority or higher. The usual server and channel restrictions apply, including to direct-message requests. Use the slash commands in an allowed server if direct-message commands are restricted. Never type a private answer into a public channel as a prefix command. Discord can show the original message to other people even when the bot refuses to process it.
+
+Choose **Open inbox** on a reminder or run `/events list`. Open an assignment by number and read to the final page. Press an **Option** button or use **Write reply** for a free-text question. Submitting the form gives you a private preview. Check the character and the full answer. Only **Confirm** records the answer. Use **Continue** to read the next question, or return to the inbox to choose a different event.
+
+The inbox shows five assignments per page. The bot offers numbered buttons for up to twenty choices. For larger sets, use the typed command below. A button in a DM follows the same server and channel restrictions as a typed DM. If those restrictions exclude DMs, use `/events list` in an allowed channel.
+
+| Task | Slash command | Prefix example in a DM |
+| --- | --- | --- |
+| List due assignments across your characters | `/events list` | `!events list` |
+| Read the current question, with an optional page | `/events show id:34 page:1` | `!events show 34 1` |
+| Choose the first visible option | `/events answer id:34 prompt:<code> response:1` | `!events answer 34 <code> 1` |
+| Submit a written response | `/events answer id:34 prompt:<code> response:I left at noon.` | `!events answer 34 <code> I left at noon.` |
+| Check the private alert preference | `/events alerts` | `!events alerts` |
+| Turn alerts on or off | `/events alerts enabled:true` | `!events alerts false` |
+
+For typed replies, use the assignment ID in the list and the current prompt code from `show`. Inspect all pages before answering. Each reply is final once confirmed. Check the character and the full answer, then press **Confirm** within two minutes and before any event deadline. Written replies accept up to 4,000 UTF-16 code units, subject to the client’s input limit. A longer response can be written in game.
+
+Conditional choices, text, branch targets, personal opinions, weighted ballots and consequence progs all run in the MUD. The engine resolves the assigned character, even when offline, without logging them in or making them issue a command. The final answer completes the normal journal entry. If an in-game session stopped on a final result screen, `show` can offer **Finish event** or the typed response `finish`. The invitation and the record remain accessible in game without Discord.
+
+A character can be in only one place in the questionnaire. If their available answers or eligibility change, or another session gets there first, reopen the event. If the connection drops during confirmation, check `/events list`, `show` and the character journal before trying again. A repeated completed request returns a private status message. The engine retains the request fingerprint and status without storing private prompts, text answers or results in the Discord action log. An uncertain on-choice effect requires the usual [staff recovery](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md#recover-an-interrupted-consequence).
+
+Scripted Event DMs are an independent opt-in. Existing links start with alerts off. A DM announces availability without exposing the title, character, question or answer. Newly subscribed players can receive reminders for already due assignments. Disabling alerts leaves both the Discord inbox and in-game event menu usable.
+
 ## Bot administrator access and MUD rank
 
 An installation owner can grant bot administrator access with `/authorise user:@StaffMember` or `!authorise @StaffMember`. This adds that Discord ID to `AdminUsers` in this bot’s `settings.json`. The owner is identified by `OwnerUserIds`. When that list is empty, the first entry in `AdminUsers` is the owner. Each bot installation has its own list.
@@ -39,6 +64,9 @@ Discord uses the same layout as the in-game staff map, with the live room overla
 The expanded staff commands get their authority directly from the linked MUD account’s current rank. Each command enforces its required rank and context. Bot-access revocation also checks installation ownership. The server’s Discord roles and the user’s appearance in the command picker do not grant MUD authority.
 
 ## Publishing public information
+
+HighAdmin staff can configure [one-way board mirrors](../Builder%20Guides/Boards_and_Helpfiles_Builder_Guide.md#mirror-a-public-board-to-discord) with `discordconfig mirror`. This routes new public posts to a designated guild channel. Private event replies have no channel fallback.
+
 
 `/game landmarks` lists up to 20 visible room landmarks in room ID order. Use the last ID with `/game landmarks after:<id>` for the next page. Use `/game landmark id:<id>` for the room description, terrain, meeting-place and safe-quit flags, and any visible landmark text.
 
@@ -159,6 +187,9 @@ Detailed request/result text expires after 30 days; minimal IDs/fingerprints/sta
 The wire uses FMD2, a big-endian payload length and UTF-8. Frames are limited to 64 KiB in both directions, including encoded remote envelopes. Length limits apply after JSON/base64 encoding. Incoming fragments/coalesced frames and complete writes are handled explicitly.
 
 ## Checking an installation
+
+For events, use a test account and a private test guild. Check link status, opt in, distribute a future-dated questionnaire and verify that exactly one due alert appears under normal conditions. Use **Open inbox** and open the same event in game. Confirm a numbered answer and check that the earlier in-game prompt cannot replace it. Use **Continue**, send a multiline form, check the preview and confirm. Repeat from a typed command and let the confirmation expire. Check the eventual journal, the consequence count and the absence of answer text in action history. On a dedicated test board, check the route, publish one test notice, revoke the route, then post again. No old or subsequent notice should be copied.
+
 
 In a permitted Discord channel, try `/game landmarks` and `!game landmarks` before linking an account. Then link a staff account, use `/account linkstatus` to check the binding, and select a jurisdiction with `/justice status` or `!justice status`. If a command is missing from Discord’s picker, check application-command installation and bot registration. If it reports that the game is unavailable, check `UseDiscordBot` and the authenticated bridge connection.
 

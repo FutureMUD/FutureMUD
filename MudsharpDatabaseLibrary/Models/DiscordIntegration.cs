@@ -9,10 +9,30 @@ public class DiscordAccountLink
 	public string DiscordUserId { get; set; } = "";
 	public long AccountId { get; set; }
 	public bool NotificationsEnabled { get; set; }
+	public bool EventAlertsEnabled { get; set; }
 	/// <summary>Null when opted out. Otherwise contains the last observed economy digest incident keys.</summary>
 	public string? EconomyRiskDigestState { get; set; }
 	public DateTime CreatedUtc { get; set; }
 	public virtual Account Account { get; set; } = null!;
+}
+
+/// <summary>A delivery receipt and retry cursor. The content stays on the original event or board post.</summary>
+public class DiscordStoryDispatch
+{
+	public string Id { get; set; } = "";
+	public long? ScriptedEventId { get; set; }
+	public virtual ScriptedEvent? ScriptedEvent { get; set; }
+	public long? BoardPostId { get; set; }
+	public virtual BoardPost? BoardPost { get; set; }
+	public string Destination { get; set; } = "";
+	public int Attempts { get; set; }
+	public DateTime? NextAttemptUtc { get; set; }
+	public DateTime? DeliveredUtc { get; set; }
+}
+
+public partial class Board
+{
+	public string? DiscordChannelId { get; set; }
 }
 
 public class DiscordHook

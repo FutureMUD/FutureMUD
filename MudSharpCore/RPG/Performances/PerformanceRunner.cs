@@ -101,8 +101,8 @@ public sealed partial class PerformanceService
 	private string? Gather(PerformancePlan p)
 	{
 		if (Work(p).RestrictedScene && !p.SceneAmbient &&
-		    (p.ScenePlayerId is not { } id || _world.Actors.Get(id) is not { } visitor ||
-		     !PresentPc(visitor) || !At(p, Work(p).Cues[0].Place, visitor)))
+		    (Actor(p.SceneVisitor) is not { } visitor ||
+		     !ScenePlayer(visitor) || !At(p, Work(p).Cues[0].Place, visitor)))
 		{
 			End(p, false, "The initiating player left the scene.");
 			return "The initiating player left the scene.";
@@ -162,8 +162,8 @@ public sealed partial class PerformanceService
 	{
 		p.Prompted = p.Yielded = false;
 		p.FinishAfterUtc = null;
-		p.DueUtc = DateTime.UtcNow.AddSeconds(Work(p).Cues.ElementAtOrDefault(p.Cue) is { Verb: PerformanceVerb.Ask } ask
-			? ask.Seconds : p.CueGraceSeconds);
+		// Bound preparation and absent visitors separately from the actual reply window.
+		p.DueUtc = DateTime.UtcNow.AddSeconds(p.CueGraceSeconds);
 		p.Reason = "";
 	}
 
@@ -291,10 +291,11 @@ public sealed partial class PerformanceService
 		}
 		if (cue.Verb == PerformanceVerb.Ask && work.RestrictedScene)
 		{
-			var visitor = p.ScenePlayerId is { } id ? _world.Actors.Get(id) : null;
-			if (!p.Prompted && visitor is not null && PresentPc(visitor) && At(p, cue.Place, visitor))
+			var visitor = Actor(p.SceneVisitor);
+			if (!p.Prompted && visitor is not null && ScenePlayer(visitor) && At(p, cue.Place, visitor))
 			{
 				visitor.OutputHandler.Send(ScenePrompt(p, cue));
+				p.DueUtc = DateTime.UtcNow.AddSeconds(cue.Seconds);
 				p.Prompted = true;
 				Save(p);
 			}

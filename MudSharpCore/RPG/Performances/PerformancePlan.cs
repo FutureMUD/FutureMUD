@@ -55,7 +55,7 @@ public sealed class PerformancePlan
 	public DateTime? SceneNextUtc { get; set; }
 	public long SceneEligibilityProg { get; set; }
 	public long SceneOutcomeProg { get; set; }
-	public long? ScenePlayerId { get; set; }
+	public CastMember? SceneVisitor { get; set; }
 	public string SceneOutcome { get; set; } = "";
 	public bool SceneOutcomePending { get; set; }
 	public PerformanceState State { get; set; }

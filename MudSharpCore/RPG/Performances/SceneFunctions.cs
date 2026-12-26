@@ -31,13 +31,13 @@ internal sealed class StartNpcSceneFunction(IList<IFunction> parameters, IFuture
 			new List<string> { "plan", "visitor", "token" },
 			new List<string> { "The armed scene plan ID", "The local player character", "The staff-issued scene token" },
 			"Starts an armed interactive NPC scene for a local eligible player. Returns whether it started.",
-			"Performances", ProgVariableTypes.Boolean));
+			"Performances", ProgVariableTypes.Boolean, allowedContexts: [FutureProgCompilationContext.StandardFutureProg]));
 		FutureProg.RegisterBuiltInFunctionCompiler(new FunctionCompilerInformation(
 			"startnpcscene", new[] { ProgVariableTypes.Number, ProgVariableTypes.Text },
 			(pars, world) => new StartNpcSceneFunction(pars, world, true),
 			new List<string> { "plan", "token" },
 			new List<string> { "The armed ambient scene plan ID", "The staff-issued scene token" },
 			"Starts an explicitly armed ambient NPC scene without a player. Returns whether it started.",
-			"Performances", ProgVariableTypes.Boolean));
+			"Performances", ProgVariableTypes.Boolean, allowedContexts: [FutureProgCompilationContext.StandardFutureProg]));
 	}
 }

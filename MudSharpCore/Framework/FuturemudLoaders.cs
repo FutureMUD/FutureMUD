@@ -630,6 +630,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
         // Boot-finished hooks can populate a large world. Begin the live heartbeat
         // after those callbacks so their runtime is not replayed as overdue ticks.
         HeartbeatManager.FuzzyFiveMinuteHeartbeat += () => EmploymentHiringPass.For(this).Run(this);
+		HeartbeatManager.FuzzyFiveSecondHeartbeat += () => NpcAbsences.For(this).Run(this);
 		ServerMaintenance = ServerMaintenanceService.Start(this);
 		_ambientEchoes ??= new AmbientEchoService(this, TimeProvider.System, Random.Shared);
 		_ambientEchoes.Reload();
@@ -3086,6 +3087,11 @@ For information on the syntax to use in emotes (such as those included in bracke
 				{
 					// Already in the offline character cache. The hiring pass owns re-entry.
 					EmploymentHiringPass.TrackDormant((INPC)newNpc);
+					continue;
+				}
+
+				if (newNpc is INPC resident && NpcAbsences.For(this).Restore(resident))
+				{
 					continue;
 				}
 

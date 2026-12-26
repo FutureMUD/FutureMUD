@@ -149,7 +149,7 @@ public static class PathSearch
 
 	// A later edge can be several rooms away. CanManipulateItem and CanUnlock deliberately
 	// require physical proximity, so only use them when actually standing at that edge.
-	internal static bool CouldOpenOnArrival(ICharacter actor, IRoomExit side)
+	internal static bool CouldOpenOnArrival(ICharacter actor, IRoomExit side, bool useKeys = true)
 	{
 		var door = side.Exit.Door;
 		if (door is null || !ReferenceEquals(door.InstalledExit, side.Exit) ||
@@ -164,7 +164,7 @@ public static class PathSearch
 			return true;
 		}
 
-		if (door.WhyCannotOpen(actor.Body) != WhyCannotOpenReason.Locked ||
+		if (!useKeys || door.WhyCannotOpen(actor.Body) != WhyCannotOpenReason.Locked ||
 		    door.Parent.EffectsOfType<IOverrideLockEffect>().Any(x => x.Applies(actor)))
 		{
 			return false;

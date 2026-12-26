@@ -185,6 +185,12 @@ NPC-template and live-NPC attachment are separate:
 
 This is why the same AI definition can be attached at template level and also attached or removed on specific live NPCs.
 
+#### Scheduled NPC absence
+
+`requestnpcabsence(character, text)` defers an opt-in departure until the next world check. The text names a Boolean character prog whose true result means stay away. The pending request is transient and tied to the primary NPC, original room and layer. The service rechecks eligibility before and after evaluating the rule. A character who is busy, injured, detained, staff-controlled, assigned to a performance, in a group or party, employed or providing an escort cannot use this feature to leave. Employment stasis and companion caching keep their own lifecycles.
+
+The ordinary NPC logout saves `ScheduledNpcAbsence` with the rule ID. The world keeps the same offline actor in its cache, registers it on boot without a room login and evaluates only outstanding requests and absences on a fuzzy five-second heartbeat. A false, missing or invalid rule releases the actor through ordinary room login. Login clears the marker and tracking. Death and archival cannot trigger a replacement. `isnpcaway(number)` looks up a tracked identity without loading any character.
+
 #### Group AI Templates
 Group AI templates persist through `GroupAiTemplate` rows:
 
@@ -558,6 +564,14 @@ It adds FutureProg-driven path control such as:
 - target selection
 - fallback location selection
 - waypoint routing
+
+#### Destinations and route selection
+
+`PathToLocationAI` stays put when the primary prog returns no room or the current ordinary room. The planner checks ordinary and hybrid routes to the primary before evaluating a fallback. Arriving at that fallback is sufficient. If the fallback is absent or also unreachable, the AI can seek the nearest reachable configured waypoint. The start-path prog receives the actual destination of the chosen path, including when the path ends at a waypoint.
+
+`SearchDistance` defaults to 12 and accepts 1–50 exits or the equivalent spatial cost. An optional `PathRoomProg` takes a character and a candidate location and returns a Boolean. The planner caches room decisions for one search and checks each exit separately. A zero ID leaves the map unrestricted. A stale configured ID blocks the search. Relaxed obstruction planning still respects the room rule. The rule chooses routes for this AI and has no effect on other movement.
+
+Door planning projects access from the approaching side for a door farther down the route. A key-using walker needs accessible keys for all the locked mechanisms. A walker without key use cannot count on those keys. At the door itself ordinary interaction checks still determine whether the character can unlock, open and pass through it.
 
 Its concrete AI definitions use the same persisted door, key, guard, forced-movement, and door-smashing options as `PathingAIBase`. Construction and reload restore those common options before the first path search, while older definitions that omit an option retain the legacy `false` default. The specialised FutureProg and aggression fields are still loaded only by their owning class.
 

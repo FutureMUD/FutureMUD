@@ -109,6 +109,12 @@ Use `performance book once "<local date and time>"` for a future call. Append `e
 
 The Mass, concert with ushers and procession walkthroughs include complete binding examples and interruption rehearsals. [Worked productions](../Core/Staged_Performances_and_Rites.md#playing-the-prototype)
 
+## Let an audience follow the timetable
+
+Use `performancephase(productionNumber, room)` with a production and one of its bound rooms. A visitor might start walking while the result is `booked` for today and wait while it is `gathering` or `performing`. After a recurring service the result can jump straight to `otherday` because the next booking is already in place. A conditional booking returns `conditional` before its call. One-off runs can return `completed` or `cancelled`. An empty result means the binding or production is unavailable.
+
+Have the local timetable decide which public occasions to visit. Leave the visitor free to come and go, without signing them into a role. `performancecommitted(character)` lets other activities yield to an existing cast assignment, registration or return journey.
+
 ## Add local instructions for players
 
 Use a setting help topic to tell parishioners where registration takes place or concertgoers how to reach the gallery. With staff help-editing permission, enter `hedit new "Parish Services" Religion Attendance [tagline]`, replacing `[tagline]` with a short description. Enter the public text in the editor. Include the local meeting place, the exact command a player should type, and what they should expect to see next.

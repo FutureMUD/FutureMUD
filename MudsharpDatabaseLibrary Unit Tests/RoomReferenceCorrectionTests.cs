@@ -255,6 +255,13 @@ public class RoomReferenceCorrectionTests
 	}
 
 	[TestMethod]
+	public void ScheduledNpcAbsence_PreservesReturnRuleThatSharesALegacyRoomId()
+	{
+		const string xml = "<Effects><Effect><Type>ScheduledNpcAbsence</Type><Element><Rule>9000</Rule></Element></Effect></Effects>";
+		Assert.AreSame(xml, RoomReferenceXml.Rewrite(xml, false, Map(), "Characters #1.EffectData"));
+	}
+
+	[TestMethod]
 	public void EffectFactories_CustomSerializer_RefusesAndBuiltInInventoryMatchesSource()
 	{
 		Assert.ThrowsExactly<InvalidOperationException>(() => RoomReferenceXml.Rewrite("<Effects><Effect><Type>CustomEffect</Type><Effect/></Effect></Effects>", false, Map(), "Bodies #8.EffectData"));

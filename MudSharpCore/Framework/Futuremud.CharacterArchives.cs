@@ -18,6 +18,7 @@ public partial class Futuremud
 		if (character.Location is { } site) Influences?.Leave(character, site);
 		MudSharp.Form.Material.EnvironmentalExposureService.ForgetExisting(this, character);
 		MudSharp.Economy.Employment.EmploymentHiringPass.ForgetDormant(character);
+		MudSharp.NPC.NpcAbsences.For(this).Forget(character);
 		_actors.RemoveAll(x => x.Id == character.Id);
 		_characters.RemoveAll(x => x.Id == character.Id);
 		_NPCs.RemoveAll(x => x.Id == character.Id);

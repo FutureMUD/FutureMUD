@@ -187,6 +187,7 @@ Replanted Bodyparts
 ResidueContamination
 RoleSkillBonusClaims
 RoomWeather
+ScheduledNpcAbsence
 SecondWindExhausted
 ServingCustodialSentence
 ShopStallNoGetEffect

@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace Discord_Bot;
 
-public class TcpConnection
+public partial class TcpConnection
 {
 	private const int ReadBufferSize = 4096;
 	public const int MaximumIncomingCommandBytes = DiscordTcpFrameDecoder.MaximumFrameBytes;
@@ -118,6 +118,9 @@ public class TcpConnection
             case "accountnotification":
                 await HandleAccountNotificationAsync(ss);
                 return;
+			case "storydelivery":
+				await HandleStoryDeliveryAsync(ss.RemainingArgument);
+				return;
 			case "accountcreated":
 				await _discordBot.AnnounceToAdminChannel(DiscordBotProtocol.AccountCreatedMessage(command.Payload, _discordBot.GameName));
 				return;

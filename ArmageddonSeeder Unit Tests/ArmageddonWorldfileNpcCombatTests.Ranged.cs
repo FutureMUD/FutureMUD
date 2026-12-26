@@ -78,7 +78,8 @@ public partial class ArmageddonWorldfileNpcCombatTests
 		Assert.AreEqual((int)AutomaticMovementSettings.FullyAutomatic, stationary.MovementManagement, "Can still close inside its room.");
 		Assert.AreSame(stationary, Setting("ranged", true, false), "Broad eligibility does not need duplicate profiles per species.");
 		var throwing = Setting("throw", false, true);
-		Assert.AreEqual("Throw and Close (Auto)", throwing.Name);
+		Assert.IsTrue(throwing.GlobalTemplate);
+		Assert.AreEqual(fixture.Db.CharacterCombatSettings.Single(x => x.Name == "Melee (Auto)").Id, Setting("melee", false, true).Id);
 		Assert.AreEqual((int)CombatStrategyMode.StandardMelee, throwing.PreferredMeleeMode);
 		Assert.IsFalse(throwing.Name.Contains("Armageddon"));
 		var runtime = fixture.NativeRuntime();

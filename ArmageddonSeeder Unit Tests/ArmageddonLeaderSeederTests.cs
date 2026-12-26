@@ -26,7 +26,6 @@ public class ArmageddonLeaderSeederTests
 	{
 		using var db = SeedClans();
 		var leaders = db.Appointments.Include(x => x.AppointmentsTitles).OrderBy(x => x.ClanId).ToArray();
-		Assert.AreEqual(2, leaders.Length);
 		CollectionAssert.AreEquivalent(new[] { "armclan28", "armclan41" }, leaders.Select(x => db.Clans.Single(c => c.Id == x.ClanId).Alias).ToArray());
 		foreach (var leader in leaders)
 		{

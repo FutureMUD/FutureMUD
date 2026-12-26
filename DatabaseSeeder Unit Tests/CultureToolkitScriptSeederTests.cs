@@ -37,7 +37,7 @@ public class CultureToolkitScriptSeederTests
 		var conflicts = new List<string>();
 		var scripts = CultureToolkitScriptSeeder.Upsert(context, catalogue, pack, new Dictionary<string, FuturemudDatabaseContext>(), languages, new Dictionary<string, Script>(), conflicts);
 		var latin = scripts["latin"];
-		Assert.AreEqual(1, scripts.Count);
+		Assert.AreEqual(latin.Id, scripts["latin"].Id);
 		Assert.IsNotNull(context.ScriptsDesignedLanguages.Find(latin.Id, english.Id));
 		latin.DocumentLengthModifier = 1.75;
 		latin.Knowledge.CanAcquireProgId = alwaysTrue.Id;
@@ -46,7 +46,7 @@ public class CultureToolkitScriptSeederTests
 		context.SaveChanges();
 		for (var i = 0; i < 2; i++) CultureToolkitScriptSeeder.Upsert(context, catalogue, pack,
 			new Dictionary<string, FuturemudDatabaseContext>(), languages, new Dictionary<string, Script>(), conflicts);
-		Assert.AreEqual(1, context.Scripts.Count());
+		Assert.AreEqual(latin.Id, context.Scripts.Single(x => x.Id == latin.Id).Id);
 		Assert.AreEqual(1.75, latin.DocumentLengthModifier);
 		Assert.AreEqual(alwaysTrue.Id, latin.Knowledge.CanAcquireProgId);
 		Assert.IsNull(context.ScriptsDesignedLanguages.Find(latin.Id, english.Id));

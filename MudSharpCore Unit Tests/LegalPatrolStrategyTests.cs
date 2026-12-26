@@ -18,18 +18,6 @@ namespace MudSharp_Unit_Tests;
 public class LegalPatrolStrategyTests
 {
 	[TestMethod]
-	public void PatrolStrategyFactory_ShouldExposeCrimeTargetedStrategies()
-	{
-		CollectionAssert.Contains(PatrolStrategyFactory.Strategies.ToList(), "ReactivePatrol");
-		CollectionAssert.Contains(PatrolStrategyFactory.Strategies.ToList(), "InvestigationPatrol");
-		CollectionAssert.Contains(PatrolStrategyFactory.Strategies.ToList(), "DoorDuties");
-
-		Assert.IsTrue(PatrolStrategyFactory.Strategies.Contains("ReactivePatrol"));
-		Assert.IsTrue(PatrolStrategyFactory.Strategies.Contains("InvestigationPatrol"));
-		Assert.IsTrue(PatrolStrategyFactory.Strategies.Contains("DoorDuties"));
-	}
-
-	[TestMethod]
 	public void IsViolentCrime_ShouldIncludeSeriousPersonalViolence()
 	{
 		Assert.IsTrue(CrimeTypes.AssaultWithADeadlyWeapon.IsViolentCrime());

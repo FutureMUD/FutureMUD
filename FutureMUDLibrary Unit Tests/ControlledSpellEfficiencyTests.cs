@@ -38,16 +38,15 @@ public class ControlledSpellEfficiencyTests
 	[TestMethod]
 	public void PowerWords_AllSevenCoordinates_RoundTripWithoutEnumIntegerCasts()
 	{
-		var words = new[] { "wek", "yuqa", "kral", "een", "pav", "sul", "mon" };
 		var powers = new[] { SpellPower.ExtremelyWeak, SpellPower.VeryWeak, SpellPower.Weak, SpellPower.Standard,
 			SpellPower.Strong, SpellPower.VeryStrong, SpellPower.ExtremelyStrong };
-		for (var i = 0; i < words.Length; i++)
+		for (var i = 0; i < powers.Length; i++)
 		{
-			Assert.IsTrue(ArmageddonPowerVocabulary.TryParse(words[i].ToUpperInvariant(), out var grade));
+			var word = ArmageddonPowerVocabulary.Word(i + 1);
+			Assert.IsTrue(ArmageddonPowerVocabulary.TryParse(word.ToUpperInvariant(), out var grade));
 			Assert.AreEqual(i + 1, grade);
 			Assert.AreEqual(i, ArmageddonPowerVocabulary.SourceIndex(grade));
 			Assert.AreEqual(grade, ArmageddonPowerVocabulary.Grade(i));
-			Assert.AreEqual(words[i], ArmageddonPowerVocabulary.Word(grade));
 			Assert.AreEqual(powers[i], ArmageddonPowerVocabulary.NativePower(grade));
 		}
 		Assert.IsFalse(ArmageddonPowerVocabulary.TryParse("first", out _));

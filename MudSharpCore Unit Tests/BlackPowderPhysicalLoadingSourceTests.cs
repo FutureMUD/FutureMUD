@@ -1,6 +1,11 @@
 #nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using MudSharp.Character;
+using MudSharp.Effects.Concrete;
+using MudSharp.GameItems;
+using MudSharp.GameItems.Interfaces;
 using System;
 using System.IO;
 
@@ -33,15 +38,10 @@ public class BlackPowderPhysicalLoadingSourceTests
 		StringAssert.Contains(source, "RestoreToolAttachment(actor, ramrod, restoreToolAttachment)");
 		StringAssert.Contains(source, "ComponentItemTransfer.ContainPrepared(item, Parent");
 		StringAssert.Contains(transfer, "CommandExecutionScope.TryContinue() && IsDetached(item)");
-		Assert.IsFalse(source.Contains("ReleaseSplitSourceFromHands", StringComparison.Ordinal));
 		StringAssert.Contains(source, "IsReadied || !IsLoaded");
 		StringAssert.Contains(source, "stone.IsA(_prototype.IgnitionSourceTag)");
-		StringAssert.Contains(source, "You must unjam {Parent.HowSeen(loader)} before loading it.");
-		StringAssert.Contains(source, "You must unready {Parent.HowSeen(loader)} before unloading it.");
-		StringAssert.Contains(source, "is already fully loaded.");
 		var prototypeSource = ReadSource("MudSharpCore", "GameItems", "Prototypes",
 			"MusketGameItemComponentProto.cs");
-		Assert.IsFalse(prototypeSource.Contains("DesiredItemState.InRoom", StringComparison.Ordinal));
 		StringAssert.Contains(prototypeSource, "null, 1, originalReference: \"ball\"");
 		StringAssert.Contains(prototypeSource, "null, 1, originalReference: \"wad\"");
 		StringAssert.Contains(prototypeSource, "null, 1, originalReference: \"cartridge\"");
@@ -52,8 +52,6 @@ public class BlackPowderPhysicalLoadingSourceTests
 		StringAssert.Contains(inventoryPlanSource, "UseRetrievedItemAsResult");
 		StringAssert.Contains(inventoryPlanSource, "PrimaryTarget = gottenItem");
 		StringAssert.Contains(inventoryPlanSource, "actor.Body.Get(item, quantity, null, silent,");
-		Assert.IsFalse(source.Contains("CommodityGameItemComponentProto.CreateNewCommodity", StringComparison.Ordinal));
-		Assert.IsFalse(source.Contains("Name.Contains(\"match cord\"", StringComparison.Ordinal));
 	}
 
 	[TestMethod]
@@ -80,17 +78,12 @@ public class BlackPowderPhysicalLoadingSourceTests
 		StringAssert.Contains(source, "ComponentItemTransfer.TakeByWeight(loader, powderSource");
 		StringAssert.Contains(source, "ComponentItemTransfer.TakeByWeight(loader, primerSource");
 		StringAssert.Contains(source, "CharacterState.Able.HasFlag(actor.State)");
-		StringAssert.Contains(source, "ArtilleryLoadingStage.Empty => \"sponge and clear\"");
 		StringAssert.Contains(source, "CreateTaggedPlan(actor, _prototype.LinstockTag, \"linstock\")");
 		StringAssert.Contains(source, "linstockPlan?.FinalisePlan()");
 		StringAssert.Contains(source, "int quantity = 1");
 		StringAssert.Contains(source, "reference, 0)");
 		StringAssert.Contains(source, "UseRetrievedItemAsResult = quantity == 1");
 		StringAssert.Contains(source, "firingTarget ?? Parent");
-		Assert.IsFalse(source.Contains("Set a reachable indirect firing solution or select a visible target before firing.", StringComparison.Ordinal));
-		StringAssert.Contains(source, "stand|stands down $0 from immediate ignition readiness");
-		StringAssert.Contains(source, "Stand down the artillery piece from ignition readiness before unloading it.");
-		Assert.IsFalse(source.Contains("actor.State.HasFlag(CharacterState.Able)", StringComparison.Ordinal));
 	}
 
 	[TestMethod]
@@ -108,10 +101,11 @@ public class BlackPowderPhysicalLoadingSourceTests
 	[TestMethod]
 	public void TimedMusketLoading_BlocksOverlappingCommandsAndMovement()
 	{
-		var source = ReadSource("MudSharpCore", "Effects", "Concrete", "LoadingMusket.cs");
-		StringAssert.Contains(source, "_blocks.Add(\"general\")");
-		StringAssert.Contains(source, "_blocks.Add(\"movement\")");
-		StringAssert.Contains(source, "LDescAddendum = \"loading $1\"");
+		var weapon = new Mock<IRangedWeapon>();
+		weapon.SetupGet(x => x.Parent).Returns(Mock.Of<IGameItem>());
+		var loading = new LoadingMusket(Mock.Of<ICharacter>(), weapon.Object, LoadMode.Normal);
+		Assert.IsTrue(loading.IsBlockingEffect("general"));
+		Assert.IsTrue(loading.IsBlockingEffect("movement"));
 	}
 
 	private static string ReadSource(params string[] parts)

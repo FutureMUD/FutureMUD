@@ -141,14 +141,14 @@ public class ArmageddonNativeReserveEffectTests
 	}
 
 	[TestMethod]
-	[DataRow(1, 40.0, 35.0)]
-	[DataRow(7, 40.0, 5.0)]
-	[DataRow(7, 3.0, 0.0)]
-	[DataRow(7, 0.0, 0.0)]
-	public void ExactDepletion_NativeCharacterDebitAndSavedMagicRows_OnlyTouchConfiguredReserve(int grade, double before, double expected)
+	[DataRow(5, 40.0, 35.0)]
+	[DataRow(35, 40.0, 5.0)]
+	[DataRow(35, 3.0, 0.0)]
+	[DataRow(35, 0.0, 0.0)]
+	public void ExactDepletion_NativeCharacterDebitAndSavedMagicRows_OnlyTouchConfiguredReserve(int debit, double before, double expected)
 	{
 		var (f, character, balances, _) = ReserveFixture(before);
-		var effect = Reserve(f, -ArmageddonNativeReserveSpellContent.AmountForGrade(grade));
+		var effect = Reserve(f, -debit);
 		var sourceBefore = f.Balances.ToDictionary(x => x.Key, x => x.Value);
 		var result = effect.Apply(f.Actor.Object, character, default, SpellPower.ExtremelyStrong, null!, []);
 		Assert.AreEqual(expected, balances[f.Resources[1]]);

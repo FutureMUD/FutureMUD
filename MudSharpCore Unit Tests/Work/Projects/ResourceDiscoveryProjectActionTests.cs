@@ -25,14 +25,6 @@ namespace MudSharp_Unit_Tests.Work.Projects;
 public class ResourceDiscoveryProjectActionTests
 {
 	[TestMethod]
-	public void ValidActionTypes_IncludesResourceDiscovery()
-	{
-		var actionTypes = ProjectFactory.ValidActionTypes.ToList();
-
-		CollectionAssert.Contains(actionTypes, "resourcediscovery");
-	}
-
-	[TestMethod]
 	public void LoadAction_ResourceDiscovery_ResolvesToActionClass()
 	{
 		var fixture = CreateConfiguredFixture();

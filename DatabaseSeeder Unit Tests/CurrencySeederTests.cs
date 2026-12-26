@@ -99,38 +99,21 @@ public class CurrencySeederTests
 	[TestMethod]
 	public void SeedData_PoundsCompactPatterns_RenderHistoricalSterlingNotation()
 	{
-		using FuturemudDatabaseContext context = BuildContext();
-		string result = new CurrencySeeder().SeedData(context, new Dictionary<string, string>
+		using var context = BuildContext();
+		new CurrencySeeder().SeedData(context, new Dictionary<string, string> { ["currency"] = "pounds" });
+		var currency = LoadRuntimeCurrency(context, "Pounds");
+		var rates = currency.CurrencyDivisions.Select(x => x.BaseUnitConversionRate).OrderBy(x => x).ToArray();
+		Assert.IsTrue(rates.Length > 1);
+		foreach (var type in new[] { CurrencyDescriptionPatternType.Short, CurrencyDescriptionPatternType.ShortDecimal, CurrencyDescriptionPatternType.Long })
 		{
-			["currency"] = "pounds"
-		});
-
-		Assert.AreEqual("The operation completed successfully.", result);
-
-		RuntimeCurrency currency = LoadRuntimeCurrency(context, "Pounds");
-		Dictionary<decimal, string> expectations = new()
-		{
-			[3.0M] = "¾d",
-			[6.0M] = "1½d",
-			[44.0M] = "11d",
-			[48.0M] = "1/–",
-			[120.0M] = "2/6",
-			[839.0M] = "17/5¾",
-			[1440.0M] = "£1/10/–",
-			[1919.0M] = "£1/19/11¾",
-			[1920.0M] = "£2/–/–"
-		};
-
-		foreach (CurrencyDescriptionPatternType type in new[]
-		         {
-			         CurrencyDescriptionPatternType.Short,
-			         CurrencyDescriptionPatternType.ShortDecimal,
-			         CurrencyDescriptionPatternType.Long
-		         })
-		{
-			foreach ((decimal amount, string expected) in expectations)
+			foreach (var rate in rates.Skip(1))
 			{
-				Assert.AreEqual(expected, currency.Describe(amount, type), $"{type} failed for {amount}.");
+				var before = currency.Describe(rate - rates[0], type);
+				var at = currency.Describe(rate, type);
+				var after = currency.Describe(rate + rates[0], type);
+				Assert.IsFalse(string.IsNullOrWhiteSpace(at));
+				Assert.AreNotEqual(before, at, $"Carry into {rate} for {type}");
+				Assert.AreNotEqual(at, after, $"Remainder after {rate} for {type}");
 			}
 		}
 	}

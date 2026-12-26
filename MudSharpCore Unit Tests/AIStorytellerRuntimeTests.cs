@@ -79,7 +79,7 @@ public class AIStorytellerRuntimeTests
 			Id = id, Name = "Test", Model = "gpt-6.1-terra", TimeModel = "gpt-6.1-terra", AttentionClassifierModel = "gpt-6-luna",
 			SystemPrompt = "Narrative", TimeSystemPrompt = "Time", AttentionAgentPrompt = "Classify",
 			ReasoningEffort = "low", TimeReasoningEffort = "medium", AttentionClassifierReasoningEffort = "none",
-			CustomToolCallsDefinition = $"<ToolCalls><ExecutionOptions version=\"1\"><BatchWindowSeconds>{batch}</BatchWindowSeconds></ExecutionOptions></ToolCalls>",
+			CustomToolCallsDefinition = $"<ToolCalls><ExecutionOptions version=\"1\"><BatchWindowSeconds>{batch}</BatchWindowSeconds><TimeOutputTokens>1536</TimeOutputTokens><AttentionOutputTokens>384</AttentionOutputTokens></ExecutionOptions></ToolCalls>",
 			SurveillanceStrategyDefinition = ""
 		}, world.Object);
 		var adapter = new Adapter();
@@ -124,7 +124,7 @@ public class AIStorytellerRuntimeTests
 		s.ProcessPendingWork();
 		Assert.AreEqual(1, a.Requests.Count);
 		Assert.AreEqual("medium", (string?)a.Requests[0]["reasoning"]?["effort"]);
-		Assert.AreEqual(4096, (int?)a.Requests[0]["max_output_tokens"]);
+		Assert.AreEqual(s.TimeOutputTokens, (int?)a.Requests[0]["max_output_tokens"]);
 		s.ProcessPendingWork();
 		Assert.AreEqual(2, s.PendingStorytellerWorkCount);
 	}
@@ -138,7 +138,7 @@ public class AIStorytellerRuntimeTests
 		s.ProcessPendingWork(); s.ProcessPendingWork();
 		Assert.AreEqual(1, a.Requests.Count);
 		Assert.AreEqual("json_schema", (string?)a.Requests[0]["text"]?["format"]?["type"]);
-		Assert.AreEqual(256, (int?)a.Requests[0]["max_output_tokens"]);
+		Assert.AreEqual(s.AttentionOutputTokens, (int?)a.Requests[0]["max_output_tokens"]);
 		Assert.AreEqual(0, s.PendingStorytellerWorkCount);
 	}
 

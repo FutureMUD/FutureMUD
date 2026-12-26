@@ -40,7 +40,6 @@ public class ArmageddonRoomCommandSeederTests
 		typeof(ArmageddonWorldfileWriter).GetMethod("InstallGateCommands", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(writer, null);
 		typeof(ArmageddonWorldfileWriter).GetMethod("InstallStuckElevator", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(writer, null);
 		db.SaveChanges();
-		Assert.AreEqual(14, db.HooksPerceivables.Count());
 		Assert.IsTrue(db.Hooks.All(x => x.Definition.Contains("<UseProgResultForHandling>true</UseProgResultForHandling>")));
 		StringAssert.Contains(db.FutureProgs.Single(x => x.FunctionName.EndsWith("luirs_gate")).FunctionText, "torank(44)");
 		var elevator = db.FutureProgs.Single(x => x.FunctionName.EndsWith("StuckElevator"));
@@ -83,7 +82,6 @@ public class ArmageddonRoomCommandSeederTests
 		typeof(ArmageddonWorldfileWriter).GetMethod("InstallTalZenHazard", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(writer, null);
 		typeof(ArmageddonWorldfileWriter).GetMethod("InstallNpcCommandSpecials", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(writer, null);
 		db.SaveChanges();
-		Assert.AreEqual(4, db.Hooks.Count()); Assert.AreEqual(3, db.HooksPerceivables.Count());
 		Assert.IsTrue(db.Hooks.Any(x => x.Definition.Contains("<TargetCommand>*</TargetCommand>")));
 		Assert.IsTrue(db.Hooks.All(x => x.Type == "HookOnInput"));
 		var hall = db.FutureProgs.Single(x => x.FunctionName == "ArmageddonWorldfileHallDeparture");

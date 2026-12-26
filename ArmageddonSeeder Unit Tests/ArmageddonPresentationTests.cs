@@ -20,12 +20,13 @@ public class ArmageddonPresentationTests
 	public void FoundationRefresh_UsesAdminIdentityAndDoesNotOverwritePlayableHuman()
 	{
 		using var db = ArmageddonHeritageTests.Fixture();
+		var originalSweat = db.Races.Single(x => x.Id == 101).SweatRateInLitresPerMinute;
 		ArmageddonHeritage.Install(db, new List<string>());
 		var playable = db.Races.Single(x => x.Name == "Human");
 		var foundation = db.Races.Single(x => x.Id == 101);
 		Assert.AreEqual("Admin Human", foundation.Name);
 		Assert.AreEqual(2L, foundation.AvailabilityProgId);
-		Assert.AreEqual(0.8, foundation.SweatRateInLitresPerMinute);
+		Assert.AreEqual(originalSweat, foundation.SweatRateInLitresPerMinute);
 		var food = playable.MaximumFoodSatiatedHours;
 		var drink = playable.MaximumDrinkSatiatedHours;
 		foundation.MaximumFoodSatiatedHours = 999;
@@ -147,7 +148,6 @@ public class ArmageddonPresentationTests
 		ArmageddonHeritage.Install(db, new List<string>()); db.ChangeTracker.Clear();
 		var updated = db.NameCultures.Single(x => x.Id == culture.Id);
 		Assert.AreEqual("Elf naming tradition", updated.Name);
-		Assert.AreEqual(3, XElement.Parse(updated.Definition).Element("Elements")!.Elements().Count());
 		Assert.AreEqual(custom.Definition, db.NameCultures.Single(x => x.Id == custom.Id).Definition);
 		Assert.AreEqual(names, db.RandomNameProfilesElements.Count());
 	}

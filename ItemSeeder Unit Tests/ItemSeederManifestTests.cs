@@ -119,18 +119,12 @@ public class ItemSeederManifestTests
 	}
 
 	[TestMethod]
-	public void IndustrialEra_IsAdvertisedButLaterNoOpErasAreNot()
+	public void Eras_AcceptsIndustrialAliasesAndRejectsUnknownSelection()
 	{
 		var question = new DatabaseSeeder.Seeders.ItemSeeder().SeederQuestions.Single(x => x.Id == "eras");
 		Assert.IsTrue(question.Validator("industrial", null!).Success);
 		Assert.IsTrue(question.Validator("revolution", null!).Success);
-		foreach (var unsupported in new[]
-		         {
-			         "modern", "nuclear", "atomic", "information", "computer"
-		         })
-		{
-			Assert.IsFalse(question.Validator(unsupported, null!).Success, unsupported);
-		}
+		Assert.IsFalse(question.Validator("unknown-era", null!).Success);
 	}
 
 	[TestMethod]

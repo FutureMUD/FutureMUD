@@ -56,7 +56,7 @@ public class SchedulerTests
     public void TestSchedulerOrder()
     {
         RandomAccessPriorityQueue<DateTime, string> scheduler = new();
-        DateTime baseTime = DateTime.UtcNow;
+        DateTime baseTime = new(2020, 1, 1);
 
         scheduler.Add(new KeyValuePair<DateTime, string>(baseTime + TimeSpan.FromSeconds(10), "10 Seconds"));
         scheduler.Add(new KeyValuePair<DateTime, string>(baseTime + TimeSpan.FromSeconds(5), "5 Seconds"));
@@ -72,15 +72,11 @@ public class SchedulerTests
         scheduler.Add(new KeyValuePair<DateTime, string>(baseTime + TimeSpan.FromSeconds(100), "100 Seconds"));
         scheduler.Add(new KeyValuePair<DateTime, string>(baseTime + TimeSpan.FromSeconds(17000), "17000 Seconds"));
 
-        Assert.AreEqual(true, scheduler.Peek().Key >= baseTime);
+        Assert.AreEqual(baseTime, scheduler.Peek().Key);
         Assert.AreEqual("0 Seconds", scheduler.Dequeue().Value);
-        Assert.AreEqual(true, scheduler.Peek().Key > baseTime);
         Assert.AreEqual("0.5 Seconds", scheduler.Dequeue().Value);
-        Assert.AreEqual(true, scheduler.Peek().Key > baseTime);
         Assert.AreEqual("1 Seconds", scheduler.Dequeue().Value);
-        Assert.AreEqual(true, scheduler.Peek().Key > baseTime);
         Assert.AreEqual("3 Seconds", scheduler.Dequeue().Value);
-        Assert.AreEqual(true, scheduler.Peek().Key > baseTime);
         Assert.AreEqual("5 Seconds", scheduler.Dequeue().Value);
         Assert.AreEqual("9 Seconds", scheduler.Dequeue().Value);
 
@@ -90,13 +86,13 @@ public class SchedulerTests
         Assert.AreEqual("11 Seconds", scheduler.Dequeue().Value);
 
         scheduler.Remove(new KeyValuePair<DateTime, string>(baseTime + TimeSpan.FromSeconds(27), "27 Seconds"));
-        Assert.AreEqual(true, scheduler.Peek().Key == (baseTime + TimeSpan.FromSeconds(15)));
+        Assert.AreEqual(baseTime + TimeSpan.FromSeconds(15), scheduler.Peek().Key);
 
         Assert.AreEqual("15 Seconds", scheduler.Dequeue().Value);
-        Assert.AreEqual(true, scheduler.Peek().Key == (baseTime + TimeSpan.FromSeconds(100)));
+        Assert.AreEqual(baseTime + TimeSpan.FromSeconds(100), scheduler.Peek().Key);
         Assert.AreEqual("100 Seconds", scheduler.Dequeue().Value);
         Assert.AreEqual("190 Seconds", scheduler.Dequeue().Value);
         Assert.AreEqual("17000 Seconds", scheduler.Dequeue().Value);
-        Assert.AreEqual(true, scheduler.IsEmpty);
+        Assert.IsTrue(scheduler.IsEmpty);
     }
 }

@@ -88,6 +88,6 @@ public class SandKnifeStockTests
 		var action = definition.Element("Plan")!.Element("Phase")!.Element("Action")!;
 		Assert.AreEqual("6", action.Attribute("tag")!.Value); Assert.AreEqual("7", action.Attribute("grade")!.Value);
 		CollectionAssert.AreEqual(staffs, lifecycle.Element("GradeOutputs")!.Elements("Output").Single(x => x.Attribute("grade")!.Value=="7").Elements("Prototype").Select(x=>long.Parse(x.Value)).ToArray());
-		Assert.AreEqual(5.0, new ControlledSpellEfficiency(ArmageddonSandKnifeStock.MinimumEnergy,1).MinimumCost);
+		Assert.AreEqual(ArmageddonSandKnifeStock.MinimumEnergy, new ControlledSpellEfficiency(ArmageddonSandKnifeStock.MinimumEnergy,1).MinimumCost);
 	}
 }

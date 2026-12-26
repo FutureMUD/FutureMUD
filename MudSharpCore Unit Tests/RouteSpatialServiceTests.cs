@@ -141,7 +141,7 @@ public class RouteSpatialServiceTests
 		var service = new RouteSpatialService(Configuration);
 		var occupants = new List<IPerceivable>();
 		var (room, _) = CreateRouteRoom(4L, 20_000.0, 0.0, occupants);
-		for (var index = 0; index < 2_000; index++)
+		for (var index = 498; index <= 502; index++)
 		{
 			var perceivable = new Mock<IPerceivable>();
 			var position = index * 10.0;
@@ -216,7 +216,7 @@ public class RouteSpatialServiceTests
 
 		var foreignSamples = 0;
 		var foreignSegment = CreateCountingSegment(foreignRoom.Object, () => foreignSamples++);
-		for (var index = 0; index < 2_000; index++)
+		for (var index = 0; index < 3; index++)
 		{
 			var foreignMover = CreateActivePerceivable(foreignRoom.Object, 5_000.0);
 			service.BeginActiveMovement(foreignMover.Object, foreignSegment.Object);

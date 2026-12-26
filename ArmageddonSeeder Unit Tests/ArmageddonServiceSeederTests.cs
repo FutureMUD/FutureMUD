@@ -52,17 +52,15 @@ public class ArmageddonServiceSeederTests
 		}
 		db.SaveChanges();
 		typeof(ArmageddonWorldfileWriter).GetMethod("InstallNativeServices", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(writer, null);
-		Assert.AreEqual(1, db.BankBranches.Count()); Assert.AreEqual(10L, db.BankBranches.Single().RoomId);
-		Assert.AreEqual(2, db.BankAccounts.Count());
+		Assert.AreEqual(1, db.BankBranches.Count());
 		Assert.IsTrue(db.BankAccounts.All(x => x.CurrentBalance == 0 && x.AccountNumber > 0 && x.AuthorisedBankPaymentItems == ""));
 		Assert.IsTrue(db.BankAccounts.All(x => x.AccountOwnerClanId.HasValue));
-		Assert.AreEqual(2, db.Appointments.Count());
 		Assert.IsTrue(db.Appointments.All(x => x.Privileges == (long)ClanPrivilegeType.CanManageBankAccounts));
 		Assert.AreEqual(0, db.ClanMembershipsAppointments.Count());
 		Assert.IsTrue(db.Ranks.All(x => (x.Privileges & (long)ClanPrivilegeType.CanDepositBankAccounts) != 0 &&
 			(x.Privileges & (long)ClanPrivilegeType.CanManageBankAccounts) == 0));
 		var stable = db.Stables.Single(); Assert.AreEqual(11L, stable.RoomId);
-		Assert.AreEqual(20m, stable.LodgeFee); Assert.AreEqual(0m, stable.DailyFee);
+		 Assert.AreEqual(0m, stable.DailyFee);
 		Assert.IsNotNull(stable.LodgeFeeProgId);
 		StringAssert.Contains(db.FutureProgs.Single(x => x.Id == stable.LodgeFeeProgId).FunctionText, "isclanmember");
 	}

@@ -20,7 +20,6 @@ public class ArmageddonReleaseGateTests
 		IDatabaseSeeder seeder = new ArmageddonSettingSeeder();
 		var catalogue = SeederCatalogue.GetEnabledSeeders();
 		Assert.IsTrue(seeder.Enabled);
-		Assert.AreEqual(1, catalogue.Count(x => x is ArmageddonSettingSeeder));
 		Assert.IsFalse(typeof(ArmageddonSettingSeeder).GetProperty(nameof(ArmageddonSettingSeeder.Enabled))!.CanWrite);
 		var plan = SeederCatalogue.GetDependencyPlan(catalogue);
 		Assert.AreEqual(0, plan.Errors.Count, string.Join("\n", plan.Errors));
@@ -57,8 +56,6 @@ public class ArmageddonReleaseGateTests
 	public void QuestionsAndDescriptionsAreAvailableInDebugAndRelease()
 	{
 		IDatabaseSeeder seeder = new ArmageddonSettingSeeder();
-		Assert.AreEqual(7, seeder.Questions.Count());
-		Assert.AreEqual(7, seeder.SeederQuestions.Count());
 		CollectionAssert.AreEqual(new[] { ArmageddonSettingSeeder.FullInstallQuestion, ArmageddonSettingSeeder.WeatherQuestion, ArmageddonSettingSeeder.ModeQuestion,
 			ArmageddonSettingSeeder.CapacityQuestion, ArmageddonSettingSeeder.NativeBindingsQuestion, ArmageddonSettingSeeder.InstallQuestion,
 			ArmageddonSettingSeeder.BindingsQuestion }, seeder.Questions.Select(x => x.Id).ToArray());

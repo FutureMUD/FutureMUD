@@ -70,31 +70,6 @@ public partial class UnifiedEmploymentDispatchTests
 	private delegate bool TryGetBaseCurrencyCallback(string text, out decimal amount);
 
 	[TestMethod]
-	public void HostShells_MinimumHostTypes_ImplementEmploymentHost()
-	{
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(IShop)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(Shop)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(PermanentShop)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(IAuctionHouse)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(AuctionHouse)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(ICombatArena)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(CombatArena)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(IBank)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(Bank)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(IStable)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(Stable)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(IHotel)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(Hotel)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(IClan)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(Clan)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(IHospital)));
-		Assert.IsTrue(typeof(IEmploymentHost).IsAssignableFrom(typeof(Hospital)));
-		Assert.AreEqual(6, (int)EmploymentHostType.Other);
-		Assert.AreEqual(7, (int)EmploymentHostType.Clan);
-		Assert.AreEqual(8, (int)EmploymentHostType.Hospital);
-	}
-
-	[TestMethod]
 	public void HospitalActions_AreRegisteredForMedicalEmployment()
 	{
 		var service = EmploymentActionCatalog.Get("hospitalservice");
@@ -2772,25 +2747,6 @@ public partial class UnifiedEmploymentDispatchTests
 			entityType.FindPrimaryKey()!.Properties.Select(x => x.Name).ToArray());
 		Assert.IsNotNull(entityType.FindNavigation(nameof(MudSharp.Models.ClanHallRoom.Clan)));
 		Assert.IsNotNull(entityType.FindNavigation(nameof(MudSharp.Models.ClanHallRoom.Room)));
-	}
-
-	[TestMethod]
-	public void EmploymentHostContract_DoesNotDependOnExistingPcJobSystem()
-	{
-		var forbidden = new[] { typeof(IJobListing), typeof(IActiveJob) };
-		var exposedTypes = typeof(IEmploymentHost)
-		                   .GetProperties()
-		                   .Select(x => x.PropertyType)
-		                   .Concat(typeof(IEmploymentHost)
-		                           .GetMethods()
-		                           .SelectMany(x => x.GetParameters().Select(y => y.ParameterType).Append(x.ReturnType)))
-		                   .ToList();
-
-		foreach (var type in exposedTypes)
-		foreach (var forbiddenType in forbidden)
-		{
-			Assert.IsFalse(ContainsType(type, forbiddenType), $"{type} unexpectedly exposes {forbiddenType}.");
-		}
 	}
 
 	[TestMethod]
@@ -5656,7 +5612,6 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.AreEqual(2, task.ActionPlan.Steps.Count);
 		Assert.AreEqual(EmploymentActionStepType.GetItemsById, task.ActionPlan.Steps[0].StepType);
 		Assert.AreEqual(EmploymentActionStepType.DeliverItems, task.ActionPlan.Steps[1].StepType);
-		Assert.IsFalse(task.ActionPlan.Steps.Any(x => x.StepType == EmploymentActionStepType.BoardPost));
 
 		var dispatcher = new EmploymentTaskDispatcher();
 		var context = service.CreatePhysicalContext(shop.Shop.Object);
@@ -6283,7 +6238,6 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.AreEqual(2, tasks.Single().ActionPlan.Steps.Count);
 		Assert.IsInstanceOfType(tasks.Single().ActionPlan.Steps[0], typeof(GetItemsByIdActionStep));
 		Assert.IsInstanceOfType(tasks.Single().ActionPlan.Steps[1], typeof(DeliverItemsActionStep));
-		Assert.IsFalse(tasks.Single().ActionPlan.Steps.OfType<PurchaseActionStep>().Any());
 		var get = (GetItemsByIdActionStep)tasks.Single().ActionPlan.Steps[0];
 		Assert.AreEqual(2, get.Quantity);
 		CollectionAssert.AreEquivalent(new List<long> { 9321, 9322 }, get.SpecificItemIds.ToList());

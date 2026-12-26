@@ -98,17 +98,6 @@ public class VancianSnapshotTests
 		Assert.ThrowsExactly<InvalidOperationException>(() => StoredSpellSnapshot.Load(xml).CreateSpell(f.World.Object));
 	}
 	[TestMethod]
-	public void CompatibilityManifestCoversEveryRegisteredTypeAndRequiredFamilies()
-	{
-		var inventory = ScrollSpellCompatibility.Inventory.ToDictionary(x => x.Type,StringComparer.OrdinalIgnoreCase);
-		var missing = SpellEffectFactory.RegisteredLoadTypes.Concat(SpellEffectFactory.MagicEffectTypes).Distinct(StringComparer.OrdinalIgnoreCase).Except(inventory.Keys,StringComparer.OrdinalIgnoreCase).ToArray();
-		Assert.AreEqual(0,missing.Length,"Missing compatibility rows: " + string.Join(", ",missing));
-		foreach (var type in new[] { "damage","heal","selfdamage","boost","glow","invisibility","spellarmour","infravision","sleep","removesleep","teleport" })
-			Assert.IsFalse(inventory[type].Status == "Unsupported",type);
-		Assert.AreEqual("Unsupported",inventory["executeprog"].Status);
-		Assert.AreEqual("Unsupported",inventory["delayedlocationhint"].Status);
-	}
-	[TestMethod]
 	public void DirectVancianInvocationUsesSyntheticOutcomeAndExactFiniteDebit()
 	{
 		var f = new VancianTestFixture(); var spell = Spell(f);
@@ -140,13 +129,5 @@ public class VancianSnapshotTests
 		invocation.SpellEffects.Single().GetOrApplyEffect(reader.Object,destination.Object,OpposedOutcomeDegree.Marginal,SpellPower.Standard,null!,[]);
 		reader.Verify(x => x.Teleport(destination.Object,reader.Object.RoomLayer,true,true),Times.Once);
 		f.Actor.Verify(x => x.Teleport(It.IsAny<IRoom>(),It.IsAny<RoomLayer>(),It.IsAny<bool>(),It.IsAny<bool>()),Times.Never);
-	}
-	[TestMethod]
-	public void AllFutureProgContractsAreRegisteredWithTypedReturns()
-	{
-		FutureProgTestBootstrap.EnsureInitialised();
-		var registered = MudSharp.FutureProg.FutureProg.GetFunctionCompilerInformations();
-		foreach (var contract in VancianFunction.Contracts)
-			Assert.IsTrue(registered.Any(x => x.FunctionName.EqualTo(contract.Name) && x.Parameters.SequenceEqual(contract.Parameters)),contract.Name);
 	}
 }

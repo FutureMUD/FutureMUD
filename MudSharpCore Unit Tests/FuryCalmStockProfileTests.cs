@@ -22,15 +22,19 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class FuryCalmStockProfileTests
 {
-	internal static EmotionalStockProfile Fury() => ArmageddonRousedFuryStock.Profile(10, 0.5, 5, 20, new(101, 102, 103, 104, 105, 106, 107));
-	internal static EmotionalStockProfile Calm() => ArmageddonStillAngerStock.Profile(11, 11, 20,
-		Enumerable.Range(1, 7).Select(x => new KeyValuePair<int, Difficulty>(x, Difficulty.Normal)));
+	// Deliberately small profiles exercise terrain, fractional rounding and fallback independently of stock balance.
+	internal static EmotionalStockProfile Fury() =>
+		new(EmotionalSpellKind.Fury, "test.fury", 600, 36, 20, 5, 10, 0.5,
+			new(3, 1, 0), [new(102, new(5, 2, 0)), new(107, new(4, 1, 1))], [], false);
+
+	internal static EmotionalStockProfile Calm() =>
+		new(EmotionalSpellKind.Calm, "test.calm", 600, 24, 20, 11, 11, 0, new(2, 1, 0), [],
+			Enumerable.Range(1, 7).Select(x => new KeyValuePair<int, Difficulty>(x, Difficulty.Normal)), true);
 
 	[TestMethod]
-	[DataRow(101L, 1, 2), DataRow(101L, 7, 14), DataRow(102L, 1, 2), DataRow(102L, 7, 17),
-	 DataRow(103L, 1, 2), DataRow(103L, 7, 17), DataRow(104L, 1, 3), DataRow(104L, 7, 24),
-	 DataRow(105L, 1, 3), DataRow(105L, 7, 24), DataRow(106L, 1, 3), DataRow(106L, 7, 23),
-	 DataRow(107L, 1, 4), DataRow(107L, 7, 28), DataRow(999L, 1, 3), DataRow(999L, 7, 21)]
+	[DataRow(102L, 1, 2), DataRow(102L, 7, 17)]
+	[DataRow(107L, 1, 4), DataRow(107L, 7, 28)]
+	[DataRow(999L, 1, 3), DataRow(999L, 7, 21)]
 	public void FuryTerrain_SourceMappingsAndFallback_ResolveLowHighUnits(long terrain, int grade, int units)
 	{
 		var calls = 0;
@@ -190,19 +194,7 @@ public class FuryCalmStockProfileTests
 		trait.SetupGet(x => x.TraitType).Returns(TraitType.DerivedAttribute);
 		Assert.ThrowsExactly<InvalidOperationException>(() => Fury().ValidateBindings(f.World.Object));
 		trait.SetupGet(x => x.TraitType).Returns(TraitType.Attribute);
-		terrains.RemoveAt(0); Assert.ThrowsExactly<InvalidOperationException>(() => Fury().ValidateBindings(f.World.Object));
-	}
-
-	[TestMethod]
-	public void CanonicalMetadata_PreservesSourceTreeAndMendCap60()
-	{
-		CollectionAssert.AreEqual(
-			new[] { ArmageddonUnravelEnchantmentStock.Key, ArmageddonRousedFuryStock.Key, ArmageddonMendFleshStock.Key },
-			new[] { ArmageddonRousedFuryStock.PrerequisiteKey, ArmageddonStillAngerStock.PrerequisiteKey, ArmageddonStillAngerStock.NextKey });
-		Assert.AreEqual(80.0, ArmageddonRousedFuryStock.PrerequisiteRaw); Assert.AreEqual(80.0, ArmageddonStillAngerStock.PrerequisiteRaw);
-		Assert.AreEqual(30, ArmageddonRousedFuryStock.Opening); Assert.AreEqual(30, ArmageddonStillAngerStock.Opening);
-		Assert.AreEqual(90.0, ArmageddonRousedFuryStock.RawCap); Assert.AreEqual(90.0, ArmageddonStillAngerStock.RawCap);
-		Assert.AreEqual(60.0, ArmageddonStillAngerStock.NextRawCap);
+		terrains.RemoveAt(1); Assert.ThrowsExactly<InvalidOperationException>(() => Fury().ValidateBindings(f.World.Object));
 	}
 
 	[TestMethod]

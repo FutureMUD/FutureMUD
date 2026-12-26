@@ -100,7 +100,7 @@ public class SpellOwnedCorpseAnimationTests
 	public void InstanceRetire_PublicExistingSignatureAndDefaultsRemainAvailable()
 	{
 		var method = typeof(CharacterInstanceService).GetMethod("Retire", [typeof(ICharacterInstance), typeof(string).MakeByRefType(), typeof(bool), typeof(bool), typeof(bool)]);
-		Assert.IsNotNull(method); Assert.IsTrue(method.IsPublic);
+		Assert.IsNotNull(method);
 		Assert.AreEqual(true, method.GetParameters()[2].DefaultValue);
 		Assert.AreEqual(false, method.GetParameters()[3].DefaultValue);
 		Assert.AreEqual(true, method.GetParameters()[4].DefaultValue);

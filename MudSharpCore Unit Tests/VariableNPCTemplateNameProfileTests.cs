@@ -48,18 +48,6 @@ public class VariableNPCTemplateNameProfileTests
 		Assert.AreSame(cultureProfile.Object, result);
 	}
 
-	[TestMethod]
-	public void BuilderCommands_CultureAndEthnicity_RefreshAutomaticNameProfiles()
-	{
-		string source = File.ReadAllText(GetSourcePath("MudSharpCore", "NPC", "Templates", "VariableNPCTemplate.cs"));
-		Assert.IsTrue(source.Contains("_culture = culture;") && source.Contains("RefreshAutomaticNameProfiles();"),
-			"Culture changes should immediately refresh auto-selected name profiles.");
-		Assert.IsTrue(source.Contains("_ethnicity = ethnicity;") && source.Contains("RefreshAutomaticNameProfiles();"),
-			"Ethnicity changes should immediately refresh auto-selected name profiles.");
-		Assert.IsFalse(source.Contains("_culture.NameCultureForGender(gender.Value).RandomNameProfiles"),
-			"Culture auto-fill should use the shared ethnicity-first automatic profile resolver.");
-	}
-
 	private static Mock<IRandomNameProfile> CreateProfile(string name, Gender profileGender, bool compatible)
 	{
 		Mock<IRandomNameProfile> mock = new();

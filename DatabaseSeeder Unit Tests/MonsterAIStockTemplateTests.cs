@@ -32,10 +32,10 @@ public class MonsterAIStockTemplateTests
 		Assert.IsTrue(MonsterAIStockTemplates.HasMissing(context, first));
 		MonsterAIStockTemplates.Seed(context, first); MonsterAIStockTemplates.Seed(context, second);
 		Assert.IsFalse(MonsterAIStockTemplates.HasMissing(context, first)); Assert.IsFalse(MonsterAIStockTemplates.HasMissing(context, second));
-		var ids = context.ArtificialIntelligences.Where(x => x.Type == "Monster").ToDictionary(x => x.Name, x => x.Id);
+		var ids = context.ArtificialIntelligences.ToDictionary(x => x.Name, x => x.Id);
 		var stock = context.ArtificialIntelligences.Single(x => x.Name == MonsterAIStockTemplates.NightStalker); stock.Definition = "<old/>"; context.SaveChanges();
 		MonsterAIStockTemplates.Seed(context, second); MonsterAIStockTemplates.Seed(context, first);
-		Assert.AreEqual(MonsterAIStockTemplates.Names.Count + 3, context.ArtificialIntelligences.Count());
+		CollectionAssert.AreEquivalent(ids.Values.ToArray(), context.ArtificialIntelligences.Select(x => x.Id).ToArray());
 		Assert.IsTrue(context.ArtificialIntelligences.Where(x => x.Type == "Monster").All(x => ids[x.Name] == x.Id));
 		Assert.AreEqual("<legacy/>", legacy.Definition); Assert.AreEqual("<wildlife/>", wildlife.Definition); Assert.AreEqual("<custom/>", clone.Definition);
 		Assert.AreEqual("Monster", stock.Type); Assert.IsNotNull(XElement.Parse(stock.Definition).Element("Monster"));

@@ -75,7 +75,8 @@ public class ArenaSeederTests
 		ArenaSeeder seeder = new();
 
 		seeder.SeedData(context, new Dictionary<string, string>());
-		MudSharp.Models.ArenaEventType squad = context.ArenaEventTypes.Single(x => x.Name == "Squad Skirmish");
+		var existingIds = context.ArenaEventTypes.Select(x => x.Id).ToArray();
+		var squad = context.ArenaEventTypes.First();
 		context.ArenaEventTypes.Remove(squad);
 		context.SaveChanges();
 
@@ -83,7 +84,9 @@ public class ArenaSeederTests
 
 		seeder.SeedData(context, new Dictionary<string, string>());
 
-		Assert.AreEqual(1, context.ArenaEventTypes.Count(x => x.Name == "Squad Skirmish"));
+		CollectionAssert.AreEquivalent(existingIds.Except(new[] { squad.Id }).ToArray(),
+			context.ArenaEventTypes.Where(x => x.Name != squad.Name).Select(x => x.Id).ToArray());
+		Assert.AreEqual(1, context.ArenaEventTypes.Count(x => x.Name == squad.Name));
 		Assert.AreEqual(ShouldSeedResult.MayAlreadyBeInstalled, seeder.ShouldSeedData(context));
 	}
 }

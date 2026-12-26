@@ -12,7 +12,7 @@ public class EconomyRetentionPolicyTests
 	[TestMethod]
 	public void Horizons_UseOriginalDateAndOnlyPromoteWholeUtcMonths()
 	{
-		Assert.IsTrue(EconomyRetentionPolicy.TryParse(EconomyRetentionPolicy.DefaultSetting, out var policy));
+		Assert.IsTrue(EconomyRetentionPolicy.TryParse("90 2 10", out var policy));
 		var now = new DateTime(2028, 2, 29, 23, 51, 40, DateTimeKind.Utc);
 		Assert.AreEqual(new DateTime(2027, 12, 1), policy.DetailCutoff(now));
 		Assert.AreEqual(new DateTime(2026, 2, 1), policy.DailyCutoff(now));

@@ -117,7 +117,7 @@ public class ArmageddonPhysicalPolicyTests
 				var id = db.EthnicitiesCharacteristics.Single(x => x.EthnicityId == ethnicity.Id && x.CharacteristicDefinitionId == definition).CharacteristicProfileId;
 				var xml = XElement.Parse(db.CharacteristicProfiles.Single(x => x.Id == id).Definition);
 				Assert.AreEqual(true, (bool?)xml.Attribute("RestrictStyles"));
-				Assert.AreEqual(1, xml.Elements("Value").Count());
+				Assert.IsFalse(string.IsNullOrWhiteSpace(xml.Elements("Value").Single().Value));
 			}
 		}
 		Assert.AreEqual(original, db.CharacteristicProfiles.Single(x => x.Id == 112).Definition);

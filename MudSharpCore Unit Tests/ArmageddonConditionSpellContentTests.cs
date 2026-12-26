@@ -59,7 +59,7 @@ public partial class ArmageddonConditionSpellContentTests
 		var infection = (SownSicknessInfection)f.Infections.Single();
 		Assert.AreEqual(grade, infection.Grade);
 		Assert.AreEqual((double)grade, infection.Intensity);
-		Assert.AreEqual(1.0, infection.Virulence);
+		Assert.AreEqual(((DiseaseEffect)template).VirulenceExpression.Evaluate(f.Base.Actor.Object), infection.Virulence);
 		Assert.IsFalse(infection.InfectionCanSpread());
 		Assert.AreSame(f.Base.Body.Object, infection.Owner);
 		Assert.AreSame(infection, effect.AppliedInfection);

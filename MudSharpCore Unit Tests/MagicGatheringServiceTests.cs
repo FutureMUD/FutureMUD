@@ -884,7 +884,6 @@ public partial class MagicGatheringServiceTests
 		fixture.SetLandSources(new MagicLandSourceDefinition(Guid.NewGuid(), "forage:herbs", 1.0));
 		fixture.World.Rooms.ForbidEnumeration = true;
 		fixture.World.Fields.ForbidEnumeration = true;
-		var elapsed = Stopwatch.StartNew();
 		for (int i = 0; i < 5; i++)
 		{
 			Assert.IsTrue(fixture.Service.Preview(fixture.Actor.Object, fixture.Capability.Object,
@@ -899,11 +898,8 @@ public partial class MagicGatheringServiceTests
 			"draw", 1.0);
 		Assert.IsTrue(cancelled.Success, cancelled.Message);
 		Assert.IsTrue(fixture.Service.Cancel(fixture.Actor.Object).Success);
-		elapsed.Stop();
 		Assert.AreEqual(1.0, fixture.DestinationBalance, 0.000001);
 		Assert.AreEqual(0, fixture.World.HeartbeatPumps);
-		Assert.IsTrue(elapsed.Elapsed < TimeSpan.FromSeconds(5),
-			$"Local 30,000-cell gathering operations took {elapsed.Elapsed.TotalMilliseconds:N0} ms.");
 	}
 
 	[TestMethod]

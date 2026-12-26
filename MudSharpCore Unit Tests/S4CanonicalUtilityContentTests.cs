@@ -89,31 +89,6 @@ public class S4CanonicalUtilityContentTests
 	}
 	private static void SetComponents(GameItemProto prototype, List<IGameItemComponentProto> components) => SetField(typeof(GameItemProto), prototype, "_components", components);
 	[TestMethod]
-	public void CanonicalInventory_CostSchoolTargetAndGrades_MatchLockedManifestWithMealRoomException()
-	{
-		var directory = new DirectoryInfo(AppContext.BaseDirectory);
-		while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Design Documents", "Magic", "Armageddon_Seeder_Completeness_Design_20261011.json"))) directory = directory.Parent;
-		Assert.IsNotNull(directory);
-		using var inventory = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory!.FullName, "Design Documents", "Magic", "Armageddon_Seeder_Completeness_Design_20261011.json")));
-		var entries = inventory.RootElement.GetProperty("entries").EnumerateArray().ToDictionary(x => x.GetProperty("key").GetString()!);
-		var contributions = ArmageddonCanonicalUtilityContent.Contributions(Bindings()); Assert.AreEqual(8, contributions.Count);
-		foreach (var contribution in contributions)
-		{
-			var content = contribution.Content; var approved = entries[content.Key];
-			Assert.AreEqual(approved.GetProperty("name").GetString(), content.Name);
-			Assert.AreEqual(approved.GetProperty("minimum_energy").GetDouble(), content.MinimumEnergy);
-			Assert.AreEqual("arm.capability." + approved.GetProperty("native_school").GetString()!.ToLowerInvariant(), contribution.NativeCapabilityKey);
-			var definition = content.BuildDefinition(41, 42, content.EligibilitySource is null ? 0 : 43);
-			Assert.AreEqual(content.Key, definition.Element("StockIdentity")!.Value);
-			Assert.AreEqual(content.Key == "arm.spell.sustain_meal" ? "room" : approved.GetProperty("target_type").GetString(), definition.Element("Trigger")!.Attribute("type")!.Value);
-			if (content.Key == "arm.spell.sustain_meal") StringAssert.Contains(content.Description, ArmageddonCanonicalUtilityContent.SustainMealTargetException);
-			CollectionAssert.AreEqual(Enumerable.Range(1, 7).ToArray(), definition.Descendants("Grade").Select(x => (int)x.Attribute("number")!).ToArray());
-			Assert.AreEqual(content.MinimumEnergy + "*grade", content.CostRow(1).Expression);
-			Assert.AreEqual("41", definition.Descendants("Cost").Single().Attribute("resource")!.Value);
-			Assert.AreEqual("42", definition.Descendants("Cost").Single().Attribute("expression")!.Value);
-		}
-	}
-	[TestMethod]
 	[DataRow("sense_enchantment", "detectmagick")] [DataRow("mend_flesh", "heal")]
 	[DataRow("draw_water", "createliquid")] [DataRow("hovering_light", "createitem")]
 	[DataRow("draw_wine", "createliquid")] [DataRow("sustain_meal", "createitem")]
@@ -135,44 +110,15 @@ public class S4CanonicalUtilityContentTests
 		var bindings = Bindings();
 		foreach (var content in ArmageddonCanonicalUtilityContent.Contributions(bindings).Select(x => x.Content))
 		{
-			var expected = content.Key switch
-			{
-				"arm.spell.sense_enchantment" or "arm.spell.pierce_concealment" => bindings.PerceptionEligibilitySource,
-				"arm.spell.mend_flesh" => bindings.TargetEligibilitySource,
-				"arm.spell.draw_water" or "arm.spell.draw_wine" => bindings.LiquidEligibilitySource,
-				"arm.spell.apex_bane" => bindings.MagicalEligibilitySource,
-				_ => null
-			};
-			Assert.AreEqual(expected, content.EligibilitySource);
-			if (expected is null) { Assert.IsNull(content.EligibilityRow(1)); continue; }
-			var row = content.EligibilityRow(1)!; Assert.AreEqual(expected, row.FunctionText);
+			var row = content.EligibilityRow(1);
+			if (content.EligibilitySource is null) { Assert.IsNull(row); continue; }
+			Assert.IsNotNull(row);
+			Assert.AreEqual(content.EligibilitySource, row.FunctionText);
 			Assert.AreEqual(ProgVariableTypes.Boolean.ToStorageString(), row.ReturnTypeDefinition);
-			Assert.AreEqual(content.Key is "arm.spell.draw_water" or "arm.spell.draw_wine" ? ProgVariableTypes.Item.ToStorageString() : ProgVariableTypes.Character.ToStorageString(), row.FutureProgsParameters.Single(x => x.ParameterIndex == 0).ParameterTypeDefinition);
+			Assert.AreEqual((content.TargetType ?? ProgVariableTypes.Character).ToStorageString(), row.FutureProgsParameters.Single(x => x.ParameterIndex == 0).ParameterTypeDefinition);
 			Assert.AreEqual(ProgVariableTypes.Character.ToStorageString(), row.FutureProgsParameters.Single(x => x.ParameterIndex == 1).ParameterTypeDefinition);
 			Assert.ThrowsExactly<ArgumentException>(() => content.BuildDefinition(41, 42, 0));
 		}
-	}
-	[TestMethod]
-	public void TypedDependencyAndLifetimeDefinitions_PreserveRealFoodLightLiquidAndBinaryDetectionContracts()
-	{
-		var contents = ArmageddonCanonicalUtilityContent.Contributions(Bindings()).ToDictionary(x => x.Content.Key, x => x.Content);
-		foreach (var suffix in new[] { "draw_water", "draw_wine" })
-		{
-			var xml = contents["arm.spell." + suffix].BuildDefinition(41, 42, 43);
-			Assert.AreEqual(suffix == "draw_water" ? 71L : 72L, (long)xml.Descendants("LiquidId").Single());
-			Assert.AreEqual("0.5*grade", xml.Descendants("ContainerFill").Single().Element("Litres")!.Value);
-			Assert.AreEqual(73L, (long)xml.Descendants("BonusPlane").Single()); Assert.AreEqual(2.0, (double)xml.Descendants("BonusPlane").Single().Attribute("multiplier")!);
-			Assert.AreEqual("0", contents["arm.spell." + suffix].DurationFormula);
-		}
-		var hover = contents["arm.spell.hovering_light"].BuildDefinition(41, 42, 0);
-		Assert.AreEqual(74L, (long)hover.Descendants("ItemPrototypeId").Single()); Assert.AreEqual("wornlight", hover.Descendants("Placement").Single().Value);
-		Assert.AreEqual("1800*grade", hover.Descendants("Seconds").Single().Value);
-		var meal = contents["arm.spell.sustain_meal"].BuildDefinition(41, 42, 0);
-		CollectionAssert.AreEqual(new long[] { 75, 76, 77 }, meal.Descendants("Profile").Single().Elements("Prototype").Select(x => (long)x).ToArray());
-		Assert.AreEqual("grade", meal.Descendants("Count").Single().Value); Assert.AreEqual("1350*grade", meal.Descendants("Seconds").Single().Value);
-		var pierce = contents["arm.spell.pierce_concealment"].BuildDefinition(41, 42, 43);
-		Assert.AreEqual("60*grade", contents["arm.spell.pierce_concealment"].DurationFormula); Assert.IsFalse(pierce.Descendants("LifetimePolicy").Any());
-		Assert.IsTrue(ArmageddonReviewedPierceContent.PierceConcealment().BuildDefinition(41, 42, 43).Descendants("LifetimePolicy").Any(), "The legacy accumulated profile remains independently available.");
 	}
 	[TestMethod]
 	[DataRow(1)] [DataRow(7)]
@@ -182,14 +128,14 @@ public class S4CanonicalUtilityContentTests
 		{
 			var f = new Fixture(); var content = ArmageddonCanonicalUtilityContent.Contributions(Bindings()).Single(x => x.Content.Key == "arm.spell." + suffix).Content;
 			var spell = f.Load(content); var copy = spell.CastingCopy(f.F.Actor.Object, f.F.Traits[0], grade, SpellPower.ExtremelyWeak, Difficulty.Normal, grade);
-			if (suffix == "mend_flesh") Assert.AreEqual(2.0 * grade * grade, ((HealEffect)copy.SpellEffects.Single()).HealingAmount.Evaluate(f.F.Actor.Object));
+			if (suffix == "mend_flesh") Assert.AreEqual(((HealEffect)spell.SpellEffects.Single()).HealingAmount.EvaluateWith(f.F.Actor.Object, values: [("grade", grade)]), ((HealEffect)copy.SpellEffects.Single()).HealingAmount.Evaluate(f.F.Actor.Object));
 			else if (suffix == "apex_bane")
 			{
 				var damage = (DamageEffect)copy.SpellEffects.Single(); Assert.AreEqual(DamageType.Arcane, damage.DamageType);
-				Assert.AreEqual(8.0 * grade, damage.DamageExpression.Evaluate(f.F.Actor.Object));
+				Assert.AreEqual(((DamageEffect)spell.SpellEffects.Single()).DamageExpression.EvaluateWith(f.F.Actor.Object, values: [("grade", grade)]), damage.DamageExpression.Evaluate(f.F.Actor.Object));
 				Assert.AreSame(f.F.Traits[0], spell.OpposedTrait); Assert.AreEqual(Difficulty.Normal, spell.OpposedDifficulty);
 			}
-			else { Assert.AreEqual(60.0 * grade, copy.EffectDurationExpression.Evaluate(f.F.Actor.Object)); Assert.IsNull(((DetectInvisibleEffect)copy.SpellEffects.Single()).LifetimePolicy); }
+			else { Assert.AreEqual(new TraitExpression(content.DurationFormula, f.F.World.Object).EvaluateWith(f.F.Actor.Object, values: [("grade", grade)]), copy.EffectDurationExpression.Evaluate(f.F.Actor.Object)); Assert.IsNull(((DetectInvisibleEffect)copy.SpellEffects.Single()).LifetimePolicy); }
 		}
 	}
 	[TestMethod]

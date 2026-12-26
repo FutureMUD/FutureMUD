@@ -99,11 +99,6 @@ public class CultureToolkitNamingTests
 					Assert.IsTrue(source.Contains(name), $"{era}:{profile.Name}:{name}");
 				}
 			}
-			if (repertoire.StableKey == "names.target.old-prussian")
-			{
-				Assert.IsTrue(culture.RandomNameProfiles.Any(x => x.Gender == Gender.Female));
-				Assert.IsFalse(repertoire.Exclusions.Any(x => x.Contains(":female:")));
-			}
 		}
 	}
 

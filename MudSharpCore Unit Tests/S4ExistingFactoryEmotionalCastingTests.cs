@@ -35,13 +35,13 @@ public class S4ExistingFactoryEmotionalCastingTests
 	[TestMethod]
 	[DataRow(EmotionalSpellKind.Fury, 1)] [DataRow(EmotionalSpellKind.Fury, 7)]
 	[DataRow(EmotionalSpellKind.Calm, 1)] [DataRow(EmotionalSpellKind.Calm, 7)]
-	public void CanonicalPaidCast_GradeBoundaries_ApplyActiveNativeEmotionAndLockedTiming(EmotionalSpellKind kind, int grade)
+	public void CanonicalPaidCast_GradeBoundaries_ApplyActiveNativeEmotionAndConfiguredTiming(EmotionalSpellKind kind, int grade)
 	{
 		using var f = new Fixture(kind);
 		var result = f.Cast(grade); Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
 		var parent = f.Parents.Single(); var child = (SpellEmotionalEffect)parent.SpellEffects.Single();
 		Assert.AreEqual(grade, child.State.SourceGrade);
-		Assert.AreEqual(TimeSpan.FromSeconds(60 * grade), f.Scheduler.RemainingDuration(parent));
+		Assert.AreEqual(TimeSpan.FromSeconds(f.Template.Profile!.UnitSeconds * grade), f.Scheduler.RemainingDuration(parent));
 		if (child is SpellSourceFuryEffect fury) { Assert.IsTrue(fury.IsRaging); Assert.AreEqual((double)grade, fury.State.EndurancePoints); }
 		if (child is SpellSourceCalmEffect calm) { Assert.IsTrue(calm.IsPeaceful); Assert.IsTrue(calm.IsSuperPeaceful); }
 	}
@@ -50,13 +50,13 @@ public class S4ExistingFactoryEmotionalCastingTests
 	public void CanonicalFuryRecast_StrongerAndWeaker_UpdatesSameChildWithoutRemoval(int oldGrade, int newGrade)
 	{
 		using var f = new Fixture(EmotionalSpellKind.Fury);
-		var parent = f.Existing(EmotionalSpellKind.Fury, oldGrade, 60 * oldGrade, SpellPower.ExtremelyWeak, oldGrade);
+		var parent = f.Existing(EmotionalSpellKind.Fury, oldGrade, f.Template.Profile!.UnitSeconds * oldGrade, SpellPower.ExtremelyWeak, oldGrade);
 		var child = (SpellSourceFuryEffect)parent.SpellEffects.Single();
 		var result = f.Cast(newGrade); Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
 		Assert.AreSame(parent, f.Parents.Single()); Assert.AreSame(child, parent.SpellEffects.Single());
 		Assert.AreEqual(newGrade, child.State.SourceGrade); Assert.AreEqual((double)newGrade, child.State.EndurancePoints);
 		Assert.AreEqual(parent.Power, child.State.Power); Assert.AreEqual(SpellPower.ExtremelyWeak, parent.Power);
-		Assert.AreEqual(TimeSpan.FromSeconds(newGrade * 60), f.Scheduler.RemainingDuration(parent));
+		Assert.AreEqual(TimeSpan.FromSeconds(newGrade * f.Template.Profile!.UnitSeconds), f.Scheduler.RemainingDuration(parent));
 		Assert.AreEqual(0, f.EmotionalRemovals);
 	}
 	private sealed class Clock(DateTime now) : TimeProvider

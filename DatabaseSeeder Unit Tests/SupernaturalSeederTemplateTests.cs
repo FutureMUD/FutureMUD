@@ -248,20 +248,15 @@ public class SupernaturalSeederTemplateTests
 	[TestMethod]
 	public void AdditionalBodyFormMeritXml_DefaultsToSafeBuilderControlledForms()
 	{
-		SupernaturalSeeder.SupernaturalFormTemplate template =
-			SupernaturalSeeder.FormTemplatesForTesting.Single(x => x.MeritName == "Supernatural Werewolf Hybrid Form");
-
-		XElement root = SupernaturalSeeder.BuildAdditionalBodyFormMeritDefinitionForTesting(
-			template,
-			42,
-			1,
-			2);
-
+		var template = new SupernaturalSeeder.SupernaturalFormTemplate(
+			"Custom form", "Custom race", "custom", 7, true, false, BodySwitchTraumaMode.Automatic,
+			"Custom chargen", "Custom description");
+		var root = SupernaturalSeeder.BuildAdditionalBodyFormMeritDefinitionForTesting(template, 42, 1, 2);
 		Assert.AreEqual("42", root.Element("Race")!.Value);
-		Assert.AreEqual("hybrid", root.Element("Alias")!.Value);
-		Assert.AreEqual(((int)BodySwitchTraumaMode.Automatic).ToString(), root.Element("TraumaMode")!.Value);
-		Assert.IsTrue(bool.Parse(root.Element("AllowVoluntarySwitch")!.Value));
-		Assert.IsFalse(bool.Parse(root.Element("AutoTransformWhenApplicable")!.Value));
+		Assert.AreEqual(template.Alias, root.Element("Alias")!.Value);
+		Assert.AreEqual(((int)template.TraumaMode).ToString(), root.Element("TraumaMode")!.Value);
+		Assert.AreEqual(template.AllowVoluntarySwitch, bool.Parse(root.Element("AllowVoluntarySwitch")!.Value));
+		Assert.AreEqual(template.AutoTransformWhenApplicable, bool.Parse(root.Element("AutoTransformWhenApplicable")!.Value));
 		Assert.AreEqual("2", root.Element("ChargenAvailableProg")!.Value);
 	}
 }

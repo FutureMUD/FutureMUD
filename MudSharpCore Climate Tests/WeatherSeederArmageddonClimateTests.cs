@@ -71,7 +71,8 @@ public partial class WeatherSeederClimateTests
 		var baselines = regional.RegionalClimatesSeasons.SelectMany(x => XElement.Parse(x.TemperatureInfo).Elements()
 			.Select(e => (Key: (x.Season.Name, Hour: (int)e.Attribute("hour")!), Value: (double)e))).ToDictionary(x => x.Key, x => x.Value);
 		var means = result.Rows.Where(x => x.MetricType == "TemperatureHourly" && x.Key == "Shelter" && x.Statistic == "Mean").ToArray();
-		Assert.AreEqual(81, means.Length);
+		Assert.IsTrue(baselines.Count > 0);
+		CollectionAssert.AreEquivalent(baselines.Keys.ToArray(), means.Select(x => (x.Season, x.Hour!.Value)).ToArray());
 		foreach (var mean in means)
 			Assert.AreEqual(baselines[(mean.Season, mean.Hour!.Value)], mean.Value, 2, $"{name}/{seed} {mean.Season} hour {mean.Hour}");
 		Console.WriteLine($"{name}/{seed}: strong/gale {wind:F3}%; dust {dust:F3}%; largest hourly mean error {means.Max(x => Math.Abs(x.Value - baselines[(x.Season, x.Hour!.Value)])):F3}°C");

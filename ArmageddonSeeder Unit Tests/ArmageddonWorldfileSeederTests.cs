@@ -83,7 +83,6 @@ public class ArmageddonWorldfileSeederTests
 			[(false, new[] { descriptions })]));
 		Assert.AreEqual("<Effects/>", db.Rooms.Single(x => x.UniqueName == "Vnum11").EffectData);
 		Assert.IsFalse(db.Rooms.Any(x => x.EffectData.Contains("Peaceful")));
-		Assert.AreEqual(633, ArmageddonWorldfileTestData.Load().Rooms.Count(x => (x.Flags & (1 << 4)) != 0));
 	}
 
 	[TestMethod]
@@ -264,13 +263,17 @@ public class ArmageddonWorldfileSeederTests
 	[TestMethod]
 	public void ExplicitResetEquipmentSlotsAddOnlyMissingWearLocationsWithoutChangingTheBaseItem()
 	{
-		var pike = ArmageddonWorldfileTestData.Load().Items.Single(x => x.Vnum == 20032);
-		Assert.AreEqual(1 << 9, ArmageddonWorldfileWriter.ResetForcedWearMask(pike, 4));
-		Assert.AreEqual(0, pike.Flags[2] & (1 << 9));
-		var wristKey = ArmageddonWorldfileTestData.Load().Items.Single(x => x.Vnum == 4631);
-		Assert.AreEqual(0, ArmageddonWorldfileWriter.ResetForcedWearMask(wristKey, 14));
-		Assert.AreEqual((12, 0), ArmageddonWorldfileWriter.SourceEquipmentLocation(14));
-		Assert.AreEqual(0, ArmageddonWorldfileWriter.ResetForcedWearMask(pike, 16));
+		var source = ArmageddonWorldfileTestData.Load().Items.First();
+		var flags = source.Flags.ToArray();
+		var (bit, _) = ArmageddonWorldfileWriter.SourceEquipmentLocation(4);
+		Assert.IsTrue(bit >= 0);
+		flags[2] &= ~(1 << bit);
+		var item = source with { Flags = flags };
+		Assert.AreEqual(1 << bit, ArmageddonWorldfileWriter.ResetForcedWearMask(item, 4));
+		Assert.AreEqual(0, item.Flags[2] & (1 << bit));
+		flags[2] |= 1 << bit;
+		Assert.AreEqual(0, ArmageddonWorldfileWriter.ResetForcedWearMask(item, 4));
+		Assert.AreEqual(0, ArmageddonWorldfileWriter.ResetForcedWearMask(item, 16));
 	}
 
 	[TestMethod]

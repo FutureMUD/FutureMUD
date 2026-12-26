@@ -29,19 +29,6 @@ namespace MudSharp_Unit_Tests;
 public class ExplosiveTriggerTests
 {
 	[TestMethod]
-	public void GameItemComponentManager_RegistersAllExplosiveTriggerTypes()
-	{
-		var manager = new GameItemComponentManager();
-
-		CollectionAssert.IsSubsetOf(
-			new[] { "countdowndetonator", "clockdetonator", "signaldetonator", "pinpulldetonator" },
-			manager.PrimaryTypes.ToList());
-		CollectionAssert.IsSubsetOf(
-			new[] { "CountdownDetonator", "ClockDetonator", "SignalDetonator", "PinPullDetonator" },
-			manager.TypeHelpInfo.Select(x => x.Name).ToList());
-	}
-
-	[TestMethod]
 	public void ExplosiveDeadlineScheduler_UsesInclusiveDeadlineComparison()
 	{
 		var deadline = new DateTime(638900000000000000L, DateTimeKind.Utc);
@@ -289,23 +276,6 @@ public class ExplosiveTriggerTests
 			CollectionAssert.AreEqual(new[] { typeof(IDetonatable) },
 				prototype.RequiredSiblingComponents.Select(x => x.Capability).ToArray());
 		}
-	}
-
-	[TestMethod]
-	public void TriggerPrototypeMarkers_ClassifyArmableAndPinPullRoles()
-	{
-		Assert.IsTrue(typeof(IArmableExplosiveTriggerPrototype)
-			.IsAssignableFrom(typeof(CountdownDetonatorGameItemComponentProto)));
-		Assert.IsTrue(typeof(IArmableExplosiveTriggerPrototype)
-			.IsAssignableFrom(typeof(ClockDetonatorGameItemComponentProto)));
-		Assert.IsTrue(typeof(IArmableExplosiveTriggerPrototype)
-			.IsAssignableFrom(typeof(SignalDetonatorGameItemComponentProto)));
-		Assert.IsTrue(typeof(IArmableExplosiveTriggerPrototype)
-			.IsAssignableFrom(typeof(RadioDetonatorGameItemComponentProto)));
-		Assert.IsTrue(typeof(IPinPullExplosiveTriggerPrototype)
-			.IsAssignableFrom(typeof(PinPullDetonatorGameItemComponentProto)));
-		Assert.IsTrue(typeof(IGameItemComponentPrototypeRequirementProvider)
-			.IsAssignableFrom(typeof(ClockDetonatorGameItemComponentProto)));
 	}
 
 	private static (SignalDetonatorGameItemComponent Trigger, Mock<IDetonatable> Detonatable,

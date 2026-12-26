@@ -29,7 +29,7 @@ public class CultureToolkitEthnicityTests
 		context.SaveChanges();
 		var source = new Ethnicity { Name = "Fixture source", ChargenBlurb = "Fixture source description" };
 		source.EthnicitiesCharacteristics.Add(new EthnicitiesCharacteristics { CharacteristicDefinitionId = characteristic.Id, CharacteristicProfileId = firstProfile.Id });
-		var desired = new Ethnicity { Name = "Finnish", ChargenBlurb = "Supplied overlay prose" };
+		var desired = new Ethnicity { Name = "Fixture overlay", ChargenBlurb = "Supplied overlay prose" };
 		var names = Enum.GetValues<Gender>().ToDictionary(x => (short)x, _ => structure.Id);
 		CultureEthnicityDefinition[] definitions = [new("ethnicity.finnish", source, desired, names,
 			new("fixture.source", "ethnicity.finnish", "fixture", ["finnish"], [1L], []))];

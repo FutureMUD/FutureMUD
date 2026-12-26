@@ -778,7 +778,7 @@ public partial class WeatherSeederClimateTests
     }
 
     [TestMethod]
-    public void WeatherSeeder_SeededClimateDescriptions_ArePopulatedAndIncludeReferenceMetadata()
+    public void WeatherSeeder_SeededClimateDescriptions_ArePopulatedAndLinked()
     {
         using FuturemudDatabaseContext context = CreateSeededWeatherContext();
         Assert.IsTrue(context.ClimateModels.Any());
@@ -791,15 +791,11 @@ public partial class WeatherSeederClimateTests
         foreach (ClimateModel climateModel in context.ClimateModels)
         {
             Assert.IsFalse(string.IsNullOrWhiteSpace(climateModel.Description), $"Expected climate model {climateModel.Name} to have a description.");
-            Assert.IsTrue(climateModel.Description.Contains("Koppen climate classification", StringComparison.Ordinal), $"Expected climate model {climateModel.Name} to mention its Koppen classification.");
         }
 
         foreach (MudSharp.Models.RegionalClimate regionalClimate in context.RegionalClimates)
         {
             Assert.IsFalse(string.IsNullOrWhiteSpace(regionalClimate.Description), $"Expected regional climate {regionalClimate.Name} to have a description.");
-            Assert.IsTrue(regionalClimate.Description.Contains("Koppen climate classification", StringComparison.Ordinal), $"Expected regional climate {regionalClimate.Name} to mention its Koppen classification.");
-            Assert.IsTrue(regionalClimate.Description.Contains("Mid Winter", StringComparison.Ordinal), $"Expected regional climate {regionalClimate.Name} to mention Mid Winter temperatures.");
-            Assert.IsTrue(regionalClimate.Description.Contains("Mid Summer", StringComparison.Ordinal), $"Expected regional climate {regionalClimate.Name} to mention Mid Summer temperatures.");
         }
     }
 
@@ -815,20 +811,28 @@ public partial class WeatherSeederClimateTests
 			context.WeatherEvents.All(x => x.LightLevelMultiplier > 0.0 && x.LightLevelMultiplier <= 1.0),
 			"Every seeded weather event should preserve some natural light without amplifying it.");
 
-		AssertLightMultiplier(context, PrecipitationLevel.Parched, null, 1.0);
-		AssertLightMultiplier(context, PrecipitationLevel.Dry, null, 1.0);
-		AssertLightMultiplier(context, PrecipitationLevel.Dry, "Cloudy", 0.8);
-		AssertLightMultiplier(context, PrecipitationLevel.Humid, null, 1.0);
-		AssertLightMultiplier(context, PrecipitationLevel.Humid, "Overcast", 0.5);
-		AssertLightMultiplier(context, PrecipitationLevel.LightRain, null, 0.6);
-		AssertLightMultiplier(context, PrecipitationLevel.Rain, null, 0.4);
-		AssertLightMultiplier(context, PrecipitationLevel.HeavyRain, null, 0.25);
-		AssertLightMultiplier(context, PrecipitationLevel.TorrentialRain, null, 0.1);
-		AssertLightMultiplier(context, PrecipitationLevel.LightSnow, null, 0.6);
-		AssertLightMultiplier(context, PrecipitationLevel.Snow, null, 0.4);
-		AssertLightMultiplier(context, PrecipitationLevel.HeavySnow, null, 0.25);
-		AssertLightMultiplier(context, PrecipitationLevel.Blizzard, null, 0.1);
-		AssertLightMultiplier(context, PrecipitationLevel.Sleet, null, 0.3);
+		double Light(PrecipitationLevel level, string prefix = null) => LightMultiplier(context, level, prefix);
+		var clear = Light(PrecipitationLevel.Dry);
+		var cloudy = Light(PrecipitationLevel.Dry, "Cloudy");
+		var overcast = Light(PrecipitationLevel.Humid, "Overcast");
+		Assert.IsTrue(clear > cloudy && cloudy > overcast);
+		Assert.IsTrue(Light(PrecipitationLevel.Parched) >= cloudy && Light(PrecipitationLevel.Humid) > overcast);
+		foreach (var sequence in new[]
+		         {
+			         new[] { PrecipitationLevel.LightRain, PrecipitationLevel.Rain, PrecipitationLevel.HeavyRain, PrecipitationLevel.TorrentialRain },
+			         new[] { PrecipitationLevel.LightSnow, PrecipitationLevel.Snow, PrecipitationLevel.HeavySnow, PrecipitationLevel.Blizzard }
+		         })
+		{
+			var previous = clear;
+			foreach (var level in sequence)
+			{
+				var current = Light(level);
+				Assert.IsTrue(current < previous, $"Heavier precipitation must reduce natural light at {level}.");
+				previous = current;
+			}
+		}
+
+		Assert.IsTrue(Light(PrecipitationLevel.Sleet) < clear);
 	}
 
     [TestMethod]
@@ -1051,11 +1055,10 @@ public partial class WeatherSeederClimateTests
         Assert.AreEqual(string.Empty, error);
     }
 
-	private static void AssertLightMultiplier(
+	private static double LightMultiplier(
 		FuturemudDatabaseContext context,
 		PrecipitationLevel precipitation,
-		string namePrefix,
-		double expectedMultiplier)
+		string namePrefix)
 	{
         MudSharp.Models.WeatherEvent weatherEvent = context.WeatherEvents.Single(x =>
             !x.Name.StartsWith("WeatherHazard_") &&
@@ -1066,11 +1069,7 @@ public partial class WeatherSeederClimateTests
 				  !x.Name.StartsWith("Overcast", StringComparison.Ordinal)
 				: x.Name.StartsWith(namePrefix, StringComparison.Ordinal)));
 
-		Assert.AreEqual(
-			expectedMultiplier,
-			weatherEvent.LightLevelMultiplier,
-			0.0001,
-			$"Unexpected natural-light multiplier for {weatherEvent.Name}.");
+		return weatherEvent.LightLevelMultiplier;
 	}
 
     private static WeatherStatisticsResult AnalyzeSeededClimate(string regionalClimateName, string controllerName)

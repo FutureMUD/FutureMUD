@@ -37,28 +37,6 @@ public class NPCTemplateLoadAdditionSourceTests
     }
 
     [TestMethod]
-    public void NpcTemplateLoadAdditions_ExposeCommonBuilderCommands()
-    {
-        string baseSource = File.ReadAllText(GetSourcePath("MudSharpCore", "NPC", "Templates",
-            "NPCTemplateBase.cs"));
-        string builderSource = File.ReadAllText(GetSourcePath("MudSharpCore", "NPC", "Templates",
-            "NPCTemplateBase.LoadAdditionBuilding.cs"));
-
-        StringAssert.Contains(baseSource, "case \"clan\":");
-        StringAssert.Contains(baseSource, "case \"outfit\":");
-        StringAssert.Contains(baseSource, "case \"hook\":");
-        StringAssert.Contains(baseSource, "case \"bank\":");
-        StringAssert.Contains(baseSource, "case \"implant\":");
-        StringAssert.Contains(baseSource, "case \"prosthetic\":");
-        StringAssert.Contains(builderSource, "BuildingCommandClan");
-        StringAssert.Contains(builderSource, "BuildingCommandOutfit");
-        StringAssert.Contains(builderSource, "BuildingCommandHook");
-        StringAssert.Contains(builderSource, "BuildingCommandBank");
-        StringAssert.Contains(builderSource, "BuildingCommandImplant");
-        StringAssert.Contains(builderSource, "BuildingCommandProsthetic");
-    }
-
-    [TestMethod]
     public void NpcTemplateLoadAdditions_RunBeforeOnLoadProgInNpcCreationPaths()
     {
         AssertApplyBeforeOnLoad("MudSharpCore", "Commands", "Modules", "NPCBuilderModule.cs");

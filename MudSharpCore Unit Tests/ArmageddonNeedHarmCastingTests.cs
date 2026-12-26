@@ -32,9 +32,18 @@ public class ArmageddonNeedHarmCastingTests
 		var copy = spell.CastingCopy(fixture.Actor.Object, fixture.Traits[0], grade,
 			grade == 1 ? SpellPower.ExtremelyStrong : SpellPower.ExtremelyWeak, Difficulty.Normal);
 		var effect = (NeedDeltaEffect)copy.SpellEffects.First();
+		var first = (NeedDeltaEffect)spell.CastingCopy(fixture.Actor.Object, fixture.Traits[0], 1,
+			SpellPower.ExtremelyWeak, Difficulty.Normal).SpellEffects.First();
 		if (key == ArmageddonNeedHarmSpellContent.DesiccateKey)
-			Assert.AreEqual(-5.0 * grade, effect.ThirstDelta, 1e-12);
-		else Assert.AreEqual(0.01 * grade, effect.DrunkDelta, 1e-12);
+			{
+			Assert.IsTrue(first.ThirstDelta < 0);
+			Assert.AreEqual(first.ThirstDelta * grade, effect.ThirstDelta, 1e-12);
+		}
+		else
+		{
+			Assert.IsTrue(first.DrunkDelta > 0);
+			Assert.AreEqual(first.DrunkDelta * grade, effect.DrunkDelta, 1e-12);
+		}
 		Assert.AreEqual(0.0, ((NeedDeltaEffect)spell.SpellEffects.First()).ThirstDelta);
 		Assert.AreEqual(0.0, ((NeedDeltaEffect)spell.SpellEffects.First()).DrunkDelta);
 	}
@@ -77,7 +86,7 @@ public class ArmageddonNeedHarmCastingTests
 		var first = effect.Apply(fixture.Actor.Object, fixture.Actor.Object, OpposedOutcomeDegree.None,
 			SpellPower.ExtremelyWeak, null!, []);
 		Assert.AreEqual(MagicEffectOperationStatus.Applied, first.Status);
-		Assert.AreEqual(0.0025, needs.AlcoholLitres, 1e-12);
+		Assert.IsTrue(needs.AlcoholLitres > 0 && needs.AlcoholLitres <= effect.DrunkDelta);
 		fixture.Body.Verify(x => x.AddEffect(It.IsAny<IEffect>(), It.IsAny<TimeSpan>()), Times.Exactly(3));
 		fixture.Body.Setup(x => x.FulfilNeedsOnSelectedBody(It.IsAny<INeedFulfiller>(), needs, It.IsAny<Func<bool>>()));
 		var second = effect.Apply(fixture.Actor.Object, fixture.Actor.Object, OpposedOutcomeDegree.None,

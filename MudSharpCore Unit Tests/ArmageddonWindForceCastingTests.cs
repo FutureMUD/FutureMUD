@@ -24,6 +24,7 @@ public class ArmageddonWindForceCastingTests
 	{
 		var fixture = new MagicCastingFixture();
 		var spell = Load(fixture, ArmageddonWindForceSpellContent.GustHandsKey);
+		var initial = ((ForcedPathMovementEffect)spell.SpellEffects.Single()).Steps;
 		Assert.AreEqual(0, spell.GradeConfigurationErrors().Count, string.Join("\n", spell.GradeConfigurationErrors()));
 		for (var grade = 1; grade <= 7; grade++)
 		{
@@ -31,7 +32,7 @@ public class ArmageddonWindForceCastingTests
 			var copy = spell.CastingCopy(fixture.Actor.Object, fixture.Traits[0], grade, power, Difficulty.Normal);
 			Assert.AreEqual(grade, ((ForcedPathMovementEffect)copy.SpellEffects.Single()).Steps);
 		}
-		Assert.AreEqual(1, ((ForcedPathMovementEffect)spell.SpellEffects.Single()).Steps);
+		Assert.AreEqual(initial, ((ForcedPathMovementEffect)spell.SpellEffects.Single()).Steps);
 	}
 
 	[TestMethod]
@@ -52,15 +53,16 @@ public class ArmageddonWindForceCastingTests
 	}
 
 	[TestMethod]
-	public void DrivingGust_CastingCopyRetainsOneStepAtEveryGrade()
+	public void DrivingGust_CastingCopyRetainsConfiguredStepsAtEveryGrade()
 	{
 		var fixture = new MagicCastingFixture();
 		var spell = Load(fixture, ArmageddonWindForceSpellContent.DrivingGustKey);
+		var initial = ((ForcedPathMovementEffect)spell.SpellEffects.Single()).Steps;
 		Assert.AreEqual(0, spell.GradeConfigurationErrors().Count, string.Join("\n", spell.GradeConfigurationErrors()));
 		foreach (var grade in new[] { 1, 4, 7 })
 		{
 			var copy = spell.CastingCopy(fixture.Actor.Object, fixture.Traits[0], grade, SpellPower.ExtremelyStrong, Difficulty.Normal);
-			Assert.AreEqual(1, ((ForcedPathMovementEffect)copy.SpellEffects.Single()).Steps);
+			Assert.AreEqual(initial, ((ForcedPathMovementEffect)copy.SpellEffects.Single()).Steps);
 		}
 	}
 

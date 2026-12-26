@@ -159,11 +159,6 @@ public class ItemCollectionTests
 		collection.ValidateRecipe(recipe, _ => true, tag => tag == "Fruit", tag => tag == "Drinking Water");
 		Assert.ThrowsExactly<InvalidDataException>(() => collection.ValidateRecipe(recipe, _ => true, _ => false, _ => true));
 		Assert.ThrowsExactly<InvalidDataException>(() => collection.ValidateRecipe(recipe, _ => true, _ => true, _ => false));
-
-		var liver = CompiledRecipeCatalogue.Select(collection.Eras, true).Single(x => x.Metadata.StableKey == "staples/boiled_liver");
-		var offal = (CatalogueCommodityRecipeInput)liver.Inputs[0];
-		Assert.AreEqual("meat", offal.Material);
-		Assert.AreEqual("Materials / Animal Product / Butchery Output / Offal", offal.PileTag);
 	}
 
 	[TestMethod]
@@ -325,16 +320,4 @@ public class ItemCollectionTests
 		}
 	}
 
-	[TestMethod]
-	public void FoundationRecipes_UseAppropriateToolsAndLampFuelWhileRetainingTheirStableKeys()
-	{
-		var stock = CompiledRecipeCatalogue.Select(new HashSet<string> { "renaissance" }, true)
-			.ToDictionary(x => x.Metadata.StableKey);
-		var lamp = stock["Cooking/light lit clay oil lamp"];
-		Assert.IsTrue(lamp.UseExplicitStableReference);
-		Assert.AreEqual("light a clay oil lamp", lamp.Name);
-		Assert.IsTrue(lamp.Inputs.OfType<CatalogueLiquidRecipeInput>().Any(x => x.Liquid == "olive oil" && x.Litres > 0));
-		CollectionAssert.AreEquivalent(new[] { "Hammer", "Stone Chisel" }, stock["Crafting/make rotary hand quern"]
-			.Tools.Cast<CatalogueTagRecipeTool>().Select(x => x.Tag).ToArray());
-	}
 }

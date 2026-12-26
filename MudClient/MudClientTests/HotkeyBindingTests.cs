@@ -4,39 +4,19 @@ namespace MudClientTests;
 
 public class HotkeyBindingTests
 {
-	[Theory]
-	[InlineData("Numpad7", "northwest")]
-	[InlineData("Numpad8", "north")]
-	[InlineData("Numpad9", "northeast")]
-	[InlineData("Numpad5", "")]
-	[InlineData("Numpad2", "south")]
-	[InlineData("Numpad1", "southwest")]
-	[InlineData("Numpad3", "southeast")]
-	[InlineData("Numpad4", "west")]
-	[InlineData("Numpad6", "east")]
-	[InlineData("NumpadDivide", "enter")]
-	[InlineData("NumpadEnter", "")]
-	[InlineData("NumpadMultiply", "leave")]
-	[InlineData("NumpadSubtract", "up")]
-	[InlineData("NumpadAdd", "down")]
-	[InlineData("NumpadDecimal", "score")]
-	[InlineData("Numpad0", "look")]
-	public void DefaultMap_ResolvesExpectedCommands(string keyCode, string expectedCommand)
+	[Fact]
+	public void DefaultMap_ResolvesEnabledCommandsAndIgnoresUnboundKeys()
 	{
 		var settings = HotkeySettings.CreateDefault();
 		var map = HotkeyBindingMap.Create(settings.Bindings);
 
-		var found = map.TryGetCommand(keyCode, out var command);
-
-		if (string.IsNullOrEmpty(expectedCommand))
+		Assert.Contains(settings.Bindings, binding => binding.RequiresCommand);
+		Assert.Contains(settings.Bindings, binding => !binding.RequiresCommand);
+		foreach (var binding in settings.Bindings)
 		{
-			Assert.False(found);
-			Assert.Equal(string.Empty, command);
-		}
-		else
-		{
-			Assert.True(found);
-			Assert.Equal(expectedCommand, command);
+			var found = map.TryGetCommand(binding.KeyCode, out var command);
+			Assert.Equal(binding.IsEnabled && !string.IsNullOrWhiteSpace(binding.Command), found);
+			Assert.Equal(found ? binding.Command : string.Empty, command);
 		}
 	}
 
@@ -101,12 +81,13 @@ public class HotkeyBindingTests
 		Assert.Equal("KeyW", north.KeyCode);
 		Assert.Equal("W", north.KeyDisplay);
 
-		Assert.Contains(normalized.Bindings, binding => binding.Id == "look" && binding.KeyCode == "Numpad0");
-		Assert.Contains(normalized.Bindings, binding => binding.Id == "numpad5" && binding.KeyCode == "Numpad5" && !binding.RequiresCommand);
-		Assert.Contains(normalized.Bindings, binding => binding.Id == "numpad-enter" && binding.KeyCode == "NumpadEnter" && !binding.RequiresCommand);
-		Assert.Contains(normalized.Bindings, binding => binding.Id == "up" && binding.KeyCode == "NumpadSubtract");
-		Assert.Contains(normalized.Bindings, binding => binding.Id == "down" && binding.KeyCode == "NumpadAdd");
-		Assert.Contains(normalized.Bindings, binding => binding.Id == "score" && binding.KeyCode == "NumpadDecimal");
+		foreach (var expected in HotkeySettings.CreateDefault().Bindings.Where(binding => binding.Id != north.Id))
+		{
+			var restored = Assert.Single(normalized.Bindings, binding => binding.Id == expected.Id);
+			Assert.Equal(expected.KeyCode, restored.KeyCode);
+			Assert.Equal(expected.RequiresCommand, restored.RequiresCommand);
+			Assert.Equal(expected.Command, restored.Command);
+		}
 	}
 
 	[Theory]

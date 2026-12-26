@@ -7,7 +7,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Models;
 using MudSharp.RPG.Checks;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace MudSharp_Unit_Tests;
 
@@ -87,31 +86,20 @@ public class SkillPackageSeederTests
 	[TestMethod]
 	public void SkillPackageChecks_DefersOnlyTrapCheckTypesToTrapSeeder()
 	{
-		string source = SeederSourceTestHelper.ReadSeederSource("SkillPackageSeeder.cs");
-		var handledCheckTypes = Regex.Matches(source, @"case\s+CheckType\.(?<name>\w+)")
-			.Select(x => x.Groups["name"].Value)
-			.ToHashSet(System.StringComparer.Ordinal);
-		var deferredTrapCheckTypes = new[]
+		using var context = SkillCheckSeederFixture.CreateContext();
+		SkillCheckSeederFixture.SeedChecks(context, true);
+		var trapChecks = new[] { CheckType.SetTrapCheck, CheckType.SpotTrapCheck, CheckType.SearchForTrapCheck,
+			CheckType.AvoidTrapCheck, CheckType.DisarmTrapCheck, CheckType.DispelTrapCheck, CheckType.EscapeTrapCheck };
+		Assert.IsFalse(context.Checks.Any(x => trapChecks.Contains((CheckType)x.Type)));
+		var traps = new TraitDefinition { Name = "Traps", Type = 0 };
+		context.TraitDefinitions.Add(traps);
+		context.SaveChanges();
+		typeof(TrapSeeder).GetMethod("EnsureChecks", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+			.Invoke(null, [context, traps]);
+		foreach (var type in trapChecks)
 		{
-			CheckType.SetTrapCheck,
-			CheckType.SpotTrapCheck,
-			CheckType.SearchForTrapCheck,
-			CheckType.AvoidTrapCheck,
-			CheckType.DisarmTrapCheck,
-			CheckType.DispelTrapCheck,
-			CheckType.EscapeTrapCheck
-		};
-
-		foreach (CheckType checkType in System.Enum.GetValues<CheckType>())
-		{
-			Assert.IsTrue(handledCheckTypes.Contains(checkType.ToString()),
-				$"SkillPackageSeeder must explicitly account for {checkType}.");
-		}
-
-		foreach (CheckType checkType in deferredTrapCheckTypes)
-		{
-			StringAssert.Contains(source, "TrapSeeder owns the optional trap skill and its check formulas.");
-			Assert.IsTrue(handledCheckTypes.Contains(checkType.ToString()));
+			var check = context.Checks.Single(x => x.Type == (int)type);
+			Assert.AreEqual("traps:" + traps.Id, context.TraitExpressions.Find(check.TraitExpressionId)!.Expression);
 		}
 	}
 }

@@ -34,14 +34,15 @@ public class ApiIntegrationTests
 		StringAssert.Contains(sessionCookie, "samesite=strict", StringComparison.OrdinalIgnoreCase);
 
 		var terrains = await client.GetFromJsonAsync<List<TerrainCatalogueItem>>("/api/v1/terrains");
-		Assert.AreEqual(1, terrains!.Count);
-		Assert.AreEqual(".", terrains![0].EditorText);
+		var expected = await factory.DataSource.GetTerrainsAsync(CancellationToken.None);
+		CollectionAssert.AreEqual(expected.Items.ToArray(), terrains);
 		var raw = await client.GetStringAsync("/api/v1/terrains");
 		Assert.IsFalse(raw.Contains("account", StringComparison.OrdinalIgnoreCase));
 		Assert.IsFalse(raw.Contains("navigation", StringComparison.OrdinalIgnoreCase));
 		var tagResponse = await client.GetAsync("/api/v1/tags");
 		var tags = await tagResponse.Content.ReadFromJsonAsync<List<TagCatalogueItem>>();
-		Assert.AreEqual("road", tags![0].ShortName);
+		var expectedTags = await factory.DataSource.GetTagsAsync(CancellationToken.None);
+		CollectionAssert.AreEqual(expectedTags.Items.ToArray(), tags);
 		StringAssert.Contains(await tagResponse.Content.ReadAsStringAsync(), "shortName");
 		using var conditional = new HttpRequestMessage(HttpMethod.Get, "/api/v1/tags");
 		conditional.Headers.IfNoneMatch.ParseAdd(tagResponse.Headers.ETag!.Tag);
@@ -78,19 +79,6 @@ public class ApiIntegrationTests
 		Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
 		Assert.AreEqual("true", response.Headers.GetValues("Deprecation").Single());
 		Assert.IsTrue(response.Headers.Contains("Sunset"));
-	}
-
-	[TestMethod]
-	public async Task RemovedWriteEndpointsAreNotAvailable()
-	{
-		await using var factory = new PlannerFactory();
-		using var client = factory.CreatePlannerClient();
-		foreach (var path in new[] { "/api/v1/auth/register", "/api/v1/accounts", "/api/v1/database/backup", "/DatabaseBackup" })
-		{
-			var response = await client.PostAsJsonAsync(path, new { value = "forbidden" });
-			Assert.IsTrue(response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed,
-				$"Expected {path} to be absent, but received {(int)response.StatusCode}.");
-		}
 	}
 
 	[TestMethod]

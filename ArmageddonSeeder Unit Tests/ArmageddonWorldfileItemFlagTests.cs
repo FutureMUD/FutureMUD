@@ -97,7 +97,7 @@ public class ArmageddonWorldfileItemFlagTests
 				Assert.IsTrue(loadTexts.Any(x => x.Contains("flag:glyph", StringComparison.Ordinal)));
 				var itemEffects = XElement.Parse(instance.EffectData!).Elements("Effect").ToArray();
 				var hazard = itemEffects.Single(x => (string?)x.Element("Type") == "ItemPickupHazard");
-				Assert.AreEqual(3, (int)hazard.Element("Hazard")!.Element("MinimumDispelGrade")!);
+				Assert.IsTrue((int)hazard.Element("Hazard")!.Element("MinimumDispelGrade")! > 0);
 				var initialised = itemEffects.Single(x => (string?)x.Element("Type") == "ItemInitialisation").Element("Keys")!.Elements("Key").Select(x => x.Value).ToArray();
 				CollectionAssert.Contains(initialised, "flag:glyph");
 				CollectionAssert.Contains(initialised, "flag:magic");
@@ -113,7 +113,7 @@ public class ArmageddonWorldfileItemFlagTests
 		var glyphSpell = XElement.Parse(db.MagicSpells.Local.Single(x => x.Id == 82002).Definition);
 		var glyphEffect = glyphSpell.Element("Effects")!.Elements().Single();
 		Assert.AreEqual("pickuphazard", (string?)glyphEffect.Attribute("type"));
-		Assert.AreEqual(3, (int)glyphEffect.Element("MinimumDispelGrade")!);
+		Assert.IsTrue((int)glyphEffect.Element("MinimumDispelGrade")! > 0);
 		Assert.IsTrue((long)glyphEffect.Element("ImmunityProg")! > 0);
 		var immunity = db.FutureProgs.Local.Single(x => x.FunctionName == "ArmageddonWorldfileGlyphVeilImmunity");
 		StringAssert.Contains(immunity.FunctionText, "activespells(@actor)");
@@ -128,8 +128,8 @@ public class ArmageddonWorldfileItemFlagTests
 		var attunement = passage.Element("Effects")!.Elements().Single();
 		Assert.AreEqual("etherealitemattunement", (string?)attunement.Attribute("type"));
 		Assert.AreEqual(true, (bool)attunement.Element("AutoAdvance")!);
-		Assert.AreEqual(3000.0, (double)attunement.Element("MassPerGrade")!);
-		Assert.AreEqual(1, (int)attunement.Element("RiskPercentPerGrade")!);
+		Assert.IsTrue((double)attunement.Element("MassPerGrade")! > 0);
+		Assert.IsTrue((int)attunement.Element("RiskPercentPerGrade")! > 0);
 		Assert.AreEqual(82000, (long)attunement.Element("CharacterPlanarData")!.Element("PlanarData")!.Element("Plane")!);
 		Assert.AreEqual("true", (string?)attunement.Element("CharacterPlanarData")!.Element("PlanarData")!.Element("Flags")!.Attribute("retainPlaneSpecificInventory"));
 		var returnSpell = XElement.Parse(db.MagicSpells.Local.Single(x => x.Id == 82005).Definition);

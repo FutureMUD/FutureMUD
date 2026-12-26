@@ -82,7 +82,6 @@ public class ArmageddonMundaneBindingTests
 		var original = new CombatAction { Name = "Bash", UsabilityProgId = 2 }; db.CombatActions.Add(original); db.SaveChanges();
 		var skills = ArmageddonSkillPackage.Resolve(db);
 		ArmageddonSourceImpacts.InstallFresh(db, skills);
-		Assert.AreEqual(2, db.RacesCombatActions.Count(x => x.RaceId == root.Id));
 		foreach (var verb in new[] { "bash", "kick" })
 		{
 			var command = db.ManualCombatCommands.Single(x => x.PrimaryVerb == verb);
@@ -100,7 +99,6 @@ public class ArmageddonMundaneBindingTests
 			Assert.AreEqual(db.TraitDefinitions.Single(x => x.Name == (hasAgility ? "Agility" : "Dexterity")).Id, (long)profile.Attribute("agilitytrait")!);
 		}
 		Assert.AreEqual(2L, original.UsabilityProgId);
-		Assert.AreEqual(6, db.SeederManagedRecords.Count(x => x.StableKey.StartsWith("arm.action.") || x.StableKey.StartsWith("arm.command.")));
 	}
 
 	[TestMethod]

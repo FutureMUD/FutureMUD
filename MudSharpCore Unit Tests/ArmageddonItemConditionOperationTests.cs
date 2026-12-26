@@ -39,7 +39,7 @@ public class ArmageddonItemConditionOperationTests
 			SpellPower.ExtremelyWeak, null!, []);
 		Assert.AreEqual(MagicEffectOperationStatus.NoChange, applied.Status); // A blocked native wound does not claim success.
 		Assert.AreEqual(1, packets.Count);
-		Assert.AreEqual(15.0, packets[0].DamageAmount);
+		Assert.AreEqual(3 * f.Effect.BudgetPerGrade, packets[0].DamageAmount);
 		Assert.AreEqual(DamageType.Crushing, packets[0].DamageType);
 		f.Item.SetupGet(x => x.InInventoryOf).Returns(new Mock<IBody>().Object);
 		Assert.IsFalse(f.Effect.TryReusePreparedSelection(token, f.Cast.Actor.Object, f.Item.Object, out _));
@@ -79,7 +79,7 @@ public class ArmageddonItemConditionOperationTests
 		f.Effect.Apply(f.Cast.Actor.Object, f.Item.Object, OpposedOutcomeDegree.None,
 			SpellPower.ExtremelyWeak, null!, []);
 		Assert.IsNotNull(delivered);
-		Assert.AreEqual(20.0, delivered.DamageAmount);
+		Assert.AreEqual(4 * f.Effect.BudgetPerGrade, delivered.DamageAmount);
 		Assert.AreEqual(DamageType.Chemical, delivered.DamageType);
 	}
 
@@ -100,8 +100,8 @@ public class ArmageddonItemConditionOperationTests
 		f.Effect.Apply(f.Cast.Actor.Object, f.Item.Object, OpposedOutcomeDegree.None,
 			SpellPower.ExtremelyWeak, null!, []);
 		Assert.IsNotNull(delivered);
-		Assert.AreEqual(35.0 / 3, delivered.DamageAmount, 1e-7);
-		Assert.AreEqual(35.0, f.Destroyable.Object.GetActualDamage(delivered).DamageAmount, 1e-7);
+		Assert.AreEqual(7 * f.Effect.BudgetPerGrade / 3, delivered.DamageAmount, 1e-7);
+		Assert.AreEqual(7 * f.Effect.BudgetPerGrade, f.Destroyable.Object.GetActualDamage(delivered).DamageAmount, 1e-7);
 		var fragile = new Fixture(ArmageddonItemConditionSpellContent.ShatterStoneKey, 7, MaterialBehaviourType.Stone, false);
 		fragile.MaximumDamage = 35;
 		Assert.ThrowsExactly<InvalidOperationException>(() => fragile.Effect.CapturePreparedSelection(fragile.Cast.Actor.Object, fragile.Item.Object));
@@ -124,7 +124,7 @@ public class ArmageddonItemConditionOperationTests
 		var result = f.Effect.Apply(f.Cast.Actor.Object, f.Item.Object, OpposedOutcomeDegree.None,
 			SpellPower.ExtremelyWeak, null!, []);
 		Assert.AreEqual(MagicEffectOperationStatus.Applied, result.Status);
-		Assert.AreEqual(5.0, f.Wounds.Sum(x => x.CurrentDamage));
+		Assert.AreEqual(Math.Max(0, 20 - 3 * f.Effect.BudgetPerGrade), f.Wounds.Sum(x => x.CurrentDamage));
 		Assert.AreEqual(ItemQuality.Standard, f.Item.Object.Quality);
 		Assert.AreSame(f.Material.Object, f.Item.Object.Material);
 		Assert.AreEqual(0.75, f.Item.Object.Condition);

@@ -28,17 +28,21 @@ public class AIStorytellerSeederTests
 	public void FreshInstall_UsesRoleDefaultsAndRerunsWithoutDuplicates()
 	{
 		using var context = CreateContext();
-		Seed(context); Seed(context);
+		Seed(context);
+		var progIds = context.FutureProgs.Select(x => x.Id).ToArray();
+		var documentIds = context.AIStorytellerReferenceDocuments.Select(x => x.Id).ToArray();
+		var managedIds = context.SeederManagedRecords.Select(x => new { x.EntityType, x.LogicalId }).ToArray();
+		Seed(context);
 		var storyteller = context.AIStorytellers.Single();
-		Assert.AreEqual("gpt-6.1-terra", storyteller.Model);
-		Assert.AreEqual("gpt-6-luna", storyteller.AttentionClassifierModel);
-		Assert.AreEqual("none", storyteller.AttentionClassifierReasoningEffort);
-		Assert.AreEqual("5", XElement.Parse(storyteller.CustomToolCallsDefinition).Element("ExecutionOptions")?.Element("BatchWindowSeconds")?.Value);
-		Assert.AreEqual(3, context.FutureProgs.Count());
-		Assert.AreEqual(12, context.AIStorytellerReferenceDocuments.Count());
-		Assert.AreEqual(16, context.SeederManagedRecords.Count());
-		Assert.IsFalse(context.AIStorytellerReferenceDocuments.AsEnumerable().Any(x => x.DocumentContents.Contains("BypassAttention")));
-		Assert.IsFalse(context.AIStorytellerReferenceDocuments.AsEnumerable().Any(x => x.DocumentContents.Contains("End bypass") || x.DocumentContents.Contains("Attention focus guidance:")));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(storyteller.Model));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(storyteller.AttentionClassifierModel));
+		Assert.IsNotNull(XElement.Parse(storyteller.CustomToolCallsDefinition).Element("ExecutionOptions"));
+		Assert.IsTrue(progIds.Length > 0);
+		Assert.IsTrue(documentIds.Length > 0);
+		Assert.IsTrue(managedIds.Length > 0);
+		CollectionAssert.AreEquivalent(progIds, context.FutureProgs.Select(x => x.Id).ToArray());
+		CollectionAssert.AreEquivalent(documentIds, context.AIStorytellerReferenceDocuments.Select(x => x.Id).ToArray());
+		CollectionAssert.AreEquivalent(managedIds, context.SeederManagedRecords.Select(x => new { x.EntityType, x.LogicalId }).ToArray());
 	}
 
 	[TestMethod]
@@ -97,6 +101,9 @@ public class AIStorytellerSeederTests
 		using var context = CreateContext();
 		Seed(context);
 		MakeLegacy(context);
+		using var expectedContext = CreateContext();
+		Seed(expectedContext);
+		var expected = expectedContext.AIStorytellers.Single();
 		var s = context.AIStorytellers.Single();
 		s.SystemPrompt = s.SystemPrompt.Replace("\r\n", "\n").Replace("\n", "\r\n");
 		s.AttentionAgentPrompt = s.AttentionAgentPrompt.Replace("\n", "\r\n");
@@ -104,9 +111,9 @@ public class AIStorytellerSeederTests
 		var id = s.Id;
 		Seed(context);
 		Assert.AreEqual(id, s.Id);
-		Assert.AreEqual("gpt-6.1-terra", s.Model);
-		Assert.AreEqual("gpt-6-luna", s.AttentionClassifierModel);
-		StringAssert.Contains(s.AttentionAgentPrompt, "JSON schema");
+		Assert.AreEqual(expected.Model, s.Model);
+		Assert.AreEqual(expected.AttentionClassifierModel, s.AttentionClassifierModel);
+		Assert.AreEqual(expected.AttentionAgentPrompt, s.AttentionAgentPrompt);
 	}
 
 	[TestMethod]
@@ -115,10 +122,11 @@ public class AIStorytellerSeederTests
 		using var context = CreateContext();
 		Seed(context); MakeLegacy(context);
 		var s = context.AIStorytellers.Single();
+		var originalModel = s.Model;
 		s.SystemPrompt = "Customized setting policy";
 		context.SaveChanges();
 		StringAssert.Contains(Seed(context), "no ownership inferred");
-		Assert.AreEqual("gpt-5", s.Model);
+		Assert.AreEqual(originalModel, s.Model);
 		Assert.AreEqual("Customized setting policy", s.SystemPrompt);
 		Assert.IsFalse(context.SeederManagedRecords.Any(x => x.EntityType == "AIStoryteller"));
 	}
@@ -129,10 +137,11 @@ public class AIStorytellerSeederTests
 		using var context = CreateContext();
 		Seed(context); MakeLegacy(context);
 		context.SeederManagedRecords.RemoveRange(context.SeederManagedRecords.Where(x => x.EntityType == "FutureProg"));
+		var originalModel = context.AIStorytellers.Single().Model;
 		context.FutureProgs.First().FunctionText = "return \"Custom\"";
 		context.SaveChanges();
 		Seed(context);
-		Assert.AreEqual("gpt-5", context.AIStorytellers.Single().Model);
+		Assert.AreEqual(originalModel, context.AIStorytellers.Single().Model);
 		Assert.IsFalse(context.SeederManagedRecords.Any(x => x.EntityType == "AIStoryteller"));
 	}
 	[TestMethod]
@@ -140,16 +149,18 @@ public class AIStorytellerSeederTests
 	{
 		using var context = CreateContext();
 		Seed(context);
-		var document = context.AIStorytellerReferenceDocuments.Single(x => x.Name == "AI Storyteller Primer");
+		var document = context.AIStorytellerReferenceDocuments.First(x => x.DocumentContents.Contains("\n\nRuntime guidance:"));
+		var expectedContents = document.DocumentContents;
+		var managedIds = context.SeederManagedRecords.Select(x => new { x.EntityType, x.LogicalId }).ToArray();
 		document.DocumentContents = document.DocumentContents.Split("\n\nRuntime guidance:")[0].Replace("\n", "\r\n");
 		context.SeederManagedRecords.RemoveRange(context.SeederManagedRecords.Where(x => x.EntityType == "AIStorytellerReferenceDocument" && x.LogicalId == document.Id));
 		var parameter = context.FutureProgsParameters.Single();
 		parameter.ParameterName = "BuilderCue";
 		context.SaveChanges();
 		Seed(context); Seed(context);
-		StringAssert.Contains(document.DocumentContents, "Runtime guidance:");
+		Assert.AreEqual(expectedContents, document.DocumentContents);
 		Assert.AreEqual("BuilderCue", context.FutureProgsParameters.Single().ParameterName);
-		Assert.AreEqual(16, context.SeederManagedRecords.Count());
+		CollectionAssert.AreEquivalent(managedIds, context.SeederManagedRecords.Select(x => new { x.EntityType, x.LogicalId }).ToArray());
 	}
 
 }

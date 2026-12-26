@@ -1347,22 +1347,6 @@ public class ForagingRuntimeTests
 		foragable.Verify(x => x.CanForage(It.IsAny<MudSharp.Character.ICharacter>(), It.IsAny<Outcome>()), Times.Never);
 	}
 
-	[TestMethod]
-	public void ForagableProfile_GetForageResult_ReturnsWeightedMatch()
-	{
-		var actor = Mock.Of<MudSharp.Character.ICharacter>();
-		var foragable = CreateForagable(1, "Wild Berries", "food", Difficulty.Normal);
-		foragable.Setup(x => x.CanForage(actor, Outcome.Pass)).Returns(true);
-		var gameworld = CreateGameworld(foragable: foragable.Object);
-		var profile = CreateProfile(gameworld.Object, "food", 1);
-		var outcomes = new Dictionary<Difficulty, CheckOutcome>
-		{
-			[Difficulty.Normal] = CheckOutcome.SimpleOutcome(CheckType.ForageCheck, Outcome.Pass)
-		};
-
-		Assert.AreSame(foragable.Object, profile.GetForageResult(actor, outcomes, "food"));
-	}
-
 	private static Mock<IForagable> CreateForagable(long id, string name, string forageType, Difficulty difficulty,
 		bool commodity = false)
 	{

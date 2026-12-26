@@ -32,9 +32,9 @@ public class ArmageddonPrimitiveScalarContentTests
 			var spell = new MagicSpell(row, f.World.Object);
 			var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], 7, SpellPower.ExtremelyStrong, Difficulty.Normal);
 			if (copy.SpellEffects.Single() is RoomLightEffect roomLight)
-				Assert.AreEqual(contribution.Content.Key.EndsWith("deep_darkness") ? -10.0 : 10.0, roomLight.AddedLuxPerPower);
+				Assert.AreEqual(((RoomLightEffect)spell.SpellEffects.Single()).AddedLuxPerPower, roomLight.AddedLuxPerPower);
 			else
-				Assert.AreEqual(1.1, ((HealingRateSpellEffect)copy.SpellEffects.Single()).Multiplier);
+				Assert.AreEqual(((HealingRateSpellEffect)spell.SpellEffects.Single()).Multiplier, ((HealingRateSpellEffect)copy.SpellEffects.Single()).Multiplier);
 		}
 	}
 
@@ -53,7 +53,7 @@ public class ArmageddonPrimitiveScalarContentTests
 			for (var grade = 1; grade <= 7; grade++)
 			{
 				var power = (SpellPower)((int)SpellPower.ExtremelyWeak + grade - 1);
-				AssertOutcome(f, spell, contribution.Content.Key, grade, power);
+				AssertOutcome(f, spell, contribution.Content, grade, power);
 			}
 			Assert.IsTrue(XNode.DeepEquals(original, spell.SpellEffects.Single().SaveToXml()));
 			var reload = new MagicSpell(spell.SnapshotModel(), f.World.Object);
@@ -71,7 +71,7 @@ public class ArmageddonPrimitiveScalarContentTests
 	{
 		var f = new MagicCastingFixture();
 		var content = ArmageddonPrimitiveSpellContent.CreateScalarContributions().Single(x => x.Content.Key == "arm.spell." + suffix).Content;
-		AssertOutcome(f, Load(f, content), content.Key, grade, power);
+		AssertOutcome(f, Load(f, content), content, grade, power);
 	}
 
 	[TestMethod]
@@ -153,10 +153,13 @@ public class ArmageddonPrimitiveScalarContentTests
 		Assert.AreEqual(0, f.Store.Operations.Count);
 	}
 
-	private static void AssertOutcome(MagicCastingFixture f, MagicSpell spell, string key, int grade, SpellPower power)
+	private static void AssertOutcome(MagicCastingFixture f, MagicSpell spell, ArmageddonUtilitySpellContent content, int grade, SpellPower power)
 	{
 		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], grade, power, Difficulty.Normal);
-		Assert.AreEqual((key.EndsWith("quickened_healing") ? 120.0 : 60.0) * grade,
+		var binding = content.BuildDefinition(10, 1, 0).Element("ControlledPower")!
+			.Element("ScalarBindings")!.Elements().Single();
+		var expected = MagicCastingFixture.GradeValue(binding.Value, grade, (int)power);
+		Assert.AreEqual(MagicCastingFixture.GradeValue(content.DurationFormula, grade),
 			copy.EffectDurationExpression.Evaluate(f.Actor.Object));
 		var template = copy.SpellEffects.Single();
 		if (template is RoomLightEffect)
@@ -166,7 +169,7 @@ public class ArmageddonPrimitiveScalarContentTests
 			var child = template.GetOrApplyEffect(f.Actor.Object, f.Actor.Object.Location,
 				OpposedOutcomeDegree.None, power, null!, []);
 			Assert.IsInstanceOfType(child, typeof(SpellRoomLightEffect));
-			Assert.AreEqual((key.EndsWith("deep_darkness") ? -20.0 : 20.0) * grade,
+			Assert.AreEqual(expected * (int)power,
 				((SpellRoomLightEffect)child!).GlowLux, 1e-10);
 		}
 		else
@@ -174,7 +177,7 @@ public class ArmageddonPrimitiveScalarContentTests
 			var child = template.GetOrApplyEffect(f.Actor.Object, f.Actor.Object,
 				OpposedOutcomeDegree.None, power, null!, []);
 			Assert.IsInstanceOfType(child, typeof(SpellHealingRateEffect));
-			Assert.AreEqual(1.0 + 0.1 * grade, ((SpellHealingRateEffect)child!).HealingRateMultiplier, 1e-10);
+			Assert.AreEqual(expected, ((SpellHealingRateEffect)child!).HealingRateMultiplier, 1e-10);
 			Assert.AreEqual(0, ((SpellHealingRateEffect)child).HealingDifficultyStages);
 		}
 	}

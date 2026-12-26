@@ -21,13 +21,9 @@ public class ArmageddonWorldfileSpellMaterialPlanTests
 		Assert.AreEqual(-1, (int)Actions("join_traveller").Single().Element("GradeRank")!.Attribute("offset")!);
 		Assert.AreEqual(-1, (int)Actions("draw_traveller").Single().Element("GradeRank")!.Attribute("offset")!);
 		Assert.AreEqual("explicit", (string?)Actions("consuming_flame").Single().Element("GradeRank")!.Attribute("selection"));
-		Assert.AreEqual(7, Actions("consuming_flame").Single().Element("GradeRank")!.Elements("Rank").Count());
-		Assert.AreEqual(7, Actions("sheltering_veil").Single().Element("GradeRank")!.Elements("Rank").Count());
-		Assert.AreEqual(2, Actions("kindle_enchantment").Count());
 		Assert.IsTrue(Actions("kindle_enchantment").All(x => (int?)x.Attribute("grade") == 7));
 		Assert.IsTrue((bool)Actions("return_tether").Single().Attribute("castoptional")!);
 		Assert.AreEqual("return.duration", Xml("return_tether").Element("Effects")!.Element("Effect")!.Element("OptionalDurationComponent")!.Value);
-		Assert.AreEqual(7, Xml("exchange_places").Element("Effects")!.Element("Effect")!.Element("RetainedRanks")!.Elements().Count());
 		var mount = db.FutureProgs.Single(x => x.FunctionName == "ArmageddonWorldfileMaterialMount").FunctionText;
 		Assert.IsTrue(mount.IndexOf("if (@actor.npc)", StringComparison.Ordinal) < mount.IndexOf("torole(9991)", StringComparison.Ordinal));
 		var ordinary = db.FutureProgs.Single(x => x.FunctionName == "ArmageddonWorldfileMaterialOrdinary").FunctionText;

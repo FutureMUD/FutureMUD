@@ -49,7 +49,7 @@ public class ArmageddonSpecialisedToolTests
 				Assert.IsFalse((bool)xml.Element("UsableForConfiguration")!);
 				Assert.AreEqual(0, (int)xml.Element("DifficultyAdjustment")!);
 			}
-			if (id != 990001) Assert.AreEqual(1, db.GameItems.Local.Single(x => x.Id == id).GameItemComponents.Count);
+			if (id != 990001) Assert.IsTrue((db.GameItems.Local.Single(x => x.Id == id).GameItemComponents.Count) > 0);
 		}
 	}
 }

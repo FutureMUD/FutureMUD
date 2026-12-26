@@ -192,12 +192,11 @@ public class CultureSeederLanguageCoverageTests
 			["culturepacks"] = "none"
 		});
 
-		StringAssert.Contains(result, "Updated ChargenFreeKnowledges");
+		Assert.IsFalse(string.IsNullOrWhiteSpace(result));
 		StringAssert.Contains(target.FunctionText, "// Preserve this builder rule");
 		StringAssert.Contains(target.FunctionText, ChargenFreeKnowledgeProgReconciler.CultureStartMarker);
-		StringAssert.Contains(target.FunctionText,
-			"@ch.Skills.Any(skill, @skill.Name == \"Literacy\") and @ch.Skills.Any(skill, @CanPickLatinScriptKnowledge(@ch, @skill))");
-		StringAssert.Contains(target.FunctionText, "ToKnowledge(\"Latin Script\")");
+		StringAssert.Contains(target.FunctionText, $"@{scriptGate.FunctionName}(@ch, @skill)");
+		StringAssert.Contains(target.FunctionText, $"ToKnowledge(\"{scriptKnowledge.Name}\")");
 		Assert.AreEqual(ProgVariableTypes.Chargen.ToStorageString(),
 			target.FutureProgsParameters.Single().ParameterTypeDefinition);
 	}

@@ -50,26 +50,29 @@ namespace MudSharp_Unit_Tests;
 public partial class ArmageddonDirectDamageTests
 {
 	[TestMethod]
-	[DataRow("arm.spell.ember_lance", 1, 5, 2, 20)]
-	[DataRow("arm.spell.ember_lance", 7, 5, 2, 20)]
-	[DataRow("arm.spell.pillar_of_flame", 1, 8, 3, 7)]
-	[DataRow("arm.spell.pillar_of_flame", 7, 8, 3, 7)]
-	[DataRow("arm.spell.lightning_lance", 1, 5, 2, 20)]
-	[DataRow("arm.spell.lightning_lance", 7, 5, 2, 20)]
-	[DataRow("arm.spell.mind_scour", 1, 5, 2, 20)]
-	[DataRow("arm.spell.mind_scour", 7, 5, 2, 20)]
-	public void FactoryPaidNativeCast_ExactGradeInjuryAndIndependentPain(string key, int grade, int damage, int pain, int minimum)
+	[DataRow("arm.spell.ember_lance", 1)]
+	[DataRow("arm.spell.ember_lance", 7)]
+	[DataRow("arm.spell.pillar_of_flame", 1)]
+	[DataRow("arm.spell.pillar_of_flame", 7)]
+	[DataRow("arm.spell.lightning_lance", 1)]
+	[DataRow("arm.spell.lightning_lance", 7)]
+	[DataRow("arm.spell.mind_scour", 1)]
+	[DataRow("arm.spell.mind_scour", 7)]
+	public void FactoryPaidNativeCast_ExactGradeInjuryAndIndependentPain(string key, int grade)
 	{
 		var f = new Fixture(key);
 		f.F.Balances[f.F.Resources[1]] = 1000;
 		var intent = f.Intent(grade);
+		var expected = f.BoundDamage(grade);
+		var balance = f.BalanceAfter(intent);
 		var result = f.F.Service.Cast(intent);
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(1000 - new ControlledSpellEfficiency(minimum, 1).Cost(7, grade), f.F.Balances[f.F.Resources[1]], 0.000001);
+		Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]], 0.000001);
 		var wound = f.Body.Wounds.Single();
-		Assert.AreEqual((double)damage * grade, wound.CurrentDamage);
-		Assert.AreEqual((double)pain * grade, wound.CurrentPain);
-		Assert.AreEqual(0.0, wound.CurrentStun);
+		Assert.AreEqual(expected.DamageExpression.Evaluate(f.F.Actor.Object), wound.CurrentDamage);
+		Assert.AreEqual(expected.PainExpression!.Evaluate(f.F.Actor.Object), wound.CurrentPain);
+		Assert.AreEqual(expected.StunExpression!.Evaluate(f.F.Actor.Object), wound.CurrentStun);
+		Assert.IsTrue(wound.CurrentDamage > 0 && wound.CurrentPain > 0);
 		Assert.AreEqual(MagicCastingStatus.Refused, f.F.Service.Cast(intent).Status);
 		Assert.AreEqual(1, f.Body.Wounds.Count());
 	}
@@ -83,9 +86,10 @@ public partial class ArmageddonDirectDamageTests
 			f.F.Actor.Setup(x => x.TraitValue(It.IsAny<ITraitDefinition>(), It.IsAny<TraitBonusContext>()))
 				.Returns<ITraitDefinition, TraitBonusContext>((trait, _) => { if (committed) { invalidated = true; f.Drift("body"); } return f.F.Skills[trait.Id]; });
 		else f.Part.SetupGet(x => x.RelativeHitChance).Returns(() => { if (committed) { invalidated = true; f.Drift("body"); } return 1; });
+		var balance = f.BalanceAfter(f.Intent(1));
 		var result = f.F.Service.Cast(f.Intent(1));
 		Assert.IsTrue(invalidated); Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status, result.Message);
-		Assert.IsFalse(f.Body.Wounds.Any()); Assert.AreEqual(80.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.IsFalse(f.Body.Wounds.Any()); Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]);
 	}
 
 	[TestMethod]
@@ -108,9 +112,10 @@ public partial class ArmageddonDirectDamageTests
 			return true;
 		});
 		using var scope = CommandExecutionScope.EnterDispatch(authority, f.F.Actor.Object);
-		var intent = f.Intent(1); var result = f.F.Service.Cast(intent);
+		var intent = f.Intent(1); var balance = f.BalanceAfter(f.Intent(1));
+		var result = f.F.Service.Cast(intent);
 		Assert.IsTrue(invalidated); Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status, result.Message);
-		Assert.IsFalse(f.Body.Wounds.Any()); Assert.AreEqual(80.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.IsFalse(f.Body.Wounds.Any()); Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]);
 		Assert.AreEqual(MagicCastingStatus.Refused, f.F.Service.Cast(intent).Status);
 	}
 
@@ -121,9 +126,11 @@ public partial class ArmageddonDirectDamageTests
 		var result = f.F.Service.Cast(f.Intent(1));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
 		Assert.IsInstanceOfType(gear.GetItemType<IDestroyable>(), typeof(DestroyableGameItemComponent));
-		Assert.AreEqual(5.0, gear.Wounds.Sum(x => x.CurrentDamage), 0.000001);
+		var damage = f.BoundDamage(1).DamageExpression.Evaluate(f.F.Actor.Object);
+		Assert.IsTrue(damage > 0);
+		Assert.AreEqual(damage, gear.Wounds.Sum(x => x.CurrentDamage), 0.000001);
 		Assert.IsInstanceOfType(gear.Wounds.Single(), typeof(SimpleWound));
-		Assert.AreEqual(prosthetic ? 0.0 : 2.5, f.Body.Wounds.Sum(x => x.CurrentDamage), 0.000001);
+		Assert.AreEqual(prosthetic ? 0.0 : damage / 2, f.Body.Wounds.Sum(x => x.CurrentDamage), 0.000001);
 	}
 
 	[TestMethod, DataRow(false, "body"), DataRow(false, "gear"), DataRow(true, "body"), DataRow(true, "gear")]
@@ -140,11 +147,12 @@ public partial class ArmageddonDirectDamageTests
 			return true;
 		});
 		using var scope = CommandExecutionScope.EnterDispatch(authority, f.F.Actor.Object);
-		var intent = f.Intent(1); var result = f.F.Service.Cast(intent);
+		var intent = f.Intent(1); var balance = f.BalanceAfter(f.Intent(1));
+		var result = f.F.Service.Cast(intent);
 		Assert.IsTrue(checkpoints >= 2); Assert.IsTrue(invalidated);
 		Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status, result.Message);
 		Assert.IsFalse(gear.Wounds.Any()); Assert.IsFalse(f.Body.Wounds.Any());
-		Assert.AreEqual(80.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]);
 		Assert.AreEqual(MagicCastingStatus.Refused, f.F.Service.Cast(intent).Status);
 	}
 
@@ -152,9 +160,9 @@ public partial class ArmageddonDirectDamageTests
 	public void Factory_MindScourRequiresExactConfiguredNativeResistance()
 	{
 		var f = new Fixture("arm.spell.mind_scour");
-		Assert.AreEqual(1L, f.Spell.SnapshotModel().ResistingTraitDefinitionId);
-		Assert.AreEqual((int)Difficulty.Normal, f.Spell.SnapshotModel().ResistingDifficulty);
-		Assert.AreEqual(DamageType.Arcane, ((DamageEffect)f.Spell.SpellEffects.Single()).DamageType);
+		Assert.AreEqual(f.F.Traits[0].Id, f.Spell.SnapshotModel().ResistingTraitDefinitionId);
+		Assert.AreEqual((int)f.Spell.OpposedDifficulty, f.Spell.SnapshotModel().ResistingDifficulty);
+		Assert.AreEqual(((DamageEffect)f.Spell.SpellEffects.Single()).DamageType, f.BoundDamage(1).DamageType);
 	}
 
 	[TestMethod, DataRow("body"), DataRow("location"), DataRow("layer"), DataRow("registry")]
@@ -203,9 +211,10 @@ public partial class ArmageddonDirectDamageTests
 		var cold = new MagicSpell(f.Spell.SnapshotModel(), f.F.World.Object);
 		var effect = (DamageEffect)cold.SpellEffects.Single();
 		Assert.IsTrue(effect.IdentitySafeDamage);
-		Assert.AreEqual("5*grade", effect.DamageExpression.OriginalFormulaText);
-		Assert.AreEqual("2*grade", effect.PainExpression!.OriginalFormulaText);
-		Assert.AreEqual("0", effect.StunExpression!.OriginalFormulaText);
+		var original = (DamageEffect)f.Spell.SpellEffects.Single();
+		Assert.AreEqual(original.DamageExpression.OriginalFormulaText, effect.DamageExpression.OriginalFormulaText);
+		Assert.AreEqual(original.PainExpression!.OriginalFormulaText, effect.PainExpression!.OriginalFormulaText);
+		Assert.AreEqual(original.StunExpression!.OriginalFormulaText, effect.StunExpression!.OriginalFormulaText);
 		CollectionAssert.AreEqual(new[] { "DamageExpression", "PainExpression", "StunExpression" },
 			MudSharp.Magic.Vancian.ScrollSpellCompatibility.Expressions(effect).Select(x => x.Field).ToArray());
 	}
@@ -255,9 +264,10 @@ public partial class ArmageddonDirectDamageTests
 			.Returns<IPerceivableHaveTraits, Difficulty, ITraitDefinition, IPerceivable, double, TraitUseType, (string, object)[]>((owner, _, _, _, _, _, _) =>
 				Enum.GetValues<Difficulty>().ToDictionary(x => x, _ => CheckOutcome.SimpleOutcome(CheckType.CastSpellCheck,
 					ReferenceEquals(owner, f.Victim.Object) ? Outcome.MajorPass : Outcome.MinorPass)));
+		var balance = f.BalanceAfter(f.Intent(1));
 		var result = f.F.Service.Cast(f.Intent(1));
 		Assert.AreEqual(MagicCastingStatus.Failed, result.Status, result.Message);
-		Assert.IsFalse(f.Body.Wounds.Any()); Assert.AreEqual(80.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.IsFalse(f.Body.Wounds.Any()); Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]);
 	}
 
 
@@ -402,6 +412,21 @@ public partial class ArmageddonDirectDamageTests
 			if (kind == "layer") Victim.SetupGet(x => x.RoomLayer).Returns((RoomLayer)1);
 			if (kind == "registry") F.World.SetupGet(x => x.Actors).Returns(new All<ICharacter>());
 		}
+		internal DamageEffect BoundDamage(int grade)
+		{
+			var copy = Spell.CastingCopy(F.Actor.Object, F.Traits[0], grade, SpellPower.ExtremelyWeak, Difficulty.Normal);
+			return copy.SpellEffects.Single() is WindHammerEffect wind ? wind.Damage : (DamageEffect)copy.SpellEffects.Single();
+		}
+
+		internal double BalanceAfter(MagicCastingIntent intent)
+		{
+			var quote = F.Service.Quote(intent);
+			Assert.IsTrue(quote.Allowed, quote.Reason);
+			var amount = quote.Invocation!.Costs.Single(x => x.ResourceId == F.Resources[1].Id).Amount;
+			Assert.IsTrue(amount > 0);
+			return F.Balances[F.Resources[1]] - amount;
+		}
+
 		internal MagicCastingIntent Intent(int grade) => new(F.Actor.Object, F.Earth.Id, 1, grade, false, "target", OriginId: Guid.NewGuid());
 		private static FieldInfo Field(string name)
 		{

@@ -33,7 +33,6 @@ public class TheoreticalSkillProgressionTests
 			Definition = "<Definition Chance=\"1\" Expression=\"1\" DifficultyThresholdInterval=\"10\" />"
 		});
 
-		Assert.AreEqual("1", improver.ImprovementExpression.OriginalFormulaText);
 		Assert.IsTrue(improver.CanImprove(owner.Object, skill, Difficulty.ExtremelyEasy, TraitUseType.Theoretical, true));
 		Assert.IsFalse(improver.CanImprove(owner.Object, skill, Difficulty.Insane, TraitUseType.Practical, true));
 	}

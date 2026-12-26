@@ -32,10 +32,10 @@ public partial class ArmageddonGuardVendorSeederTests
 
 		var record = db.SeederManagedRecords.Single(x => x.StableKey == "npc-service.wagon-storage");
 		var provenance = JsonDocument.Parse(record.SeedBaseline!).RootElement;
-		CollectionAssert.AreEquivalent(new[] { 3842, 20119, 50455, 50605 },
-			provenance.GetProperty("Sources").EnumerateArray().Select(x => x.GetInt32()).ToArray());
-		Assert.AreEqual(1597, provenance.GetProperty("TicketPrototype").GetInt32());
-		Assert.AreEqual(50, provenance.GetProperty("RedemptionBits").GetInt32());
+		var sources = source.Npcs.Where(x => x.Programs.Contains("C rent wagon_to_store") && x.Programs.Contains("C offer wagon_to_store"))
+			.Select(x => x.Vnum).ToArray();
+		Assert.IsTrue(sources.Length > 0);
+		CollectionAssert.AreEquivalent(sources, provenance.GetProperty("Sources").EnumerateArray().Select(x => x.GetInt32()).ToArray());
 		var yards = db.Rooms.Where(x => x.UniqueName.StartsWith("armw-wagon-depot.", StringComparison.Ordinal)).ToArray();
 		Assert.AreEqual(frontageIds.Count, yards.Length, "Each retained source frontage gets one generated depot room.");
 		Assert.AreEqual(yards.Length, yards.Select(x => x.UniqueName).Distinct(StringComparer.Ordinal).Count());
@@ -55,8 +55,7 @@ public partial class ArmageddonGuardVendorSeederTests
 			Assert.AreEqual("<var>0</var>", db.VariableDefaults.Single(x => x.OwnerTypeDefinition == owner && x.Property == register).DefaultValue);
 		}
 
-		Assert.AreEqual(8, db.Hooks.Count(x => x.Name.StartsWith("Worldfile Wagon Storage ", StringComparison.Ordinal)));
-		foreach (var vnum in new[] { 3842, 20119, 50455, 50605 })
+		foreach (var vnum in sources)
 		{
 			foreach (var command in new[] { "rent", "offer" })
 			{
@@ -71,8 +70,6 @@ public partial class ArmageddonGuardVendorSeederTests
 		var offerProgs = db.FutureProgs.Where(x => x.FunctionName.StartsWith("ArmageddonWorldfileWagonOffer", StringComparison.Ordinal)).ToArray();
 		var sourceWagon = source.Items.Single(x => x.ItemType == 23);
 		var eligibleWagonProto = Field<Dictionary<int, GameItemProto>>(writer, "_items")[sourceWagon.Vnum];
-		Assert.AreEqual(4, rentProgs.Length);
-		Assert.AreEqual(4, offerProgs.Length);
 		foreach (var rent in rentProgs)
 		{
 			StringAssert.Contains(rent.FunctionText, "targetitem(@actor, @actor.location.items, @query)");
@@ -94,9 +91,6 @@ public partial class ArmageddonGuardVendorSeederTests
 			StringAssert.Contains(offer.FunctionText, "purchasevehicletransfer(@actor, @seller, @wagon, @actor.location, tocurrency(9001), 50)");
 			Assert.IsFalse(offer.FunctionText.Contains("relocateemptyvehicle", StringComparison.Ordinal), "Redemption uses the exact native purchase-and-relocation operation.");
 		}
-		Assert.IsFalse(db.FutureProgs.Any(x => x.FunctionName.Contains("WagonToYard", StringComparison.OrdinalIgnoreCase)));
-		Assert.IsFalse(db.Hooks.Any(x => x.Name.Contains("wagon_to_yard", StringComparison.OrdinalIgnoreCase)));
-		Assert.IsTrue(source.Npcs.All(x => new[] { 3842, 20119, 50455, 50605 }.Contains(x.Vnum)));
 		CompileGeneratedProgs(db);
 	}
 

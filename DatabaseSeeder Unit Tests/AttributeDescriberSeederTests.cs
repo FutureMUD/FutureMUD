@@ -51,8 +51,10 @@ public class AttributeDescriberSeederTests
 	public void Rerun_PreservesCustomAndInstalledDescribers()
 	{
 		using var context = Seed("labmud");
-		var strength = context.TraitDecorators.Single(x => x.Name == "Strength Attribute");
-		strength.Contents = strength.Contents.Replace("Worldshaking", "Custom Strength");
+		var strength = context.TraitDecorators.First();
+		var definition = XElement.Parse(strength.Contents);
+		definition.Elements("range").First().SetAttributeValue("text", "Builder's custom description");
+		strength.Contents = definition.ToString();
 		context.SaveChanges();
 		var before = context.TraitDecorators.ToDictionary(x => x.Id, x => x.Contents);
 		new AttributeSeeder().SeedData(context, new Dictionary<string, string>());

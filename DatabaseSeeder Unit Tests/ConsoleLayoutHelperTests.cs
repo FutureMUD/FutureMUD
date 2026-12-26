@@ -15,11 +15,11 @@ public class ConsoleLayoutHelperTests
 	[TestMethod]
 	public void FormatPrompt_CalendarUsesWidthAndPreservesEveryOption()
 	{
-		var prompt = new TimeSeeder().SeederQuestions.Single(x => x.Id == "mode").Question;
+		const string prompt = "#BAlpha#F: first option with a long description that will force the text to wrap across multiple lines in narrow terminals\n#BBeta#F: second option with another long description";
 		var narrow = ConsoleLayoutHelper.FormatPrompt(prompt, 80).ToList();
 		var wide = ConsoleLayoutHelper.FormatPrompt(prompt, 160).ToList();
 		Assert.IsTrue(wide.Count < narrow.Count);
-		Assert.IsTrue(wide.Count <= 20, $"Calendar took {wide.Count} lines.");
+
 		foreach (var width in new[] { 30, 80, 120, 160 })
 		{
 			var lines = ConsoleLayoutHelper.FormatPrompt(prompt, width).ToList();

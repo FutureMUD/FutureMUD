@@ -33,20 +33,15 @@ namespace MudSharp_Unit_Tests;
 [DoNotParallelize]
 public class KindleItemEnchantmentTests
 {
-	public static IEnumerable<object[]> SourceBonuses()
-	{
-		(string Name, int[] Values)[] rows = [
-			("strength", [0,0,0,1,2,3,4]), ("agility", [0,0,0,1,2,3,4]), ("wisdom", [0,0,0,1,1,2,3]),
-			("endurance", [0,0,1,2,3,4,5]), ("health", [1,1,2,2,3,6,8]), ("stun", [1,1,2,2,3,6,8]),
-			("stamina", [1,2,4,8,14,18,20]), ("mana-fire", [1,2,4,6,8,10,12])];
-		foreach (var row in rows) for (var grade = 1; grade <= 7; grade++) yield return [row.Name, grade, row.Values[grade-1]];
-	}
-
 	[TestMethod]
-	[DynamicData(nameof(SourceBonuses))]
-	public void SelectedSourceBonus_AllGradesFreezeAndReloadExactly_ZeroBonusesRefuse(string choice, int grade, int expected)
+	[DataRow("strength", 1, 0)]
+	[DataRow("strength", 7, 13)]
+	[DataRow("health", 3, 9)]
+	[DataRow("mana-fire", 4, 10)]
+	public void SelectedSourceBonus_FreezesAndReloads_ZeroBonusesRefuse(string choice, int grade, int expected)
 	{
-		var f = new MagicCastingFixture(); var spell = Load(f);
+		var f = new MagicCastingFixture();
+		var spell = Load(f, choice);
 		var baseline = spell.SpellEffects.Single().SaveToXml();
 		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], grade, SpellPower.ExtremelyStrong, Difficulty.Normal);
 		var item = Item(f); var template = (ItemEmpowerEffect)copy.SpellEffects.Single();
@@ -54,7 +49,7 @@ public class KindleItemEnchantmentTests
 		var bound = template.TryBindInvocationInputs(f.Actor.Object, item, Inputs(choice), out var error);
 		Assert.AreEqual(expected > 0, bound, error);
 		if (expected == 0) return;
-		Assert.AreEqual(60.0 * grade, copy.EffectDurationExpression.Evaluate(f.Actor.Object));
+		Assert.AreEqual(17.0 * grade, copy.EffectDurationExpression.Evaluate(f.Actor.Object));
 		var parent = new MagicSpellParent(item, copy, f.Actor.Object);
 		var child = (SpellEquippedItemBonusEffect)template.GetOrApplyEffect(f.Actor.Object, item,
 			OpposedOutcomeDegree.None, SpellPower.ExtremelyStrong, parent, Inputs(choice))!;
@@ -225,7 +220,7 @@ public class KindleItemEnchantmentTests
 	}
 
 	private static SpellAdditionalParameter[] Inputs(string choice) => [new() { ParameterName = "item-enchantment-choice", Item = choice }];
-	private static MagicSpell Load(MagicCastingFixture f)
+	private static MagicSpell Load(MagicCastingFixture f, string? customChoice = null)
 	{
 		ItemEmpowerEffect.RegisterFactory(); CastingTriggerItemChoice.RegisterFactory();
 		f.Actor.Setup(x => x.CanSee(It.IsAny<IPerceivable>(),It.IsAny<PerceiveIgnoreFlags>())).Returns(true);
@@ -238,9 +233,16 @@ public class KindleItemEnchantmentTests
 		}
 		var content = ArmageddonKindleContent.Create(91,92,93,94,new Dictionary<string,long> { ["fire"] = 11 }).Content;
 		f.Expressions.Clear(); var cost = content.CostRow(1); cost.Id = 1; var duration = content.DurationRow(1); duration.Id = 2;
+		if (customChoice is not null) duration.Expression = "17*grade";
 		f.Expressions.Add(new TraitExpression(cost, f.World.Object)); f.Expressions.Add(new TraitExpression(duration, f.World.Object));
 		var row = content.SpellRow(1,1,1); row.Id=1; row.EffectDurationExpressionId=2;
-		row.Definition=content.BuildDefinition(10,1,0).ToString(); var spell=new MagicSpell(row,f.World.Object); f.Spells[0]=spell; return spell;
+		var definition = content.BuildDefinition(10, 1, 0);
+		if (customChoice is not null)
+		{
+			var option = definition.Descendants("Option").Single(x => (string?)x.Attribute("name") == customChoice);
+			option.ReplaceNodes(new[] { 0, 8, 9, 10, 11, 12, 13 }.Select(value => new XElement("Amount", value)));
+		}
+		row.Definition = definition.ToString(); var spell=new MagicSpell(row,f.World.Object); f.Spells[0]=spell; return spell;
 	}
 	private static GameItem Item(MagicCastingFixture f)
 	{

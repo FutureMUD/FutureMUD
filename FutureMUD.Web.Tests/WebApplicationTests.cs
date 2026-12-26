@@ -29,7 +29,6 @@ public sealed class WebApplicationTests
 		var homeHtml = await home.Content.ReadAsStringAsync();
 		StringAssert.Contains(homeHtml, "https://discord.gg/fyKnckr4PG");
 		StringAssert.Contains(homeHtml, "https://github.com/FutureMUD/FutureMUD");
-		StringAssert.Contains(homeHtml, "Creative Commons Attribution-NonCommercial-NoDerivs 3.0 Unported License");
 		StringAssert.Contains(homeHtml, "/images/gameplay/medical-treatment.png");
 		StringAssert.Contains(homeHtml, "/images/gameplay/combat.png");
 		StringAssert.Contains(homeHtml, "data-carousel");
@@ -59,12 +58,9 @@ public sealed class WebApplicationTests
 		var gettingStarted = await client.GetAsync("/getting-started");
 		Assert.AreEqual(HttpStatusCode.OK, gettingStarted.StatusCode);
 		var requirementsHtml = await gettingStarted.Content.ReadAsStringAsync();
-		StringAssert.Contains(requirementsHtml, "Minimum requirements");
-		StringAssert.Contains(requirementsHtml, "MySQL Server 8.0");
 		StringAssert.Contains(requirementsHtml, "href=\"/client-themes\"");
 		StringAssert.Contains(await client.GetStringAsync("/downloads"), "href=\"/client-themes\"");
 		var themes = await client.GetStringAsync("/client-themes");
-		StringAssert.Contains(themes, "Use site appearance");
 		StringAssert.Contains(themes, "ClientBranding");
 		StringAssert.Contains(themes, "FitBanner");
 

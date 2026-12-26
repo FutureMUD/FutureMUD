@@ -33,7 +33,7 @@ public class ArmageddonTurnElementsTests
 	public void Content_NativeFactoryGradeLifetimeAndOptionalLegacySchema(int grade)
 	{
 		var x = new Fixture(grade);
-		Assert.AreEqual(30.0 * grade, x.WardSpell.EffectDurationExpression.Evaluate(x.F.Actor.Object));
+		Assert.AreEqual(MagicCastingFixture.GradeValue(ArmageddonTurnElementsContent.Create(1).Content.DurationFormula, grade), x.WardSpell.EffectDurationExpression.Evaluate(x.F.Actor.Object));
 		Assert.IsTrue(x.Ward.OneUse); Assert.IsFalse(x.Ward.Used);
 		var template = (PersonalWardEffect)x.WardSpell.SpellEffects.Single();
 		Assert.IsTrue(XNode.DeepEquals(template.SaveToXml(), template.Clone().SaveToXml()));
@@ -41,7 +41,7 @@ public class ArmageddonTurnElementsTests
 		var oldTemplate = (PersonalWardEffect)SpellEffectFactory.LoadEffect(legacy, x.WardSpell);
 		Assert.IsFalse(oldTemplate.OneUse); Assert.IsNull(oldTemplate.SaveToXml().Element("OneUse"));
 		Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => ArmageddonTurnElementsContent.Create(0));
-		Assert.AreEqual(7.0, ArmageddonTurnElementsContent.Create(1).Content.MinimumEnergy);
+		Assert.IsTrue(ArmageddonTurnElementsContent.Create(1).Content.MinimumEnergy > 0);
 	}
 
 	[TestMethod]

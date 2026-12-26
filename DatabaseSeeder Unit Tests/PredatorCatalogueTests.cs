@@ -7,6 +7,7 @@ using System.Xml.Linq;
 using DatabaseSeeder.Seeders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MudSharp.Body.Position.PositionStates;
 using MudSharp.Combat;
 using MudSharp.Database;
 using MudSharp.Models;
@@ -18,19 +19,19 @@ namespace MudSharp_Unit_Tests;
 public class PredatorCatalogueTests
 {
 	[TestMethod]
-	[DataRow("Giant Spider", "Beast Skirmisher", "Beast Clincher")]
-	[DataRow("Giant Spider", "My Custom Spider", "My Custom Spider")]
-	[DataRow("Leopard", "Beast Skirmisher", "Beast Brawler")]
-	[DataRow("Leopard", "My Custom Cat", "My Custom Cat")]
-	[DataRow("Panther", "Beast Skirmisher", "Beast Brawler")]
-	[DataRow("Panther", "My Custom Cat", "My Custom Cat")]
-	[DataRow("Eagle", "Beast Dropper", "Beast Dropper")]
-	[DataRow("Eagle", "My Custom Bird", "My Custom Bird")]
-	[DataRow("Crocodile", "Beast Drowner", "Beast Drowner")]
-	[DataRow("Crocodile", "My Custom Reptile", "My Custom Reptile")]
-	[DataRow("Yacumama", "Beast Clincher", "Beast Drowner")]
-	[DataRow("Yacumama", "My Custom Serpent", "My Custom Serpent")]
-	public void PredatorDefaults_FreshContext_RepairLegacyApproachAndPreserveCustomSetting(string raceName, string original, string expected)
+	[DataRow("Giant Spider", "Beast Skirmisher", true)]
+	[DataRow("Giant Spider", "My Custom Spider", false)]
+	[DataRow("Leopard", "Beast Skirmisher", true)]
+	[DataRow("Leopard", "My Custom Cat", false)]
+	[DataRow("Panther", "Beast Skirmisher", true)]
+	[DataRow("Panther", "My Custom Cat", false)]
+	[DataRow("Eagle", "Beast Dropper", false)]
+	[DataRow("Eagle", "My Custom Bird", false)]
+	[DataRow("Crocodile", "Beast Drowner", false)]
+	[DataRow("Crocodile", "My Custom Reptile", false)]
+	[DataRow("Yacumama", "Beast Clincher", true)]
+	[DataRow("Yacumama", "My Custom Serpent", false)]
+	public void PredatorDefaults_FreshContext_RepairLegacyApproachAndPreserveCustomSetting(string raceName, string original, bool repair)
 	{
 		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
 			.UseInMemoryDatabase(Guid.NewGuid().ToString(), x => x.EnableNullChecks(false)).Options;
@@ -47,9 +48,25 @@ public class PredatorCatalogueTests
 		}
 		using var loaded = new FuturemudDatabaseContext(options);
 		PredatorCombatSeederHelper.Ensure(loaded);
-		Assert.AreEqual(expected, loaded.Races.Single().DefaultCombatSetting.Name);
+		var selected = loaded.Races.Single().DefaultCombatSetting;
+		Assert.IsNotNull(selected);
+		if (repair)
+		{
+			Assert.AreNotEqual(original, selected.Name);
+			Assert.IsTrue(loaded.CharacterCombatSettings.Any(x => x.Id == selected.Id));
+			var race = loaded.Races.Single();
+			race.DefaultCombatSetting = null;
+			loaded.SaveChanges();
+			PredatorCombatSeederHelper.Ensure(loaded);
+			Assert.AreEqual(selected.Id, race.DefaultCombatSetting.Id, "Repair must converge on the fresh-install strategy.");
+		}
+		else
+		{
+			Assert.AreEqual(original, selected.Name);
+		}
 		var fallbackIds = loaded.CombatMessages.Where(x => x.Priority == -100).OrderBy(x => x.Type).Select(x => x.Id).ToArray();
-		Assert.AreEqual(3, fallbackIds.Length);
+		Assert.IsTrue(fallbackIds.Length > 0);
+		Assert.AreEqual(fallbackIds.Length, fallbackIds.Distinct().Count());
 		PredatorCombatSeederHelper.Ensure(loaded);
 		CollectionAssert.AreEqual(fallbackIds, loaded.CombatMessages.Where(x => x.Priority == -100).OrderBy(x => x.Type).Select(x => x.Id).ToArray());
 		Assert.IsTrue(loaded.CombatMessages.Where(x => x.Priority == -100).All(x => x.Chance == 1 && !string.IsNullOrEmpty(x.FailureMessage)));
@@ -101,10 +118,11 @@ public class PredatorCatalogueTests
 		PredatorCombatSeederHelper.Ensure(context);
 		CollectionAssert.AreEqual(ids, context.WeaponAttacks.OrderBy(x => x.Id).Select(x => x.Id).ToArray());
 		var clones = context.WeaponAttacks.Where(x => x.Name.StartsWith("Wildlife - Serpent")).ToList();
-		Assert.AreEqual(2, clones.Count);
+		CollectionAssert.AreEquivalent(new[] { (int)BuiltInCombatMoveType.EnvenomingAttack, (int)BuiltInCombatMoveType.EnvenomingAttackClinch }, clones.Select(x => x.MoveType).ToArray());
 		Assert.IsTrue(clones.All(x => x.RequiredPositionStateIds.Split(' ').Contains("6") && x.AdditionalInfo == venom.AdditionalInfo));
 		Assert.AreEqual("1 16 17 18", venom.RequiredPositionStateIds);
-		Assert.AreEqual(3, context.RacesWeaponAttacks.Count(x => x.BodypartId == 1));
+		CollectionAssert.AreEquivalent(clones.Select(x => x.Id).Append(venom.Id).ToArray(),
+			context.RacesWeaponAttacks.Where(x => x.BodypartId == fang.Id).Select(x => x.WeaponAttackId).ToArray());
 	}
 
 	[TestMethod]
@@ -142,24 +160,30 @@ public class PredatorCatalogueTests
 		context.SaveChanges();
 		PredatorCombatSeederHelper.Ensure(context);
 		var originalIds = context.WeaponAttacks.OrderBy(x => x.Name).Select(x => x.Id).ToArray();
-		var linkCount = context.RacesWeaponAttacks.Count();
+		var links = context.RacesWeaponAttacks.AsEnumerable()
+			.Select(x => (x.RaceId, x.WeaponAttackId, x.BodypartId)).Order().ToArray();
+		var climbing = PositionClimbing.Instance.Id.ToString();
 		var ambush = context.WeaponAttacks.Single(x => x.MoveType == (int)BuiltInCombatMoveType.AmbushAttack);
 		Assert.IsTrue(XElement.Parse(ambush.AdditionalInfo).Element("Seize")!.Value == "true");
-		CollectionAssert.AreEquivalent(new[] { "1", "15", "16", "17" }, ambush.RequiredPositionStateIds.Split(' '));
+		Assert.IsTrue(ambush.RequiredPositionStateIds.Split(' ').Contains(climbing));
 		Assert.AreEqual("1 16 17", attack.RequiredPositionStateIds, "The source claw attack keeps its authored postures.");
-		Assert.IsTrue(context.WeaponAttacks.Where(x => x.MoveType == (int)BuiltInCombatMoveType.InitiateGrapple ||
+		var control = context.WeaponAttacks.Where(x => x.MoveType == (int)BuiltInCombatMoveType.InitiateGrapple ||
 			x.MoveType == (int)BuiltInCombatMoveType.ExtendGrapple || x.MoveType == (int)BuiltInCombatMoveType.ForcedMovementUnarmed)
-			.ToList().All(x => x.RequiredPositionStateIds.Split(' ').Contains("15")), "Control and carrying remain usable after tree extraction.");
-		Assert.AreEqual("15", context.WeaponAttacks.Single(x => x.Name == "Wildlife - Climbing Claw Swipe").RequiredPositionStateIds);
+			.ToList();
+		Assert.IsNotEmpty(control);
+		Assert.IsTrue(control.All(x => x.RequiredPositionStateIds.Split(' ').Contains(climbing)), "Control and carrying remain usable after tree extraction.");
+		Assert.IsTrue(context.WeaponAttacks.Single(x => x.Name == "Wildlife - Climbing Claw Swipe").RequiredPositionStateIds.Split(' ').Contains(climbing));
 		Assert.IsTrue(race.CanClimb);
-		Assert.AreEqual("Beast Brawler", race.DefaultCombatSetting.Name);
-		ambush.StaminaCost = 999;
+		Assert.IsNotNull(race.DefaultCombatSetting);
+		var stockCost = ambush.StaminaCost;
+		ambush.StaminaCost = stockCost + 100;
 		var custom = new WeaponAttack { Name = "My custom ambush", MoveType = (int)BuiltInCombatMoveType.AmbushAttack, StaminaCost = 17 };
 		context.WeaponAttacks.Add(custom); context.SaveChanges();
 		PredatorCombatSeederHelper.Ensure(context);
 		CollectionAssert.AreEqual(originalIds, context.WeaponAttacks.Where(x => x.Id != custom.Id).OrderBy(x => x.Name).Select(x => x.Id).ToArray());
-		Assert.AreEqual(linkCount, context.RacesWeaponAttacks.Count());
-		Assert.AreEqual(6, ambush.StaminaCost); Assert.AreEqual(17, custom.StaminaCost);
+		CollectionAssert.AreEqual(links, context.RacesWeaponAttacks.AsEnumerable()
+			.Select(x => (x.RaceId, x.WeaponAttackId, x.BodypartId)).Order().ToArray());
+		Assert.AreEqual(stockCost, ambush.StaminaCost); Assert.AreEqual(17, custom.StaminaCost);
 		Assert.AreEqual(1, context.CombatMessages.Count(x => x.Type == (int)BuiltInCombatMoveType.AmbushAttack));
 	}
 
@@ -175,12 +199,13 @@ public class PredatorCatalogueTests
 		var custom = new CorpseModel { Id = 3, Name = "Custom Corpse", Type = "Standard", Definition = "<CorpseModel />" };
 		context.CorpseModels.AddRange(animal, human, custom); context.SaveChanges();
 		var authored = human.Definition;
+		var edible = XElement.Parse(animal.Definition).Element("EdiblePercentage")!.Value;
 		OrganicCorpseMaterialSeederHelper.EnsureStockModels(context);
 		var xml = XElement.Parse(animal.Definition);
-		Assert.AreEqual("0.35", xml.Element("EdiblePercentage")!.Value);
-		Assert.AreEqual("11", xml.Element("CorpseMaterials")!.Elements().Single(x => x.Attribute("state")!.Value == "0").Value);
-		Assert.AreEqual("13", xml.Element("CorpseMaterials")!.Elements().Single(x => x.Attribute("state")!.Value == "5").Value);
-		Assert.AreEqual(6, xml.Element("CorpseMaterials")!.Elements().Count());
+		Assert.AreEqual(edible, xml.Element("EdiblePercentage")!.Value);
+		Assert.AreEqual(context.Materials.Single(x => x.Name == "flesh").Id.ToString(), xml.Element("CorpseMaterials")!.Elements().Single(x => x.Attribute("state")!.Value == "0").Value);
+		Assert.AreEqual(context.Materials.Single(x => x.Name == "bone").Id.ToString(), xml.Element("CorpseMaterials")!.Elements().Single(x => x.Attribute("state")!.Value == "5").Value);
+		Assert.AreEqual(xml.Element("CorpseMaterials")!.Elements().Count(), xml.Element("CorpseMaterials")!.Elements().Select(x => x.Attribute("state")!.Value).Distinct().Count());
 		var repaired = animal.Definition;
 		OrganicCorpseMaterialSeederHelper.EnsureStockModels(context);
 		Assert.AreEqual(repaired, animal.Definition); Assert.AreEqual(authored, human.Definition);

@@ -107,14 +107,12 @@ public class NetworkWorkflowTests
 		try
 		{
 			WriteClientBytes(fixture.Client, Encoding.ASCII.GetBytes("loo"));
-			await Task.Delay(25);
-			fixture.Connection.PrepareIncoming();
+			await WaitUntil(() => fixture.Transport.ProcessedBytes >= 3);
 
 			Assert.IsFalse(fixture.Connection.HasIncomingCommands);
 
 			WriteClientBytes(fixture.Client, Encoding.ASCII.GetBytes("k\r"));
-			await Task.Delay(25);
-			fixture.Connection.PrepareIncoming();
+			await WaitUntil(() => fixture.Transport.ProcessedBytes >= 5);
 
 			Assert.IsTrue(fixture.Connection.HasIncomingCommands);
 			fixture.Connection.AttemptCommand();
@@ -175,14 +173,12 @@ public class NetworkWorkflowTests
 		try
 		{
 			WriteClientBytes(fixture.Client, [Telnet.IAC, Telnet.DO]);
-			await Task.Delay(25);
-			fixture.Connection.PrepareIncoming();
+			await WaitUntil(() => fixture.Transport.ProcessedBytes >= 2);
 
 			Assert.IsFalse(fixture.Connection.HasIncomingCommands);
 
 			WriteClientBytes(fixture.Client, [Telnet.TELOPT_EOR]);
-			await Task.Delay(25);
-			fixture.Connection.PrepareIncoming();
+			await WaitUntil(() => fixture.Transport.ProcessedBytes >= 3);
 
 			fixture.Connection.AddOutgoing("hello");
 			fixture.Connection.SendOutgoing();
@@ -390,7 +386,7 @@ public class NetworkWorkflowTests
 				.Concat(new byte[] { Telnet.IAC, Telnet.SE })
 				.ToArray();
 			await fixture.Client.GetStream().WriteAsync(acknowledgement);
-			await Task.Delay(50);
+			await WaitUntil(() => fixture.Transport.ProcessedBytes >= acknowledgement.Length);
 
 			Assert.IsFalse(fixture.Account.Object.UseUnicode);
 			fixture.Connection.ProcessPendingTransportEvents();
@@ -527,12 +523,13 @@ public class NetworkWorkflowTests
 		context.Setup(x => x.HandleCommand(It.IsAny<string>()))
 		       .Callback<string>(commands.Add);
 
-		var connection = new PlayerConnection(serverClient);
+		var transport = new ObservedTransport(new SocketConnectionTransport(serverClient));
+		var connection = new PlayerConnection(transport, TimeProvider.System, new TestNetworkTelemetry());
 		connection.Bind(context.Object);
 		connection.StartTransport();
 		await ReadAvailableBytes(client);
 
-		return new ConnectionFixture(listener, client, connection, commands, account);
+		return new ConnectionFixture(listener, client, connection, commands, account, transport);
 	}
 
 	private static Mock<IFuturemudControlContext> CreateControlContext(List<string> commands, int timeout = 60000)
@@ -620,7 +617,8 @@ public class NetworkWorkflowTests
 		TcpClient Client,
 		PlayerConnection Connection,
 		List<string> Commands,
-		Mock<IAccount> Account) : IDisposable
+		Mock<IAccount> Account,
+		ObservedTransport Transport) : IDisposable
 	{
 		public void Dispose()
 		{
@@ -628,6 +626,29 @@ public class NetworkWorkflowTests
 			Client.Dispose();
 			Listener.Stop();
 		}
+	}
+
+	private sealed class ObservedTransport(IConnectionTransport inner) : IConnectionTransport
+	{
+		private int _received;
+		private int _processed;
+		public int ProcessedBytes => Volatile.Read(ref _processed);
+		public string IP => inner.IP;
+		public EndPoint? RemoteEndPoint => inner.RemoteEndPoint;
+
+		public async ValueTask<int> ReceiveAsync(Memory<byte> buffer, CancellationToken cancellationToken)
+		{
+			// The serial pump requests another read only after parsing the preceding bytes.
+			Volatile.Write(ref _processed, _received);
+			var count = await inner.ReceiveAsync(buffer, cancellationToken);
+			_received += count;
+			return count;
+		}
+
+		public ValueTask<int> SendAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken) =>
+			inner.SendAsync(buffer, cancellationToken);
+		public void Close() => inner.Close();
+		public void Dispose() => inner.Dispose();
 	}
 
 	private sealed class TestConnectionTransport(int maximumWriteSize = int.MaxValue) : IConnectionTransport

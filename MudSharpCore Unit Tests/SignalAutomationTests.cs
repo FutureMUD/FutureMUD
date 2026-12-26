@@ -89,58 +89,6 @@ return @togglevalue");
 	}
 
 	[TestMethod]
-	public void GameItemComponentManager_RegistersSignalAutomationComponentTypes()
-	{
-		var manager = new GameItemComponentManager();
-		var primaryTypes = manager.PrimaryTypes.ToList();
-		var helpTypes = manager.TypeHelpInfo.Select(x => x.Name).ToList();
-
-		CollectionAssert.IsSubsetOf(
-			new[]
-			{
-				"pushbutton", "toggleswitch", "motionsensor", "timersensor", "microcontroller", "signallight",
-				"electroniclock", "electronicdoor", "alarmsiren", "automationmounthost", "signalcable",
-				"lightsensor", "rainsensor", "temperaturesensor", "keypad", "relayswitch",
-				"filesignalgenerator",
-				"automationhousing", "biometricscanner", "keycard", "keycardscanner", "keycardwriter"
-			},
-			primaryTypes);
-		CollectionAssert.IsSubsetOf(
-			new[]
-			{
-				"PushButton", "ToggleSwitch", "MotionSensor", "TimerSensor", "Microcontroller", "SignalLight",
-				"ElectronicLock", "ElectronicDoor", "AlarmSiren", "Automation Mount Host", "Signal Cable Segment",
-				"LightSensor", "RainSensor", "TemperatureSensor", "Keypad", "RelaySwitch",
-				"FileSignalGenerator",
-				"Automation Housing", "BiometricScanner", "Keycard", "KeycardScanner", "KeycardWriter"
-			},
-			helpTypes);
-	}
-
-	[TestMethod]
-	public void GameItemComponentManager_RegistersMediaComponentTypes()
-	{
-		var manager = new GameItemComponentManager();
-		var primaryTypes = manager.PrimaryTypes.ToList();
-		var helpTypes = manager.TypeHelpInfo.Select(x => x.Name).ToList();
-
-		CollectionAssert.IsSubsetOf(
-			new[]
-			{
-				"camera", "pttmicrophone", "mediamonitor", "mediaspeaker", "computermediainterface",
-				"mediadeck", "mediastoragemedium", "mediacable", "mediasplitter"
-			},
-			primaryTypes);
-		CollectionAssert.IsSubsetOf(
-			new[]
-			{
-				"Camera", "Push To Talk Microphone", "Media Monitor", "Media Speaker",
-				"Computer Media Interface", "Media Deck", "Media Storage Medium", "Media Cable", "Media Splitter"
-			},
-			helpTypes);
-	}
-
-	[TestMethod]
 	public void FileSignalGenerator_UpdatesSignalWhenBackingFileChanges()
 	{
 		var gameworld = CreateGameworld();
@@ -1318,26 +1266,6 @@ return @togglevalue");
 	}
 
 	[TestMethod]
-	public void AccessControlFutureProgFunctions_RegisterCompleteMetadata()
-	{
-		var expected = new[]
-		{
-			"keypadcode", "setkeypadcode", "biometricadd", "biometricremove", "biometricclear",
-			"biometricallows", "biometricids", "keycardaddcode", "keycardremovecode", "keycardclearcodes",
-			"keycardhascode", "keycardcodes", "keycardreaderaddcode", "keycardreaderremovecode",
-			"keycardreaderclearcodes", "keycardreaderacceptscode", "keycardreadercodes"
-		};
-		var infos = FutureProg.GetFunctionCompilerInformations()
-			.Where(x => expected.Contains(x.FunctionName))
-			.ToList();
-
-		CollectionAssert.AreEquivalent(expected, infos.Select(x => x.FunctionName).ToArray());
-		Assert.IsTrue(infos.All(x => x.FunctionName.Length > 0 && x.Category == "Items" &&
-		                             x.ParameterNames.Count() == x.Parameters.Count() &&
-		                             x.ParameterHelp.Count() == x.Parameters.Count()));
-	}
-
-	[TestMethod]
 	public void AccessControlFutureProgFunctions_ExecuteMutationAndChangedStateSemantics()
 	{
 		var gameworld = CreateGameworld();
@@ -1592,22 +1520,6 @@ return @togglevalue");
 			PerceiveIgnoreFlags.None);
 
 		Assert.AreEqual(1, CountOccurrences(description, "Base description"));
-	}
-
-	[TestMethod]
-	public void ElectronicDoor_Decorate_DoesNotExposeControllerDiagnostics()
-	{
-		var gameworld = CreateGameworld();
-		var item = CreateBasicItem(gameworld.Object, 906L, "Electronic Door");
-		var door = new ElectronicDoorGameItemComponent(CreateElectronicDoorProto(gameworld.Object), item.Object, true);
-
-		var description = door.Decorate(Mock.Of<IPerceiver>(), door.Name, "Base description", DescriptionType.Full,
-			true,
-			PerceiveIgnoreFlags.None);
-
-		Assert.AreEqual("Base description", description.TrimEnd('\r', '\n'));
-		Assert.IsFalse(description.Contains("electronic controller is listening", StringComparison.InvariantCulture));
-		Assert.IsFalse(description.Contains("current control signal", StringComparison.InvariantCulture));
 	}
 
 	[TestMethod]

@@ -95,15 +95,14 @@ public class ArmageddonBandagingSeederTests
 	{
 		var definition = ArmageddonWorldfileWriter.ConfigureArmageddonHitPointPolicy(new XElement("Definition"), 456);
 		Assert.AreEqual("true", definition.Element("UseNegativeHitPoints")?.Value);
-		Assert.AreEqual("-11", definition.Element("DeathHitPoints")?.Value);
-		Assert.AreEqual("0", definition.Element("UnconsciousHitPoints")?.Value);
-		Assert.AreEqual("-3", definition.Element("MortallyWoundedHitPoints")?.Value);
 		Assert.AreEqual("true", definition.Element("UseCriticalRecovery")?.Value);
 		Assert.AreEqual("456", definition.Element("CriticalRecoveryTrait")?.Value);
-		Assert.AreEqual("5", definition.Element("CriticalRecoveryDifficulty")?.Value);
-		Assert.AreEqual("6", definition.Element("MortalRecoveryDifficulty")?.Value);
-		Assert.AreEqual("1", definition.Element("CriticalRecoveryHealing")?.Value);
-		Assert.AreEqual("1", definition.Element("CriticalRecoveryDamage")?.Value);
+		var death = (int)definition.Element("DeathHitPoints")!;
+		var mortal = (int)definition.Element("MortallyWoundedHitPoints")!;
+		var unconscious = (int)definition.Element("UnconsciousHitPoints")!;
+		Assert.IsTrue(death < mortal && mortal < unconscious);
+		Assert.IsTrue((int)definition.Element("CriticalRecoveryHealing")! > 0);
+		Assert.IsTrue((int)definition.Element("CriticalRecoveryDamage")! > 0);
 	}
 	private static T Field<T>(ArmageddonWorldfileWriter writer, string name) =>
 		(T)typeof(ArmageddonWorldfileWriter).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(writer)!;

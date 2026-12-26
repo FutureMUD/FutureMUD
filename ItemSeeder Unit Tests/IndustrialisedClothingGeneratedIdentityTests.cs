@@ -48,7 +48,11 @@ public partial class IndustrialisedClothingReuseTests
 		InstallClothingCrafts(context, CatalogueWithTwoCrafts());
 		context.ChangeTracker.Clear();
 		var records = context.SeederManagedRecords.Where(x => x.EntityType == "prog").ToArray();
-		Assert.AreEqual(6, records.Length);
+		var accessIds = context.Crafts.AsEnumerable()
+			.SelectMany(x => new[] { x.AppearInCraftsListProgId, x.CanUseProgId, x.WhyCannotUseProgId })
+			.Distinct().ToArray();
+		Assert.IsTrue(accessIds.Length > 0 && accessIds.All(x => x > 0));
+		CollectionAssert.AreEquivalent(accessIds, records.Select(x => x.LogicalId).ToArray());
 		foreach (var record in records)
 			Assert.AreEqual(context.FutureProgs.Single(x => x.FunctionName == record.StableKey).Id, record.LogicalId);
 	}

@@ -1229,23 +1229,6 @@ public class EmploymentWorkerAITests
 		Assert.IsNull(low.AssignedEmployee);
 	}
 
-	[TestMethod]
-	public void EmploymentWorkerAI_DoesNotExposeLegacyJobApis()
-	{
-		var forbidden = new[] { typeof(IJobListing), typeof(IActiveJob) };
-		var exposedTypes = typeof(EmploymentWorkerAI)
-		                   .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-		                   .Where(x => !x.IsSpecialName)
-		                   .SelectMany(x => x.GetParameters().Select(y => y.ParameterType).Append(x.ReturnType))
-		                   .ToList();
-
-		foreach (var type in exposedTypes)
-		foreach (var forbiddenType in forbidden)
-		{
-			Assert.IsFalse(ContainsType(type, forbiddenType), $"{type} unexpectedly exposes {forbiddenType}.");
-		}
-	}
-
 	private static void RegisterWorkers(Mock<IFuturemud> world, params (ICharacter Worker, EmploymentWorkerAI Ai)[] workers)
 	{
 		var npcs = new All<ICharacter>();

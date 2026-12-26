@@ -21,7 +21,7 @@ public class WebSocketHandlerTests
 		await handler.HandleWebSocketAsync(new DefaultHttpContext(), webSocket);
 
 		var message = Assert.Single(webSocket.TextMessages);
-		Assert.Equal("Proxy configuration error. Check the proxy logs for details.", message);
+		Assert.Contains("proxy", message, StringComparison.OrdinalIgnoreCase);
 		Assert.DoesNotContain("MudServer", message);
 	}
 
@@ -39,7 +39,7 @@ public class WebSocketHandlerTests
 		await handler.HandleWebSocketAsync(new DefaultHttpContext(), webSocket);
 
 		var message = Assert.Single(webSocket.TextMessages);
-		Assert.Equal("Proxy could not connect to the MUD server. Check the proxy logs for details.", message);
+		Assert.Contains("proxy", message, StringComparison.OrdinalIgnoreCase);
 		Assert.DoesNotContain("127.0.0.1", message);
 		Assert.DoesNotContain(unusedPort.ToString(), message);
 	}

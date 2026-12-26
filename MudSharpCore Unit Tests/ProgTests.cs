@@ -228,11 +228,7 @@ return @item");
         Assert.IsTrue(string.IsNullOrEmpty(prog1.CompileError), $"The TestSplit prog did not compile: {prog1.CompileError}");
 
         List<string> result = prog1.ExecuteCollection<string>(text, "\n").ToList();
-        Assert.AreEqual(4, result.Count, $"Results count was {result.Count} instead of 4");
-        Assert.AreEqual("This is some text", result[0], $"Result #1 was {result[0]}");
-        Assert.AreEqual("And some more text", result[1], $"Result #1 was {result[1]}");
-        Assert.AreEqual("", result[2], $"Result #1 was {result[2]}");
-        Assert.AreEqual("Text after a blank line", result[3], $"Result #1 was {result[3]}");
+        CollectionAssert.AreEqual(new[] { "This is some text", "And some more text", "", "Text after a blank line" }, result);
     }
 
 	[TestMethod]

@@ -4,6 +4,7 @@ using DatabaseSeeder;
 using DatabaseSeeder.Seeders;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Framework;
+using MudSharp.Body;
 using MudSharp.Models;
 using System;
 using System.Linq;
@@ -19,13 +20,30 @@ public class ItemSeederCatalogueBindingTests
 {
 	private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
+	private static CatalogueRecipeDefinition SkillRecipe(params string[] choices) => new()
+	{
+		Metadata = new("fixture", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate,
+			CatalogueReadiness.ProductionReady, "fixture", []),
+		RequiredAnyEra = ["antiquity"],
+		Name = "inspect a sample",
+		Category = "Testing",
+		Blurb = "Inspect a sample.",
+		Action = "inspecting a sample",
+		ActiveCraftItemSdesc = "a sample under inspection",
+		Trait = "Farming",
+		CheckTraitChoices = choices,
+		Phases = [new(5, "$0 inspect|inspects a sample.", "$0 fail|fails.", ExertionLevel.Stasis, 0)],
+		FailPhase = 1,
+		Inputs = [],
+		Tools = [],
+		Products = [],
+		FailProducts = []
+	};
+
 	[TestMethod]
 	public void RecipeCheckTrait_ConfiguredSpecialistWinsOverSharedKnowledgeGateFallback()
 	{
-		var recipes = CompiledRecipeCatalogue.Select(new System.Collections.Generic.HashSet<string>(["antiquity", "medieval", "renaissance", "earlymodern"]), false)
-			.Where(x => x.CheckTraitChoices.Count > 0).ToArray();
-		Assert.IsTrue(recipes.Length > 0);
-		var recipe = recipes.Single(x => x.Name == "bake Antiquity flatbread");
+		var recipe = SkillRecipe("Baking", "Cooking");
 		var cooking = new TraitDefinition { Id = 1, Name = "Cookery" };
 		var baking = new TraitDefinition { Id = 2, Name = "Baking" };
 		var seeder = new ItemSeeder();
@@ -44,10 +62,7 @@ public class ItemSeederCatalogueBindingTests
 		var threshing = new TraitDefinition { Id = 2, Name = "Threshing", TraitGroup = "Crafting", ChargenBlurb = "", ValueExpression = "" };
 		context.TraitDefinitions.Add(threshing);
 		context.SaveChanges();
-		var recipe = CompiledRecipeCatalogue.Select(new System.Collections.Generic.HashSet<string>(["antiquity"]), false)
-			.Single(x => x.Name == "thresh grain into heads");
-		recipe = recipe with { AppearProg = null, CanUseProg = null, WhyCannotUseProg = null };
-		Assert.AreEqual("Farming", recipe.Trait);
+		var recipe = SkillRecipe("Threshing");
 		var seeder = new ItemSeeder();
 		typeof(ItemSeeder).GetField("_context", Hidden)!.SetValue(seeder, context);
 		typeof(ItemSeeder).GetField("_manifestCaptureOnly", Hidden)!.SetValue(seeder, true);

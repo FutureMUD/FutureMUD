@@ -39,7 +39,7 @@ public class SeededSweatRateTests
 		Assert.AreSame(custom, race.SweatLiquid);
 		method.Invoke(seeder, new object[] { race, template, true });
 		var living = template.NeedsProfile == SupernaturalSeeder.SupernaturalNeedsProfile.Living;
-		Assert.AreEqual(living ? 0.02 : 0, race.SweatRateInLitresPerMinute, 1e-12);
+		Assert.AreEqual(living ? SeededSweatRates.Human : 0, race.SweatRateInLitresPerMinute, 1e-12);
 		Assert.AreSame(living ? sweat : null, race.SweatLiquid);
 		void Set(string field, object value) => typeof(SupernaturalSeeder)
 			.GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(seeder, value);

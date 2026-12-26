@@ -174,10 +174,14 @@ public class CoreDataSeederStaticSettingsTests
 		Assert.IsFalse(settings.ContainsKey(DualWieldCoordinationSeederHelper.EnabledSetting),
 			"Core defaults must defer the initial Dual Wield opt-in to its bound combat installer.");
 
-		Assert.AreEqual(prepopulateSettings ? "false" : "true", settings["EconomyAnalyticsSnapshotsEnabled"]);
-		Assert.AreEqual(prepopulateSettings ? "720" : "1440", settings["EconomyAnalyticsSnapshotIntervalMinutes"]);
-		Assert.AreEqual(prepopulateSettings ? "false" : "true", settings["EconomyAnalyticsRolloverSnapshotsEnabled"]);
-		Assert.AreEqual(blindFightingEnabled ?? "true", settings["BlindFightingEnabled"]);
+		Assert.AreEqual(prepopulateSettings ? "false" : DefaultStaticSettings.DefaultStaticConfigurations["EconomyAnalyticsSnapshotsEnabled"], settings["EconomyAnalyticsSnapshotsEnabled"]);
+		Assert.AreEqual(prepopulateSettings ? "720" : DefaultStaticSettings.DefaultStaticConfigurations["EconomyAnalyticsSnapshotIntervalMinutes"], settings["EconomyAnalyticsSnapshotIntervalMinutes"]);
+		Assert.AreEqual(prepopulateSettings ? "false" : DefaultStaticSettings.DefaultStaticConfigurations["EconomyAnalyticsRolloverSnapshotsEnabled"], settings["EconomyAnalyticsRolloverSnapshotsEnabled"]);
+		Assert.IsTrue(bool.TryParse(settings["BlindFightingEnabled"], out _));
+		if (blindFightingEnabled is not null)
+		{
+			Assert.AreEqual(blindFightingEnabled, settings["BlindFightingEnabled"]);
+		}
 		Assert.AreEqual("41", settings["PlayersCanCreateClansProg"]);
 		Assert.AreEqual("42", settings["OnCreateClanProg"]);
 		Assert.AreEqual("43", settings["TooManyItemsGameItemGroup"]);

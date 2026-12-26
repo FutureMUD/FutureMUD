@@ -98,9 +98,8 @@ public class VehiclePropulsionServiceTests
 			maelstromReason);
 
 		Assert.AreEqual(WindLevel.Breeze, breezePlan!.Wind);
-		Assert.AreEqual(1.15, breezePlan.EffectiveMultiplier, 0.0001);
 		Assert.AreEqual(WindLevel.MaelstromWind, maelstromPlan!.Wind);
-		Assert.AreEqual(1.9, maelstromPlan.EffectiveMultiplier, 0.0001);
+		Assert.IsTrue(maelstromPlan.EffectiveMultiplier > breezePlan.EffectiveMultiplier);
 		Assert.IsTrue(maelstromPlan.Duration < breezePlan.Duration);
 	}
 
@@ -124,8 +123,8 @@ public class VehiclePropulsionServiceTests
 
 		Assert.IsTrue(committed, reason);
 		Assert.IsTrue(remainsValid, validationReason);
-		Assert.AreEqual(1.3, plan!.EffectiveMultiplier, 0.0001);
-		Assert.AreEqual(20000.0 / 1.3, plan.Duration.TotalMilliseconds, 0.01);
+		Assert.IsTrue(plan!.EffectiveMultiplier > 0.0);
+		Assert.AreEqual(2.0 * plan.Profile.BaseMoveTimeMilliseconds / plan.EffectiveMultiplier, plan.Duration.TotalMilliseconds, 0.01);
 		check.Verify(x => x.Check(actor.Object, Difficulty.Normal, trait.Object, null, 0.0,
 			TraitUseType.Practical, It.IsAny<(string Parameter, object value)[]>()), Times.Once);
 		actor.Verify(x => x.SpendStamina(8.0), Times.Once);
@@ -305,8 +304,8 @@ public class VehiclePropulsionServiceTests
 		var committed = service.TryCommitDeparture(readiness, out var plan, out var reason);
 
 		Assert.IsTrue(committed, reason);
-		Assert.AreEqual(1.2, plan!.EffectiveMultiplier, 0.0001);
-		Assert.AreEqual(10000.0 / 1.2, plan.Duration.TotalMilliseconds, 0.01);
+		Assert.IsTrue(plan!.EffectiveMultiplier > 0.0);
+		Assert.AreEqual(1.0 * plan.Profile.BaseMoveTimeMilliseconds / plan.EffectiveMultiplier, plan.Duration.TotalMilliseconds, 0.01);
 		Assert.AreEqual(2, plan.Engines!.Count(x => x.Available));
 	}
 

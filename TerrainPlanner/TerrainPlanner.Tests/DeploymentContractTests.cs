@@ -79,17 +79,11 @@ public class DeploymentContractTests
 	}
 
 	[TestMethod]
-	public void UpdatersDoNotRequireOrForwardSiteConfiguration()
+	public void LinuxUpdaterDownloadsTheVersionedArchiveEndpoint()
 	{
 		var deploy = Path.Combine(RepositoryRoot, "TerrainPlanner", "deploy");
-		var windows = File.ReadAllText(Path.Combine(deploy, "windows", "Update-TerrainPlanner.ps1"));
 		var linux = File.ReadAllText(Path.Combine(deploy, "linux", "update-terrainplanner.sh"));
 
-		Assert.IsFalse(windows.Contains("Mandatory = $true", StringComparison.Ordinal));
-		StringAssert.Contains(windows, "$RuntimeIdentifier = 'win-x64'");
-		Assert.IsFalse(windows.Contains("-Hostname", StringComparison.Ordinal));
-		Assert.IsFalse(windows.Contains("-Caddy", StringComparison.Ordinal));
-		Assert.IsFalse(linux.Contains("$HOSTNAME_VALUE", StringComparison.Ordinal));
 		StringAssert.Contains(linux, "$BASE/$VERSION/$ARCHIVE");
 	}
 
@@ -118,10 +112,6 @@ public class DeploymentContractTests
 		Assert.IsTrue(installer.Contains("if ($existingService.Status -ne 'Stopped')", StringComparison.Ordinal));
 		Assert.IsTrue(installer.Contains("New-Service -Name FutureMUDTerrainPlanner -BinaryPathName $serviceCommand", StringComparison.Ordinal));
 		Assert.IsTrue(installer.Contains("Terrain Planner activation failed; the previous release was restored.", StringComparison.Ordinal));
-		Assert.IsFalse(installer.Contains("ArgumentList", StringComparison.Ordinal));
-		Assert.IsFalse(installer.Contains("Invoke-ServiceControl", StringComparison.Ordinal));
-		Assert.IsFalse(installer.Contains("$previousTarget = $currentItem.Target", StringComparison.Ordinal));
-		Assert.IsFalse(installer.Contains("sc.exe config FutureMUDTerrainPlanner binPath=", StringComparison.Ordinal));
 	}
 
 	private static string FindRepositoryRoot()

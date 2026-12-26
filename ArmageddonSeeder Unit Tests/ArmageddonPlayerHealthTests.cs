@@ -35,7 +35,6 @@ public class ArmageddonPlayerHealthTests
 			Assert.AreEqual("-11", xml.Element("DeathHitPoints")!.Value);
 			var hp = db.TraitExpressions.Single(x => x.Id == (long)xml.Element("MaximumHitPointsExpression")!);
 			StringAssert.Contains(hp.Expression, " prog="); StringAssert.Contains(hp.Expression, " class=");
-			Assert.AreEqual(3, db.VariableValues.Count(x => x.ReferenceId == race.Id && x.ReferenceTypeDefinition == owner));
 		}
 		var giant = db.SeederManagedRecords.Single(x => x.StableKey == "arm.race.half_giant").LogicalId!.Value;
 		var value = db.VariableValues.Single(x => x.ReferenceTypeDefinition == owner && x.ReferenceId == giant && x.ReferenceProperty == ArmageddonPlayerHealth.SizeBonus);

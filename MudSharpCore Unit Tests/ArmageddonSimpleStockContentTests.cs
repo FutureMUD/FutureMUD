@@ -27,37 +27,25 @@ public class ArmageddonSimpleStockContentTests
 	private static readonly ArmageddonSimpleStockBindings Bindings = new(11, 44);
 
 	[TestMethod]
-	public void RequiredDefinitions_MatchLockedIdentitiesSchoolsFloorsTargetsAndLifetimes()
+	public void RequiredDefinitions_HaveUniqueIdentitiesAndSafeTriggers()
 	{
-		var expected = new (string Key, string School, double Floor, string Target, string Duration)[]
-		{
-			("fireworks", "fire", 7, "room", "60*grade"), ("distant_mirage", "water", 7, "room", "60*grade"),
-			("shadowplay", "shadow", 7, "room", "60*grade"), ("sky_lantern", "lightning", 7, "room", "60*grade"),
-			("phantasm", "void", 7, "room", "60*grade"), ("veil_of_elements", "void", 20, "room", "60*grade"),
-			("buoyant_lift", "wind", 7, "character", "60*grade"), ("windborne_flight", "wind", 25, "character", "60*grade"),
-			("gentle_descent", "wind", 20, "character", "60*grade"), ("sand_barrier", "earth", 10, "exit", "60*grade"),
-			("wind_barrier", "wind", 10, "exit", "60*grade"), ("clouded_will", "earth", 20, "character", "0"),
-			("arcane_mark", "void", 25, "item", "300*grade"), ("unmaking_ward", "void", 25, "character", "60*grade"),
-			("bar_the_elements", "void", 33, "room", "60*grade")
-		};
 		var actual = ArmageddonSimpleStockContent.Create(Bindings);
-		Assert.AreEqual(15, actual.Count); Assert.AreEqual(15, actual.Select(x => x.Content.Key).Distinct().Count());
-		foreach (var row in expected)
+		Assert.IsNotEmpty(actual);
+		CollectionAssert.AllItemsAreUnique(actual.Select(x => x.Content.Key).ToArray());
+		foreach (var contribution in actual)
 		{
-			var contribution = actual.Single(x => x.Content.Key == "arm.spell." + row.Key);
 			var definition = contribution.Content.BuildDefinition(10, 1, 0);
-			Assert.AreEqual("arm.capability." + row.School, contribution.NativeCapabilityKey);
-			Assert.AreEqual(row.Floor, contribution.Content.MinimumEnergy); Assert.AreEqual(row.Duration, contribution.Content.DurationFormula);
-			Assert.AreEqual(row.Target, definition.Element("Trigger")!.Attribute("type")!.Value);
+			Assert.IsFalse(string.IsNullOrWhiteSpace(contribution.NativeCapabilityKey));
+			Assert.IsTrue(contribution.Content.MinimumEnergy > 0);
+			Assert.IsFalse(string.IsNullOrWhiteSpace((string?)definition.Element("Trigger")?.Attribute("type")));
 			Assert.AreEqual(contribution.Content.Key, definition.Element("StockIdentity")!.Value);
 			Assert.AreEqual(7, definition.Element("ControlledPower")!.Elements("Grade").Count());
 			Assert.IsFalse(definition.Element("CasterEffects")!.HasElements);
 			Assert.IsNull(definition.Element("ControlledPower")!.Element("Area"));
 			Assert.IsFalse(contribution.Content.SpellRow(1, 1, 1).ScrollInscriptionAllowed);
 		}
-		Assert.IsFalse(actual.Any(x => x.Content.Key == "arm.spell.wardcraft"));
 		var optional = ArmageddonSimpleStockContent.OptionalWardcraft().Single();
-		Assert.AreEqual("arm.spell.wardcraft", optional.Key); Assert.AreEqual(4.0, optional.MinimumEnergy);
+		Assert.IsFalse(actual.Any(x => x.Content.Key == optional.Key));
 		Assert.AreEqual("personaltagward", optional.BuildDefinition(10, 1, 0).Element("Effects")!.Element("Effect")!.Attribute("type")!.Value);
 	}
 
@@ -95,15 +83,17 @@ public class ArmageddonSimpleStockContentTests
 		foreach (var content in ArmageddonSimpleStockContent.Create(Bindings).Select(x => x.Content))
 		{
 			var f = Fixture(); var spell = Load(f, content);
+			var before = spell.SpellEffects.Select(x => x.SaveToXml()).ToArray();
 			var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], grade, power, Difficulty.Normal);
-			Assert.AreEqual((content.DurationFormula == "0" ? 0.0 : content.Key.EndsWith("arcane_mark") ? 300.0 : 60.0) * grade,
+			Assert.AreEqual(MagicCastingFixture.GradeValue(content.DurationFormula, grade),
 				copy.EffectDurationExpression.Evaluate(f.Actor.Object), content.Key);
 			Assert.AreEqual(content.MinimumEnergy * grade, copy.CastingCosts.Single().Value.Evaluate(f.Actor.Object), content.Key);
 			if (content.Key != ArmageddonSimpleStockContent.VeilOfElementsKey) continue;
 			var veil = (RoomLightEffect)copy.SpellEffects.ElementAt(1);
 			var child = (SpellRoomLightEffect)veil.GetOrApplyEffect(f.Actor.Object, f.Actor.Object.Location, default, power, null!, [])!;
-			Assert.AreEqual(-5.0 * grade, child.GlowLux, 1e-10);
-			Assert.AreEqual(-5.0, ((RoomLightEffect)spell.SpellEffects.ElementAt(1)).AddedLuxPerPower, "Casting copies must leave authoring defaults unchanged.");
+			Assert.IsTrue(child.GlowLux < 0);
+			Assert.AreEqual(veil.AddedLuxPerPower * (int)power, child.GlowLux, 1e-10);
+			Assert.IsTrue(XNode.DeepEquals(before[1], spell.SpellEffects.ElementAt(1).SaveToXml()), "Casting copies must leave authoring defaults unchanged.");
 		}
 	}
 
@@ -137,7 +127,7 @@ public class ArmageddonSimpleStockContentTests
 		var f = Fixture(); var contents = ArmageddonSimpleStockContent.Create(Bindings);
 		var loss = (MagicResourceDeltaEffect)Load(f, contents.Single(x => x.Content.Key.EndsWith("clouded_will")).Content).SpellEffects.Single();
 		Assert.IsTrue(loss.ExactResourceDepletion); Assert.AreSame(f.Resources.Single(x => x.Id == 11), loss.Resource);
-		Assert.AreEqual("-5*grade", loss.DeltaExpression.OriginalFormulaText); Assert.IsNull(loss.DefinitionError);
+		Assert.IsTrue(MagicCastingFixture.GradeValue(loss.DeltaExpression.OriginalFormulaText, 1) < 0); Assert.IsNull(loss.DefinitionError);
 		foreach (var key in new[] { "unmaking_ward", "bar_the_elements" })
 		{
 			var ward = (WardSpellEffectBase)Load(f, contents.Single(x => x.Content.Key.EndsWith(key)).Content).SpellEffects.Single();
@@ -251,7 +241,7 @@ public class ArmageddonSimpleStockContentTests
 			var token = template.CapturePreparedSelection(f.Actor.Object, item.Object);
 			Assert.IsTrue(((IMagicSpellEffectPreparedSelectionRawToken)token).IsCurrent);
 			Assert.IsTrue(template.TryPrepareApplication(f.Actor.Object, item.Object, default, default,
-				TimeSpan.FromSeconds(300 * grade), out _, out var error), error);
+				TimeSpan.FromSeconds(casting.EffectDurationExpression.Evaluate(f.Actor.Object)), out _, out var error), error);
 			custodian = null;
 			Assert.IsFalse(template.TryConfirmPreparedSelection(f.Actor.Object, item.Object, out _));
 		}

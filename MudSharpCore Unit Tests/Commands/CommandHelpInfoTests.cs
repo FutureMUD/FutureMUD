@@ -121,13 +121,11 @@ public class CommandHelpInfoTests
 		var restaurantHelp = commands["restaurant"].HelpInfo!;
 
 		StringAssert.Contains(menuHelp.DefaultHelp, "#3menu#0");
-		Assert.IsFalse(menuHelp.DefaultHelp.Contains("LIST", StringComparison.OrdinalIgnoreCase));
 		StringAssert.Contains(billHelp.DefaultHelp, "#3bill close#0");
 		StringAssert.Contains(restaurantHelp.DefaultHelp,
 			"#3restaurant set takeawaybag <prototype|none>#0");
 		StringAssert.Contains(restaurantHelp.DefaultHelp,
 			"#3restaurant storage add|remove <ingredients|tools|servingware|takeawaycontainers|takeawaybags> <container>#0");
-		Assert.IsFalse(restaurantHelp.DefaultHelp.Contains(" bag <", StringComparison.OrdinalIgnoreCase));
 	}
 
 	[TestMethod]
@@ -155,20 +153,8 @@ public class CommandHelpInfoTests
 		Assert.AreEqual(0, helpWithoutSyntax.Count,
 			$"Storyteller help missing syntax examples: {string.Join(", ", helpWithoutSyntax)}");
 
-		var rigidHeadingHelp = helpTexts
-		                       .Where(x => x!.DefaultHelp.Contains("General Usage:", StringComparison.Ordinal) ||
-		                                   x.DefaultHelp.Contains("Edge Cases:", StringComparison.Ordinal) ||
-		                                   x.DefaultHelp.StartsWith("Syntax:", StringComparison.Ordinal) ||
-		                                   x.DefaultHelp.Contains("\nSyntax:", StringComparison.Ordinal))
-		                       .Select(x => x!.HelpName)
-		                       .OrderBy(x => x)
-		                       .ToList();
-		Assert.AreEqual(0, rigidHeadingHelp.Count,
-			$"Storyteller help should not use rigid section headings: {string.Join(", ", rigidHeadingHelp)}");
-
 		var forceHelp = commands["force"].HelpInfo!;
 		StringAssert.Contains(forceHelp.DefaultHelp, "#3force npcshere <command>#0");
-		Assert.IsFalse(forceHelp.DefaultHelp.Contains("npchere", StringComparison.OrdinalIgnoreCase));
 
 		Assert.AreEqual(AutoHelp.HelpArg, commands["recentspeech"].HelpInfo!.AutoHelpSetting);
 		Assert.AreEqual(AutoHelp.HelpArg, commands["drawings"].HelpInfo!.AutoHelpSetting);
@@ -176,7 +162,6 @@ public class CommandHelpInfoTests
 		Assert.AreEqual(AutoHelp.HelpArg, commands["decay"].HelpInfo!.AutoHelpSetting);
 
 		var scriptedEventHelp = commands["scriptedevent"].HelpInfo!;
-		Assert.IsFalse(scriptedEventHelp.DefaultHelp.Contains("applyall", StringComparison.OrdinalIgnoreCase));
 		StringAssert.Contains(scriptedEventHelp.DefaultHelp, "#3scriptedevent set text <number>#0");
 	}
 

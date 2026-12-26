@@ -13,22 +13,6 @@ namespace MudSharp_Unit_Tests;
 public class VehicleRouteContractTests
 {
 	[TestMethod]
-	public void DefaultStaticSettings_ContainLockedRouteRoomDistances()
-	{
-		var settings = DefaultStaticSettings.DefaultStaticConfigurations;
-
-		Assert.AreEqual("3", settings["RouteCellImmediateDistanceMetres"]);
-		Assert.AreEqual("10", settings["RouteCellProximateDistanceMetres"]);
-		Assert.AreEqual("100", settings["RouteCellDistantDistanceMetres"]);
-		Assert.AreEqual("500", settings["RouteCellVeryDistantDistanceMetres"]);
-		Assert.AreEqual("100", settings["RouteCellDefaultRoomEquivalentMetres"]);
-		Assert.AreEqual("30", settings["RouteCellMovementCheckpointSeconds"]);
-		Assert.AreEqual("30", settings["VehicleServiceRetrySeconds"]);
-		Assert.AreEqual("15", settings["VehicleServiceDefaultMaximumHoldMinutes"]);
-		Assert.AreEqual("2", settings["VehicleRouteDefaultDockingToleranceMetres"]);
-	}
-
-	[TestMethod]
 	public void MovementProfile_DefaultRoutePropertiesPreserveExistingProfiles()
 	{
 		IVehicleMovementProfilePrototype profile = new MovementProfilePrototypeStub();
@@ -51,22 +35,19 @@ public class VehicleRouteContractTests
 	}
 
 	[TestMethod]
-	public void JourneyState_ContainsLockedLifecycleInOrder()
+	public void JourneyState_PreservesStoredStateCodes()
 	{
-		var states = Enum.GetValues<VehicleJourneyState>();
-
-		CollectionAssert.AreEqual(new[]
+		// Both the journey and its event history read these persisted integers directly.
+		var stored = new[]
 		{
-			VehicleJourneyState.Scheduled,
-			VehicleJourneyState.Boarding,
-			VehicleJourneyState.Held,
-			VehicleJourneyState.Departing,
-			VehicleJourneyState.EnRoute,
-			VehicleJourneyState.Dwelling,
-			VehicleJourneyState.Arrived,
-			VehicleJourneyState.Cancelled,
-			VehicleJourneyState.Faulted
-		}, states);
+			VehicleJourneyState.Scheduled, VehicleJourneyState.Boarding, VehicleJourneyState.Held,
+			VehicleJourneyState.Departing, VehicleJourneyState.EnRoute, VehicleJourneyState.Dwelling,
+			VehicleJourneyState.Arrived, VehicleJourneyState.Cancelled, VehicleJourneyState.Faulted
+		};
+		for (var code = 0; code < stored.Length; code++)
+		{
+			Assert.AreEqual(stored[code], (VehicleJourneyState)code);
+		}
 	}
 
 	private sealed class MovementProfilePrototypeStub : IVehicleMovementProfilePrototype

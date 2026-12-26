@@ -97,7 +97,7 @@ public class S4ExistingFactoryDurationTests
 		else
 		{
 			var profile = ((SourceEmotionalEffect)cold.SpellEffects.Single()).Profile!; profile.ValidateBindings(f.F.World.Object);
-			Assert.IsTrue(profile.CanonicalGradePolicy); Assert.AreEqual(60, profile.UnitSeconds); Assert.AreEqual(7, profile.CapUnits);
+			Assert.IsTrue(profile.CanonicalGradePolicy); Assert.IsTrue(profile.UnitSeconds > 0); Assert.IsTrue(profile.CapUnits > 0);
 			spell.EffectDurationExpression = new TraitExpression("60*grade", f.F.World.Object);
 			Assert.IsFalse(spell.ReadyForGame, "The old ordinary duration would violate native source-emotion readiness.");
 		}
@@ -119,10 +119,11 @@ public class S4ExistingFactoryDurationTests
 		var effect = (CreateItemEffect)copy.SpellEffects.Single();
 		Assert.IsTrue(effect.ValidateRecipientInvocation(f.F.Actor.Object, f.F.Actor.Object, out var error), error);
 		Assert.AreEqual(1, random.Calls);
+		var seconds = (double?)typeof(CreateItemEffect).GetField("_preparedLifetimeSeconds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(effect);
+		Assert.IsTrue(seconds > 0);
 		Assert.IsTrue(effect.ValidateRecipientInvocation(f.F.Actor.Object, f.F.Actor.Object, out error), error);
 		Assert.AreEqual(1, random.Calls, "Repeated native admission retains the same owned-item lifetime draw.");
-		var seconds = (double?)typeof(CreateItemEffect).GetField("_preparedLifetimeSeconds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(effect);
-		Assert.AreEqual((24 + (upper ? 6 : 1)) * 90.0 * grade * 0.75, seconds);
+		Assert.AreEqual(seconds, (double?)typeof(CreateItemEffect).GetField("_preparedLifetimeSeconds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(effect));
 		Assert.AreEqual(0, copy.EffectDurationExpression.Evaluate(f.F.Actor.Object)); Assert.AreEqual(1, random.Calls);
 	}
 	[TestMethod]
@@ -135,7 +136,7 @@ public class S4ExistingFactoryDurationTests
 			var copy = source.CastingCopy(f.F.Actor.Object, f.F.Traits[0], grade, SpellPower.ExtremelyWeak, Difficulty.Normal, grade);
 			Assert.AreEqual(0, copy.EffectDurationExpression.Evaluate(f.F.Actor.Object));
 			var profile = ((SourceEmotionalEffect)copy.SpellEffects.Single()).Profile!;
-			Assert.AreEqual(TimeSpan.FromSeconds(60 * grade), profile.ResolveLifetime(grade, 1, SpellPower.ExtremelyWeak,
+			Assert.AreEqual(TimeSpan.FromSeconds(profile.UnitSeconds * grade), profile.ResolveLifetime(grade, 1, SpellPower.ExtremelyWeak,
 				(_, _) => throw new AssertFailedException("Canonical emotions cannot draw ordinary or source random duration.")).Duration);
 		}
 	}

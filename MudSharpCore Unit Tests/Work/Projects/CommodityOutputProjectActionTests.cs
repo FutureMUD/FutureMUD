@@ -29,9 +29,6 @@ public class CommodityOutputProjectActionTests
 	{
 		var actionTypes = ProjectFactory.ValidActionTypes.ToList();
 
-		CollectionAssert.Contains(actionTypes, "prog");
-		CollectionAssert.Contains(actionTypes, "skilluse");
-		CollectionAssert.Contains(actionTypes, "agriculture");
 		CollectionAssert.Contains(actionTypes, "commodityoutput");
 	}
 

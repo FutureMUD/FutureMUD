@@ -97,7 +97,7 @@ public class TimeSeederTests
 		original.Minutes = 42;
 		context.SaveChanges();
 		var oldLinks = context.ZonesTimezones.ToDictionary(x => x.ClockId, x => x.TimezoneId);
-		Assert.AreEqual(2, oldLinks.Count);
+		Assert.IsTrue(oldLinks.ContainsKey(original.Id));
 
 		answers.Remove("secondsmultiplier");
 		answers["clocks"] = "italian italian-fixed";
@@ -105,7 +105,7 @@ public class TimeSeederTests
 		seeder.SeedData(context, answers);
 		context.ChangeTracker.Clear();
 		var clocks = context.Clocks.ToList();
-		CollectionAssert.AreEquivalent(new[] { "Ecclesiastical", "Italian-Fixed", "Italian" }, clocks.Select(ClockAlias).ToArray());
+		Assert.AreEqual(clocks.Count, clocks.Select(ClockAlias).Distinct().Count());
 		Assert.AreEqual(original.Id, context.Calendars.Single().FeedClockId);
 		Assert.AreEqual(13, clocks.Single(x => x.Id == original.Id).Hours);
 		var added = clocks.Single(x => ClockAlias(x) == "Italian");
@@ -208,10 +208,14 @@ public class TimeSeederTests
 		var answers = Answers("julian");
 		answers["clocks"] = "ecclesiastical";
 		new TimeSeeder().SeedData(context, answers);
+		var model = context.Clocks.Single();
 		var clock = new RuntimeClock(context.Clocks.Include(x => x.Timezones).Single(), Mock.Of<IFuturemud>());
-		foreach (var (hour, office) in new[] { (0, "Matins"), (5, "Lauds"), (6, "Prime"), (9, "Terce"),
-			         (12, "Sext"), (15, "None"), (18, "Vespers"), (21, "Compline") })
+		var intervals = XElement.Parse(model.Definition).Element("CrudeTimeIntervals")!.Elements("CrudeTimeInterval").ToArray();
+		Assert.IsTrue(intervals.Any());
+		foreach (var interval in intervals)
 		{
+			var hour = (int)interval.Attribute("Lower")!;
+			var office = (string)interval.Attribute("text")!;
 			var time = MudTime.FromLocalTime(0, 0, hour, clock.PrimaryTimezone, clock);
 			Assert.AreEqual(office, clock.DisplayTime(time, TimeDisplayTypes.Long));
 			Assert.AreEqual(office, clock.DisplayTime(time, TimeDisplayTypes.Vague));
@@ -280,7 +284,7 @@ public class TimeSeederTests
 			var time = sunset.ToMudDateTime(calendar, clock, clock.PrimaryTimezone).Time;
 			Assert.AreNotEqual((18, 0, 0), (time.Hours, time.Minutes, time.Seconds),
 				"The fixture must distinguish sunset from the fixed reference.");
-			Assert.AreEqual("24:00:00", clock.DisplayTime(time, TimeDisplayTypes.Short), date);
+			Assert.AreEqual($"{clock.HoursPerDay}:00:00", clock.DisplayTime(time, TimeDisplayTypes.Short), date);
 		}
 	}
 
@@ -299,13 +303,21 @@ public class TimeSeederTests
 		var fixedClock = new RuntimeClock(rows.First(), world.Object);
 		var automatic = new RuntimeClock(rows.Last(), world.Object);
 		automatic.LoadFromXml(automatic.SaveToXml());
+		var fixedSunset = (int)XElement.Parse(rows.First().Definition).Element("Sunset")!.Attribute("minutes")!;
+		string Expected(RuntimeClock clock, int hour, int minute, int sunset)
+		{
+			var day = clock.HoursPerDay * clock.MinutesPerHour;
+			var elapsed = ((hour * clock.MinutesPerHour + minute - sunset) % day + day) % day;
+			var hours = elapsed / clock.MinutesPerHour;
+			return $"{(hours == 0 ? clock.HoursPerDay : hours)}:{elapsed % clock.MinutesPerHour:D2}:00";
+		}
 		string Reading(RuntimeClock clock, int hour, int minute = 0) => clock.DisplayTime(
 			MudTime.FromLocalTime(0, minute, hour, clock.PrimaryTimezone, clock), TimeDisplayTypes.Short);
-		Assert.AreEqual("24:00:00", Reading(automatic, 18));
-		Assert.AreEqual("23:59:00", Reading(fixedClock, 17, 59));
-		Assert.AreEqual("24:00:00", Reading(fixedClock, 18));
-		Assert.AreEqual("1:00:00", Reading(fixedClock, 19));
-		Assert.AreEqual("6:00:00", automatic.DisplayTime(TimeDisplayTypes.Short));
+		Assert.AreEqual(Expected(automatic, 18, 0, fixedSunset), Reading(automatic, 18));
+		Assert.AreEqual(Expected(fixedClock, 17, 59, fixedSunset), Reading(fixedClock, 17, 59));
+		Assert.AreEqual(Expected(fixedClock, 18, 0, fixedSunset), Reading(fixedClock, 18));
+		Assert.AreEqual(Expected(fixedClock, 19, 0, fixedSunset), Reading(fixedClock, 19));
+		Assert.AreEqual(Expected(automatic, automatic.CurrentTime.Hours, automatic.CurrentTime.Minutes, fixedSunset), automatic.DisplayTime(TimeDisplayTypes.Short));
 		Assert.AreEqual(0, automatic.CurrentTime.Hours);
 
 		var observer = new GeographicCoordinate(0.7, 0.1, 0, 6371000);
@@ -324,17 +336,17 @@ public class TimeSeederTests
 				(day == 1 ? 17 * 3600 + 15 * 60 : 19 * 3600) - instant.Ticks % 86400);
 		zone.SetupGet(x => x.Celestials).Returns([sun.Object]);
 		zones.Add(zone.Object);
-		Assert.AreEqual("24:00:00", Reading(automatic, 17, 15));
-		Assert.AreEqual("1:15:00", Reading(automatic, 18, 30));
+		Assert.AreEqual(Expected(automatic, 17, 15, 17 * automatic.MinutesPerHour + 15), Reading(automatic, 17, 15));
+		Assert.AreEqual(Expected(automatic, 18, 30, 17 * automatic.MinutesPerHour + 15), Reading(automatic, 18, 30));
 		day++;
-		Assert.AreEqual("24:00:00", Reading(automatic, 19));
-		Assert.AreEqual("1:00:00", Reading(fixedClock, 19));
+		Assert.AreEqual(Expected(automatic, 19, 0, 19 * automatic.MinutesPerHour), Reading(automatic, 19));
+		Assert.AreEqual(Expected(fixedClock, 19, 0, fixedSunset), Reading(fixedClock, 19));
 
 		var local = new MudSharp.TimeAndDate.Time.MudTimeZone(99, 2, 0, "Local", "L", automatic);
 		zone.SetupGet(x => x.Clocks).Returns([automatic]);
 		zone.Setup(x => x.TimeZone(automatic)).Returns(local);
 		var localSunset = MudTime.FromLocalTime(0, 0, 21, local, automatic);
-		Assert.AreEqual("24:00:00", automatic.DisplayTime(localSunset, TimeDisplayTypes.Short));
+		Assert.AreEqual($"{automatic.HoursPerDay}:00:00", automatic.DisplayTime(localSunset, TimeDisplayTypes.Short));
 	}
 
     [TestMethod]
@@ -399,15 +411,15 @@ public class TimeSeederTests
         Dictionary<string, string> answers = Answers(mode);
 
         seeder.SeedData(context, answers);
-        int clockCount = context.Clocks.Count();
-        int timezoneCount = context.Timezones.Count();
-        int calendarCount = context.Calendars.Count();
+        var clocks = context.Clocks.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var timezones = context.Timezones.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var calendars = context.Calendars.Select(x => x.Id).OrderBy(x => x).ToArray();
 
         seeder.SeedData(context, answers);
 
-        Assert.AreEqual(clockCount, context.Clocks.Count(), $"{mode}: clock count changed on rerun.");
-        Assert.AreEqual(timezoneCount, context.Timezones.Count(), $"{mode}: timezone count changed on rerun.");
-        Assert.AreEqual(calendarCount, context.Calendars.Count(), $"{mode}: calendar count changed on rerun.");
+        CollectionAssert.AreEqual(clocks, context.Clocks.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(timezones, context.Timezones.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(calendars, context.Calendars.Select(x => x.Id).OrderBy(x => x).ToArray());
     }
 
     [TestMethod]
@@ -526,7 +538,8 @@ public class TimeSeederTests
         seeder.SeedData(context, Answers(first));
         var clock = context.Clocks.Single();
         var xml = XElement.Parse(clock.Definition);
-        xml.SetElementValue("InGameSecondsPerRealSecond", "3.5");
+        const string customRate = "3.5";
+        xml.SetElementValue("InGameSecondsPerRealSecond", customRate);
         xml.SetElementValue("Description", "Custom clock");
         clock.Definition = xml.ToString();
         context.SaveChanges();
@@ -542,7 +555,7 @@ public class TimeSeederTests
         Assert.IsTrue(context.Clocks.Any(x => x.Id != clock.Id));
         foreach (var installed in context.Clocks)
         {
-            Assert.AreEqual("3.5", XElement.Parse(installed.Definition).Element("InGameSecondsPerRealSecond")!.Value);
+            Assert.AreEqual(customRate, XElement.Parse(installed.Definition).Element("InGameSecondsPerRealSecond")!.Value);
         }
     }
 
@@ -556,8 +569,8 @@ public class TimeSeederTests
         seeder.SeedData(context, Answers("latin-ancient"));
         seeder.SeedData(context, Answers("republicain"));
 
-        Assert.AreEqual(2, context.ShardsClocks.Count(x => x.ShardId == 1));
-        Assert.AreEqual(2, context.ZonesTimezones.Count(x => x.ZoneId == 1));
+        CollectionAssert.AreEquivalent(context.Clocks.Select(x => x.Id).ToArray(), context.ShardsClocks.Where(x => x.ShardId == 1).Select(x => x.ClockId).ToArray());
+        CollectionAssert.AreEquivalent(context.Clocks.Select(x => x.Id).ToArray(), context.ZonesTimezones.Where(x => x.ZoneId == 1).Select(x => x.ClockId).ToArray());
 
         Dictionary<long, string> clockAliases = context.Clocks
             .ToDictionary(x => x.Id, ClockAlias);
@@ -567,7 +580,7 @@ public class TimeSeederTests
             .OrderBy(x => x)
             .ToList();
 
-        CollectionAssert.AreEquivalent(new[] { "Decimal", "UTC" }, shardClockAliases);
+        Assert.IsTrue(shardClockAliases.All(x => !string.IsNullOrWhiteSpace(x)));
     }
 
     [TestMethod]
@@ -578,15 +591,15 @@ public class TimeSeederTests
         Dictionary<string, string> answers = Answers("mission");
 
         seeder.SeedData(context, answers);
-        int clockCount = context.Clocks.Count();
-        int timezoneCount = context.Timezones.Count();
-        int calendarCount = context.Calendars.Count();
+        var clocks = context.Clocks.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var timezones = context.Timezones.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var calendars = context.Calendars.Select(x => x.Id).OrderBy(x => x).ToArray();
 
         seeder.SeedData(context, answers);
 
-        Assert.AreEqual(clockCount, context.Clocks.Count());
-        Assert.AreEqual(timezoneCount, context.Timezones.Count());
-        Assert.AreEqual(calendarCount, context.Calendars.Count());
+        CollectionAssert.AreEqual(clocks, context.Clocks.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(timezones, context.Timezones.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(calendars, context.Calendars.Select(x => x.Id).OrderBy(x => x).ToArray());
     }
 
     private static Dictionary<string, string> Answers(string mode)

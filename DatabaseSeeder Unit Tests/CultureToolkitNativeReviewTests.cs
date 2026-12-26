@@ -75,14 +75,14 @@ public class CultureToolkitNativeReviewTests
 		Assert.AreEqual(0, conflicts.Count, string.Join("\n", conflicts));
 		Assert.AreEqual(1, latin.Accents.Count(x => x.AssociatedLanguages.Contains(greek)));
 		var generated = greek.Accents.Single(x => x.AssociatedLanguages.Contains(latin));
-		var count = context.Accents.Count();
+		var ids = context.Accents.Select(x => x.Id).OrderBy(x => x).ToArray();
 		generated.Role = 0;
 		generated.Description = "Builder description";
 		generated.ChargenAvailabilityProgId = 123;
 		generated.AssociatedLanguages.Clear();
 		context.SaveChanges();
 		CultureToolkitForeignAccents.Upsert(context, catalogue, "antiquity", languages, conflicts);
-		Assert.AreEqual(count, context.Accents.Count());
+		CollectionAssert.AreEqual(ids, context.Accents.Select(x => x.Id).OrderBy(x => x).ToArray());
 		Assert.AreEqual(0, generated.Role);
 		Assert.AreEqual("Builder description", generated.Description);
 		Assert.AreEqual(123L, generated.ChargenAvailabilityProgId);

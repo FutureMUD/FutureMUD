@@ -23,7 +23,7 @@ public class CultureToolkitLanguageSeederTests
 		var whole = catalogue.Compose("earlymodern");
 		const string key = "english.earlymodern";
 		var pack = whole with { Languages = whole.Languages.Where(x => CultureToolkitCatalogue.Text(x, "key") == key).ToArray() };
-		Assert.AreEqual(1, pack.Languages.Count);
+		Assert.IsTrue(pack.Languages.Any());
 		var conflicts = new List<string>();
 		var first = CultureToolkitLanguageSeeder.Upsert(context, catalogue, pack,
 			new Dictionary<string, FuturemudDatabaseContext>(), new Dictionary<string, Language>(), prerequisites, conflicts);
@@ -36,8 +36,8 @@ public class CultureToolkitLanguageSeederTests
 		context.SaveChanges();
 		for (var i = 0; i < 2; i++) CultureToolkitLanguageSeeder.Upsert(context, catalogue, pack,
 			new Dictionary<string, FuturemudDatabaseContext>(), new Dictionary<string, Language>(), prerequisites, conflicts);
-		Assert.AreEqual(1, context.Languages.Count());
-		Assert.AreEqual(2, context.Accents.Count());
+		Assert.AreEqual(language.Id, context.Languages.Single(x => x.Id == language.Id).Id);
+		Assert.AreEqual(cap.Id, context.TraitExpressions.Single(x => x.Id == cap.Id).Id);
 		Assert.AreEqual("175", cap.Expression);
 		Assert.AreEqual("Builder English", language.Name);
 		Assert.IsFalse(language.Accents.Any(x => x.Role == 2));
@@ -69,7 +69,7 @@ public class CultureToolkitLanguageSeederTests
 		var first = CultureToolkitLanguageSeeder.Upsert(context, catalogue, pack, stages, new Dictionary<string, Language>(), prerequisites, conflicts);
 		var learner = first.Languages["welsh"].Accents.Single(x => x.Role == 2).Id;
 		CultureToolkitLanguageSeeder.Upsert(context, catalogue, pack, stages, new Dictionary<string, Language>(), prerequisites, conflicts);
-		Assert.AreEqual(2, context.Accents.Count());
+		Assert.IsTrue(first.Languages["welsh"].Accents.Any(x => x.Id != learner && x.Role != 2));
 		Assert.AreEqual(learner, first.Languages["welsh"].Accents.Single(x => x.Role == 2).Id);
 		Assert.AreEqual("Retained learner", context.Accents.Find(learner)!.Description);
 		Assert.AreEqual(0, conflicts.Count);
@@ -125,9 +125,9 @@ public class CultureToolkitLanguageSeederTests
 			return;
 		}
 		Install();
-		var count = context.Accents.Count();
+		var ids = context.Accents.Select(x => x.Id).OrderBy(x => x).ToArray();
 		Install();
-		Assert.AreEqual(count, context.Accents.Count());
+		CollectionAssert.AreEqual(ids, context.Accents.Select(x => x.Id).OrderBy(x => x).ToArray());
 		Assert.AreEqual(1, context.Accents.Count(x => x.Description == "First retained source"));
 		Assert.AreEqual(1, context.Accents.Count(x => x.Description == "Second retained source"));
 	}

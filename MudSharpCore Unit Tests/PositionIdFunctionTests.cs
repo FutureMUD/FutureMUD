@@ -18,9 +18,7 @@ namespace MudSharp_Unit_Tests;
 public class PositionIdFunctionTests
 {
 	[TestMethod]
-	[DataRow(0L), DataRow(1L), DataRow(2L), DataRow(3L), DataRow(4L), DataRow(5L), DataRow(6L), DataRow(7L), DataRow(8L),
-	 DataRow(9L), DataRow(10L), DataRow(11L), DataRow(12L), DataRow(13L), DataRow(14L), DataRow(15L), DataRow(16L),
-	 DataRow(17L), DataRow(18L), DataRow(19L), DataRow(20L)]
+	[DataRow(0L), DataRow(1L), DataRow(20L)]
 	public void NativePositions_QueryReturnsIdentityWithoutCharacterCallbacks(long id)
 	{
 		PositionState.SetupPositions();

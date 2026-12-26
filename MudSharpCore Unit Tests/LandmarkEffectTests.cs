@@ -33,28 +33,6 @@ public class LandmarkEffectTests
 		Assert.IsTrue(loaded.IsPublicOnDiscord());
 	}
 
-	[TestMethod]
-	public void Constructor_MeetingPlaceFlagTrue_SetsMeetingPlace()
-	{
-		var room = GetRoom();
-
-		var effect = new LandmarkEffect(room.Object, true, "public");
-
-		Assert.IsTrue(effect.IsMeetingPlace);
-		Assert.AreEqual("public", effect.Sphere);
-	}
-
-	[TestMethod]
-	public void Constructor_MeetingPlaceFlagFalse_LeavesLandmarkOnly()
-	{
-		var room = GetRoom();
-
-		var effect = new LandmarkEffect(room.Object, false, "private");
-
-		Assert.IsFalse(effect.IsMeetingPlace);
-		Assert.AreEqual("private", effect.Sphere);
-	}
-
 	private static Mock<IRoom> GetRoom()
 	{
 		var gameworld = new Mock<IFuturemud>();

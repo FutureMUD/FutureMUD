@@ -76,10 +76,9 @@ public class PreIndustrialFoodCatalogueCraftSeedingTests
 		}
 		var liquidProducts = context.CraftProducts.AsEnumerable().Where(x => x.ProductType == "LiquidProduct").ToArray();
 		Assert.IsTrue(liquidProducts.Length > 0);
-		Assert.IsTrue(liquidProducts
-			.All(x => XDocument.Parse(x.Definition).Root!.Element("ProductProducedId")?.Value ==
-				(ItemSeeder.PreIndustrialFoodItemsForTesting.Count(item =>
-					item.Scope == FoodCatalogueScope.Shared && item.Kind == FoodCatalogueKind.Intermediate) + 1).ToString()));
+		var vesselId = context.GameItemProtos.Single(x => x.UniqueName == "preindustrial_food_catalogue_liquid_amphora").Id;
+		Assert.IsTrue(liquidProducts.All(x =>
+			(long?)XDocument.Parse(x.Definition).Root!.Element("ProductProducedId") == vesselId));
 	}
 
 	[TestMethod]

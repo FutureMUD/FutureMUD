@@ -59,6 +59,9 @@ public class EconomyAnalyticsModelTests
 		}, tables);
 		var settings = builder.Operations.OfType<InsertDataOperation>()
 			.Single(x => x.Table == "StaticConfigurations");
-		Assert.AreEqual(3, settings.Values.GetLength(0));
+		var keys = Enumerable.Range(0, settings.Values.GetLength(0))
+			.Select(i => (string)settings.Values[i, 0]!).ToArray();
+		CollectionAssert.IsSubsetOf(new[] { "EconomyAnalyticsSnapshotsEnabled", "EconomyAnalyticsSnapshotIntervalMinutes",
+			"EconomyAnalyticsRolloverSnapshotsEnabled" }, keys);
 	}
 }

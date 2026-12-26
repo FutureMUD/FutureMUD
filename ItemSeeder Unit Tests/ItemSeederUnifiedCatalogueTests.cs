@@ -122,15 +122,24 @@ public class ItemSeederUnifiedCatalogueTests
 		using var context = Fixture();
 		new ItemSeeder().InstallRepresentativeVehicleForTesting(context); context.SaveChanges();
 		var vehicle = context.VehicleProtos.Single(); var id = vehicle.Id;
-		Assert.AreEqual(1, context.VehicleCompartmentProtos.Count());
-		Assert.AreEqual(1, context.VehicleCargoSpaceProtos.Count());
-		Assert.AreEqual(2, context.VehicleTowPointProtos.Count());
-		Assert.AreEqual(2, context.VehicleDamageZoneProtos.Count());
+		long[] Children(string kind) => kind switch
+		{
+			"compartment" => context.VehicleCompartmentProtos.Where(x => x.VehicleProtoId == id).Select(x => x.Id).ToArray(),
+			"cargo" => context.VehicleCargoSpaceProtos.Where(x => x.VehicleProtoId == id).Select(x => x.Id).ToArray(),
+			"tow" => context.VehicleTowPointProtos.Where(x => x.VehicleProtoId == id).Select(x => x.Id).ToArray(),
+			"damage" => context.VehicleDamageZoneProtos.Where(x => x.VehicleProtoId == id).Select(x => x.Id).ToArray(),
+			_ => throw new ArgumentOutOfRangeException(nameof(kind))
+		};
+		var original = new[] { "compartment", "cargo", "tow", "damage" }.ToDictionary(x => x, Children);
 		vehicle.Description = "Builder's retained vehicle description"; context.SaveChanges();
 		new ItemSeeder().InstallRepresentativeVehicleForTesting(context); context.SaveChanges();
 		Assert.AreEqual(id, context.VehicleProtos.Single().Id);
 		Assert.AreEqual("Builder's retained vehicle description", context.VehicleProtos.Single().Description);
-		Assert.AreEqual(2, context.VehicleTowPointProtos.Count());
+		foreach (var (kind, ids) in original)
+		{
+			Assert.IsTrue(ids.Length > 0, kind);
+			CollectionAssert.AreEquivalent(ids, Children(kind), kind);
+		}
 	}
 
 	[TestMethod]
@@ -207,12 +216,14 @@ public class ItemSeederUnifiedCatalogueTests
 			EditableItem = new EditableItem { RevisionStatus = 4, BuilderAccountId = 1 }
 		});
 		context.SaveChanges();
-		var craft = new ItemSeeder().InstallCatalogueCraftForTesting(context, RepresentativeCatalogue.WickerBeehive());
+		var definition = RepresentativeCatalogue.WickerBeehive();
+		var craft = new ItemSeeder().InstallCatalogueCraftForTesting(context, definition);
 		context.SaveChanges();
-		Assert.AreEqual(4, craft.CraftPhases.Count); Assert.AreEqual(3, craft.CraftInputs.Count);
-		Assert.AreEqual(2, craft.CraftTools.Count); Assert.AreEqual(1, craft.CraftProducts.Count);
+		Assert.AreEqual(definition.Phases.Count, craft.CraftPhases.Count); Assert.AreEqual(definition.Inputs.Count, craft.CraftInputs.Count);
+		Assert.AreEqual(definition.Tools.Count, craft.CraftTools.Count); Assert.AreEqual(definition.Products.Count, craft.CraftProducts.Count);
 		Assert.AreEqual("501", XDocument.Parse(craft.CraftProducts.Single().Definition).Root!.Element("ProductProducedId")!.Value);
-		Assert.AreEqual("1800", XDocument.Parse(craft.CraftInputs.First().Definition).Root!.Element("Weight")!.Value);
+		CollectionAssert.AreEquivalent(definition.Inputs.Select(x => x.Grams).ToArray(),
+			craft.CraftInputs.Select(x => (double)XDocument.Parse(x.Definition).Root!.Element("Weight")!).ToArray());
 		var id = craft.Id; craft.Blurb = "Builder's apiary recipe"; context.SaveChanges();
 		var rerun = new ItemSeeder().InstallCatalogueCraftForTesting(context, RepresentativeCatalogue.WickerBeehive());
 		context.SaveChanges();

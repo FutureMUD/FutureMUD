@@ -120,7 +120,9 @@ public class ArmageddonImportedItemMagicCastingTests
 		Assert.AreEqual(100 - quotedCost, f.Cast.Balances[f.Cast.Resources[1]]);
 		if (glyph)
 		{
-			Assert.AreEqual($"{grade}d4", f.Effects.OfType<ItemPickupHazardEffect>().Single().DamageDice);
+			var dice = f.Effects.OfType<ItemPickupHazardEffect>().Single().DamageDice.Split('d');
+			Assert.AreEqual(grade, int.Parse(dice[0]));
+			Assert.IsTrue(int.Parse(dice[1]) > 0);
 			Assert.AreEqual(0, f.Materials.Count);
 		}
 		else

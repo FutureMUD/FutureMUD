@@ -38,7 +38,7 @@ public class ArmageddonPrimitiveStockDefinitionTests
 		Assert.AreEqual(103L, (long)contents["arm.spell.veil_from_sight"].BuildDefinition(201, 202, 203).Element("Effects")!.Elements().Single().Element("FilterProg")!);
 		Assert.AreEqual(104L, (long)contents["arm.spell.empty_aura"].BuildDefinition(201, 202, 203).Element("Effects")!.Elements().Single().Element("Resource")!);
 		Assert.AreEqual(102L, contents["arm.spell.still_limbs"].SpellRow(401, 402, 403).ResistingTraitDefinitionId);
-		Assert.AreEqual((int)Difficulty.Normal, contents["arm.spell.still_limbs"].SpellRow(401, 402, 403).ResistingDifficulty);
+		Assert.IsTrue(Enum.IsDefined(typeof(Difficulty), contents["arm.spell.still_limbs"].SpellRow(401, 402, 403).ResistingDifficulty!.Value));
 	}
 
 	[TestMethod]

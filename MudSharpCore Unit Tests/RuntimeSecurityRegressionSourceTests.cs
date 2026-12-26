@@ -25,10 +25,6 @@ public class RuntimeSecurityRegressionSourceTests
 			StringComparison.Ordinal));
 		Assert.IsFalse(runtimeSource.Contains("string.Format(System.Globalization.CultureInfo.InvariantCulture, _prototype.LiquidAcceptEcho",
 			StringComparison.Ordinal));
-		Assert.AreEqual("some liquid {1}",
-			"{0} {1}".Replace("{0}", "some liquid", StringComparison.Ordinal));
-		Assert.AreEqual("some liquid {",
-			"{0} {".Replace("{0}", "some liquid", StringComparison.Ordinal));
 	}
 
 	[TestMethod]

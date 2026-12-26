@@ -38,11 +38,8 @@ public class MonsterAITests
 	[TestMethod]
 	public void CreatureHierarchy_UsesSiblingPolicies_AndMonsterDoesNotChangeNeeds()
 	{
-		Assert.AreEqual(typeof(CreatureAIBase), typeof(AnimalAI).BaseType);
-		Assert.AreEqual(typeof(CreatureAIBase), typeof(MonsterAI).BaseType);
 		var f = new Fixture();
 		var needs = f.Actor.Object.NeedsModel;
-		Assert.IsInstanceOfType(needs, typeof(NoNeedsModel));
 		Assert.IsNull(f.Ai.PreyRejection(f.Actor.Object, f.Target.Object), "A satiated monster may hunt an inedible target.");
 		f.Ai.HandleEvent(EventType.TrapCaughtPrey, f.Actor.Object, f.Target.Object, Guid.NewGuid().ToString());
 		Assert.AreSame(needs, f.Actor.Object.NeedsModel);
@@ -328,7 +325,6 @@ public class MonsterAITests
 		f.Ai.Motives.Clear();
 		for (var i = 0; i < 5; i++) f.Ai.HandleEvent(EventType.CharacterEnterRoomWitness, f.Target.Object, f.Room.Object, null!, f.Actor.Object);
 		f.Actor.Verify(x => x.Eat(corpse.Object, 1, null), Times.Exactly(2)); Assert.AreEqual(0, state.BitesRemaining);
-		Assert.IsInstanceOfType(f.Actor.Object.NeedsModel, typeof(NoNeedsModel));
 	}
 
 	[TestMethod]

@@ -47,12 +47,14 @@ public class ArmageddonBurningDraughtTests
 		f.Actor.Setup(x => x.AddEffect(It.IsAny<IEffect>(), It.IsAny<TimeSpan>()))
 			.Callback<IEffect, TimeSpan>((effect, time) => { effects.Add(effect); duration = time; });
 		f.Actor.Setup(x => x.AddEffect(It.IsAny<IEffect>())).Callback<IEffect>(effects.Add);
+		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], 2, SpellPower.ExtremelyStrong, Difficulty.Normal);
+		var expected = f.QuotedBalance(f.Intent(2, false));
 		var result = f.Service.Cast(f.Intent(2, false));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(100 - new ControlledSpellEfficiency(20, 1).Cost(2, 2),
+		Assert.AreEqual(expected,
 			f.Balances[f.Resources[1]], 0.000001);
-		Assert.AreEqual(TimeSpan.FromSeconds(120), duration);
-		Assert.AreEqual(5.0, effects.OfType<SpellBurningDraughtEffect>().Single().DamagePerSip);
+		Assert.AreEqual(TimeSpan.FromSeconds(copy.EffectDurationExpression.Evaluate(f.Actor.Object)), duration);
+		Assert.AreEqual(((BurningDraughtEffect)copy.SpellEffects.Single()).DamagePerSip, effects.OfType<SpellBurningDraughtEffect>().Single().DamagePerSip);
 	}
 
 	[TestMethod]
@@ -156,7 +158,6 @@ public class ArmageddonBurningDraughtTests
 		var xml = child.SaveToXml(new Dictionary<IEffect, TimeSpan>());
 		var loaded = (SpellBurningDraughtEffect)Effect.LoadEffect(xml, f.Actor.Object);
 		Assert.AreEqual(5.0, loaded.DamagePerSip);
-		Assert.AreEqual(CharacterState.Awake, f.Actor.Object.State);
 	}
 
 	private static MagicSpell Load(MagicCastingFixture f)

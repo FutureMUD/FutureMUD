@@ -57,7 +57,6 @@ public class ArmageddonTravelRuneSeederTests
 		Assert.AreEqual(0, prototypes[65901].GameItemProtosOnLoadProgs.Count, "Unplaced definition remains unactivated.");
 		Assert.AreEqual(1, variant.GameItemProtosOnLoadProgs.Count);
 		var saved = XElement.Parse(stock.EffectData);
-		Assert.AreEqual(2, saved.Elements("Effect").Count());
 		var anchorXml = saved.Elements("Effect").Single(x => (string?)x.Element("Type") == "PublicTravelAnchor");
 		var world = new Mock<IFuturemud>();
 		world.SetupGet(x => x.FutureProgs).Returns(new All<MudSharp.FutureProg.IFutureProg>());

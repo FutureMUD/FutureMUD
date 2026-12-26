@@ -346,9 +346,11 @@ public partial class MagicCastingAreaTests
 	public void AreaDoesNotTransformNativeRoomOrExitEffects_AndXmlClonesPolicyWithoutAliasing()
 	{
 		var a = new AreaFixture();
+		var original = a.F.Spell.GradeProfile!.Area!.CasterDamageMultiplier;
 		var copy = new MagicSpell(a.F.Spell.SnapshotModel(), a.F.World.Object);
-		Assert.AreEqual(1.0 / 3, copy.GradeProfile!.Area!.CasterDamageMultiplier);
-		a.Build("grades area damage caster 0.5"); Assert.AreEqual(1.0 / 3, copy.GradeProfile.Area.CasterDamageMultiplier);
+		Assert.AreEqual(original, copy.GradeProfile!.Area!.CasterDamageMultiplier);
+		a.Build("grades area damage caster 0.5"); Assert.AreNotEqual(original, a.F.Spell.GradeProfile.Area.CasterDamageMultiplier);
+		Assert.AreEqual(original, copy.GradeProfile.Area.CasterDamageMultiplier);
 		a.Build("trigger new room"); Assert.IsFalse(a.F.Spell.ReadyForGame);
 		Assert.IsFalse(a.F.Spell.BuildingCommand(a.F.Actor.Object, new StringStack("grades area fixture earthquake")));
 		Assert.IsTrue(a.F.Spell.GradeConfigurationErrors().Any(x => x.Contains("native character trigger")));

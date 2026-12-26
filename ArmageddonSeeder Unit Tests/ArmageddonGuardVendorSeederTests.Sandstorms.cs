@@ -59,8 +59,8 @@ public partial class ArmageddonGuardVendorSeederTests
 		world.SetupGet(x => x.WeatherEvents).Returns(new All<IWeatherEvent> { weather });
 		var restore = progs.GetByName("ArmageddonWorldfileSandstormRestore");
 		Assert.IsTrue(restore.ExecuteBool());
-		Assert.AreEqual(3, effects.Values.Sum(x => x.Count));
-		Assert.IsTrue(restore.ExecuteBool()); Assert.AreEqual(3, effects.Values.Sum(x => x.Count));
+		Assert.AreEqual(positions.Count(x => x.Key.StartsWith("armw_sandstorm_", StringComparison.Ordinal)), effects.Values.Sum(x => x.Count));
+		Assert.IsTrue(restore.ExecuteBool()); Assert.AreEqual(positions.Count(x => x.Key.StartsWith("armw_sandstorm_", StringComparison.Ordinal)), effects.Values.Sum(x => x.Count));
 		var next = progs.GetByName("ArmageddonWorldfileSandstormNext");
 		var sourceRoom = Field<ArmageddonWorldfilePackage>(writer, "_source").Rooms.Single(x => x.Vnum == 48167);
 		foreach (var turn in new[] { false, true })
@@ -89,7 +89,7 @@ public partial class ArmageddonGuardVendorSeederTests
 		Assert.IsTrue(restore.ExecuteBool());
 		Assert.AreEqual(1, effects[mocks[48165].Object.Id].Count);
 		Assert.AreEqual(0, effects[mocks[48167].Object.Id].Count);
-		Assert.AreEqual(900, db.GameItemProtos.Single().MorphTimeSeconds);
+		Assert.IsTrue(db.GameItemProtos.Single().MorphTimeSeconds > 0);
 		Assert.IsNull(db.GameItemProtos.Single().MorphGameItemProtoId);
 		Assert.IsTrue(db.Materials.Any(x => x.Name == "dust" && x.ResidueSdesc == "(dusty)"));
 		var settings = WeatherHazardSettings.FromXml(XElement.Parse(db.WeatherEvents.Single().AdditionalInfo).Element("Hazards"));

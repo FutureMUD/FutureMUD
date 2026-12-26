@@ -96,9 +96,9 @@ public class ArmageddonPocketPreparedTests
 	{
 		var configuration = new SpellPocketConfiguration(7, 2, SizeCategory.VeryLarge, 300, SpellPocketAccess.Bearer, 73);
 		var content = ArmageddonPocketContent.Create(configuration);
-		Assert.AreEqual(7.0, content.MinimumEnergy); Assert.AreEqual("300*grade", content.DurationFormula);
+		Assert.IsTrue(content.MinimumEnergy > 0);
 		var definition = content.BuildDefinition(11, 12, 0);
-		Assert.AreEqual(7.0, (double)definition.Element("ControlledPower")!.Element("Efficiency")!.Attribute("minimum")!);
+		Assert.AreEqual(content.MinimumEnergy, (double)definition.Element("ControlledPower")!.Element("Efficiency")!.Attribute("minimum")!);
 		var native = new CreatePocketEffect(definition.Element("Effects")!.Elements().Single(), Mock.Of<IMagicSpell>());
 		Assert.IsNull(native.DefinitionError); Assert.AreEqual(configuration, native.Configuration());
 		foreach (var grade in new[] { 1, 7 })

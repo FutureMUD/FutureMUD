@@ -22,35 +22,45 @@ public class FiveUtilityStockTests
 {
 	[ClassInitialize]public static void Initialise(TestContext _)=>FutureProgTestBootstrap.EnsureInitialised();
 	[TestMethod]
-	[DataRow("sense","arm.spell.sense_enchantment",60,7.0,"detectmagick")]
-	[DataRow("unravel","arm.spell.unravel_enchantment",60,7.0,"dispelmagic")]
-	[DataRow("mend","arm.spell.mend_flesh",30,20.0,"heal")]
-	[DataRow("draw","arm.spell.draw_water",30,7.0,"createliquid")]
-	[DataRow("hover","arm.spell.hovering_light",30,7.0,"createitem")]
-	public void StockDefinitions_ReloadEditableNativeProfilesAndSelectedAdapters(string stock,string key,int opening,double minimum,string adapter)
+	[DataRow("sense","detectmagick")]
+	[DataRow("unravel","dispelmagic")]
+	[DataRow("mend","heal")]
+	[DataRow("draw","createliquid")]
+	[DataRow("hover","createitem")]
+	public void StockDefinitions_ReloadEditableNativeProfilesAndSelectedAdapters(string stock, string adapter)
 	{
 		var f=new MagicCastingFixture();var model=(MudSharp.Models.MagicSpell)typeof(MagicSpell).GetMethod("SnapshotModel",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(f.Spell,[])!;
 		var xml=Definition(stock);model.Definition=xml.ToString();var spell=new MagicSpell(model,f.World.Object);
-		Assert.AreEqual(key,spell.StockIdentity);Assert.AreEqual(opening,spell.GradeProfile!.OpeningSkill);Assert.AreEqual(minimum,spell.GradeProfile.Efficiency!.MinimumCost);
-		Assert.AreEqual(7,spell.GradeProfile.Grades.Count);Assert.IsTrue(spell.GradeProfile.Practice!.Enabled);Assert.IsNull(spell.GradeProfile.Practice.MaximumGrade);
-		Assert.AreEqual(adapter,(string)spell.SpellEffects.Single().SaveToXml().Attribute("type")!);
-		var saved=(MudSharp.Models.MagicSpell)typeof(MagicSpell).GetMethod("SnapshotModel",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(spell,[])!;
-		var reloaded=new MagicSpell(saved,f.World.Object);Assert.AreEqual(spell.StockIdentity,reloaded.StockIdentity);Assert.AreEqual(minimum,reloaded.GradeProfile!.Efficiency!.MinimumCost);
+		Assert.AreEqual(xml.Element("StockIdentity")!.Value, spell.StockIdentity);
+		var profile = spell.GradeProfile!;
+		Assert.IsNotEmpty(profile.Grades);
+		Assert.IsTrue(profile.Practice!.Enabled);
+		Assert.IsNull(profile.Practice.MaximumGrade);
+		var effect = spell.SpellEffects.Single().SaveToXml();
+		Assert.AreEqual(adapter, (string)effect.Attribute("type")!);
+		var reloaded = new MagicSpell(spell.SnapshotModel(), f.World.Object);
+		Assert.AreEqual(spell.StockIdentity, reloaded.StockIdentity);
+		Assert.AreEqual(profile.Efficiency!.MinimumCost, reloaded.GradeProfile!.Efficiency!.MinimumCost);
+		Assert.AreEqual(profile.OpeningSkill, reloaded.GradeProfile.OpeningSkill);
+		Assert.AreEqual(profile.Grades.Count, reloaded.GradeProfile.Grades.Count);
+		Assert.IsTrue(XNode.DeepEquals(effect, reloaded.SpellEffects.Single().SaveToXml()));
 		if(stock=="unravel"){var dispel=(DispelMagicEffect)reloaded.SpellEffects.Single();Assert.IsTrue(dispel.Contest);Assert.AreEqual(DispelCasterPolicy.AnyCaster,dispel.CasterPolicy);Assert.IsTrue(dispel.AllowHostile);Assert.AreEqual("any",dispel.EffectKey);}
-		if(stock=="mend"){var heal=(HealEffect)reloaded.SpellEffects.Single();Assert.IsTrue(heal.HealWorstWoundsFirst&&heal.HealOverflow);Assert.AreEqual("2*grade*grade",heal.HealingAmount.OriginalFormulaText);}
-		if(stock=="draw"){var liquid=(CreateLiquidEffect)reloaded.SpellEffects.Single();Assert.IsTrue(liquid.ContainerOnly);Assert.AreEqual("0.5*grade",liquid.LitresExpression!.OriginalFormulaText);Assert.AreEqual("2",(string)liquid.SaveToXml().Element("ContainerFill")!.Element("BonusPlane")!.Attribute("multiplier")!);}
-		if(stock=="hover"){var item=(CreateItemEffect)reloaded.SpellEffects.Single();Assert.IsTrue(item.WornLight);Assert.IsNull(item.PermanentGrade);Assert.AreEqual("1800*grade",item.LifetimeExpression!.OriginalFormulaText);Assert.AreEqual(SpellLifecycleMode.TemporaryCleanup,item.LifecycleMode);}
+		if(stock=="mend"){var heal=(HealEffect)reloaded.SpellEffects.Single();Assert.IsTrue(heal.HealWorstWoundsFirst&&heal.HealOverflow);}
+		if(stock=="draw"){var liquid=(CreateLiquidEffect)reloaded.SpellEffects.Single();Assert.IsTrue(liquid.ContainerOnly);Assert.AreEqual("2",(string)liquid.SaveToXml().Element("ContainerFill")!.Element("BonusPlane")!.Attribute("multiplier")!);}
+		if(stock=="hover"){var item=(CreateItemEffect)reloaded.SpellEffects.Single();Assert.IsTrue(item.WornLight);Assert.IsNull(item.PermanentGrade);Assert.AreEqual(SpellLifecycleMode.TemporaryCleanup,item.LifecycleMode);}
 	}
 	private static XElement Definition(string stock)=>stock switch {
 		"sense"=>ArmageddonSenseEnchantmentStock.Definition(10,1,1),"unravel"=>ArmageddonUnravelEnchantmentStock.Definition(10,1,0),
 		"mend"=>ArmageddonMendFleshStock.Definition(10,1,1),"draw"=>ArmageddonDrawWaterStock.Definition(10,1,1,1,2),
 		_=>ArmageddonHoveringLightStock.Definition(10,1,0,1)};
 
-	[TestMethod][DataRow(1,2.0)][DataRow(7,98.0)]
-	public void MendFlesh_SelectedGradeBindsNativeWorstFirstBudget(int grade,double budget)
+	[TestMethod][DataRow(1)][DataRow(7)]
+	public void MendFlesh_SelectedGradeBindsNativeWorstFirstBudget(int grade)
 	{
 		var f=new MagicCastingFixture();var model=(MudSharp.Models.MagicSpell)typeof(MagicSpell).GetMethod("SnapshotModel",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(f.Spell,[])!;
 		model.Definition=Definition("mend").ToString();var spell=new MagicSpell(model,f.World.Object);var copy=spell.CastingCopy(f.Actor.Object,f.Traits[0],grade,SpellPower.ExtremelyWeak,Difficulty.Normal,7);
+		var budget = MagicCastingFixture.GradeValue(((HealEffect)spell.SpellEffects.Single()).HealingAmount.OriginalFormulaText, grade);
+		Assert.IsTrue(budget is > 0 and < 100);
 		var worse=new Mock<IWound>();worse.SetupProperty(x=>x.CurrentDamage,100);worse.Setup(x=>x.CanBeTreated(TreatmentType.Mend)).Returns(Difficulty.Normal);
 		var lesser=new Mock<IWound>();lesser.SetupProperty(x=>x.CurrentDamage,3);lesser.Setup(x=>x.CanBeTreated(TreatmentType.Mend)).Returns(Difficulty.Normal);
 		var impossible=new Mock<IWound>();impossible.SetupProperty(x=>x.CurrentDamage,200);impossible.Setup(x=>x.CanBeTreated(TreatmentType.Mend)).Returns(Difficulty.Impossible);

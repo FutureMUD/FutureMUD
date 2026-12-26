@@ -151,11 +151,11 @@ public class MagicCastingIncantationTests
 	}
 
 	[TestMethod]
-	[DataRow(1, "wek")][DataRow(2, "yuqa")][DataRow(3, "kral")][DataRow(4, "een")]
-	[DataRow(5, "pav")][DataRow(6, "sul")][DataRow(7, "mon")]
-	public void PowerWords_ExplicitExternalGradeCoordinate(int grade, string word)
+	[DataRow(1), DataRow(2), DataRow(3), DataRow(4), DataRow(5), DataRow(6), DataRow(7)]
+	public void PowerWords_ExplicitExternalGradeCoordinate(int grade)
 	{
-		Assert.AreEqual(word, ArmageddonPowerWords.ForGrade(grade)); Assert.AreEqual(grade, ArmageddonPowerWords.Grade(word.ToUpperInvariant()));
+		var word = ArmageddonPowerWords.ForGrade(grade);
+		Assert.AreEqual(grade, ArmageddonPowerWords.Grade(word.ToUpperInvariant()));
 		var s = new SpeechFixture(); s.F.Acquire(7);
 		var result = s.F.Service.CastFormula(s.F.Actor.Object, word + " stone on self via Earth");
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result!.Status, result.Message);

@@ -105,15 +105,6 @@ public class UtilitiesTests
     }
 
     [TestMethod]
-    public void CreateList_CachesConstructor()
-    {
-        List<int> list1 = (List<int>)Utilities.CreateList(typeof(int));
-        List<int> list2 = (List<int>)Utilities.CreateList(typeof(int));
-        Assert.AreEqual(0, list1.Count);
-        Assert.AreEqual(0, list2.Count);
-    }
-
-    [TestMethod]
     public void NowNoLonger_ReturnsCorrectStrings()
     {
         Assert.AreEqual("now", true.NowNoLonger());

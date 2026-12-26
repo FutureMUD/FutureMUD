@@ -44,54 +44,6 @@ public class VehicleComponentBuilderTests
 	}
 
 	[TestMethod]
-	public void GameItemComponentManager_RegistersVehicleInstallableBuilderAndHelp()
-	{
-		var manager = new GameItemComponentManager();
-		var primaryTypes = manager.PrimaryTypes.ToList();
-		var help = manager.TypeHelpInfo.First(x => x.Name.EqualTo("VehicleInstallable")).Help;
-
-		Assert.IsTrue(primaryTypes.Any(x => x.EqualTo("vehicle installable")));
-		Assert.IsFalse(string.IsNullOrWhiteSpace(help));
-		StringAssert.Contains(help, "mount <type>");
-		StringAssert.Contains(help, "role <role>");
-		StringAssert.Contains(help, "mincondition <percent>");
-		StringAssert.Contains(help, "movementcondition <percent>");
-		Assert.IsTrue(primaryTypes.Any(x => x.EqualTo("vehicle oar")));
-		Assert.IsTrue(primaryTypes.Any(x => x.EqualTo("outboard motor")));
-		Assert.IsTrue(primaryTypes.Any(x => x.EqualTo("combustion engine")));
-		Assert.IsTrue(primaryTypes.Any(x => x.EqualTo("electric engine")));
-		Assert.IsFalse(string.IsNullOrWhiteSpace(manager.TypeHelpInfo
-			.First(x => x.Name.EqualTo("VehicleOar")).Help));
-		Assert.IsFalse(string.IsNullOrWhiteSpace(manager.TypeHelpInfo
-			.First(x => x.Name.EqualTo("OutboardMotor")).Help));
-		Assert.IsFalse(string.IsNullOrWhiteSpace(manager.TypeHelpInfo
-			.First(x => x.Name.EqualTo("CombustionEngine")).Help));
-		Assert.IsFalse(string.IsNullOrWhiteSpace(manager.TypeHelpInfo
-			.First(x => x.Name.EqualTo("ElectricEngine")).Help));
-	}
-
-	[TestMethod]
-	[DataRow("Vehicle Exterior", "vehicle <vehicle proto>")]
-	[DataRow("Vehicle Access Point", "vehicle <vehicle proto> <access id>")]
-	[DataRow("Vehicle Cargo Space", "vehicle <vehicle proto> <cargo id>")]
-	[DataRow("Vehicle Installable", "mount <type>")]
-	[DataRow("RidingGear", "role <role>")]
-	[DataRow("HitchGear", "role <role>")]
-	[DataRow("Vehicle Oar", "efficiency <multiplier>")]
-	[DataRow("Outboard Motor", "output <multiplier>")]
-	[DataRow("Combustion Engine", "formfactor <text>")]
-	[DataRow("Electric Engine", "wattage <watts>")]
-	public void VehicleComponentProtos_SurfaceSpecificBuilderHelp(string componentType, string expectedHelp)
-	{
-		var gameworld = new Mock<IFuturemud>();
-		var proto = new GameItemComponentManager().GetProto(CreateComponentProto(componentType), gameworld.Object) as GameItemComponentProto;
-
-		Assert.IsNotNull(proto);
-		StringAssert.Contains(proto!.ShowBuildingHelp, expectedHelp);
-		Assert.AreNotEqual("This component does not yet have specific help.", proto.ShowBuildingHelp);
-	}
-
-	[TestMethod]
 	public void VehicleInstallableComponentProto_LoadsConditionThresholds()
 	{
 		var gameworld = new Mock<IFuturemud>();

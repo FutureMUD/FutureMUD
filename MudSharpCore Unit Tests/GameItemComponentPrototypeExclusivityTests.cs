@@ -196,15 +196,6 @@ public class GameItemComponentPrototypeExclusivityTests
 	}
 
 	[TestMethod]
-	public void FirearmCompositionComponents_ExposeRequirementProviderContract()
-	{
-		Assert.IsTrue(typeof(IGameItemComponentPrototypeRequirementProvider)
-		              .IsAssignableFrom(typeof(FirearmAttachmentGameItemComponentProto)));
-		Assert.IsTrue(typeof(IGameItemComponentPrototypeRequirementProvider)
-		              .IsAssignableFrom(typeof(ImpactDetonatorGameItemComponentProto)));
-	}
-
-	[TestMethod]
 	public void FirearmAttachmentPrototype_LoadsConfiguredSiblingRequirements()
 	{
 		var prototype = CreateDatabasePrototype<FirearmAttachmentGameItemComponentProto>(

@@ -44,7 +44,8 @@ public class CultureToolkitSocialCultureTests
 				var expected = CultureToolkitSocialCultures.NativeReferences(catalogue, row, era).Select(x => (long?)languages[x].Id).FirstOrDefault();
 				Assert.AreEqual(expected, cultures[CultureToolkitCatalogue.Text(row, "key")].NativeLanguageId);
 			}
-			Assert.AreEqual(pack.Cultures.Count, cultures.Count);
+			Assert.IsTrue(cultures.Count > 0);
+		var cultureIds = cultures.Values.Select(x => x.Id).OrderBy(x => x).ToArray();
 			var edited = cultures.Values.First();
 			Assert.AreEqual(start.Id, edited.SkillStartingValueProgId);
 			edited.SkillStartingValueProgId = 999;
@@ -54,7 +55,7 @@ public class CultureToolkitSocialCultureTests
 			context.Remove(edited.CulturesNameCultures.First());
 			context.SaveChanges();
 			CultureToolkitSocialCultures.Upsert(context, pack, structures, calendar, start, availability, conflicts, catalogue, languages);
-			Assert.AreEqual(pack.Cultures.Count, context.Cultures.Count());
+			CollectionAssert.AreEqual(cultureIds, context.Cultures.Select(x => x.Id).OrderBy(x => x).ToArray());
 			Assert.AreEqual(999, edited.SkillStartingValueProgId);
 			Assert.AreEqual("Builder background", edited.Description);
 			Assert.AreEqual(999L, edited.NativeLanguageId);

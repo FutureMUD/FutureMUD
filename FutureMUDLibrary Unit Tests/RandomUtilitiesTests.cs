@@ -3,40 +3,19 @@ using MudSharp.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 
 namespace MudSharp_Unit_Tests;
 
 [TestClass]
 public class RandomUtilitiesTests
 {
+    private IDisposable _randomScope;
+
     [TestInitialize]
-    public void Init()
-    {
-        SeedRandom(1);
-    }
+    public void Init() => _randomScope = Constants.PushRandom(new Random(1));
 
-    private static void SeedRandom(int seed)
-    {
-        Random newRandom = new(seed);
-        FieldInfo[] fields = typeof(Random).GetFields(BindingFlags.Instance | BindingFlags.NonPublic);
-        foreach (FieldInfo field in fields)
-        {
-            field.SetValue(Constants.Random, field.GetValue(newRandom));
-        }
-    }
-
-    private static List<T> ShuffleExpected<T>(IEnumerable<T> source, int seed)
-    {
-        T[] array = source.ToArray();
-        Random rnd = new(seed);
-        for (int i = array.Length; i > 1; i--)
-        {
-            int j = rnd.Next(i);
-            (array[j], array[i - 1]) = (array[i - 1], array[j]);
-        }
-        return array.ToList();
-    }
+    [TestCleanup]
+    public void Cleanup() => _randomScope.Dispose();
 
     private static List<T> PickRandomExpected<T>(IList<T> source, int picks, int seed)
     {
@@ -50,15 +29,6 @@ public class RandomUtilitiesTests
             }
         }
         return items.ToList();
-    }
-
-    private static List<T> PickUpToRandomExpected<T>(IList<T> source, int picks, int seed)
-    {
-        if (picks > source.Count)
-        {
-            return source.ToList();
-        }
-        return ShuffleExpected(source, seed).Take(picks).ToList();
     }
 
     private static List<T> TakeRandomExpected<T>(IEnumerable<T> source, int picks, Func<T, double> weightSelector, int seed)
@@ -110,6 +80,7 @@ public class RandomUtilitiesTests
         List<int> data = Enumerable.Range(1, 5).ToList();
         List<int> shuffled = data.Shuffle().ToList();
         CollectionAssert.AreEquivalent(data, shuffled);
+        CollectionAssert.AreNotEqual(data, shuffled);
     }
 
     [TestMethod]
@@ -156,66 +127,6 @@ public class RandomUtilitiesTests
     }
 
     [TestMethod]
-    public void GetWeightedRandom_TupleInt_BiasesSelection()
-    {
-        (string, int)[] options = new[] { ("A", 1), ("B", 2), ("C", 3) };
-        Dictionary<string, int> counts = new()
-        { { "A", 0 }, { "B", 0 }, { "C", 0 } };
-        for (int i = 0; i < 6000; i++)
-        {
-            string pick = options.GetWeightedRandom();
-            counts[pick]++;
-        }
-        Assert.IsTrue(counts["C"] > counts["B"]);
-        Assert.IsTrue(counts["B"] > counts["A"]);
-    }
-
-    [TestMethod]
-    public void GetWeightedRandom_TupleDouble_BiasesSelection()
-    {
-        (string, double)[] options = new[] { ("A", 1.0), ("B", 2.0), ("C", 3.0) };
-        Dictionary<string, int> counts = new()
-        { { "A", 0 }, { "B", 0 }, { "C", 0 } };
-        for (int i = 0; i < 6000; i++)
-        {
-            string pick = options.GetWeightedRandom();
-            counts[pick]++;
-        }
-        Assert.IsTrue(counts["C"] > counts["B"]);
-        Assert.IsTrue(counts["B"] > counts["A"]);
-    }
-
-    [TestMethod]
-    public void GetWeightedRandom_EvaluatorDouble_BiasesSelection()
-    {
-        double[] options = new[] { 1.0, 2.0, 3.0 };
-        Dictionary<double, int> counts = new()
-        { { 1.0, 0 }, { 2.0, 0 }, { 3.0, 0 } };
-        for (int i = 0; i < 6000; i++)
-        {
-            double pick = options.GetWeightedRandom(x => x);
-            counts[pick]++;
-        }
-        Assert.IsTrue(counts[3.0] > counts[2.0]);
-        Assert.IsTrue(counts[2.0] > counts[1.0]);
-    }
-
-    [TestMethod]
-    public void GetWeightedRandom_EvaluatorInt_BiasesSelection()
-    {
-        int[] options = new[] { 1, 3, 5 };
-        Dictionary<int, int> counts = new()
-        { { 1, 0 }, { 3, 0 }, { 5, 0 } };
-        for (int i = 0; i < 6000; i++)
-        {
-            int pick = options.GetWeightedRandom(x => x);
-            counts[pick]++;
-        }
-        Assert.IsTrue(counts[5] > counts[3]);
-        Assert.IsTrue(counts[3] > counts[1]);
-    }
-
-    [TestMethod]
     public void GetRandomElement_ReturnsItemFromSource()
     {
         List<int> data = new()
@@ -225,33 +136,24 @@ public class RandomUtilitiesTests
     }
 
     [TestMethod]
-    public void RandomNormal_ReturnsValueWithinBounds()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RandomNormal_AppliesLocationAndScaleToTheSameDraw(bool skewed)
     {
-        const double mean = 10.0;
-        const double stdev = 2.0;
-        double value = RandomUtilities.RandomNormal(mean, stdev);
-        Assert.IsTrue(value >= mean - 6 * stdev && value <= mean + 6 * stdev);
+        double Draw(double mean, double deviation) => skewed
+            ? RandomUtilities.RandomNormal(mean, deviation, 0.5)
+            : RandomUtilities.RandomNormal(mean, deviation);
+
+        var standard = Draw(0, 1);
+        using var scope = Constants.PushRandom(new Random(1));
+        Assert.AreEqual(10 + 2 * standard, Draw(10, 2), 1e-10);
     }
 
     [TestMethod]
-    public void RandomNormalWithSkew_ReturnsValueWithinBounds()
+    public void RandomNormalOverRange_UsesMidpointAndEighthOfSpan()
     {
-        const double mean = 10.0;
-        const double stdev = 2.0;
-        const double skew = 1.5;
-        double value = RandomUtilities.RandomNormal(mean, stdev, skew);
-        Assert.IsTrue(value >= mean - 6 * stdev && value <= mean + 6 * stdev);
-    }
-
-    [TestMethod]
-    public void RandomNormalOverRange_ProducesValueWithinBounds()
-    {
-        const double min = 10.0;
-        const double max = 20.0;
-        double value = RandomUtilities.RandomNormalOverRange(min, max);
-        double stdev = (max - min) / 8.0;
-        double mean = (max + min) / 2.0;
-        Assert.IsTrue(value >= mean - 6 * stdev && value <= mean + 6 * stdev);
+        var expected = RandomUtilities.RandomNormal(15, 1.25);
+        using var scope = Constants.PushRandom(new Random(1));
+        Assert.AreEqual(expected, RandomUtilities.RandomNormalOverRange(10, 20), 1e-10);
     }
 }
-

@@ -486,8 +486,13 @@ public partial class MagicEngineV4Tests
 					.Where(x => x.PropertyType == typeof(string) && (x.Name.Contains("Emote") || x.Name.Contains("Echo")));
 				foreach (var field in fields)
 					Assert.IsTrue(PsionicPowerEmotes.All[stock.Type].ContainsKey(field.Name), $"Missing {stock.Type}.{field.Name}");
+				var source = XElement.Parse(model.Definition);
 				var saved = InvokeSaveDefinition(power);
-				Assert.AreEqual("psionics:" + stock.Verb, saved.Element("SeededIdentity")?.Value);
+				Assert.IsNotNull(source.Element("SeededIdentity"));
+				Assert.AreEqual(source.Element("SeededIdentity")!.Value, saved.Element("SeededIdentity")?.Value);
+				model.Definition = saved.ToString();
+				var reloaded = MagicPowerFactory.LoadPower(model, world.Object);
+				CollectionAssert.AreEquivalent(power.Verbs.ToArray(), reloaded.Verbs.ToArray());
 				foreach (var (field, text) in PsionicPowerEmotes.All[stock.Type])
 					Assert.AreEqual(text, saved.Element(field)?.Value, $"Unmapped {stock.Type}.{field}");
 			}
@@ -541,15 +546,14 @@ public partial class MagicEngineV4Tests
 	{
 		var help = MagicModule.SchoolVerbHelpText("psi");
 
-		StringAssert.Contains(help, "You can use the following options with this magic command:");
-		StringAssert.Contains(help, "#3psi#0 - see your current status, resources and sustained powers");
-		StringAssert.Contains(help, "#3psi powers#0 - lists your powers");
-		StringAssert.Contains(help, "#3psi help <power>#0 - shows help for a power");
-		StringAssert.Contains(help, "#3psi <power command> [arguments]#0 - invokes a power");
-		StringAssert.Contains(help, "#3psi spells#0 - lists spells for this school");
-		StringAssert.Contains(help, "#3psi spell <spell>#0 - shows help for a spell");
-		StringAssert.Contains(help, "#3psi spellhelp <spell>#0 - shows help for a spell");
-		StringAssert.Contains(help, "#3psi cast <spell> <power> [arguments]#0 - casts a spell");
+		StringAssert.Contains(help, "#3psi#0");
+		StringAssert.Contains(help, "#3psi powers#0");
+		StringAssert.Contains(help, "#3psi help <power>#0");
+		StringAssert.Contains(help, "#3psi <power command> [arguments]#0");
+		StringAssert.Contains(help, "#3psi spells#0");
+		StringAssert.Contains(help, "#3psi spell <spell>#0");
+		StringAssert.Contains(help, "#3psi spellhelp <spell>#0");
+		StringAssert.Contains(help, "#3psi cast <spell> <power> [arguments]#0");
 	}
 
 	[TestMethod]

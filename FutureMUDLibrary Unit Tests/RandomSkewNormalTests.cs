@@ -12,6 +12,7 @@ public class RandomSkewNormalTests
 	[TestMethod]
 	public void RandomSkewNormal_PreservesConfiguredMeanAndDeviation()
 	{
+		using var scope = Constants.PushRandom(new System.Random(621));
 		const double expectedMean = 42.0;
 		const double expectedDeviation = 7.0;
 		var samples = Enumerable.Range(0, 100_000)

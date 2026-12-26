@@ -195,7 +195,7 @@ Item5
     [TestMethod]
     public void Contains_WithComparison_ReturnsExpected()
     {
-        Assert.IsTrue("Hello".Contains("he", StringComparison.OrdinalIgnoreCase));
+        Assert.IsTrue(CommonStringUtilities.Contains("Hello", "he", StringComparison.OrdinalIgnoreCase));
         string source = null;
         Assert.IsTrue(CommonStringUtilities.Contains(source, "anything", StringComparison.Ordinal));
     }

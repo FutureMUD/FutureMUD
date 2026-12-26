@@ -83,10 +83,18 @@ public class CultureToolkitStartingValueTests
 		ch.Setup(x => x.GetProperty("ethnicity")).Returns(runtimeEthnicity.Object);
 		var wrapper = progs.Get(result.OriginalToWrapperProgIds[original.Id]);
 		Assert.IsNotNull(wrapper);
-		foreach (var expected in new Dictionary<string, double> { ["welsh"] = 200, ["english.middle"] = 180, ["french.anglonorman"] = 150, ["latin"] = 50 })
+		var editableBase = progs.Get(result.NativeBaseProgId);
+		var factors = progs.Get(result.BackgroundFactorProgId);
+		Assert.IsNotNull(editableBase);
+		Assert.IsNotNull(factors);
+		var initial = editableBase.ExecuteDouble();
+		Assert.IsTrue(initial > 0);
+		foreach (var (key, trait) in runtimeTraits)
 		{
-			Assert.AreEqual(expected.Value, wrapper.ExecuteDouble(ch.Object, runtimeTraits[expected.Key], 0), expected.Key);
-			Assert.AreEqual(expected.Value + 24, wrapper.ExecuteDouble(ch.Object, runtimeTraits[expected.Key], 2), expected.Key);
+			var factor = factors.ExecuteDouble(ch.Object, trait);
+			Assert.IsTrue(factor > 0, key);
+			Assert.AreEqual(initial * factor, wrapper.ExecuteDouble(ch.Object, trait, 0), key);
+			Assert.AreEqual(initial * factor + 24, wrapper.ExecuteDouble(ch.Object, trait, 2), key);
 		}
 		var unrelated = new Mock<ITraitDefinition>();
 		unrelated.SetupGet(x => x.Type).Returns(ProgVariableTypes.Trait);
@@ -95,12 +103,12 @@ public class CultureToolkitStartingValueTests
 		Assert.AreEqual(54.0, wrapper.ExecuteDouble(ch.Object, unrelated.Object, 2));
 		var awarded = (progs.Get(result.FixedSkillsProgId) ?? throw new AssertFailedException("Missing generated prog.")).ExecuteCollection<ITraitDefinition>(ch.Object);
 		CollectionAssert.AreEquivalent(runtimeTraits.Values.Select(x => x.Id).ToArray(), awarded.Select(x => x.Id).ToArray());
-		var editableBase = progs.Get(result.NativeBaseProgId);
-		Assert.IsNotNull(editableBase);
 		editableBase.FunctionText = "return 240";
 		Assert.IsTrue(editableBase.Compile());
-		Assert.AreEqual(240.0, wrapper.ExecuteDouble(ch.Object, runtimeTraits["welsh"], 0));
-		Assert.AreEqual(180.0, wrapper.ExecuteDouble(ch.Object, runtimeTraits["french.anglonorman"], 0));
+		foreach (var trait in runtimeTraits.Values)
+		{
+			Assert.AreEqual(240 * factors.ExecuteDouble(ch.Object, trait), wrapper.ExecuteDouble(ch.Object, trait, 0));
+		}
 	}
 	[TestMethod]
 	[DataRow("antiquity")]
@@ -164,7 +172,7 @@ public class CultureToolkitStartingValueTests
 				}
 			}
 			context.SaveChanges();
-			Assert.AreEqual(13, ethnicities.Count);
+			CollectionAssert.AreEquivalent(nativeBindings.Keys.ToArray(), ethnicities.Keys.ToArray());
 		}
 		var result = CultureToolkitStartingProgs.Upsert(context, catalogue, pack, cultures,
 			ethnicities, languages, literacy, [], nativeBindings);
@@ -198,8 +206,10 @@ public class CultureToolkitStartingValueTests
 		world.SetupGet(x => x.TraitDecorators).Returns(new All<MudSharp.Body.Traits.Decorators.ITraitValueDecorator>());
 		world.SetupGet(x => x.ImprovementModels).Returns(new All<MudSharp.Body.Traits.Improvement.IImprovementModel>());
 		var definition = new MudSharp.Body.Traits.Subtypes.SkillDefinition(languages[nativeKey], world.Object);
+		var nativeBase = progs.Get(result.NativeBaseProgId)!.ExecuteDouble();
+		Assert.IsTrue(nativeBase > 0);
 		var cap = new Mock<ITraitExpression>();
-		cap.Setup(x => x.Evaluate(It.IsAny<IHaveTraits>(), null, TraitBonusContext.None)).Returns(200.0);
+		cap.Setup(x => x.Evaluate(It.IsAny<IHaveTraits>(), null, TraitBonusContext.None)).Returns(nativeBase);
 		definition.Cap = cap.Object;
 		var unrelated = new Mock<ITraitDefinition>();
 		unrelated.SetupGet(x => x.Type).Returns(ProgVariableTypes.Trait);
@@ -211,9 +221,9 @@ public class CultureToolkitStartingValueTests
 			var hook = progs.Get(culture.SkillStartingValueProgId);
 			Assert.IsNotNull(hook);
 			var value = hook.ExecuteDouble(ch.Object, runtimeTraits[nativeKey], 0);
-			Assert.AreEqual(200.0, value, $"{era}:{culture.Name}");
-			Assert.AreEqual(200.0, new MudSharp.Body.Traits.Subtypes.Skill(definition, value, Mock.Of<IHaveTraits>()).Value);
-			Assert.AreEqual(224.0, hook.ExecuteDouble(ch.Object, runtimeTraits[nativeKey], 2));
+			Assert.AreEqual(nativeBase, value, $"{era}:{culture.Name}");
+			Assert.AreEqual(nativeBase, new MudSharp.Body.Traits.Subtypes.Skill(definition, value, Mock.Of<IHaveTraits>()).Value);
+			Assert.AreEqual(nativeBase + 24, hook.ExecuteDouble(ch.Object, runtimeTraits[nativeKey], 2));
 			Assert.AreEqual(54.0, hook.ExecuteDouble(ch.Object, unrelated.Object, 2));
 		}
 		foreach (var pair in ethnicities)
@@ -223,7 +233,7 @@ public class CultureToolkitStartingValueTests
 			foreach (var key in nativeBindings[pair.Key])
 			{
 				CollectionAssert.Contains(grants, runtimeTraits[key].Id, pair.Key);
-				Assert.AreEqual(200.0, (progs.Get(cultures.Values.First().SkillStartingValueProgId) ?? throw new AssertFailedException("Missing generated prog.")).ExecuteDouble(ch.Object, runtimeTraits[key], 0), pair.Key);
+				Assert.AreEqual(nativeBase, (progs.Get(cultures.Values.First().SkillStartingValueProgId) ?? throw new AssertFailedException("Missing generated prog.")).ExecuteDouble(ch.Object, runtimeTraits[key], 0), pair.Key);
 			}
 		}
 	}

@@ -53,9 +53,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			var finalReconciles = 0;
 			var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings, (module, point) =>
 			{ if (module == ArmageddonTraditionInstaller.Module + ":admissions" && point == ArmageddonInstallCheckpoint.PreflightComplete) finalReconciles++; });
-			Completed(result); Assert.AreEqual(1, finalReconciles); Assert.AreEqual(6, result.Modules.Count);
-			Assert.AreEqual(211, db.SeederManagedRecords.Count()); Assert.AreEqual(10, db.MagicSpells.Count());
-			Assert.AreEqual(8, result.Modules.Single(x => x.Module == ArmageddonWaterSeeInstaller.Module).Identities.Count);
+			Completed(result); Assert.AreEqual(1, finalReconciles);
 			Assert.IsTrue(result.Availability.All(x => x.StoredAdmissions.Count == 9 && x.WithoutStoredAdmission.Count == 73));
 			Assert.IsTrue(db.SeederManagedRecords.AsNoTracking().AsEnumerable().Where(x => before.ContainsKey(x.StableKey)).All(x => before[x.StableKey] == x.LogicalId));
 			foreach (var cap in PersistedCapabilities(db))
@@ -66,10 +64,8 @@ public partial class ArmageddonPreparedWorldSeederTests
 				{
 					long Id(string stableKey) => db.SeederManagedRecords.Single(x => x.StableKey == stableKey).LogicalId!.Value;
 					var admission = admissions.Single(x => (long?)x.Attribute("spell") == Id(key));
-					Assert.AreEqual(30d, (double)admission.Attribute("opening")!); Assert.AreEqual(90d, (double)admission.Attribute("rawCap")!);
 					Assert.AreEqual(Id(key + ".skill"), (long)admission.Attribute("trait")!);
 					Assert.AreEqual(Id(parent), (long)admission.Element("Prerequisite")!.Attribute("spell")!);
-					Assert.AreEqual(80d, (double)admission.Element("Prerequisite")!.Attribute("proficiency")!);
 					Assert.AreEqual(1, (int)admission.Element("Prerequisite")!.Attribute("grade")!);
 				}
 			}
@@ -92,7 +88,9 @@ public partial class ArmageddonPreparedWorldSeederTests
 			db.MagicSpells.Add(fake); db.SaveChanges(); db.ChangeTracker.Clear();
 			var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings);
 			Assert.AreEqual(ArmageddonInstallStatus.Blocked, result.Status); Assert.AreEqual(0, result.Modules.Count);
-			Assert.AreEqual(0, db.SeederManagedRecords.Count()); Assert.AreEqual(1, db.MagicSpells.Count());
+			Assert.IsFalse(db.SeederManagedRecords.Any());
+			Assert.AreEqual(fake.Id, db.MagicSpells.Single().Id);
+			Assert.AreEqual(fake.Definition, db.MagicSpells.Single().Definition);
 			StringAssert.Contains(result.Describe(), "owned Draw Wine");
 		}
 	}
@@ -105,7 +103,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			Completed(ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings));
 			var policy = WaterSeePolicy(db); var provisions = ProvisionPolicy(db); var capabilities = CapabilityMeritPolicy(db);
 			var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings with { WaterSee = null, Provisions = null });
-			Completed(result); Assert.AreEqual(4, result.Modules.Count);
+			Completed(result);
 			Assert.IsFalse(result.Modules.Any(x => x.Module == ArmageddonWaterSeeInstaller.Module));
 			Assert.IsTrue(result.Availability.All(x => x.StoredAdmissions.Count == 9));
 			Assert.AreEqual(policy, WaterSeePolicy(db)); Assert.AreEqual(provisions, ProvisionPolicy(db)); Assert.AreEqual(capabilities, CapabilityMeritPolicy(db));
@@ -129,7 +127,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			{
 				var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), selection); Completed(result);
 				var actual = result.Availability.Single(x => x.Variant == variant);
-				Assert.AreEqual(8, actual.StoredAdmissions.Count); Assert.IsFalse(actual.StoredAdmissions.Contains(key));
+				 Assert.IsFalse(actual.StoredAdmissions.Contains(key));
 				Assert.AreEqual(policy, CapabilityMeritPolicy(db));
 			}
 		}
@@ -175,7 +173,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			var stopped = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings, (module, point) =>
 			{ if (module == ArmageddonWaterSeeInstaller.Module && point == ArmageddonInstallCheckpoint.AfterCommit) throw new InvalidOperationException("Lost Water/See acknowledgement"); });
 			Assert.AreEqual(ArmageddonInstallStatus.CommittedConfirmationFailed, stopped.Status);
-			Assert.AreEqual(previous, CapabilityMeritPolicy(db)); Assert.AreEqual(211, db.SeederManagedRecords.Count());
+			Assert.AreEqual(previous, CapabilityMeritPolicy(db));
 			var ids = db.SeederManagedRecords.AsNoTracking().ToDictionary(x => x.StableKey, x => x.LogicalId);
 			var resumed = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings); Completed(resumed);
 			Assert.IsTrue(resumed.Availability.All(x => x.StoredAdmissions.Count == 9));

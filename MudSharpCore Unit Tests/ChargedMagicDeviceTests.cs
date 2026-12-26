@@ -495,10 +495,14 @@ public class ChargedMagicDeviceTests
 	public void Builder_StaffDefaultsAndInvalidInputsPreservePriorValues()
 	{
 		var f = new Fixture(); Assert.IsTrue(f.Proto.BuildingCommand(f.F.Actor.Object, new StringStack("kind staff")));
-		Assert.AreEqual(10, f.Device.Capacity);
+		var capacity = f.Device.Capacity;
+		var seconds = f.Proto.SecondsPerCharge;
+		var minimum = f.Proto.MinimumUseGrade;
+		Assert.IsTrue(capacity > 0 && seconds > 0);
 		foreach (var text in new[] { "capacity 101", "seconds 0", "kind 99", "mingrade 8" }) Assert.IsFalse(f.Proto.BuildingCommand(f.F.Actor.Object, new StringStack(text)));
-		Assert.AreEqual(10, f.Device.Capacity); Assert.AreEqual(MagicDeviceKind.Staff, f.Proto.Kind);
-		Assert.AreEqual(60, f.Proto.SecondsPerCharge); Assert.AreEqual(0, f.Proto.MinimumUseGrade);
+		Assert.AreEqual(capacity, f.Device.Capacity); Assert.AreEqual(MagicDeviceKind.Staff, f.Proto.Kind);
+		Assert.AreEqual(seconds, f.Proto.SecondsPerCharge);
+		Assert.AreEqual(minimum, f.Proto.MinimumUseGrade);
 	}
 
 	[TestMethod]

@@ -18,12 +18,12 @@ namespace MudSharp_Unit_Tests;
 public class ArmageddonMovementTempoSpellTests
 {
 	[TestMethod]
-	[DataRow("arm.spell.fleet_step", 1, SpellPower.ExtremelyStrong, 1.0 / 1.05)]
-	[DataRow("arm.spell.lightning_pace", 7, SpellPower.ExtremelyWeak, 1.0 / 1.35)]
-	[DataRow("arm.spell.leadfoot", 1, SpellPower.ExtremelyStrong, 1.05)]
-	[DataRow("arm.spell.leadfoot", 7, SpellPower.ExtremelyWeak, 1.35)]
+	[DataRow("arm.spell.fleet_step", 1, SpellPower.ExtremelyStrong)]
+	[DataRow("arm.spell.lightning_pace", 7, SpellPower.ExtremelyWeak)]
+	[DataRow("arm.spell.leadfoot", 1, SpellPower.ExtremelyStrong)]
+	[DataRow("arm.spell.leadfoot", 7, SpellPower.ExtremelyWeak)]
 	public void SelectedGradeSetsNativeMovementTimeAndSurvivesColdEffectLoad(string key, int grade,
-		SpellPower power, double expected)
+		SpellPower power)
 	{
 		var fixture = new MagicCastingFixture();
 		var content = ArmageddonMovementTempoSpellContent.Create(fixture.Traits[0].Id).Single(x => x.Content.Key == key).Content;
@@ -31,15 +31,22 @@ public class ArmageddonMovementTempoSpellTests
 		var definition = authored.SpellEffects.First().SaveToXml();
 		var copy = authored.CastingCopy(fixture.Actor.Object, fixture.Traits[0], grade, power, Difficulty.Normal);
 		Assert.AreEqual(0, copy.GradeConfigurationErrors().Count);
-		Assert.AreEqual(60 * grade, copy.EffectDurationExpression.Evaluate(fixture.Actor.Object));
+		var duration = copy.EffectDurationExpression.Evaluate(fixture.Actor.Object);
+		Assert.IsTrue(duration > 0);
 		var parent = new MagicSpellParent(fixture.Actor.Object, copy, fixture.Actor.Object, power);
 		var child = (SpellMovementTempoEffect)copy.SpellEffects.First().GetOrApplyEffect(fixture.Actor.Object,
 			fixture.Actor.Object, OpposedOutcomeDegree.None, power, parent, [])!;
-		Assert.AreEqual(expected, child.DelayMultiplier(null!), 1e-10);
+		var expected = child.DelayMultiplier(null!);
+		Assert.IsTrue(key == "arm.spell.leadfoot" ? expected > 1 : expected is > 0 and < 1);
+		var other = authored.CastingCopy(fixture.Actor.Object, fixture.Traits[0], grade == 1 ? 7 : 1, power, Difficulty.Normal);
+		var otherChild = (SpellMovementTempoEffect)other.SpellEffects.First().GetOrApplyEffect(fixture.Actor.Object,
+			fixture.Actor.Object, OpposedOutcomeDegree.None, power, new MagicSpellParent(fixture.Actor.Object, other, fixture.Actor.Object, power), [])!;
+		Assert.AreEqual(grade == 7, Math.Abs(expected - 1) > Math.Abs(otherChild.DelayMultiplier(null!) - 1));
+		Assert.AreEqual(grade == 7, duration > other.EffectDurationExpression.Evaluate(fixture.Actor.Object));
 		MagicSpellParent.InitialiseEffectType();
 		SpellMovementTempoEffect.InitialiseEffectType();
 		parent.AddSpellEffect(child);
-		var saved = parent.SaveToXml(new() { [parent] = TimeSpan.FromSeconds(60 * grade) });
+		var saved = parent.SaveToXml(new() { [parent] = TimeSpan.FromSeconds(duration) });
 		var loaded = (MagicSpellParent)Effect.LoadEffect(saved, fixture.Actor.Object);
 		Assert.AreEqual(expected, ((SpellMovementTempoEffect)loaded.SpellEffects.Single()).DelayMultiplier(null!), 1e-10);
 		Assert.IsTrue(XNode.DeepEquals(definition, authored.SpellEffects.First().SaveToXml()));

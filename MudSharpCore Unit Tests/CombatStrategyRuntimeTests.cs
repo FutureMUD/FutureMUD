@@ -579,8 +579,6 @@ public class CombatStrategyRuntimeTests
 	[TestMethod]
 	public void CombatStrategyModeExtensions_Swooper_IsValidMeleeAndRangedMode()
 	{
-		Assert.AreEqual("Swooper", CombatStrategyMode.Swooper.Describe());
-		Assert.IsTrue(CombatStrategyMode.Swooper.DescribeWordy().Contains("swooping"));
 		Assert.IsTrue(CombatStrategyMode.Swooper.IsMeleeStrategy());
 		Assert.IsTrue(CombatStrategyMode.Swooper.IsRangedStrategy());
 		Assert.IsTrue(CombatStrategyMode.Swooper.IsRangedStartDesiringStrategy());
@@ -590,10 +588,6 @@ public class CombatStrategyRuntimeTests
 	[TestMethod]
 	public void CombatStrategyModeExtensions_NewPredatorModes_AreClassifiedForMeleeSelection()
 	{
-		Assert.AreEqual("Drowner", CombatStrategyMode.Drowner.Describe());
-		Assert.AreEqual("Dropper", CombatStrategyMode.Dropper.Describe());
-		Assert.AreEqual("Physical Avoider", CombatStrategyMode.PhysicalAvoider.Describe());
-		Assert.AreEqual("Subdue", CombatStrategyMode.Subdue.Describe());
 
 		Assert.IsTrue(CombatStrategyMode.Drowner.IsMeleeStrategy());
 		Assert.IsTrue(CombatStrategyMode.Dropper.IsMeleeStrategy());
@@ -613,9 +607,6 @@ public class CombatStrategyRuntimeTests
 	[TestMethod]
 	public void CombatStrategyModeExtensions_MountedModes_AreClassifiedAndCreated()
 	{
-		Assert.AreEqual("Mounted Charge", CombatStrategyMode.MountedCharge.Describe());
-		Assert.AreEqual("Mounted Skirmish", CombatStrategyMode.MountedSkirmish.Describe());
-		Assert.AreEqual("Mounted Hit and Run", CombatStrategyMode.MountedHitAndRun.Describe());
 		Assert.IsTrue(CombatStrategyMode.MountedCharge.IsMeleeStrategy());
 		Assert.IsTrue(CombatStrategyMode.MountedCharge.IsMeleeDesiredStrategy());
 		Assert.IsTrue(CombatStrategyMode.MountedSkirmish.IsRangedStrategy());

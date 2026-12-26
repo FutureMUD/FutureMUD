@@ -136,8 +136,8 @@ public class GameItemSpatialPlacementTests
 		item.Verify(x => x.MoveTo(
 			new SpatialLocation(room.Object, RoomLayer.GroundLevel, coordinate),
 			null,
-			false), Times.Once, scenario);
-		room.Verify(x => x.Insert(item.Object, newStack), Times.Once, scenario);
+			false), Times.Once);
+		room.Verify(x => x.Insert(item.Object, newStack), Times.Once);
 	}
 
 	[TestMethod]

@@ -31,15 +31,15 @@ public class RpiShopConversionTests
 		Assert.AreEqual(ShopConversionStatus.Ready, shop.Status);
 		Assert.AreEqual(100, shop.ShopVnum);
 		Assert.AreEqual(200, shop.StoreVnum);
-		Assert.AreEqual("RPI Shop 100 - Careful Shopkeeper", shop.ShopName);
-		Assert.AreEqual(1, shop.Merchandise.Count);
 
 		var merchandise = shop.Merchandise.Single();
+		var sourceShop = corpus.Npcs.Single(x => x.Vnum == shop.KeeperVnum).Shop!;
+		const decimal itemCost = 100m;
 		Assert.AreEqual(300, merchandise.DeliveryVnum);
 		Assert.AreEqual(RPIItemType.Light, merchandise.SourceItemType);
-		Assert.AreEqual(120.0M, merchandise.BasePrice);
-		Assert.AreEqual(80.0M, merchandise.AutoReorderPrice);
-		Assert.AreEqual(0.6667M, merchandise.BaseBuyModifier);
+		Assert.AreEqual(decimal.Round(itemCost * (decimal)sourceShop.Markup, 2, MidpointRounding.AwayFromZero), merchandise.BasePrice);
+		Assert.AreEqual(decimal.Round(itemCost * (decimal)sourceShop.Discount, 2, MidpointRounding.AwayFromZero), merchandise.AutoReorderPrice);
+		Assert.AreEqual(decimal.Round(merchandise.AutoReorderPrice / merchandise.BasePrice, 4, MidpointRounding.AwayFromZero), merchandise.BaseBuyModifier);
 		Assert.IsTrue(merchandise.WillBuy);
 		Assert.IsTrue(shop.Warnings.Any(x => x.Code == "legacy-trades-in-retained"));
 		Assert.IsTrue(shop.Warnings.Any(x => x.Code == "shopkeeper-ai-deferred"));

@@ -25,14 +25,14 @@ public class S4ExistingFactoryGradeBoundaryTests
 	private sealed class ItemEffect(XElement root, IMagicSpell spell) : CreateItemEffect(root, spell);
 	[TestMethod]
 	[DataRow(1)] [DataRow(2)] [DataRow(3)] [DataRow(4)] [DataRow(5)] [DataRow(6)] [DataRow(7)]
-	public void CanonicalEmotions_ExternalGrade_UsesExactBonusAndSixtySecondsPerGrade(int grade)
+	public void CanonicalEmotions_ExternalGrade_UsesConfiguredBonusAndDuration(int grade)
 	{
 		foreach (var content in S4ExistingFactoryContentTests.Contents().Where(x => x.Key is "arm.spell.roused_fury" or "arm.spell.still_anger"))
 		{
 			var profile = EmotionalStockProfile.Read(content.BuildDefinition(1, 2, 0).Descendants("SourceProfile").Single());
 			Assert.IsTrue(profile.CanonicalGradePolicy);
 			var result = profile.ResolveLifetime(grade, 123, SpellPower.ExtremelyWeak, (_, _) => throw new AssertFailedException("Canonical grade must not draw a source endurance random roll."));
-			Assert.AreEqual(TimeSpan.FromSeconds(60 * grade), result.Duration);
+			Assert.AreEqual(TimeSpan.FromSeconds(profile.UnitSeconds * grade), result.Duration);
 			Assert.AreEqual(grade, result.State.SourceGrade); Assert.AreEqual(SpellPower.ExtremelyWeak, result.State.Power);
 			Assert.AreEqual(profile.Kind == EmotionalSpellKind.Fury ? grade : 0, result.State.EndurancePoints);
 			Assert.IsTrue(XNode.DeepEquals(profile.SaveToXml(), EmotionalStockProfile.Read(profile.SaveToXml()).SaveToXml()));
@@ -66,7 +66,7 @@ public class S4ExistingFactoryGradeBoundaryTests
 		{
 			var effect = new ItemEffect(content.BuildDefinition(1, 2, 0).Element("Effects")!.Element("Effect")!, spell);
 			var selected = (IGameItemProto)typeof(CreateItemEffect).GetMethod("PreparePrototype", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(effect, [grade])!;
-			Assert.AreEqual(100L + grade, selected.Id); Assert.AreEqual(1, effect.GradeOutputs[grade].Length);
+			Assert.AreEqual(S4ExistingFactoryContentTests.Items()[grade], selected.Id); Assert.AreEqual(1, effect.GradeOutputs[grade].Length);
 		}
 	}
 	[TestMethod]
@@ -74,12 +74,12 @@ public class S4ExistingFactoryGradeBoundaryTests
 	public void WalkingShadow_ResolvedGradeRangeAndColdXml_KeepOriginalBoundaries(int grade)
 	{
 		var policy = SpellProjectionAnchor.ReadPolicy(ArmageddonProjectionStock.WalkingShadowContent(4).BuildDefinition(1, 2, 0).Descendants("Policy").Single());
-		var selected = policy.ResolveForGrade(grade); Assert.AreEqual(10 * grade, selected.MaximumRoomDistance);
+		var selected = policy.ResolveForGrade(grade); Assert.AreEqual(policy.RoomDistancePerGrade * grade, selected.MaximumRoomDistance);
 		Assert.AreEqual(grade, selected.RangeGrade); Assert.IsNull(selected.Error(grade));
 		var anchor = new SpellProjectionAnchor(1, 2, 3, 0, null, selected);
 		Assert.AreEqual(anchor, SpellProjectionAnchor.Load(anchor.Save().ToString()));
 		var world = new Mock<IFuturemud>(); var actor = new Mock<ICharacter>();
-		var rooms = Enumerable.Range(1, 73).Select(i => { var room = new Mock<IRoom>(); room.SetupGet(x => x.Id).Returns(i); return room; }).ToArray();
+		var rooms = Enumerable.Range(1, selected.MaximumRoomDistance + 2).Select(i => { var room = new Mock<IRoom>(); room.SetupGet(x => x.Id).Returns(i); return room; }).ToArray();
 		for (var index = 0; index < rooms.Length - 1; index++)
 		{
 			var exit = new Mock<IRoomExit>(); exit.SetupGet(x => x.Destination).Returns(rooms[index + 1].Object);
@@ -91,10 +91,10 @@ public class S4ExistingFactoryGradeBoundaryTests
 		actor.SetupGet(x => x.IsEmbodied).Returns(true); actor.SetupGet(x => x.IsControllable).Returns(true);
 		actor.SetupGet(x => x.Location).Returns(rooms[0].Object);
 		var boundary = new SpellProjectionBoundary(actor.Object, anchor with { RoomId = 1 });
-		Assert.IsNull(boundary.TravelError(new(rooms[10 * grade].Object, RoomLayer.GroundLevel, null), true));
-		Assert.IsNotNull(boundary.TravelError(new(rooms[10 * grade + 1].Object, RoomLayer.GroundLevel, null), true));
+		Assert.IsNull(boundary.TravelError(new(rooms[selected.MaximumRoomDistance].Object, RoomLayer.GroundLevel, null), true));
+		Assert.IsNotNull(boundary.TravelError(new(rooms[selected.MaximumRoomDistance + 1].Object, RoomLayer.GroundLevel, null), true));
 		Assert.IsNotNull(boundary.TravelError(new(rooms[1].Object, RoomLayer.GroundLevel, null), false));
-		Assert.IsNotNull((selected with { RoomDistancePerGrade = 0, RangeGrade = 0, MaximumRoomDistance = 70 }).Error(grade));
+		Assert.IsNotNull((selected with { RoomDistancePerGrade = 0, RangeGrade = 0, MaximumRoomDistance = int.MaxValue }).Error(grade));
 	}
 	[TestMethod]
 	public void ProjectionClaims_ChangedSavedGradeOrOriginalDeadline_RefuseColdOwnership()

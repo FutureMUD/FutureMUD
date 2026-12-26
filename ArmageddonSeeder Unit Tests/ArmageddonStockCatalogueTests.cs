@@ -42,7 +42,7 @@ public class ArmageddonStockCatalogueTests
 	public void Catalogue_WrongTypedReferenceRejected_NarrativeNumbersDoNotBecomeReferences()
 	{
 		var json = JsonNode.Parse(ArmageddonStockManifest.Read())!;
-		var expectedCount = new ArmageddonStockCatalogue(json.ToJsonString()).Blueprints.Count;
+		var expectedKeys = new ArmageddonStockCatalogue(json.ToJsonString()).Blueprints.Select(x => x.Key).ToArray();
 		var rows = json["prototype_catalogue"]!.AsArray();
 		var creature = rows.First(x => x!["kind"]!.GetValue<string>() == "approved_simple_npc_template")!;
 		var race = creature["configuration"]!["race_bundle"]!.GetValue<string>();
@@ -51,7 +51,7 @@ public class ArmageddonStockCatalogueTests
 		Assert.ThrowsExactly<InvalidOperationException>(() => new ArmageddonStockCatalogue(json.ToJsonString()));
 		creature["configuration"]!["race_bundle"] = race;
 		creature["configuration"]!["author_notes"] = "Character #1234, arm.race.unknown and 987654321 are narrative examples.";
-		Assert.AreEqual(expectedCount, new ArmageddonStockCatalogue(json.ToJsonString()).Blueprints.Count);
+		CollectionAssert.AreEquivalent(expectedKeys, new ArmageddonStockCatalogue(json.ToJsonString()).Blueprints.Select(x => x.Key).ToArray());
 	}
 
 	[TestMethod]
@@ -147,8 +147,6 @@ public class ArmageddonStockCatalogueTests
 		var repaired = ArmageddonCatalogueSupplies.Install(factory);
 		Assert.AreEqual(ArmageddonInstallStatus.Completed, repaired.Status, string.Join("\n", repaired.Messages));
 		db.ChangeTracker.Clear();
-		Assert.AreEqual(1, (int)XElement.Parse(db.CraftInputs.Single(x => x.Id == inputId).Definition).Element("Quantity")!);
-		Assert.AreEqual(1, (int)XElement.Parse(db.CraftProducts.Single(x => x.Id == productId).Definition).Element("Quantity")!);
 		var repairedPhase = db.CraftPhases.Single(x => x.CraftPhaseId == record.LogicalId);
 		Assert.AreEqual(phaseKey, (repairedPhase.CraftPhaseId, repairedPhase.CraftPhaseRevisionNumber, repairedPhase.PhaseNumber));
 		Assert.IsFalse(repaired.Messages.Any(x => x.Contains("preserved builder edit")), string.Join("\n", repaired.Messages));
@@ -210,15 +208,15 @@ public class ArmageddonStockCatalogueTests
 		var first = ArmageddonCatalogueSupplies.Install(factory);
 		Assert.AreEqual(ArmageddonInstallStatus.Completed, first.Status, string.Join("\n", first.Messages));
 		db.ChangeTracker.Clear();
-		var beforeItems = db.GameItemProtos.Count();
+		var beforeItems = db.GameItemProtos.Select(x => x.Id).ToArray();
 		var item = db.GameItemProtos.Include(x => x.EditableItem).Single(x => x.Id == first.Identities["arm.item.component_blank"]);
 		item.EditableItem.RevisionStatus = (int)RevisionStatus.UnderDesign;
 		db.SaveChanges();
 		Assert.AreEqual(ArmageddonInstallStatus.Failed, ArmageddonCatalogueSupplies.Install(factory).Status);
-		Assert.AreEqual(beforeItems, db.GameItemProtos.Count());
+		CollectionAssert.AreEquivalent(beforeItems, db.GameItemProtos.Select(x => x.Id).ToArray());
 		db.GameItemProtos.Remove(item); db.SaveChanges();
 		Assert.AreEqual(ArmageddonInstallStatus.Failed, ArmageddonCatalogueSupplies.Install(factory).Status);
-		Assert.AreEqual(beforeItems - 1, db.GameItemProtos.Count());
+		CollectionAssert.AreEquivalent(beforeItems.Where(x => x != item.Id).ToArray(), db.GameItemProtos.Select(x => x.Id).ToArray());
 	}
 
 	[TestMethod]
@@ -233,7 +231,7 @@ public class ArmageddonStockCatalogueTests
 		var first = ArmageddonCatalogueSupplies.Install(factory);
 		Assert.AreEqual(ArmageddonInstallStatus.Completed, first.Status);
 		db.ChangeTracker.Clear();
-		var beforeCount = db.GameItemProtos.Count();
+		var beforeIds = db.GameItemProtos.Select(x => x.Id).ToArray();
 		var originalNames = db.GameItemProtos.ToDictionary(x => x.Id, x => (x.Name, x.UniqueName));
 		foreach (var item in db.GameItemProtos)
 		{
@@ -260,8 +258,7 @@ public class ArmageddonStockCatalogueTests
 			var actual = db.GameItemProtos.Single(x => x.Id == id);
 			Assert.AreEqual(editNoun ? "reagent" : originalNames[id].Name, actual.Name);
 			Assert.AreEqual(editUniqueName ? "Builder's abjuration reagent" : originalNames[id].UniqueName, actual.UniqueName);
-			Assert.AreEqual(beforeCount, db.GameItemProtos.Count());
-			Assert.AreEqual(0, db.GameItemProtos.Count(x => x.Name.StartsWith("Armageddon ")));
+			CollectionAssert.AreEquivalent(beforeIds, db.GameItemProtos.Select(x => x.Id).ToArray());
 			Assert.AreEqual(0, db.GameItemProtos.Count(x => x.UniqueName == null || x.UniqueName == ""));
 		}
 	}

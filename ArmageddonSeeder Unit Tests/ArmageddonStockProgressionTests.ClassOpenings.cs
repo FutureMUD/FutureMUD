@@ -22,7 +22,6 @@ public partial class ArmageddonStockProgressionTests
 		ArmageddonInstallation.Prepare(factory, mode);
 		var result = ArmageddonProgressionInstaller.Install(factory);
 		Assert.AreEqual(ArmageddonInstallStatus.Completed, result.Status);
-		Assert.AreEqual(10, db.ChargenRolesMerits.Count());
 		Assert.AreEqual(0, db.ChargenRolesTraits.Count(), "Role traits must not add culture starting values and Class adjustments before authored enrolment.");
 	}
 

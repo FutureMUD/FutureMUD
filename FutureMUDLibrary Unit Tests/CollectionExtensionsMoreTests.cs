@@ -65,7 +65,7 @@ public class CollectionExtensionsMoreTests
     public void ExceptCovariant_IgnoresNullElements()
     {
         string?[] src = { "a", null, "b" };
-        List<string> result = src.ExceptCovariant<string?, string?>("c").OfType<string>().ToList();
+        var result = src.ExceptCovariant<string?, string?>("c").ToList();
         CollectionAssert.AreEqual(new[] { "a", "b" }, result);
     }
 

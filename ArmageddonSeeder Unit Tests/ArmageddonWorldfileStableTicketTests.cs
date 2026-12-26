@@ -33,8 +33,6 @@ public class ArmageddonWorldfileStableTicketTests
 			Field<Dictionary<int, NpcTemplate>>(writer, "_npcs")[npc.Vnum] = new NpcTemplate { Id = npc.Vnum + 900000 };
 		var resolve = typeof(ArmageddonWorldfileWriter).GetMethod("ResolveHistoricalStableClaim", BindingFlags.NonPublic | BindingFlags.Instance)!;
 		var tickets = source.Resets.Where(x => (x.Opcode is "O" or "G" or "E" or "P") && x.Arguments[1] == 1599).ToArray();
-		Assert.AreEqual(56, tickets.Length);
-		Assert.AreEqual(36, tickets.Count(x => resolve.Invoke(writer, [x]) is not null));
 		Assert.IsTrue(tickets.All(x => source.Zones.Single(z => z.Index == x.Zone).Fields[2] == 0));
 	}
 

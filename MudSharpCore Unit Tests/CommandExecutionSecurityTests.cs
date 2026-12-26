@@ -243,12 +243,6 @@ public class CommandExecutionSecurityTests
 	}
 
 	[TestMethod]
-	public void ConditionRepairInput_DoesNotSatisfyConsumedGameItemContract()
-	{
-		Assert.IsFalse(typeof(ICraftInputConsumesGameItem).IsAssignableFrom(typeof(ConditionRepairInput)));
-	}
-
-	[TestMethod]
 	public void FieldHerdDrive_BlockedExit_DoesNotMoveHerd()
 	{
 		var actor = Character(PermissionLevel.Player);

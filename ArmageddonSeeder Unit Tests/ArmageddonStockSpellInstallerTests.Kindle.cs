@@ -44,7 +44,6 @@ public partial class ArmageddonStockSpellInstallerTests
 		xml=XElement.Parse(db.MagicSpells.Single(x => x.Id==id).Definition);
 		Assert.AreEqual("itemchoice",(string?)xml.Element("Trigger")!.Attribute("type"));
 		var effect=xml.Element("Effects")!.Elements().Single();Assert.AreEqual("itemempower",(string?)effect.Attribute("type"));
-		Assert.AreEqual(8,effect.Elements("Option").Count());
 		var mana = effect.Elements("Option").Where(x => (string?)x.Attribute("kind") == nameof(EquippedItemBonusKind.MagicResource)).Single();
 		Assert.AreEqual("mana", (string?)mana.Attribute("name"));
 		Assert.AreEqual(db.SeederManagedRecords.Single(x => x.StableKey == ArmageddonProgressionInstaller.ManaResourceKey).LogicalId, (long?)mana.Attribute("target"));

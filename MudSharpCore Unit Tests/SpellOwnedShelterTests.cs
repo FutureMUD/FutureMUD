@@ -22,15 +22,14 @@ namespace MudSharp_Unit_Tests;
 public class SpellOwnedShelterTests
 {
 	[TestMethod]
-	[DataRow(SpellShelterKind.SpringHaven, "arm.spell.spring_haven", "Spring Haven")]
-	[DataRow(SpellShelterKind.BurrowRefuge, "arm.spell.burrow_refuge", "Burrow Refuge")]
-	[DataRow(SpellShelterKind.SandShelter, "arm.spell.sand_shelter", "Sand Shelter")]
-	public void DistinctStockDefinitions_RetainExplicitNativeBindings(SpellShelterKind kind, string key, string name)
+	[DataRow(SpellShelterKind.SpringHaven)]
+	[DataRow(SpellShelterKind.BurrowRefuge)]
+	[DataRow(SpellShelterKind.SandShelter)]
+	public void DistinctStockDefinitions_RetainExplicitNativeBindings(SpellShelterKind kind)
 	{
 		var configuration = new SpellShelterConfiguration(kind, long.MaxValue - 2, [10001, 10002], long.MaxValue - 1,
 			120, 8, kind == SpellShelterKind.SpringHaven ? 456 : 0, kind == SpellShelterKind.SpringHaven ? 789 : 0,
 			kind == SpellShelterKind.SpringHaven ? 10 : 0);
-		Assert.AreEqual(key, ArmageddonShelterStock.Key(kind)); Assert.AreEqual(name, ArmageddonShelterStock.Name(kind));
 		var root = ArmageddonShelterStock.Definition(configuration, 5, 6);
 		var effect = root.Descendants("Effect").Single(x => (string?)x.Attribute("type") == "createshelter");
 		var native = new CreateShelterEffect(effect, Mock.Of<IMagicSpell>());

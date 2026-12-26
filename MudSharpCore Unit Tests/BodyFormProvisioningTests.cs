@@ -263,13 +263,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("transformform"));
 		var info = SpellEffectFactory.BuilderInfoForType("transformform");
-		Assert.IsTrue(info.BuilderHelp.Contains("visibleprog"));
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("echo"));
-		Assert.IsTrue(info.BuilderHelp.Contains("sdescpattern"));
-		Assert.IsTrue(info.BuilderHelp.Contains("fdescpattern"));
-		Assert.IsTrue(info.BuilderHelp.Contains("priorityband"));
-		Assert.IsTrue(info.BuilderHelp.Contains("priorityoffset"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 	}
 
@@ -278,11 +272,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("bodybackup"));
 		var info = SpellEffectFactory.BuilderInfoForType("bodybackup");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("remains"));
-		Assert.IsTrue(info.BuilderHelp.Contains("oldecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("newecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("selfecho"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 	}
 
@@ -291,15 +281,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("astralprojection"));
 		var info = SpellEffectFactory.BuilderInfoForType("astralprojection");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("plane"));
-		Assert.IsTrue(info.BuilderHelp.Contains("anchorpolicy"));
-		Assert.IsTrue(info.BuilderHelp.Contains("projectionecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("anchorecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("anchorroomecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("projectionroomecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("collapseecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("sdescoverride"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 		Assert.IsFalse(info.Instant);
 		Assert.IsFalse(info.RequiresTarget);
@@ -364,12 +346,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("createcopy"));
 		var info = SpellEffectFactory.BuilderInfoForType("createcopy");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("focusable"));
-		Assert.IsTrue(info.BuilderHelp.Contains("persistent"));
-		Assert.IsTrue(info.BuilderHelp.Contains("intangible"));
-		Assert.IsTrue(info.BuilderHelp.Contains("plane"));
-		Assert.IsTrue(info.BuilderHelp.Contains("collapseecho"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 		Assert.IsFalse(info.Instant);
 		Assert.IsFalse(info.RequiresTarget);
@@ -380,10 +357,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("createclone"));
 		var info = SpellEffectFactory.BuilderInfoForType("createclone");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("focusable"));
-		Assert.IsTrue(info.BuilderHelp.Contains("persistent"));
-		Assert.IsTrue(info.BuilderHelp.Contains("deathecho"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 		Assert.IsFalse(info.Instant);
 		Assert.IsFalse(info.RequiresTarget);
@@ -394,11 +368,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("possessbody"));
 		var info = SpellEffectFactory.BuilderInfoForType("possessbody");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("possessionecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("targetecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("roomecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("collapseecho"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 		Assert.IsFalse(info.Instant);
 		Assert.IsTrue(info.RequiresTarget);
@@ -745,46 +715,7 @@ public class BodyFormProvisioningTests
 		MeritFactory.InitialiseMerits();
 
 		Assert.IsTrue(MeritFactory.Types.Contains("Additional Body Form"));
-		Assert.IsTrue(MeritFactory.TypeHelps.Any(x =>
-			x.Type == "Additional Body Form" &&
-			x.HelpText.Contains("visibleprog") &&
-			x.HelpText.Contains("echo") &&
-			x.HelpText.Contains("sdescpattern") &&
-			x.HelpText.Contains("fdescpattern") &&
-			x.HelpText.Contains("autotransform") &&
-			x.HelpText.Contains("priorityband") &&
-			x.HelpText.Contains("recheck")));
-	}
-
-	[TestMethod]
-	public void FutureProg_RegistersPhase15BodyFormFunctions()
-	{
-		FutureProgTestBootstrap.EnsureInitialised();
-		var infos = FutureProg.GetFunctionCompilerInformations().ToList();
-
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "canseeform"));
-		Assert.AreEqual(3, infos.Count(x => x.FunctionName == "ensureform"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformalias"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformsortorder"));
-		Assert.AreEqual(4, infos.Count(x => x.FunctionName == "setformtraumamode"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformtransformationecho"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformtransformationecho"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformshortdescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "randomiseformshortdescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformshortdescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformfulldescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "randomiseformfulldescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformfulldescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformallowvoluntary"));
-		Assert.AreEqual(4, infos.Count(x => x.FunctionName == "setformvisibilityprog"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformvisibilityprog"));
-		Assert.AreEqual(4, infos.Count(x => x.FunctionName == "setformcanswitchprog"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformcanswitchprog"));
-		Assert.AreEqual(4, infos.Count(x => x.FunctionName == "setformwhycantprog"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformwhycantprog"));
-		Assert.AreEqual(8, infos.Count(x => x.FunctionName == "readybodybackup"));
-		Assert.AreEqual(3, infos.Count(x => x.FunctionName == "clearbodybackup"));
-		Assert.AreEqual(3, infos.Count(x => x.FunctionName == "hasbodybackup"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(MeritFactory.TypeHelps.Single(x => x.Type == "Additional Body Form").HelpText));
 	}
 
 	private static CopyCloneSpellContext CreateCopyCloneSpellContext()

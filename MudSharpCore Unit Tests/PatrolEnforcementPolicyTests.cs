@@ -39,10 +39,10 @@ public class PatrolEnforcementPolicyTests
 		Assert.IsFalse(result);
 	}
 	[TestMethod]
-	[DataRow(false, false, 0)]
-	[DataRow(true, false, 0)]
-	[DataRow(false, true, 2)]
-	[DataRow(true, true, 1)]
+	[DataRow(false, false, (int)PatrolCandidateAction.None)]
+	[DataRow(true, false, (int)PatrolCandidateAction.None)]
+	[DataRow(false, true, (int)PatrolCandidateAction.IssueWarning)]
+	[DataRow(true, true, (int)PatrolCandidateAction.ResumeCustody)]
 	public void SelectCandidateAction_ResumesExistingCustodyOrWarns(bool beingDragged, bool hasCrime,
 		int expected)
 	{

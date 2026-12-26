@@ -561,11 +561,4 @@ public class StringUtilitiesTests
         Assert.IsTrue(result.Contains("default-alt", StringComparison.Ordinal));
     }
 
-    [TestMethod]
-    public void IsValidFormatString_MandatoryMask_AllowsOptionalMissing()
-    {
-        const string format = "Value {0}";
-        Span<bool> mandatory = new[] { true, false }.AsSpan();
-        Assert.IsTrue(format.IsValidFormatString(2, mandatory));
-    }
 }

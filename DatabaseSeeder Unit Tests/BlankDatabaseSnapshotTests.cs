@@ -56,7 +56,7 @@ public class BlankDatabaseSnapshotTests
 		StringAssert.Contains(table, "PRIMARY KEY (`RaceId`,`MeritId`)");
 		StringAssert.Contains(table, "FOREIGN KEY (`RaceId`) REFERENCES `races` (`Id`) ON DELETE CASCADE");
 		StringAssert.Contains(table, "FOREIGN KEY (`MeritId`) REFERENCES `merits` (`Id`) ON DELETE CASCADE");
-		StringAssert.Contains(snapshot, "('20261021005427_IntrinsicRacialMerits',");
+		StringAssert.Contains(snapshot, $"('{MigrationId<MudSharp.Migrations.IntrinsicRacialMerits>()}',");
 	}
 
 	[TestMethod]
@@ -92,9 +92,13 @@ public class BlankDatabaseSnapshotTests
 		var lifecycle = ReadTableDeclaration(snapshot, "magicspelllifecycles");
 		StringAssert.Contains(lifecycle, "`RoomHazardLastPulseUtc` datetime(6)");
 		StringAssert.Contains(lifecycle, "`RoomHazardNextPulseUtc` datetime(6)");
-		StringAssert.Contains(snapshot, "('20261015103829_PersistRoomHazardPulseCursor',");
-		StringAssert.Contains(snapshot, "('20261016052024_AddShopHaggling',");
+		StringAssert.Contains(snapshot, $"('{MigrationId<MudSharp.Migrations.PersistRoomHazardPulseCursor>()}',");
+		StringAssert.Contains(snapshot, $"('{MigrationId<MudSharp.Migrations.AddShopHaggling>()}',");
 	}
+
+	private static string MigrationId<T>() =>
+		((Microsoft.EntityFrameworkCore.Migrations.MigrationAttribute)Attribute.GetCustomAttribute(
+			typeof(T), typeof(Microsoft.EntityFrameworkCore.Migrations.MigrationAttribute))!).Id;
 
 	private const string LatestMigrationId = "20260829082253_AddOutfitTemplateItemSkin";
 
@@ -110,7 +114,7 @@ public class BlankDatabaseSnapshotTests
 		foreach (var field in new[] { "Revision", "Stock", "Capacity", "Initialised", "Inherit" }) StringAssert.Contains(pool, $"`{field}`");
 		StringAssert.Contains(ReadTableDeclaration(snapshot, "regionalgatheringprofiles"), "`Definition` longtext");
 		StringAssert.Contains(ReadTableDeclaration(snapshot, "magicgatheringparticipants"), "KEY `IX_MagicGatheringParticipants_SharedSource` (`SourceKey`)");
-		StringAssert.Contains(snapshot, "('20261018081240_RegionalLandGathering',");
+		StringAssert.Contains(snapshot, $"('{MigrationId<MudSharp.Migrations.RegionalLandGathering>()}',");
 	}
 
     [TestMethod]

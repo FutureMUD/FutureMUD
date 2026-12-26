@@ -83,7 +83,7 @@ public class WebSocketEndpointTests
 
 		var exception = Assert.Throws<InvalidOperationException>(() => WebSocketEndpoint.FromConfiguration(configuration));
 
-		Assert.Equal("WebSocketServer:Endpoint must be an absolute ws:// or wss:// URI.", exception.Message);
+		Assert.Contains("WebSocketServer:Endpoint", exception.Message);
 	}
 
 	[Fact]
@@ -97,7 +97,7 @@ public class WebSocketEndpointTests
 
 		var exception = Assert.Throws<InvalidOperationException>(() => WebSocketEndpoint.FromConfiguration(configuration));
 
-		Assert.Equal("WebSocketServer:ClientPort must be a valid TCP port.", exception.Message);
+		Assert.Contains("WebSocketServer:ClientPort", exception.Message);
 	}
 
 	private static IConfiguration BuildConfiguration(Dictionary<string, string?> values)

@@ -41,7 +41,7 @@ public partial class SpellOwnedNpcAdmissionTests
 		Assert.AreSame(templates[100 + grade], application!.GetType().GetProperty("Template")!.GetValue(application));
 		Assert.AreEqual(grade, application.GetType().GetProperty("Grade")!.GetValue(application));
 		Assert.AreEqual(60.0 * grade, application.GetType().GetProperty("Seconds")!.GetValue(application));
-		Assert.AreEqual(7, ((CreateNPCEffect)effect.Clone()).GradeTemplates.Count);
+		CollectionAssert.AreEquivalent(effect.GradeTemplates.Keys.ToArray(), ((CreateNPCEffect)effect.Clone()).GradeTemplates.Keys.ToArray());
 		Assert.AreEqual(effect.SaveToXml().ToString(), effect.Clone().SaveToXml().ToString());
 		Assert.AreEqual(0, f.Store.Operations.Count);
 	}

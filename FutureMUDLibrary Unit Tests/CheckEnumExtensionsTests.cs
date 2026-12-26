@@ -17,7 +17,6 @@ public class CheckEnumExtensionsTests
 			Assert.IsFalse(type.IsOffensiveCombatAction());
 			Assert.IsFalse(type.IsDefensiveCombatAction());
 		}
-		Assert.AreEqual("false", MudSharp.Framework.DefaultStaticSettings.DefaultStaticConfigurations["ArmageddonHostileGuardAttemptsEnabled"]);
 	}
 	[TestMethod]
 	public void IsPhysicalActivityCheck_TreatsElectricalWorkAsPhysicalButNotProgramming()

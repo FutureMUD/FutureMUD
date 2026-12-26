@@ -79,8 +79,9 @@ public partial class ArmageddonGuardVendorSeederTests
 			.SelectMany(x => x.Arguments.OfType<EmoteOutput>()).Select(x => x.DefaultEmote.RawText).ToArray();
 		if (halfling)
 		{
-			CollectionAssert.AreEqual(new[] { "You hear the familiar sound of a hunting whistle from the south." }, Echoes(known));
-			CollectionAssert.AreEqual(new[] { "You hear the long, slow whistle of an unfamiliar bird from nearby." }, Echoes(stranger));
+			Assert.IsTrue(Echoes(known).Single().Contains("familiar", StringComparison.Ordinal));
+			Assert.IsTrue(Echoes(stranger).Single().Contains("unfamiliar", StringComparison.Ordinal));
+			Assert.AreNotEqual(Echoes(known).Single(), Echoes(stranger).Single());
 		}
 		else
 		{

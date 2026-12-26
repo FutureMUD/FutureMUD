@@ -100,12 +100,17 @@ public class ProgArgumentResolverTests
 		Assert.IsNull(result.result);
 	}
 
+	public static IEnumerable<object[]> NullableTypes => ConcreteTypes.Where(row =>
+	{
+		var type = FutureProg.GetTypeByName((string)row[0]);
+		return type.CompatibleWith(ProgVariableTypes.ReferenceType) || type == ProgVariableTypes.PersonalName;
+	});
+
 	[TestMethod]
-	[DynamicData(nameof(ConcreteTypes))]
+	[DynamicData(nameof(NullableTypes))]
 	public void GetArgument_ExplicitNull_HasDocumentedTypeSemantics(string name)
 	{
 		var type = FutureProg.GetTypeByName(name);
-		if (!type.CompatibleWith(ProgVariableTypes.ReferenceType) && type != ProgVariableTypes.PersonalName) return;
 		var result = ProgModule.GetArgument(type, "null", 1, _actor.Object);
 		Assert.IsTrue(result.success, name);
 		Assert.IsNull(result.result, name);

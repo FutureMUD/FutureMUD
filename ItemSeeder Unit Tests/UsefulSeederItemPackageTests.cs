@@ -98,9 +98,10 @@ public class UsefulSeederItemPackageTests
 		itemSeeder.SeedAntiquityComponentGapItemsForTesting(context);
 		CollectionAssert.AreEqual(ids, context.GameItemProtos.Select(x => x.Id).OrderBy(x => x).ToArray());
 
-		var oilCup = LoadItem(context, "antiquity_oil_measure_cup");
 		var measurementTag = context.Tags.Single(x => x.Name == "Measurement Tools" && x.ParentId == 2);
-		CollectionAssert.Contains(context.GameItemProtosTags.Where(x => x.GameItemProtoId == oilCup.Id)
-			.Select(x => x.TagId).ToArray(), measurementTag.Id);
+		var tools = context.GameItemProtosTags.Where(x => x.TagId == measurementTag.Id)
+			.Select(x => x.GameItemProtoId).ToArray();
+		Assert.IsTrue(tools.Length > 0);
+		CollectionAssert.IsSubsetOf(tools, ids);
 	}
 }

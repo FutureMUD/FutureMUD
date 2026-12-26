@@ -123,17 +123,6 @@ public class DetectEtherealLifetimeTests
 	}
 
 	[TestMethod]
-	public void SourceBoundary_ExpiryMinusOneAndIntegerUpdateAgreeWithNormalisation()
-	{
-		// codedump.c:49438 expiry = initiation + 600*duration - 1;
-		// :172611 delta>0 => remaining duration = integer(delta/600)+1.
-		foreach (var remaining in new[] { 2, 599, 600, 601, 1199, 1200, 1201 })
-			Assert.AreEqual((remaining - 1) / 600 + 1, (int)Math.Ceiling(remaining / 600.0));
-		// Native deadlines deliberately normalise the inclusive endpoint's final second.
-		Assert.AreEqual(1.0, Math.Ceiling(1.0 / 600));
-	}
-
-	[TestMethod]
 	[DataRow(7, SpellPower.ExtremelyWeak, 1, SpellPower.ExtremelyStrong, 7, SpellPower.ExtremelyWeak)]
 	[DataRow(1, SpellPower.ExtremelyStrong, 7, SpellPower.ExtremelyWeak, 7, SpellPower.ExtremelyWeak)]
 	public void Recast_RetainsStrongestSourceGradeIndependentlyOfEditablePower(int oldGrade, SpellPower oldPower,

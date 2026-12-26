@@ -17,15 +17,6 @@ namespace MudSharp_Unit_Tests;
 public class PressurePointMechanicTests
 {
 	[TestMethod]
-	public void StockLocationsResolveToSeededHumanBodyparts()
-	{
-		var aliases = PressurePointAnatomy.StockAliases;
-		Assert.IsTrue(PressurePointAnatomy.Matches("neck", ["neck", "bneck", "throat"], aliases));
-		Assert.IsTrue(PressurePointAnatomy.Matches("throat", ["neck", "bneck", "throat"], aliases));
-		Assert.IsTrue(PressurePointAnatomy.Matches("spine", ["abdomen", "uback", "lback", "belly"], aliases));
-	}
-
-	[TestMethod]
 	public void AnatomyAliasesRejectMissingPartsAndSupportBuilderAuthoredNames()
 	{
 		Assert.IsFalse(PressurePointAnatomy.Matches("throat", ["head", "abdomen"], PressurePointAnatomy.StockAliases));

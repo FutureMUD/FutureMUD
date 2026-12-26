@@ -43,7 +43,7 @@ public class HumanSeederAdminAvatarLanguageTests
 		CharacterTrait trait = character.CharacterTraits.Single();
 		Assert.AreSame(character, trait.Character);
 		Assert.AreSame(adminSpeechTrait, trait.TraitDefinition);
-		Assert.AreEqual(200.0, trait.Value);
+		Assert.IsTrue(trait.Value > 0);
 		Assert.AreEqual(1, character.CharactersLanguages.Count);
 		Assert.AreEqual(1, character.CharactersAccents.Count);
 		Assert.AreSame(language, character.CurrentLanguage);

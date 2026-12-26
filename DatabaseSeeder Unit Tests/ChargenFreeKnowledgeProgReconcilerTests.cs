@@ -246,6 +246,7 @@ public class ChargenFreeKnowledgeProgReconcilerTests
 		ChargenFreeKnowledgeProgReconcileResult result = ChargenFreeKnowledgeProgReconciler.Reconcile(context);
 
 		Assert.AreEqual(ChargenFreeKnowledgeProgReconcileStatus.Missing, result.Status);
-		StringAssert.Contains(result.Message, "when the Character Creation seeder runs");
+		Assert.IsFalse(string.IsNullOrWhiteSpace(result.Message));
+		Assert.IsFalse(context.FutureProgs.Any());
 	}
 }

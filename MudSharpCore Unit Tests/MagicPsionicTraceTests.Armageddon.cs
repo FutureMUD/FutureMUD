@@ -44,7 +44,7 @@ public partial class MagicPsionicTraceTests
 		var connection = new ConnectMindEffect(actor.Object, target.Object, (ConnectMindPower)MagicPowerFactory.LoadPower(CreateConnectMindPowerModel(), world.Object));
 		actor.Setup(x => x.EffectsOfType<ConnectMindEffect>(It.IsAny<Predicate<ConnectMindEffect>>())).Returns([connection]);
 		world.Setup(x => x.GetCheck(CheckType.MindSayPower)).Returns(CreateCheck(CheckType.MindSayPower, _ => success).Object);
-		var definition = PsionicStockContent.Definition(PsionicStockContent.Powers.Single(x => x.Verb == "say"), 1, 1, 0, 1, 0, 0);
+		var definition = PsionicStockContent.Definition(new PsionicStockPower("mindsay", "say", 1, true, 1, 0, "Speak"), 1, 1, 0, 1, 0, 0);
 		definition.Element("PsionicTrace")?.Remove();
 		var power = MagicPowerFactory.LoadPower(new MagicPower { Id = 300, Name = "Speech", Blurb = "Speech", ShowHelp = "Speech",
 			MagicSchoolId = 1, PowerModel = "mindsay", Definition = definition.ToString() }, world.Object);

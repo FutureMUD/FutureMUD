@@ -28,13 +28,13 @@ public partial class MagicEngineV4Tests
 	[DataRow(1)] [DataRow(2)] [DataRow(3)] [DataRow(4)] [DataRow(5)] [DataRow(6)] [DataRow(7)]
 	public void TracePath_AllGradesRevealOnlyThePermittedBoundWithoutMovement(int grade)
 	{
-		var f = new TraceFixture(10 * grade);
+		var f = new TraceFixture(4 * grade);
 		var result = f.Cast(grade);
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
 		Assert.AreEqual(0, f.Pair.Moves);
 		Assert.IsTrue(f.Pair.F.Messages.Any(x => x.StartsWith("The permitted path leads east", StringComparison.Ordinal)));
 		Assert.IsTrue(f.Pair.F.Balances[f.Pair.F.Resources[1]] < 100.0);
-		var beyond = new TraceFixture(10 * grade + 1);
+		var beyond = new TraceFixture(4 * grade + 1);
 		Assert.AreEqual(MagicCastingStatus.Refused, beyond.Cast(grade).Status);
 		Assert.AreEqual(100.0, beyond.Pair.F.Balances[beyond.Pair.F.Resources[1]]);
 	}
@@ -202,7 +202,9 @@ public partial class MagicEngineV4Tests
 				Edges.Add(edge.Object);
 			}
 			var stock = ArmageddonTracePathSpellContent.Create().Content; var row = stock.SpellRow(1, 1, 1);
-			row.Id = 1; row.EffectDurationExpressionId = 2; row.Definition = stock.BuildDefinition(10, 1, 0).ToString();
+			row.Id = 1; row.EffectDurationExpressionId = 2; var definition = stock.BuildDefinition(10, 1, 0);
+			definition.Descendants("EdgesPerGrade").Single().Value = "4";
+			row.Definition = definition.ToString();
 			f.Spells.Clear(); f.Spells.Add(new MagicSpell(row, f.World.Object) { EffectDurationExpression = new MudSharp.Body.Traits.TraitExpression("0", f.World.Object) });
 		}
 		public MagicCastingResult Cast(int grade) => Pair.F.Service.Cast(new(Pair.F.Actor.Object, Pair.F.Earth.Id, 1, grade, false, "traveller", OriginId: Guid.NewGuid()));

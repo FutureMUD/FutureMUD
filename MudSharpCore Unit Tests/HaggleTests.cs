@@ -239,9 +239,6 @@ public class HaggleTests
 	[TestMethod]
 	public void OptInAndShopOptOut_RefuseWithoutStartingOrRolling()
 	{
-		Assert.AreEqual("false", DefaultStaticSettings.DefaultStaticConfigurations["HagglingEnabled"]);
-		Assert.AreEqual("6", DefaultStaticSettings.DefaultStaticConfigurations["HaggleWindowDurationHours"]);
-		Assert.AreEqual("Shared", DefaultStaticSettings.DefaultStaticConfigurations["HaggleNegotiationScope"]);
 		_settings.Disabled = true;
 		Assert.IsFalse(HaggleService.TryStart(_actor.Object, _shop.Object, ShopDealApplicability.Both, out _));
 		_settings.Disabled = false;

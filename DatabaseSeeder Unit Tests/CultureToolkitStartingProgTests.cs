@@ -57,7 +57,7 @@ public class CultureToolkitStartingProgTests
 		var conflicts = new List<string>();
 		var first = CultureToolkitStartingProgs.Upsert(context, catalogue, pack, cultures, ethnicities, languages, literacy, conflicts);
 		Assert.AreEqual(0, conflicts.Count);
-		Assert.AreEqual(1, first.OriginalToWrapperProgIds.Count);
+		Assert.IsTrue(first.OriginalToWrapperProgIds.ContainsKey(original.Id));
 		Assert.IsTrue(cultures.Values.All(x => x.SkillStartingValueProgId == first.OriginalToWrapperProgIds[original.Id]));
 		var native = context.FutureProgs.Find(first.NativeBaseProgId)!;
 		native.FunctionText = "return 240";

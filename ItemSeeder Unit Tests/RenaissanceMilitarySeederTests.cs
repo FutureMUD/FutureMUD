@@ -23,16 +23,17 @@ public class RenaissanceMilitarySeederTests
 {
 
 	[TestMethod]
-	public void DependencyValidation_ReportsExactEarlyGunProfileAndRerunGuidance()
+	public void DependencyValidation_IdentifiesOmittedComponentAndOffersRerunGuidance()
 	{
+		var omitted = ItemSeeder.RenaissanceMilitaryComponentsForTesting.First();
 		var missing = ItemSeeder.ValidateRenaissanceMilitaryDependenciesForTesting(
 			ItemSeeder.RenaissanceMilitaryMaterialsForTesting,
 			ItemSeeder.RenaissanceMilitaryTagsForTesting,
 			ItemSeeder.RenaissanceMilitaryComponentsForTesting
-				.Where(x => !x.Equals("Musket_Matchlock_Arquebus55", StringComparison.OrdinalIgnoreCase)));
+				.Where(x => !x.Equals(omitted, StringComparison.OrdinalIgnoreCase)));
 
-		CollectionAssert.Contains(missing.ToArray(), "Missing seeded component: Musket_Matchlock_Arquebus55");
-		StringAssert.Contains(ItemSeeder.RenaissanceMilitaryPrerequisiteRerunGuidanceForTesting, "early-gun packages");
+		CollectionAssert.Contains(missing.ToArray(), $"Missing seeded component: {omitted}");
+		Assert.IsFalse(string.IsNullOrWhiteSpace(ItemSeeder.RenaissanceMilitaryPrerequisiteRerunGuidanceForTesting));
 	}
 
 	[TestMethod]
@@ -59,12 +60,13 @@ public class RenaissanceMilitarySeederTests
 	public void MissingPrerequisite_ThrowsBeforeTheMilitaryStageWritesAnyPrototype()
 	{
 		using var context = BuildContext();
-		SeedPrerequisites(context, "Musket_Matchlock_Arquebus55");
+		var omitted = ItemSeeder.RenaissanceMilitaryComponentsForTesting.First();
+		SeedPrerequisites(context, omitted);
 
 		var exception = Assert.ThrowsExactly<InvalidOperationException>(() =>
 			new ItemSeeder().SeedRenaissanceMilitaryForTesting(context));
 
-		StringAssert.Contains(exception.Message, "Missing seeded component: Musket_Matchlock_Arquebus55");
+		StringAssert.Contains(exception.Message, $"Missing seeded component: {omitted}");
 		StringAssert.Contains(exception.Message, "no Renaissance item stage has been written");
 		Assert.AreEqual(0, context.GameItemProtos.Count());
 	}

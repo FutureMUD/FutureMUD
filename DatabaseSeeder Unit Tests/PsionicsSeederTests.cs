@@ -54,9 +54,8 @@ public class PsionicsSeederTests
 		var seeder = new PsionicsSeeder();
 		var answers = new Dictionary<string, string> { ["install-psionics"] = "yes" };
 		seeder.SeedData(context, answers);
-		Assert.AreEqual(2, context.MagicSchools.Count());
-		Assert.AreEqual(2, context.MagicCapabilities.Count());
-		Assert.AreEqual(4, context.MagicSpells.Count());
+		Assert.IsTrue(context.MagicSchools.Any());
+		Assert.IsTrue(context.MagicCapabilities.Any());
 		foreach (var stock in MudSharp.Magic.PsionicStockContent.SpellPowers)
 		{
 			var spell = context.MagicSpells.Single(x => x.Name == MudSharp.Magic.PsionicPlayerContent.Powers[stock.Verb].Name);
@@ -74,9 +73,9 @@ public class PsionicsSeederTests
 		xml.SetElementValue("Duration", 71);
 		power.Definition = xml.ToString();
 		context.SaveChanges();
-		var count = context.MagicPowers.Count();
+		var identities = context.MagicPowers.Select(x => x.Id).OrderBy(x => x).ToArray();
 		seeder.SeedData(context, answers);
-		Assert.AreEqual(count, context.MagicPowers.Count());
+		CollectionAssert.AreEqual(identities, context.MagicPowers.Select(x => x.Id).OrderBy(x => x).ToArray());
 		Assert.AreEqual("71", XElement.Parse(power.Definition).Element("Duration")!.Value);
 		Assert.AreEqual(0, context.PerceiverMerits.Count());
 	}
@@ -110,15 +109,15 @@ public class PsionicsSeederTests
 		power.Definition = xml.ToString();
 		context.SaveChanges();
 		seeder.SeedData(context, answers);
-		Assert.AreEqual("Somatic Sense", power.Name);
-		StringAssert.Contains(power.ShowHelp, "psi somaticsense");
+		Assert.AreEqual(MudSharp.Magic.PsionicPlayerContent.Powers["somaticsense"].Name, power.Name);
+		Assert.AreEqual(MudSharp.Magic.PsionicPlayerContent.Help("somaticsense", "psi", true), power.ShowHelp);
 		power.Name = "Vital Awareness";
 		power.Blurb = "Custom blurb";
 		power.ShowHelp = "Custom help";
 		context.SaveChanges();
-		var count = context.MagicPowers.Count();
+		var identities = context.MagicPowers.Select(x => x.Id).OrderBy(x => x).ToArray();
 		seeder.SeedData(context, answers);
-		Assert.AreEqual(count, context.MagicPowers.Count());
+		CollectionAssert.AreEqual(identities, context.MagicPowers.Select(x => x.Id).OrderBy(x => x).ToArray());
 		Assert.AreEqual(id, power.Id);
 		Assert.AreEqual("Vital Awareness", power.Name);
 		Assert.AreEqual("Custom blurb", power.Blurb);

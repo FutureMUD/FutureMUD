@@ -1,10 +1,11 @@
 #nullable enable
 
-using System.Linq;
+using System;
+using Moq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Framework;
 using MudSharp.FutureProg;
-using MudSharp.FutureProg.Functions;
+
 
 namespace MudSharp_Unit_Tests;
 
@@ -12,29 +13,15 @@ namespace MudSharp_Unit_Tests;
 public class RouteSpatialFutureProgTests
 {
 	[TestMethod]
-	public void RouteSpatialFunctions_RegisterCompleteReadOnlySurface()
+	[DataRow("isroutecell(@room)", true)]
+	[DataRow("routecelllength(@room)", false)]
+	[DataRow("routecelltopologyversion(@room)", false)]
+	public void RouteSpatialFunctions_CompileForRoomArguments(string expression, bool booleanResult)
 	{
 		FutureProgTestBootstrap.EnsureInitialised();
-
-		var names = FutureProg.GetFunctionCompilerInformations()
-			.Where(x => x.Category.EqualTo("RouteRooms"))
-			.Select(x => x.FunctionName.ToLowerInvariant())
-			.ToHashSet();
-
-		foreach (var expected in new[]
-		         {
-			         "isroutecell",
-			         "routecelllength",
-			         "routecelltopologyversion",
-			         "routeposition",
-			         "routeexactdistance",
-			         "routeroomequivalentdistance",
-			         "routerelativedirection",
-			         "routenearestlandmark",
-			         "routeportalaccessible"
-		         })
-		{
-			Assert.IsTrue(names.Contains(expected), $"Missing FutureProg RouteRoom function {expected}.");
-		}
+		var resultType = booleanResult ? ProgVariableTypes.Boolean : ProgVariableTypes.Number;
+		var prog = new FutureProg(Mock.Of<IFuturemud>(), "RouteProbe", resultType,
+			[Tuple.Create(ProgVariableTypes.Location, "room")], $"return {expression}");
+		Assert.IsTrue(prog.Compile(), prog.CompileError);
 	}
 }

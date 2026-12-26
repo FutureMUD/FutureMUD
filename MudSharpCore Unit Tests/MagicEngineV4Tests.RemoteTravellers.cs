@@ -148,7 +148,9 @@ public partial class MagicEngineV4Tests
 			Mock.Get(Pair.Teleportation).Setup(x => x.IsA((ITag)null!)).Returns(true);
 			var content = (draw ? ArmageddonRemoteTravellerSpellContent.Draw(21, ranks, 1) :
 				ArmageddonRemoteTravellerSpellContent.Join(21, Enumerable.Range(1, 6).Select(x => (long)x).ToArray())).Content;
-			var row = content.SpellRow(1, 1, 1); row.Id = 1; row.EffectDurationExpressionId = 2; row.Definition = content.BuildDefinition(10, 1, 0).ToString();
+			var row = content.SpellRow(1, 1, 1); row.Id = 1; row.EffectDurationExpressionId = 2; var definition = content.BuildDefinition(10, 1, 0);
+			definition.Descendants("GradeRank").Single().SetAttributeValue("offset", -2);
+			row.Definition = definition.ToString();
 			f.Spells.Clear(); f.Spells.Add(new MagicSpell(row, f.World.Object) { EffectDurationExpression = new MudSharp.Body.Traits.TraitExpression("0", f.World.Object) });
 		}
 		public MagicCastingIntent Intent(int grade) => new(Pair.F.Actor.Object, Pair.F.Earth.Id, 1, grade, false, "traveller", OriginId: Guid.NewGuid());

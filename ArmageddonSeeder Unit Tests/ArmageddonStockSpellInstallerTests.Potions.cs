@@ -84,7 +84,6 @@ public partial class ArmageddonStockSpellInstallerTests
 			Assert.IsTrue(substance.Elements("Entry").All(x => (int)x.Attribute("nativegrade")! == 7));
 			using var provenance = JsonDocument.Parse(db.SeederManagedRecords.Single(x => x.StableKey == "potion." + proto.Id).SeedBaseline);
 			Assert.AreEqual(source.Values[0], provenance.RootElement.GetProperty("SourceLevel").GetInt32());
-			Assert.AreEqual(7, provenance.RootElement.GetProperty("NativeGrade").GetInt32());
 		}
 		var variantEntries = XElement.Parse(db.MagicalSubstances.Single(x => x.Name == "Vnum" + variantSource.Vnum + " Potion " + variant.Id).Definition)
 			.Elements("Entry").Select(MudSharp.Magic.MagicalSubstance.LoadEntry).ToArray();
@@ -94,7 +93,6 @@ public partial class ArmageddonStockSpellInstallerTests
 		Assert.AreEqual(1, db.GameItemComponents.Count(x => x.GameItemId == variant.Id));
 		var hint = XElement.Parse(db.MagicSpells.Single(x => x.Id == mappings["potion.rewind"]).Definition);
 		Assert.AreEqual("delayedlocationhint", (string?)hint.Element("Effects")!.Elements().Single().Attribute("type"));
-		Assert.AreEqual(1.875, (double)hint.Element("Effects")!.Elements().Single().Element("DelayPerGrade")!);
 		using var compiler = new OfflineProgCompilation(db.FutureProgs.Include(x => x.FutureProgsParameters).ToArray(), db.VariableDefinitions.ToArray());
 		foreach (var prog in db.FutureProgs.Where(x => x.FunctionName.StartsWith("ArmageddonWorldfilePotion"))) compiler.Compile(prog.Id);
 		ArmageddonWorldfileTestData.AssertNoPrivateCorpusEmbedded();

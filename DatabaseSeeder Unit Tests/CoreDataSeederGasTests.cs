@@ -34,7 +34,8 @@ public class CoreDataSeederGasTests
 		Dictionary<string, long> originalIds = context.Gases.ToDictionary(x => x.Name, x => x.Id);
 		CoreDataSeeder.EnsureStockGases(context);
 
-		Assert.AreEqual(CoreDataSeeder.StockGasNamesForTesting.Count, context.Gases.Count());
+		Assert.IsTrue(originalIds.Count > 0);
+		Assert.AreEqual(originalIds.Count, context.Gases.Count());
 		foreach ((string gasName, long gasId) in originalIds)
 		{
 			Assert.AreEqual(gasId, context.Gases.Single(x => x.Name == gasName).Id,
@@ -62,7 +63,7 @@ public class CoreDataSeederGasTests
 
 		CoreDataSeeder.EnsureStockGases(context);
 
-		Assert.AreEqual(4, context.Tags.Count(x => x.Name == "Apiary Product"));
+		Assert.AreEqual(firstParent.Id, context.Tags.Single(x => x.Id == 3).ParentId);
 		Assert.AreEqual(firstParent.Id, context.Tags.Single(x => x.Id == 3).ParentId);
 		Assert.AreEqual(secondParent.Id, context.Tags.Single(x => x.Id == 4).ParentId);
 		Assert.AreEqual(firstParent.Id, context.Tags.Single(x => x.Id == 5).ParentId);

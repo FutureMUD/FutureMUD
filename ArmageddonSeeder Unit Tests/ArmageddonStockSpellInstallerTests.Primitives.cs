@@ -16,6 +16,25 @@ public partial class ArmageddonStockSpellInstallerTests
 
 	[TestMethod]
 	[TestCategory("Integration")]
+	public void RetiredSharedReserve_RefusesBeforeTheFirstSpellIsWritten()
+	{
+		using var db = Fixture();
+		var reserve = db.SeederManagedRecords.Single(x => x.StableKey == ArmageddonProgressionInstaller.ManaResourceKey);
+		reserve.Retired = true;
+		db.SaveChanges();
+		var spellIds = db.MagicSpells.Select(x => x.Id).ToArray();
+		var claims = db.SeederManagedRecords.Select(x => x.Id).ToArray();
+		var result = ArmageddonStockSpellInstaller.Install(ArmageddonInstallationSettingsTests.Factory(db));
+
+		Assert.AreEqual(ArmageddonInstallStatus.Failed, result.Status, string.Join("\n", result.Messages));
+		Assert.IsTrue(result.Messages.Any(x => x.Contains(reserve.StableKey, StringComparison.Ordinal)));
+		Assert.AreEqual(0, result.Identities.Count);
+		CollectionAssert.AreEquivalent(spellIds, db.MagicSpells.Select(x => x.Id).ToArray());
+		CollectionAssert.AreEquivalent(claims, db.SeederManagedRecords.Select(x => x.Id).ToArray());
+	}
+
+	[TestMethod]
+	[TestCategory("Integration")]
 	public void FixedWaterBreathing_RefusesEarlierModuleOwnershipWithoutAdoption()
 	{
 		using var db = Fixture();

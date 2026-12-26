@@ -858,9 +858,8 @@ public class ItemSeederAddCraftTests
 
 		Assert.AreEqual(9, craft.CheckTraitId);
 		Assert.AreEqual("Woodcraft", craft.CheckTrait.Name);
-		var appear = context.FutureProgs.Single(x => x.FunctionName == "CrApTWoo940");
+		var appear = context.FutureProgs.Single(x => x.Id == craft.AppearInCraftsListProgId);
 		Assert.IsTrue(appear.FunctionText.Contains("ToTrait(9)"));
-		Assert.IsTrue(appear.FunctionText.StartsWith("// Trait 9 = \"Woodcraft\"", StringComparison.Ordinal));
 	}
 
 	[TestMethod]
@@ -936,11 +935,9 @@ public class ItemSeederAddCraftTests
 		Assert.AreEqual(9, craft.CheckTraitId);
 		Assert.AreEqual("First Aid", craft.CheckTrait.Name);
 		var knowledge = context.Knowledges.Single(x => x.Name == "Ancient Medical Treatment Supplies");
-		var appear = context.FutureProgs.Single(x =>
-			x.FunctionName == $"CrApKAncMedTreSup{knowledge.Id}TFirAid920");
+		var appear = context.FutureProgs.Single(x => x.Id == craft.AppearInCraftsListProgId);
 		Assert.IsTrue(appear.FunctionText.Contains("ToTrait(9)"));
-		Assert.IsTrue(appear.FunctionText.StartsWith($"// Knowledge {knowledge.Id} = \"Ancient Medical Treatment Supplies\"", StringComparison.Ordinal));
-		Assert.IsTrue(appear.FunctionText.Contains("// Trait 9 = \"First Aid\""));
+		StringAssert.Contains(appear.FunctionText, $"@x.Id == {knowledge.Id}");
 	}
 
 	[TestMethod]
@@ -955,7 +952,11 @@ public class ItemSeederAddCraftTests
 		var knowledge = context.Knowledges.Single(x => x.Name == "Advanced Stitching");
 		Assert.AreEqual(knowledge.Id, context.SeederManagedRecords.Single(x => x.EntityType == "knowledge" && x.StableKey == knowledge.Name).LogicalId);
 		var progRecords = context.SeederManagedRecords.Where(x => x.EntityType == "prog").ToArray();
-		Assert.AreEqual(3, progRecords.Length);
+		var accessIds = context.Crafts.AsEnumerable()
+			.SelectMany(x => new[] { x.AppearInCraftsListProgId, x.CanUseProgId, x.WhyCannotUseProgId })
+			.Distinct().ToArray();
+		Assert.IsTrue(accessIds.Length > 0 && accessIds.All(x => x > 0));
+		CollectionAssert.AreEquivalent(accessIds, progRecords.Select(x => x.LogicalId).ToArray());
 		foreach (var record in progRecords)
 			Assert.AreEqual(context.FutureProgs.Single(x => x.FunctionName == record.StableKey).Id, record.LogicalId);
 	}
@@ -990,14 +991,12 @@ public class ItemSeederAddCraftTests
 		Assert.AreEqual("advanced stitching techniques", knowledge.Description);
 		Assert.AreEqual((int)(LearnableType.LearnableAtSkillUp | LearnableType.LearnableFromTeacher), knowledge.LearnableType);
 
-		var appear = context.FutureProgs.Single(x => x.FunctionName == $"CrApKAdvSti{knowledge.Id}");
-		var canUse = context.FutureProgs.Single(x => x.FunctionName == $"CrUseKAdvSti{knowledge.Id}");
-		var whyCannot = context.FutureProgs.Single(x => x.FunctionName == $"CrWhyKAdvSti{knowledge.Id}");
-		Assert.AreEqual(appear.Id, craft.AppearInCraftsListProgId);
-		Assert.AreEqual(canUse.Id, craft.CanUseProgId);
-		Assert.AreEqual(whyCannot.Id, craft.WhyCannotUseProgId);
+		var appear = context.FutureProgs.Single(x => x.Id == craft.AppearInCraftsListProgId);
+		var canUse = context.FutureProgs.Single(x => x.Id == craft.CanUseProgId);
+		var whyCannot = context.FutureProgs.Single(x => x.Id == craft.WhyCannotUseProgId);
+		CollectionAssert.AllItemsAreUnique(new[] { appear.Id, canUse.Id, whyCannot.Id });
+		StringAssert.Contains(canUse.FunctionText, $"@x.Id == {knowledge.Id}");
 		Assert.IsTrue(appear.FunctionText.Contains($"@x.Id == {knowledge.Id}"));
-		Assert.IsTrue(appear.FunctionText.StartsWith($"// Knowledge {knowledge.Id} = \"Advanced Stitching\"", StringComparison.Ordinal));
 		Assert.IsFalse(appear.FunctionText.Contains("GetTrait"));
 		Assert.IsTrue(whyCannot.FunctionText.Contains("Advanced Stitching"));
 	}
@@ -1025,15 +1024,12 @@ public class ItemSeederAddCraftTests
 		);
 
 		var knowledge = context.Knowledges.Single(x => x.Name == "Master Pattern Cutting");
-		var appear = context.FutureProgs.Single(x => x.FunctionName == $"CrApKMasPatCut{knowledge.Id}TCra155");
-		var canUse = context.FutureProgs.Single(x => x.FunctionName == $"CrUseKMasPatCut{knowledge.Id}TCra155");
-		var whyCannot = context.FutureProgs.Single(x => x.FunctionName == $"CrWhyKMasPatCut{knowledge.Id}TCra155");
-		Assert.AreEqual(appear.Id, craft.AppearInCraftsListProgId);
-		Assert.AreEqual(canUse.Id, craft.CanUseProgId);
-		Assert.AreEqual(whyCannot.Id, craft.WhyCannotUseProgId);
+		var appear = context.FutureProgs.Single(x => x.Id == craft.AppearInCraftsListProgId);
+		var canUse = context.FutureProgs.Single(x => x.Id == craft.CanUseProgId);
+		var whyCannot = context.FutureProgs.Single(x => x.Id == craft.WhyCannotUseProgId);
+		CollectionAssert.AllItemsAreUnique(new[] { appear.Id, canUse.Id, whyCannot.Id });
+		StringAssert.Contains(canUse.FunctionText, $"@x.Id == {knowledge.Id}");
 		Assert.IsTrue(appear.FunctionText.Contains($"@x.Id == {knowledge.Id}"));
-		Assert.IsTrue(appear.FunctionText.StartsWith($"// Knowledge {knowledge.Id} = \"Master Pattern Cutting\"", StringComparison.Ordinal));
-		Assert.IsTrue(appear.FunctionText.Contains("// Trait 1 = \"Crafting\""));
 		Assert.IsTrue(appear.FunctionText.Contains("GetTrait"));
 		Assert.IsTrue(appear.FunctionText.Contains(">= 55"));
 		Assert.IsTrue(whyCannot.FunctionText.Contains("Master Pattern Cutting"));
@@ -1065,12 +1061,10 @@ public class ItemSeederAddCraftTests
 		Assert.AreEqual(9, craft.CheckTraitId);
 		Assert.AreEqual("Wood Work", craft.CheckTrait.Name);
 		var knowledge = context.Knowledges.Single(x => x.Name == "Ancient Toolmaking");
-		var appear = context.FutureProgs.Single(x =>
-			x.FunctionName == $"CrApKAncToo{knowledge.Id}TWooWor935");
-		var whyCannot = context.FutureProgs.Single(x =>
-			x.FunctionName == $"CrWhyKAncToo{knowledge.Id}TWooWor935");
+		var appear = context.FutureProgs.Single(x => x.Id == craft.AppearInCraftsListProgId);
+		var whyCannot = context.FutureProgs.Single(x => x.Id == craft.WhyCannotUseProgId);
 		Assert.IsTrue(appear.FunctionText.Contains("ToTrait(9)"));
-		Assert.IsTrue(appear.FunctionText.StartsWith($"// Knowledge {knowledge.Id} = \"Ancient Toolmaking\"", StringComparison.Ordinal));
+		StringAssert.Contains(appear.FunctionText, $"@x.Id == {knowledge.Id}");
 		Assert.IsTrue(whyCannot.FunctionText.Contains("Wood Work"));
 	}
 

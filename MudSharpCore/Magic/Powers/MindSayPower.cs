@@ -47,6 +47,7 @@ public class MindSayPower : MagicPowerBase
     new XElement("UseAccent", UseAccent),
     new XElement("UseLanguage", UseLanguage),
     new XElement("TargetCanSeeIdentityProg", TargetCanSeeIdentityProg.Id),
+                new XElement("SkillCheckDifficulty", (int)SkillCheckDifficulty),
                 new XElement("SkillCheckTrait", SkillCheckTrait.Id)
         );
         AddBaseDefinition(definition);

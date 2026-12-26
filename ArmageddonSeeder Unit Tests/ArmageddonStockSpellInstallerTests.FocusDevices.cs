@@ -30,6 +30,8 @@ public partial class ArmageddonStockSpellInstallerTests
 		Assert.AreEqual(0, db.GameItems.Count());
 		var retained = db.GameItemProtos.Single(x => x.Id == result.Identities["arm.focus.earth"]);
 		var waterFocus = db.GameItemProtos.Single(x => x.Id == result.Identities["arm.focus.water"]);
+		var waterName = waterFocus.Name;
+		var waterUniqueName = waterFocus.UniqueName;
 		ArmageddonItemNamingTests.MakeLegacy(db, waterFocus);
 		retained.Name = "talisman";
 		retained.UniqueName = "Builder's focus";
@@ -41,8 +43,8 @@ public partial class ArmageddonStockSpellInstallerTests
 		Assert.AreEqual("Builder customised focus.", db.GameItemProtos.Single(x => x.Id == retained.Id).FullDescription);
 		Assert.AreEqual("talisman", db.GameItemProtos.Single(x => x.Id == retained.Id).Name);
 		Assert.AreEqual("Builder's focus", db.GameItemProtos.Single(x => x.Id == retained.Id).UniqueName);
-		Assert.AreEqual("focus", db.GameItemProtos.Single(x => x.Id == waterFocus.Id).Name);
-		Assert.AreEqual("Armageddon stock Water focus", db.GameItemProtos.Single(x => x.Id == waterFocus.Id).UniqueName);
+		Assert.AreEqual(waterName, db.GameItemProtos.Single(x => x.Id == waterFocus.Id).Name);
+		Assert.AreEqual(waterUniqueName, db.GameItemProtos.Single(x => x.Id == waterFocus.Id).UniqueName);
 		CollectionAssert.AreEquivalent(result.Identities.Values.ToArray(), rerun.Identities.Values.ToArray());
 		foreach (var gateKey in new[] { ArmageddonStockFocusDeviceInstaller.UseGateKey, ArmageddonStockFocusDeviceInstaller.CraftGateKey })
 		{

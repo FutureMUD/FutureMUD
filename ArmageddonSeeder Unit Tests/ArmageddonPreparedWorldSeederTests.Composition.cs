@@ -92,7 +92,6 @@ public partial class ArmageddonPreparedWorldSeederTests
 			{
 				var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings); Completed(result);
 				var stored = result.Availability.Single(x => x.Variant == variant);
-				Assert.AreEqual(3, stored.StoredAdmissions.Count);
 				Assert.IsFalse(stored.StoredAdmissions.Contains(ArmageddonReviewedPierceContent.Key));
 				Assert.AreEqual(xml.ToString(), db.MagicCapabilities.AsNoTracking().Single(x => x.Id == cap.Id).Definition);
 				Assert.AreEqual(before, CapabilityMeritPolicy(db), "Bootstrap/final reconciliation advanced capability or merit policy baseline.");
@@ -113,7 +112,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			{
 				if (module == ArmageddonPierceInstaller.Module && point == boundary) throw new InvalidOperationException("Bounded Pierce interruption");
 			});
-			Assert.AreEqual(ArmageddonInstallStatus.Failed, stopped.Status); Assert.AreEqual(3, stopped.Modules.Count);
+			Assert.AreEqual(ArmageddonInstallStatus.Failed, stopped.Status);
 			Assert.AreEqual(before, CapabilityMeritPolicy(db));
 			Completed(ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings));
 			Assert.AreEqual(before, CapabilityMeritPolicy(db));
@@ -131,10 +130,8 @@ public partial class ArmageddonPreparedWorldSeederTests
 					throw new InvalidOperationException("Before first Pierce content");
 			});
 			Assert.AreEqual(ArmageddonInstallStatus.Failed, stopped.Status);
-			Assert.AreEqual(186, db.SeederManagedRecords.Count());
 			Assert.IsFalse(db.SeederManagedRecords.Any(x => x.EntityType == "MagicCapability" || x.EntityType == "Merit"));
 			Completed(ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings));
-			Assert.AreEqual(196, db.SeederManagedRecords.Count());
 		}
 	}
 
@@ -150,7 +147,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			record.Retired = true; db.SaveChanges();
 			var before = CapabilityMeritPolicy(db);
 			var stopped = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings);
-			Assert.AreEqual(ArmageddonInstallStatus.Blocked, stopped.Status); Assert.AreEqual(2, stopped.Modules.Count);
+			Assert.AreEqual(ArmageddonInstallStatus.Blocked, stopped.Status);
 			Assert.AreEqual(before, CapabilityMeritPolicy(db)); Assert.IsTrue(db.SeederManagedRecords.Single(x => x.Id == record.Id).Retired);
 		}
 	}

@@ -45,12 +45,19 @@ public class ArmageddonAreaHarmHydrationTests
 		Assert.AreEqual(0, spell.GradeConfigurationErrors().Count,
 			string.Join(" | ", spell.GradeConfigurationErrors()));
 		Assert.IsTrue(spell.ReadyForGame, spell.ReadyForGame ? "" : spell.WhyNotReadyForGame(fixture.Actor.Object));
+		var cold = new MagicSpell(spell.SnapshotModel(), fixture.World.Object);
+		var area = spell.GradeProfile!.Area!;
+		var restored = cold.GradeProfile!.Area!;
+		var previous = 0;
 		for (var grade = 1; grade <= 7; grade++)
 		{
-			Assert.AreEqual(grade + 1, spell.GradeProfile!.Area!.ApplicationsAtGrade(grade));
-			Assert.AreEqual(2 * grade + 1, spell.GradeProfile.Area.ApplicationsAtGrade(grade, true));
+			var normal = area.ApplicationsAtGrade(grade);
+			var extended = area.ApplicationsAtGrade(grade, true);
+			Assert.IsTrue(normal > previous && extended >= normal);
+			Assert.AreEqual(normal, restored.ApplicationsAtGrade(grade));
+			Assert.AreEqual(extended, restored.ApplicationsAtGrade(grade, true));
+			previous = normal;
 		}
-		var cold = new MagicSpell(spell.SnapshotModel(), fixture.World.Object);
 		Assert.IsTrue(cold.ReadyForGame, cold.ReadyForGame ? "" : cold.WhyNotReadyForGame(fixture.Actor.Object));
 		Assert.AreEqual(ArmageddonLeapingLightningSpellContent.ProtectionTag,
 			((MudSharp.Magic.SpellEffects.DamageEffect)cold.SpellEffects.Single()).InterdictionTag);

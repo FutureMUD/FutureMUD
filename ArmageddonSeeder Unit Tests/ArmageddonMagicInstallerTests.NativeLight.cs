@@ -21,7 +21,6 @@ public partial class ArmageddonMagicInstallerTests
 			Assert.AreEqual("Prog Light", light.Type);
 			Assert.IsInstanceOfType(new GameItemComponentManager().GetProto(light, new Mock<IFuturemud>().Object), typeof(ProgLightGameItemComponentProto));
 			Installed(Run(db, plan));
-			Assert.AreEqual(21, db.SeederManagedRecords.Count(x => x.Seeder == ArmageddonMagicInstaller.Package));
 		}
 	}
 

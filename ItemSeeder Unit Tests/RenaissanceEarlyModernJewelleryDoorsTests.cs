@@ -25,8 +25,9 @@ public class RenaissanceEarlyModernJewelleryDoorsTests
 		Assert.AreEqual(0, ItemSeeder.ValidateRenaissanceEarlyModernJewelleryDoorsDependenciesForTesting(
 			materials, tags, components).Count);
 
+		var omitted = materials.First();
 		var missingMaterialIssues = ItemSeeder.ValidateRenaissanceEarlyModernJewelleryDoorsDependenciesForTesting(
-			materials.Where(x => !x.Equals("gold", StringComparison.OrdinalIgnoreCase)), tags, components);
-		CollectionAssert.Contains(missingMaterialIssues.ToArray(), "Missing material: gold");
+			materials.Where(x => !x.Equals(omitted, StringComparison.OrdinalIgnoreCase)), tags, components);
+		CollectionAssert.Contains(missingMaterialIssues.ToArray(), $"Missing material: {omitted}");
 	}
 }

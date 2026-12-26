@@ -504,11 +504,12 @@ public class AnimalSeederTemplateTests
 		Assert.AreEqual(progs, context.FutureProgs.Count());
 		Assert.AreEqual(values, context.VariableValues.Count());
 
-		Race frog = context.Races.Single(x => x.Name == "Frog");
+		var landTemplate = AnimalSeeder.RaceTemplatesForTesting.First(x => !x.Value.UsesActiveNoThirstNeeds);
+		Race landRace = context.Races.Single(x => x.Name == landTemplate.Key);
 		context.VariableValues.Add(new VariableValue
 		{
 			ReferenceType = (long)ProgVariableTypes.Race,
-			ReferenceId = frog.Id,
+			ReferenceId = landRace.Id,
 			ReferenceProperty = AnimalSeeder.ActiveNoThirstNeedsRegister,
 			ValueType = (long)ProgVariableTypes.Boolean,
 			ValueDefinition = "<var>True</var>"
@@ -672,10 +673,11 @@ public class AnimalSeederTemplateTests
             "Second install should be a no-op.");
 
         BodyProto ungulateBody = context.BodyProtos.Single(x => x.Name == AnimalSeeder.StockUngulateWearBodyNameForTesting);
-        foreach (string name in AnimalSeeder.StockUngulateWearProfileNamesForTesting)
+        var profiles = context.WearProfiles.Where(x => x.BodyPrototypeId == ungulateBody.Id).ToArray();
+        Assert.IsTrue(profiles.Length > 0);
+        foreach (WearProfile profile in profiles)
         {
-            WearProfile profile = context.WearProfiles.Single(x => x.Name == name);
-            Assert.AreEqual(ungulateBody.Id, profile.BodyPrototypeId, $"{name} should target the ungulate body.");
+            Assert.AreEqual(ungulateBody.Id, profile.BodyPrototypeId, $"Wear profile {profile.Id} should target the ungulate body.");
             Assert.AreEqual("Direct", profile.Type);
             Assert.AreEqual("Profiles", XElement.Parse(profile.WearlocProfiles).Name.LocalName);
         }
@@ -697,20 +699,22 @@ public class AnimalSeederTemplateTests
         SeedAnimalAiPrerequisiteProgs(context);
 
         AnimalSeeder.SeedAnimalAIStockTemplatesForTesting(context);
-        Assert.AreEqual(AnimalSeeder.StockAnimalAITemplateNamesForTesting.Count,
-            context.ArtificialIntelligences.Count(),
-            "Animal seeder should install one AI row per stock animal recommendation template.");
+        var installed = context.ArtificialIntelligences.ToDictionary(x => x.Name, x => x.Id);
+        Assert.IsTrue(installed.Count > 0);
 
-        ArtificialIntelligence removed = context.ArtificialIntelligences
-            .First(x => x.Name == AnimalSeeder.StockAnimalAITemplateNamesForTesting.First());
+        ArtificialIntelligence removed = context.ArtificialIntelligences.First();
         context.ArtificialIntelligences.Remove(removed);
         context.SaveChanges();
 
         AnimalSeeder.SeedAnimalAIStockTemplatesForTesting(context);
 
-        foreach (string name in AnimalSeeder.StockAnimalAITemplateNamesForTesting)
+        foreach (var entry in installed)
         {
-            ArtificialIntelligence ai = context.ArtificialIntelligences.Single(x => x.Name == name);
+            ArtificialIntelligence ai = context.ArtificialIntelligences.Single(x => x.Name == entry.Key);
+            if (entry.Key != removed.Name)
+            {
+                Assert.AreEqual(entry.Value, ai.Id);
+            }
             Assert.AreEqual("Animal", ai.Type);
             Assert.AreEqual("Definition", XElement.Parse(ai.Definition).Name.LocalName);
         }
@@ -767,11 +771,8 @@ public class AnimalSeederTemplateTests
         });
         context.SaveChanges();
 
-        NonHumanForageDietSeederHelper.ApplyDiet(
-            context,
-            wolf,
-            SizeCategory.Normal,
-            AnimalSeeder.GetDietProfilesForTesting("Wolf"));
+        var profiles = new[] { StockNonHumanDietProfile.Carnivore };
+        NonHumanForageDietSeederHelper.ApplyDiet(context, wolf, SizeCategory.Normal, profiles);
         context.SaveChanges();
 
         HashSet<string> wolfYields = context.RaceEdibleForagableYields
@@ -779,16 +780,16 @@ public class AnimalSeederTemplateTests
             .Select(x => x.YieldType)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        CollectionAssert.Contains(wolfYields.ToArray(), "tiny-fish");
+        CollectionAssert.AreEquivalent(NonHumanForageDietSeederHelper.GetYieldTypes(profiles).Append("builder-custom").ToArray(), wolfYields.ToArray());
         CollectionAssert.Contains(wolfYields.ToArray(), "builder-custom",
             "Stock diet refreshes should not remove builder-defined custom forage yields.");
         Assert.IsTrue(wolf.CanEatCorpses);
         Assert.AreEqual(
             NonHumanForageDietSeederHelper.CorpseBiteWeightForTesting(SizeCategory.Normal),
             wolf.BiteWeight);
-        Assert.AreEqual(
-            NonHumanForageDietSeederHelper.StockCorpseMaterialNamesForTesting.Count,
-            context.RacesEdibleMaterials.Count(x => x.RaceId == wolf.Id));
+        CollectionAssert.AreEquivalent(
+            NonHumanForageDietSeederHelper.StockCorpseMaterialNamesForTesting.ToArray(),
+            context.RacesEdibleMaterials.Where(x => x.RaceId == wolf.Id).Select(x => x.Material.Name).ToArray());
     }
 
     [TestMethod]
@@ -899,7 +900,7 @@ public class AnimalSeederTemplateTests
     }
 
     [TestMethod]
-    public void ShouldSeedData_ExpandedCatalogueAlreadyPresent_ReturnsMayAlreadyBeInstalled()
+    public void ShouldSeedData_MissingStockNpcSkills_OffersExtraPackages()
     {
         using FuturemudDatabaseContext context = BuildExpandedAnimalCatalogueContext(includeDietSettings: true);
         SeedAnimalAiPrerequisiteProgs(context);

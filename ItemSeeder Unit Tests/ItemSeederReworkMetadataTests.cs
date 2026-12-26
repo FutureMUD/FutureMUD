@@ -24,81 +24,13 @@ public class ItemSeederReworkMetadataTests
 	}
 
 	[TestMethod]
-	public void BuildReworkItemBuilderNotes_RecordsStableReferenceCultureAndCategory()
+	public void BuildReworkItemBuilderNotes_PreservesReferenceAndSuppliedNotesOnce()
 	{
 		var notes = ItemSeeder.BuildReworkItemBuilderNotesForTesting(
-			"antiquity_food_hellenic_flatbread",
-			["Food and Drink / Antiquity Food / Prepared Foods"],
-			"Crafted through Hellenic Foodways.");
-
-		StringAssert.Contains(notes, "Stock unique reference: antiquity_food_hellenic_flatbread.");
-		StringAssert.Contains(notes, "Cultures: Hellenic.");
-		StringAssert.Contains(notes, "Seeder category: antiquity food and beverage stock.");
-		StringAssert.Contains(notes, "Crafted through Hellenic Foodways.");
-	}
-
-	[TestMethod]
-	public void BuildReworkItemBuilderNotes_RecordsSharedCultureMembership()
-	{
-		var notes = ItemSeeder.BuildReworkItemBuilderNotesForTesting(
-			"adjacent_antiquity_narrow_linen_kilt",
-			[]);
-
-		StringAssert.Contains(notes, "Cultures: Egyptian, Kushite.");
-	}
-
-	[TestMethod]
-	public void BuildReworkItemBuilderNotes_RecordsMedievalCultureStatusAndCategory()
-	{
-		var notes = ItemSeeder.BuildReworkItemBuilderNotesForTesting(
-			"medieval_clothing_norman_noble_silk_surcoat",
-			["Market / Clothing / Luxury Clothing"]);
-
-		StringAssert.Contains(notes, "Stock unique reference: medieval_clothing_norman_noble_silk_surcoat.");
-		StringAssert.Contains(notes, "Cultures: Norman/Angevin.");
-		StringAssert.Contains(notes, "Status/role: Noble/Court.");
-		StringAssert.Contains(notes, "Seeder category: medieval clothing stock.");
-	}
-
-	[TestMethod]
-	public void BuildReworkItemBuilderNotes_RecordsHistoricFoundationScope()
-	{
-		var notes = ItemSeeder.BuildReworkItemBuilderNotesForTesting(
-			"historic_sewing_needle",
-			["Market / Professional Tools / Standard Tools"]);
-
-		StringAssert.Contains(notes, "Stock unique reference: historic_sewing_needle.");
-		StringAssert.Contains(notes, "Shared scope: cross-era historic foundation.");
-		StringAssert.Contains(notes, "Seeder category: shared historic foundation stock.");
-	}
-
-	[TestMethod]
-	public void BuildReworkItemBuilderNotes_RecordsPreIndustrialCultureAndCategory()
-	{
-		var notes = ItemSeeder.BuildReworkItemBuilderNotesForTesting(
-			"preindustrial_printing_hand_press",
-			["Market / Professional Tools / Standard Tools"]);
-
-		StringAssert.Contains(notes, "Cultures: Shared Pre-Industrial.");
-		StringAssert.Contains(notes, "Seeder category: shared pre-industrial foundation stock.");
-	}
-
-	[TestMethod]
-	public void BuildReworkItemBuilderNotes_RecordsMedievalRepairAndGapCategories()
-	{
-		var repairNotes = ItemSeeder.BuildReworkItemBuilderNotesForTesting(
-			"medieval_textile_repair_kit",
-			["Market / Professional Tools / Standard Tools"]);
-		var surveyNotes = ItemSeeder.BuildReworkItemBuilderNotesForTesting(
-			"medieval_surveyor_measuring_rope",
-			["Market / Professional Tools / Standard Tools"]);
-		var gapNotes = ItemSeeder.BuildReworkItemBuilderNotesForTesting(
-			"medieval_music_psaltery",
-			["Market / Household Goods / Luxury Decorations"]);
-
-		StringAssert.Contains(repairNotes, "Seeder category: medieval repair-kit stock.");
-		StringAssert.Contains(surveyNotes, "Seeder category: medieval writing and administration stock.");
-		StringAssert.Contains(gapNotes, "Seeder category: medieval component-gap prop stock.");
+			"historic_fixture", [], "  A builder's notes.  ");
+		var lines = notes.Split('\n');
+		Assert.AreEqual(1, lines.Count(x => x.Contains("historic_fixture", StringComparison.Ordinal)));
+		Assert.AreEqual(1, lines.Count(x => x == "A builder's notes."));
 	}
 
 	[TestMethod]

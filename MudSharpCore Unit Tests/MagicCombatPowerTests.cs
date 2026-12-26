@@ -90,8 +90,7 @@ public class MagicCombatPowerTests
 			var proto = (MediaStorageMediumGameItemComponentProto)(manager.GetProto(model, new Fixture().World.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 			Assert.AreEqual(TimeSpan.FromMilliseconds(milliseconds), proto.Capacity);
 			Assert.AreEqual(format, proto.FormatKey);
-			Assert.AreEqual("Media Storage Medium", proto.TypeDescription);
-			model.Definition = (string)typeof(MediaStorageMediumGameItemComponentProto).GetMethod("SaveToXml", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(proto, null)!;
+				model.Definition = (string)typeof(MediaStorageMediumGameItemComponentProto).GetMethod("SaveToXml", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(proto, null)!;
 			var reloaded = (MediaStorageMediumGameItemComponentProto)(manager.GetProto(model, new Fixture().World.Object) ?? throw new AssertFailedException("Expected a registered component prototype."));
 			Assert.AreEqual(proto.Capacity, reloaded.Capacity);
 			Assert.AreEqual(proto.FormatKey, reloaded.FormatKey);
@@ -262,7 +261,9 @@ public class MagicCombatPowerTests
 		public MagicDefensePower Defense(string verb)
 		{
 			var stock = PsionicStockContent.CombatPowers.Single(x => x.Verb == verb);
-			var power = new MagicDefensePower(Model(stock), World.Object);
+			// Keep the resource, charge and depletion scenarios independent of catalogue balance.
+			var configured = stock with { Charges = 3, Capacity = 30, ReactionCost = verb == "kineticparry" ? 2 : 1 };
+			var power = new MagicDefensePower(Model(configured), World.Object);
 			Actor.SetupGet(x => x.Powers).Returns([power]);
 			World.SetupGet(x => x.MagicPowers).Returns(Collection<IMagicPower>(power));
 			return power;
@@ -279,6 +280,7 @@ public class MagicCombatPowerTests
 	{
 		var f = new Fixture();
 		MagicAttackPower.RegisterLoader(); MagicDefensePower.RegisterLoader();
+		Assert.IsNotEmpty(PsionicStockContent.CombatPowers);
 		foreach (var stock in PsionicStockContent.CombatPowers)
 		{
 			var model = Fixture.Model(stock);
@@ -287,13 +289,15 @@ public class MagicCombatPowerTests
 			model.Definition = saved.ToString();
 			var reloaded = MagicPowerFactory.LoadPower(model, f.World.Object);
 			Assert.IsTrue(reloaded.IsPsionic);
-			CollectionAssert.Contains(reloaded.Verbs.ToArray(), stock.Verb);
-			foreach (var (field, echo) in PsionicPowerEmotes.Combat[stock.Verb].Where(x => x.Key != "RiderSuccess")) Assert.AreEqual(echo, saved.Element(field)?.Value);
+			CollectionAssert.AreEquivalent(power.Verbs.ToArray(), reloaded.Verbs.ToArray());
+			var roundTrip = (XElement)reloaded.GetType().GetMethod("SaveDefinition", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(reloaded, null)!;
+			Assert.IsTrue(XNode.DeepEquals(saved, roundTrip), stock.Verb);
 			if (reloaded is IMagicAttackPower attack)
 			{
-				Assert.AreEqual(stock.Range, attack.AttackRange);
-				Assert.AreEqual(stock.Rider.HasValue ? 1 : 0, attack.AttackEffects.Count);
-				Assert.AreEqual(!stock.Rider.HasValue, attack.DealsDamage);
+				var original = (IMagicAttackPower)power;
+				Assert.AreEqual(original.AttackRange, attack.AttackRange);
+				Assert.AreEqual(original.AttackEffects.Count, attack.AttackEffects.Count);
+				Assert.AreEqual(original.DealsDamage, attack.DealsDamage);
 			}
 		}
 	}
@@ -351,8 +355,9 @@ public class MagicCombatPowerTests
 		var f = new Fixture();
 		MagicAttackPower.RegisterLoader();
 		var attack = (MagicAttackPower)MagicPowerFactory.LoadPower(Fixture.Model(PsionicStockContent.CombatPowers.Single(x => x.Verb == "repulse")), f.World.Object);
+		var originalRider = attack.AttackEffects.Single().Type;
 		Assert.IsFalse(attack.BuildingCommand(f.Actor.Object, new StringStack("rider Pull Normal 1 2")));
-		Assert.AreEqual(MagicAttackEffectType.Pushback, attack.AttackEffects.Single().Type);
+		Assert.AreEqual(originalRider, attack.AttackEffects.Single().Type);
 		var defense = f.Defense("kineticbarrier");
 		Assert.IsFalse(defense.BuildingCommand(f.Actor.Object, new StringStack("capacity NaN")));
 		Assert.AreEqual(30, defense.MaximumCapacity);

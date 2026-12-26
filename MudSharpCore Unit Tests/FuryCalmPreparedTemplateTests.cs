@@ -59,8 +59,7 @@ public class FuryCalmPreparedTemplateTests
 		var f = new MagicCastingFixture(); var spell = Load(f, kind);
 		var template = (SourceEmotionalEffect)spell.SpellEffects.Single();
 		Assert.IsNull(template.ProfileError); Assert.AreEqual(kind, template.Profile!.Kind);
-		Assert.AreEqual(kind == EmotionalSpellKind.Fury ? 20.0 : 7.0, spell.GradeProfile!.Efficiency!.MinimumCost);
-		Assert.AreEqual(30, spell.GradeProfile.OpeningSkill); Assert.IsTrue(spell.GradeProfile.Practice!.Enabled);
+		Assert.IsNotNull(spell.GradeProfile); Assert.IsTrue(spell.GradeProfile.Practice!.Enabled);
 		Assert.IsNull(spell.LifetimeConfigurationError); Assert.IsFalse(template is IMagicSpellEffectLifetimePolicy);
 		Assert.IsTrue(XNode.DeepEquals(template.SaveToXml(), template.Clone().SaveToXml()));
 		Assert.IsFalse(spell.CasterSpellEffects.Any());

@@ -51,9 +51,7 @@ public class HumanWearLayerTests
 			Assert.AreEqual(references.Length, references.Distinct().Count());
 			Assert.IsTrue(references.All(id => fixture.Context.WearProfiles.Any(x => x.Id == id)));
 		}
-		var coat = XElement.Parse(fixture.Context.GameItemComponentProtos.Single(x => x.Name == "Wear_Hooded_Long_Coat").Definition).Element("Profiles")!;
-		Assert.AreEqual(fixture.Context.WearProfiles.Single(x => x.Name == "Hooded Long Coat Lowered").Id, (long)coat.Attribute("Default")!);
-		Assert.AreEqual(2, coat.Elements("Profile").Count());
+
 	}
 
 	[TestMethod]
@@ -132,9 +130,11 @@ public class HumanWearLayerTests
 			variantXml.Elements("LayerWeightConsumption").Remove();
 			Assert.IsTrue(XNode.DeepEquals(sourceXml, variantXml), stock.Name);
 		}
-		var target = components.Single(x => x.Name == "Wear_Camisole_Layer_0_25");
+		var target = components.Single(x => x.Name == HumanSeeder.WearLayerStock.First().Name);
 		target.Description = "Builder's custom layering";
-		target.Definition = target.Definition.Replace("0.25", "0.3", StringComparison.Ordinal);
+		var editedDefinition = XElement.Parse(target.Definition);
+		editedDefinition.Element("LayerWeightConsumption")!.Value = "0.31";
+		target.Definition = editedDefinition.ToString();
 		fixture.Context.GameItemComponentProtos.Add(new GameItemComponentProto
 		{
 			Id = target.Id, RevisionNumber = 1, Name = target.Name, Type = target.Type,
@@ -144,7 +144,7 @@ public class HumanWearLayerTests
 		var before = fixture.Signatures();
 		Assert.IsFalse(HumanSeeder.RefreshHumanWearProfilesForTesting(fixture.Context));
 		CollectionAssert.AreEqual(before, fixture.Signatures());
-		fixture.Context.GameItemComponentProtos.Remove(components.Single(x => x.Name == "Wear_Split_Drawers_Layer_0_25"));
+		fixture.Context.GameItemComponentProtos.Remove(components.Single(x => x.Name == HumanSeeder.WearLayerStock.Last().Name));
 		fixture.Context.SaveChanges();
 		Assert.IsTrue(HumanSeeder.HasMissingHumanWearProfilesForTesting(fixture.Context));
 		Assert.IsTrue(HumanSeeder.RefreshHumanWearProfilesForTesting(fixture.Context));

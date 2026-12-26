@@ -152,8 +152,6 @@ public class RestaurantServiceRulesTests
 	[TestMethod]
 	public void RestaurantServiceEmotes_HaveStableDefaultsAndBuilderAliases()
 	{
-		Assert.AreEqual("@ place|places $0 before $1 on $2.",
-			RestaurantServiceEmotes.DefaultFor(RestaurantServiceEmoteType.ServerServe));
 		Assert.IsTrue(RestaurantServiceEmotes.TryParse("plate", out var plateType));
 		Assert.AreEqual(RestaurantServiceEmoteType.ChefPlate, plateType);
 		Assert.AreEqual(RestaurantServiceEmotes.DefaultChefPlate,

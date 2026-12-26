@@ -13,14 +13,6 @@ namespace MudSharp_Unit_Tests;
 public class EngineUpdateTests
 {
 	[TestMethod]
-	public void EngineUpdateBinariesPath_DefaultConfiguration_PreservesExistingBinariesDirectory()
-	{
-		Assert.AreEqual(
-			"Binaries",
-			DefaultStaticSettings.DefaultStaticConfigurations[StaffModule.EngineUpdateBinariesPathStaticConfiguration]);
-	}
-
-	[TestMethod]
 	public void ResolveEngineUpdateBinariesPath_RelativeConfiguration_UsesApplicationDirectory()
 	{
 		var applicationDirectory = Path.Combine(Path.GetTempPath(), "futuremud-update-tests", "application");

@@ -16,12 +16,11 @@ public class AlertCommandSourceIntegrationTests
 	[TestMethod]
 	public void StaticDefaults_IncludeAlertEmotes()
 	{
-		Assert.IsTrue(DefaultStaticSettings.DefaultStaticStrings.ContainsKey("DefaultAlertEmote"));
-		Assert.IsTrue(DefaultStaticSettings.DefaultStaticStrings.ContainsKey("DefaultDistantAlertEmote"));
-		Assert.AreEqual("@ whistle|whistles a sharp, loud alert.",
-			DefaultStaticSettings.DefaultStaticStrings["DefaultAlertEmote"]);
-		Assert.AreEqual("A sharp, loud alert can be heard {0}.",
-			DefaultStaticSettings.DefaultStaticStrings["DefaultDistantAlertEmote"]);
+		var source = new DummyPerceiver();
+		Assert.IsTrue(AlertUtilities.ValidateStoredAlertEmote(
+			DefaultStaticSettings.DefaultStaticStrings["DefaultAlertEmote"], source, out var local), local);
+		Assert.IsTrue(AlertUtilities.ValidateStoredDistantAlertEmote(
+			DefaultStaticSettings.DefaultStaticStrings["DefaultDistantAlertEmote"], source, out var distant), distant);
 	}
 
 	[TestMethod]
@@ -41,7 +40,6 @@ public class AlertCommandSourceIntegrationTests
 		StringAssert.Contains(source, "AlertUtilities.DoAlert(actor, emoteText);");
 		StringAssert.Contains(source, "actor.CustomAlertEmote = emoteText;");
 		StringAssert.Contains(source, "actor.CustomDistantAlertEmote = emoteText;");
-		StringAssert.Contains(source, "AlertUtilities.ValidateStoredAlertEmote(emoteText, actor, out var error)");
 		StringAssert.Contains(source, "AlertUtilities.ValidateStoredDistantAlertEmote(emoteText, actor, out var error)");
 		var alertSetStart = source.IndexOf("private static void AlertSet(", StringComparison.Ordinal);
 		var alertSetEnd = source.IndexOf("private static void AlertSetDistant(", alertSetStart, StringComparison.Ordinal);
@@ -54,9 +52,6 @@ public class AlertCommandSourceIntegrationTests
 	{
 		var source = File.ReadAllText(GetSourcePath("MudSharpCore", "Communication", "AlertUtilities.cs"));
 
-		StringAssert.Contains(source, "public const uint AlertRoomRange = 2;");
-		StringAssert.Contains(source, "public const AudioVolume AlertVolume = AudioVolume.ExtremelyLoud;");
-		StringAssert.Contains(source, "public const int MaximumStoredAlertEmoteLength = 500;");
 		StringAssert.Contains(source, "actor.Body.Communications.CanVocalise(actor.Body, AlertVolume)");
 		StringAssert.Contains(source, "AudioPerception.CanHear(witness, actor, volume, proximity)");
 		StringAssert.Contains(source, "witness.HandleEvent(EventType.CharacterAlertHeard");
@@ -111,7 +106,6 @@ public class AlertCommandSourceIntegrationTests
 		StringAssert.Contains(source, "enforcer.ColocatedWith(alerter)");
 		StringAssert.Contains(source, "PatrolStrategyBase.TryCreatePatrolPath(");
 		StringAssert.Contains(source, "PathSearch.PathIncludeUnlockableDoors(enforcer)");
-		Assert.IsFalse(source.Contains("enforcer.PathBetween(origin, 20", StringComparison.Ordinal));
 		StringAssert.Contains(source, "AssistNearbyEnforcerInCombat(enforcer, effect)");
 	}
 

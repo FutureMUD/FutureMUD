@@ -170,6 +170,27 @@ internal sealed class MagicCastingFixture
 	public static XElement Admission(long spell) => new("Admission", new XAttribute("key", Guid.NewGuid()), new XAttribute("spell", spell), new XAttribute("starting", true), new XAttribute("min", 1), new XAttribute("max", 7));
 	public void Restart() { Service = new(World.Object, Store, () => Now, () => { Samples++; return RandomValue; }, x => Checkpoint?.Invoke(x), () => Flushes++); World.SetupGet(x => x.MagicCasting).Returns(Service); }
 	public void Acquire(int grade = 2) => Store.Write(acquired: new(100, 1, grade, 1, Now, "test acquisition", DateTime.UnixEpoch, Store.Acquisition(100, 1)?.Version ?? 0));
+	// Evaluate the authoring expression separately from the native casting copy and the applied effect.
+	public static double GradeValue(string formula, int grade, int power = 1)
+	{
+		var expression = new ExpressionEngine.Expression(formula);
+		Assert.IsTrue(expression.TryEvaluateDoubleWith(new Dictionary<string, object>
+			{ ["grade"] = grade, ["power"] = power }, out var value, out var error), error);
+		Assert.IsTrue(double.IsFinite(value));
+		return value;
+	}
+
+	// Compare the actual debit with the quote shown before the cast, including mastery and grade.
+	public double QuotedBalance(MagicCastingIntent intent, int resourceIndex = 1)
+	{
+		var quote = Service.Quote(intent);
+		Assert.IsTrue(quote.Allowed, quote.Reason);
+		var resource = Resources[resourceIndex];
+		var cost = quote.Invocation!.Costs.Single(x => x.ResourceId == resource.Id);
+		Assert.IsTrue(cost.Amount > 0);
+		return Balances[resource] - cost.Amount;
+	}
+
 	public MagicCastingIntent Intent(int grade = 3, bool overreach = true, long capability = 1) => new(Actor.Object, capability, 1, grade, overreach, "self");
 }
 

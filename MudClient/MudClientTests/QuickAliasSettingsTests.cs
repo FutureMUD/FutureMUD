@@ -6,14 +6,14 @@ namespace MudClientTests;
 public class QuickAliasSettingsTests
 {
 	[Fact]
-	public void CreateDefault_AddsLoginAndTenAliases()
+	public void CreateDefault_AddsLoginAndConfiguredAliases()
 	{
 		var settings = QuickAliasSettings.CreateDefault();
 
-		Assert.Equal("Login", settings.Login.Label);
+		Assert.False(string.IsNullOrWhiteSpace(settings.Login.Label));
 		Assert.Equal(QuickAliasSettings.AliasCount, settings.Aliases.Count);
-		Assert.Equal("Alias 1", settings.Aliases[0].Label);
-		Assert.Equal("Alias 10", settings.Aliases[^1].Label);
+		Assert.All(settings.Aliases, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
+		Assert.Distinct(settings.Aliases.Select(item => item.Label));
 	}
 
 	[Fact]
@@ -49,7 +49,8 @@ public class QuickAliasSettingsTests
 		var alias = normalized.Aliases.Single(item => item.Id == "alias-3");
 		Assert.Equal("Heal", alias.Label);
 		Assert.Equal("cast heal self", alias.Command);
-		Assert.Contains(normalized.Aliases, item => item.Id == "alias-10");
+		Assert.Distinct(normalized.Aliases.Select(item => item.Id));
+		Assert.Contains(normalized.Aliases, item => item.Id == $"alias-{QuickAliasSettings.AliasCount}");
 	}
 
 	[Fact]

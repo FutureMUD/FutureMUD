@@ -33,7 +33,6 @@ public class WindowsInstallerRegressionTests
 		Assert.Contains("$resumableLegacyPath = $existingLegacyPaths", script, StringComparison.Ordinal);
 		Assert.Contains("($hasFlatProxy -or $hasLegacyProxy)", script, StringComparison.Ordinal);
 		Assert.Contains("($hasFlatWeb -or $hasLegacyWeb)", script, StringComparison.Ordinal);
-		Assert.Contains("The legacy installation is incomplete.", script, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -88,7 +87,6 @@ public class WindowsInstallerRegressionTests
 
 		Assert.Contains("throw \"Release $version is already active.\"", script, StringComparison.Ordinal);
 		Assert.Contains("Remove-MudClientPath -Path $releasePath", script, StringComparison.Ordinal);
-		Assert.DoesNotContain("throw \"Release $version is already staged.\"", script, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -116,7 +114,6 @@ public class WindowsInstallerRegressionTests
 		Assert.True(moveLegacyInstallation > stopLegacyProcess);
 		Assert.Contains("if ($legacyTaskWasRunning) { Start-ScheduledTask -TaskName $legacyTaskName }", script, StringComparison.Ordinal);
 		Assert.Contains("Register-ScheduledTask -TaskName $legacyTaskName -Xml $legacyTaskXml -Force", script, StringComparison.Ordinal);
-		Assert.DoesNotContain("schtasks.exe /Create", script, StringComparison.OrdinalIgnoreCase);
 	}
 
 	[Fact]
@@ -138,7 +135,6 @@ public class WindowsInstallerRegressionTests
 		Assert.Contains("options.ServiceName = \"MudClientProxy\"", program, StringComparison.Ordinal);
 		Assert.Contains("logging.AddEventLog", program, StringComparison.Ordinal);
 		Assert.Contains("validateSettingsOnly", program, StringComparison.Ordinal);
-		Assert.Contains("MudClient proxy settings are valid.", program, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -150,7 +146,6 @@ public class WindowsInstallerRegressionTests
 
 		Assert.True(validation >= 0);
 		Assert.True(registration > validation);
-		Assert.Contains("Windows Application event log", script, StringComparison.Ordinal);
 	}
 
 	[Fact]

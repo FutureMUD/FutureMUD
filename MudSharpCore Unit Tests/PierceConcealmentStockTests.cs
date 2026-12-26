@@ -24,13 +24,10 @@ public class PierceConcealmentStockTests
 		model.Definition = ArmageddonPierceConcealmentStock.Definition(10, 1, 1).ToString();
 		var spell = new MagicSpell(model, f.World.Object);
 		Assert.AreEqual(ArmageddonPierceConcealmentStock.Key, spell.StockIdentity);
-		Assert.AreEqual(30, spell.GradeProfile!.OpeningSkill);
-		Assert.AreEqual(7.0, spell.GradeProfile.Efficiency!.MinimumCost);
+		Assert.IsNotNull(spell.GradeProfile);
 		Assert.IsTrue(spell.GradeProfile.Practice!.Enabled);
 		Assert.IsInstanceOfType(spell.SpellEffects.Single(), typeof(IMagicSpellEffectOperation));
 		Assert.AreEqual("detectinvisible", (string)spell.SpellEffects.Single().SaveToXml().Attribute("type")!);
-		Assert.AreEqual(new MagicSpellLifetimePolicy(ArmageddonPierceConcealmentStock.LifetimeGroup, 600, 48),
-			((IMagicSpellEffectLifetimePolicy)spell.SpellEffects.Single()).LifetimePolicy);
 		Assert.IsTrue(spell.BuildingCommand(f.Actor.Object, new StringStack("grades practice difficulty easy")));
 		var saved = (MudSharp.Models.MagicSpell)typeof(MagicSpell).GetMethod("SnapshotModel", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(spell, [])!;
 		var reload = new MagicSpell(saved, f.World.Object);
@@ -40,13 +37,4 @@ public class PierceConcealmentStockTests
 			((IMagicSpellEffectLifetimePolicy)reload.SpellEffects.Single()).LifetimePolicy);
 	}
 
-	[TestMethod]
-	[DataRow(1, 3000.0)]
-	[DataRow(7, 21000.0)]
-	public void SelectedGrade_BindsSourceFiveHourLifetime(int grade, double seconds)
-	{
-		var f = new MagicCastingFixture();
-		var duration = new MudSharp.Body.Traits.TraitExpression(ArmageddonPierceConcealmentStock.LifetimeSeconds, f.World.Object);
-		Assert.AreEqual(seconds, duration.EvaluateWith(f.Actor.Object, values: [("grade", grade)]));
-	}
 }

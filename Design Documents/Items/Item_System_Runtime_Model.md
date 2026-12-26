@@ -738,6 +738,11 @@ Persisted severed-part wounds can still be inspected without their original body
 Descriptions do not borrow a surviving owner's activity, and admin treatment indicators
 read only the exact part body when it resolves. Inspection preserves stored bleeding state.
 
+Newly detached local infections follow the exact severed item across saves. Wound-linked
+infections use the wound's existing ownership. Surgery validates the transfer before
+consuming the item. Discarding it removes only the infections it still owns. See the
+[severed bodypart lifecycle](../Health/Health_Adjacencies_and_Items.md#severed-bodyparts).
+
 ## Real Example: Container
 `ContainerGameItemComponentProto` is a representative example of a typical editable component proto:
 - stores builder-editable values like weight limit, max size, transparency, and preposition

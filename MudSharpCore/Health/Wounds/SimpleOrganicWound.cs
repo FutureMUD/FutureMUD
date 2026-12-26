@@ -273,6 +273,11 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
         get => _infection;
         set
         {
+			if (ReferenceEquals(value, _infection) || value is not null && _infection is not null)
+			{
+				return;
+			}
+
             if (IsNecroticDamage && value is not null)
             {
                 value.Delete();
@@ -281,10 +286,12 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                 return;
             }
 
+			(_infection as Infections.Infection)?.Suspend();
             _infection = value;
             if (value is not null)
             {
                 _hadInfection = true;
+				(value as Infections.Infection)?.Activate();
             }
             Changed = true;
         }

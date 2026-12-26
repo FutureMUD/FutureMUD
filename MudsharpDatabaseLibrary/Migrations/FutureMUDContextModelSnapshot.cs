@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226074424_MaintenanceHistoryRetention";
+    public override string LastMigrationId => "20261226132512_PreserveSeveredItemInfections";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -15238,6 +15238,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long>("OwnerId")
                     .HasColumnType("bigint(20)");
 
+                b.Property<long?>("SeveredItemId")
+                    .HasColumnType("bigint(20)");
+
                 b.Property<int>("Virulence")
                     .HasColumnType("int(11)");
 
@@ -15254,6 +15257,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("OwnerId")
                     .HasDatabaseName("FK_Infections_Bodies_idx");
+
+                b.HasIndex("SeveredItemId")
+                    .HasDatabaseName("FK_Infections_SeveredItems_idx");
 
                 b.HasIndex("WoundId")
                     .HasDatabaseName("FK_Infections_Wounds_idx");
@@ -35204,6 +35210,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("FK_Infections_Bodies");
 
+                b.HasOne("MudSharp.Models.GameItem", "SeveredItem")
+                    .WithMany()
+                    .HasForeignKey("SeveredItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("FK_Infections_SeveredItems");
+
                 b.HasOne("MudSharp.Models.Wound", "Wound")
                     .WithMany("Infections")
                     .HasForeignKey("WoundId")
@@ -35213,6 +35225,8 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("Bodypart");
 
                 b.Navigation("Owner");
+
+                b.Navigation("SeveredItem");
 
                 b.Navigation("Wound");
             });

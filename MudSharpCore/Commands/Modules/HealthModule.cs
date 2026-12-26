@@ -2146,7 +2146,7 @@ The syntax is:
 
     [PlayerCommand("Cure", "cure")]
     [CommandPermission(PermissionLevel.JuniorAdmin)]
-    [HelpInfo("cure", @"The #3cure#0 staff command heals a target's wounds. With no target it treats yourself. It can treat all wounds one stage, focus on a body part, restore blood, clear infections, advance bone-fracture healing, or fully clear wounds and related conditions with #3all#0.
+    [HelpInfo("cure", @"The #3cure#0 staff command heals a target's wounds. With no target it treats yourself. It can treat all wounds one stage, focus on a body part, restore blood, clear active body and part infections, advance bone-fracture healing, or fully clear wounds and related conditions with #3all#0.
 
 The syntax is:
 
@@ -2163,7 +2163,7 @@ The syntax is:
         if (ss.Peek().EqualToAny("help", "?"))
         {
             actor.Send(
-                "This command cures wounds or other ailments. The syntax is:\n\tcure <target> - cures all of the target's wounds one level of severity\n\tcure <target> <bodypart> - cures all of the target's wounds on a particular bodypart one level of severity.\n\tcure <target> all - removes all of a target's wounds, infections, refills blood\n\tcure <target> blood - adds 10% blood to the target\n\tcure <target> infections - removes all of the target's part infections\n\tcure <target> bones - cures all of the targets bone fractures 1 stage");
+                "This command cures wounds or other ailments. The syntax is:\n\tcure <target> - cures all of the target's wounds one level of severity\n\tcure <target> <bodypart> - cures all of the target's wounds on a particular bodypart one level of severity.\n\tcure <target> all - removes all of a target's wounds, infections, refills blood\n\tcure <target> blood - adds 10% blood to the target\n\tcure <target> infections - clears active body and part infections, leaving wound infections alone\n\tcure <target> bones - cures all of the targets bone fractures 1 stage");
         }
 
         IPerceivable target = ss.IsFinished ? actor : actor.Target(ss.PopSpeech());
@@ -2208,12 +2208,9 @@ The syntax is:
                 return;
             }
 
-            foreach (IInfection infection in tch.Body.PartInfections.ToList())
-            {
-                tch.Body.RemoveInfection(infection);
-            }
+			Body.Implementations.Body.CurePartInfections(tch.Body, tch.Body.PartInfections.ToList());
 
-            actor.Send("You remove all part infections for {0}.",
+            actor.Send("You remove all active body and part infections for {0}.",
                 target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreSelf));
             return;
         }
@@ -3320,7 +3317,7 @@ The syntax is:
 
     [PlayerCommand("Infect", "infect")]
     [CommandPermission(PermissionLevel.JuniorAdmin)]
-    [HelpInfo("infect", @"The #3infect#0 staff command creates an infection on a target wound or body part using the target location's infection settings. If you omit the final wound or body-part selection, it chooses an eligible one at random.
+    [HelpInfo("infect", @"The #3infect#0 staff command creates an infection on a target wound or body part using the target location's infection settings. It will not overwrite an infected wound or repeat the same infection on one part. If you omit the final selection, it chooses an eligible target at random.
 
 The syntax is:
 
@@ -3362,58 +3359,73 @@ The syntax is:
             return;
         }
 
-        Construction.ITerrain terrain = target.Location.Terrain(target);
-        if (ss.IsFinished)
-        {
-            if (targetWound)
-            {
-                IWound wound = target.Body.Wounds.Where(x => x.Infection == null && x.EligableForInfection())
-                                  .GetRandomElement();
-                wound.Infection = Infection.LoadNewInfection(terrain.PrimaryInfection, terrain.InfectionVirulence,
-                    0.0001, target.Body, wound, wound.Bodypart, terrain.InfectionMultiplier);
-                actor.OutputHandler.Send(
-                    $"You infect {target.HowSeen(actor, type: DescriptionType.Possessive)} wound \"{wound.Describe(WoundExaminationType.Omniscient, Outcome.MajorPass)}\"");
-                return;
-            }
+		if (target.Body.HealthStrategy.HealthStateModel != HealthStateModel.Organic)
+		{
+			actor.OutputHandler.Send("That body cannot support an organic infection.".ColourError());
+			return;
+		}
 
-            IBodypart bodypart = target.Body.Bodyparts.Concat(target.Body.Organs).GetRandomElement();
-            target.Body.AddInfection(Infection.LoadNewInfection(terrain.PrimaryInfection, terrain.InfectionVirulence,
-                0.0001, target.Body, null, bodypart, terrain.InfectionMultiplier));
-            actor.OutputHandler.Send(
-                $"You infect {target.HowSeen(actor, type: DescriptionType.Possessive)} bodypart \"{bodypart.FullDescription().Colour(Telnet.Yellow)}\"");
-            return;
-        }
+		var terrain = target.Location.Terrain(target);
+		if (targetWound)
+		{
+			var random = ss.IsFinished;
+			var wound = random
+				? target.Body.Wounds.Where(x => x.EligableForInfection()).GetRandomElement()
+				: target.Body.Wounds.GetFromItemListByKeyword(ss.PopSpeech(), actor);
+			if (wound is null)
+			{
+				actor.OutputHandler.Send(random
+					? "There is no eligible wound to infect.".ColourError()
+					: $"{target.HowSeen(actor, true)} has no such wound.");
+				return;
+			}
 
-        if (targetWound)
-        {
-            IWound wound = target.Body.Wounds.GetFromItemListByKeyword(ss.PopSpeech(), actor);
-            if (wound == null)
-            {
-                actor.OutputHandler.Send($"{target.HowSeen(actor, true)} has no such wound.");
-                return;
-            }
+			if (wound.Infection is not null)
+			{
+				actor.OutputHandler.Send("That wound is already infected.".ColourError());
+				return;
+			}
 
-            wound.Infection = Infection.LoadNewInfection(terrain.PrimaryInfection, terrain.InfectionVirulence, 0.0001,
-                target.Body, wound, wound.Bodypart, terrain.InfectionMultiplier);
-            actor.OutputHandler.Send(
-                $"You infect {target.HowSeen(actor, type: DescriptionType.Possessive)} wound \"{wound.Describe(WoundExaminationType.Omniscient, Outcome.MajorPass)}\"");
-            return;
-        }
+			if (wound is not (SimpleOrganicWound or BoneFracture) || wound.DamageType == DamageType.Necrotic)
+			{
+				actor.OutputHandler.Send("That wound cannot support an infection.".ColourError());
+				return;
+			}
 
-        IBodypart targetBodypart = target.Body.Bodyparts.Concat(target.Body.Organs)
-                                   .GetFromItemListByKeyword(ss.PopSpeech(), actor);
-        if (targetBodypart == null)
-        {
-            actor.OutputHandler.Send($"{target.HowSeen(actor, true)} has no such bodypart or organ.");
-            return;
-        }
+			wound.Infection = Infection.LoadNewInfection(terrain.PrimaryInfection, terrain.InfectionVirulence,
+				0.0001, target.Body, wound, wound.Bodypart, terrain.InfectionMultiplier);
+			actor.OutputHandler.Send(
+				$"You infect {target.HowSeen(actor, type: DescriptionType.Possessive)} wound \"{wound.Describe(WoundExaminationType.Omniscient, Outcome.MajorPass)}\"");
+			return;
+		}
 
-        target.Body.AddInfection(Infection.LoadNewInfection(terrain.PrimaryInfection, terrain.InfectionVirulence,
-            0.0001, target.Body, null, targetBodypart, terrain.InfectionMultiplier));
-        actor.OutputHandler.Send(
-            $"You infect {target.HowSeen(actor, type: DescriptionType.Possessive)} bodypart \"{targetBodypart.FullDescription().Colour(Telnet.Yellow)}\"");
-        return;
-    }
+		bool AlreadyInfected(IBodypart part) =>
+			target.Body.PartInfections.Any(x => x.Bodypart == part && x.InfectionType == terrain.PrimaryInfection);
+
+		var parts = target.Body.Bodyparts.Concat(target.Body.Organs);
+		var chooseRandomPart = ss.IsFinished;
+		var targetBodypart = chooseRandomPart
+			? parts.Where(x => !AlreadyInfected(x)).GetRandomElement()
+			: parts.GetFromItemListByKeyword(ss.PopSpeech(), actor);
+		if (targetBodypart is null)
+		{
+			actor.OutputHandler.Send(chooseRandomPart
+				? "There is no eligible bodypart or organ to infect.".ColourError()
+				: $"{target.HowSeen(actor, true)} has no such bodypart or organ.");
+			return;
+		}
+
+		if (AlreadyInfected(targetBodypart))
+		{
+			actor.OutputHandler.Send("That bodypart or organ already has this infection.".ColourError());
+			return;
+		}
+
+		target.Body.AddInfection(Infection.LoadNewInfection(terrain.PrimaryInfection, terrain.InfectionVirulence,
+			0.0001, target.Body, null, targetBodypart, terrain.InfectionMultiplier));
+		actor.OutputHandler.Send(
+			$"You infect {target.HowSeen(actor, type: DescriptionType.Possessive)} bodypart \"{targetBodypart.FullDescription().ColourName()}\"");
+	}
 
     [PlayerCommand("Exsanguinate", "exsanguinate")]
     [CommandPermission(PermissionLevel.JuniorAdmin)]

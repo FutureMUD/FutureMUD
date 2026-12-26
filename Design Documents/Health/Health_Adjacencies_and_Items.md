@@ -118,7 +118,11 @@ Current runtime corpse model types:
 ### Severed bodyparts
 Severed parts are part of the same conceptual system as corpses. Wounds can reference severed bodyparts, corpse models can describe severed remains, and cleanup or restoration flows may need to manage them explicitly.
 
-From a gameplay perspective, severing makes injury persistence visible and materially changes later surgery and corpse-state handling.
+When a body loses a part, its local infections stop affecting the donor. `Infections.SeveredItemId` identifies the exact item holding an infection from a removed part, organ or bone. A wound that travels with the item retains its existing wound link. An organ that remains on the donor keeps its active infections. Organ excision still removes the organ's wounds, while local infections follow the excised organ.
+
+Replantation and transplantation check the donor identity, the stored wound or item link, and the recipient's resulting anatomy before moving tissue. An unresolved claim stops the procedure and retains the item. Successful surgery transfers the same infection records to the recipient before consuming the item. Regrowth or a replacement with the same prototype cannot claim them. Discarding an item deletes the infections still bound to it through the item or its wounds.
+
+The migration leaves old item links empty. It does not infer a historical transfer from matching anatomy or delete ambiguous rows. See [saved infections and symptoms](Health_Core_Runtime.md#saved-infections-and-symptoms).
 
 ## Game Items in the Health System
 ### Items as wound owners

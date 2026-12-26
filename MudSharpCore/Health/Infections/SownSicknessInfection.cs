@@ -56,9 +56,9 @@ public sealed class SownSicknessInfection : SimpleInfection
 		character.AddEffect(_symptoms);
 	}
 
-	protected override void OnDelete()
+	protected override void RemoveInfectionSideEffects()
 	{
-		base.OnDelete();
+		base.RemoveInfectionSideEffects();
 		if (_symptoms is not null && Owner.Actor is ICharacter character)
 		{
 			character.RemoveEffect(_symptoms, true);

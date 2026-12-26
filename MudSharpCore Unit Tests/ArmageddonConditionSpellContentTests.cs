@@ -75,6 +75,44 @@ public partial class ArmageddonConditionSpellContentTests
 	}
 
 	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void CurePartInfections_ReloadedParentKeepsOnlyUnrelatedDisease(bool owned)
+	{
+		using var database = new InMemoryDatabaseTestScope();
+		var f = new Fixture();
+		f.Base.Body.SetupGet(x => x.Actor).Returns(f.Base.Actor.Object);
+		f.Base.Body.Setup(x => x.AddInfection(It.IsAny<IInfection>())).Callback<IInfection>(f.Infections.Add);
+		var child = new SpellDiseaseEffect(f.Base.Actor.Object, f.Parent,
+			owned ? InfectionType.SownSickness : InfectionType.Simple, Difficulty.Normal, 1, 1, "1", "1",
+			ownedFamily: owned ? "arm.effect.disease" : null, exposureVector: DrugVector.Touched);
+		f.Parent.AddSpellEffect(child);
+		f.Effects.Add(child);
+		child.InitialEffect();
+		var infection = (Infection)f.Infections.Single();
+		infection.InitialiseWithoutPersistence(91);
+		database.Context.Infections.Add(new MudSharp.Models.Infection { Id = 91, OwnerId = f.Base.Body.Object.Id });
+		database.Context.SaveChanges();
+		var sibling = f.LoadOwned(92, "other.family");
+		f.Parent.AddSpellEffect(sibling);
+		f.Effects.Add(sibling);
+		Assert.AreSame(infection, child.AppliedInfection);
+
+		MudSharp.Body.Implementations.Body.CurePartInfections(f.Base.Body.Object, [infection]);
+
+		Assert.IsFalse(database.Context.Infections.Any(x => x.Id == 91));
+		Assert.IsFalse(f.Effects.Contains(child));
+		Assert.AreSame(sibling, f.Parent.SpellEffects.Single());
+		var saved = f.Parent.SaveToXml(new Dictionary<IEffect, TimeSpan>());
+		var reloaded = (MagicSpellParent)Effect.LoadEffect(saved, f.Base.Actor.Object);
+		var remaining = (SpellDiseaseEffect)reloaded.SpellEffects.Single();
+		remaining.InitialEffect();
+		Assert.AreEqual(92L, remaining.AppliedInfectionId);
+		Assert.AreSame(f.Infections.Single(), remaining.AppliedInfection);
+		f.Base.Body.Verify(x => x.AddInfection(It.IsAny<IInfection>()), Times.Once);
+	}
+
+	[TestMethod]
 	public void SowSickness_PreparedBodyChangeRefusesBeforeNativeExposure()
 	{
 		var f = new Fixture(); var template = f.Template("sow_sickness");

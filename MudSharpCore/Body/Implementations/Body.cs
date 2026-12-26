@@ -781,10 +781,6 @@ public partial class Body : PerceiverItem, IBody
         {
             IWound newWound = WoundFactory.LoadWound(wound, Actor, Gameworld, this);
             _wounds.Add(newWound);
-            if (wound.Infections.Any())
-            {
-                newWound.Infection = Health.Infections.Infection.LoadInfection(wound.Infections.First(), this);
-            }
         }
 
         foreach (IGameItem item in Wounds.SelectNotNull(x => x.Lodged).ToArray())
@@ -817,20 +813,7 @@ public partial class Body : PerceiverItem, IBody
 
         RecalculatePartsAndOrgans();
 
-        foreach (Models.Infection item in body.Infections)
-        {
-            IInfection infection = Health.Infections.Infection.LoadInfection(item, this);
-
-            //If the wound is not null, then this infection belongs to the wound instead
-            //of the body part. Let its pointer expire, we don't need to hold onto it
-            if (infection.Wound == null)
-            {
-                if (infection.Bodypart != null || infection is MudSharp.Health.IDrugSymptomInfection)
-                {
-                    _partInfections.Add(infection);
-                }
-            }
-        }
+		LoadInfections(body.Infections);
 
         foreach (BodyDrugDose drug in body.BodiesDrugDoses)
         {

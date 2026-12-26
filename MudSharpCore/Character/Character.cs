@@ -1107,17 +1107,18 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                 continue;
             }
 
+			var location = infection.Key is { } part ? $"in your {part.FullDescription()}" : "throughout your body";
             if (intensity < 250.0)
             {
                 sb.AppendLine(
-                    $"You're pretty sure that you have an infection in your {infection.Key.FullDescription()}.".Colour(
+                    $"You're pretty sure that you have an infection {location}.".Colour(
                         Telnet.BoldYellow));
                 continue;
             }
 
             if (intensity < 300.0)
             {
-                sb.AppendLine($"You're positive that you have an infection in your {infection.Key.FullDescription()}."
+                sb.AppendLine($"You're positive that you have an infection {location}."
                     .Colour(Telnet.BoldOrange));
                 continue;
             }
@@ -1125,13 +1126,13 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
             if (intensity < 500.0)
             {
                 sb.AppendLine(
-                    $"You're positive that you have a pretty bad infection in your {infection.Key.FullDescription()}."
+                    $"You're positive that you have a pretty bad infection {location}."
                         .Colour(Telnet.Orange));
                 continue;
             }
 
             sb.AppendLine(
-                $"You have a very severe infection in your {infection.Key.FullDescription()}.".Colour(Telnet.BoldRed));
+                $"You have a very severe infection {location}.".Colour(Telnet.BoldRed));
             continue;
         }
 

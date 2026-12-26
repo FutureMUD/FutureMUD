@@ -86,6 +86,7 @@ public partial class Body
 
         HashSet<IBodypart> severedParts = Bodyparts.Where(x => x.DownstreamOfPart(bodypart)).ToHashSet();
         severedParts.Add(bodypart);
+		var removedParts = Organs.Cast<IBodypart>().Concat(Bones).ToHashSet();
         _severedRoots.Add(bodypart);
         _severedRoots.RemoveWhere(x => x.DownstreamOfPart(bodypart));
         BodypartsChanged = true;
@@ -120,14 +121,15 @@ public partial class Body
             Take(item);
         }
 
+		removedParts.ExceptWith(Organs);
+		removedParts.ExceptWith(Bones);
+		removedParts.UnionWith(severedParts);
         List<IWound> removedWounds =
             Wounds.Where(
-                      x => severedParts.Any(y => y.CountsAs(x.Bodypart)) ||
-                           severedParts.Any(y => y.Organs.Any(z => z.CountsAs(x.Bodypart))))
+                      x => removedParts.Contains(x.Bodypart) || severedParts.Any(y => y.CountsAs(x.Bodypart)))
                   .ToList();
         _wounds.RemoveAll(x => removedWounds.Contains(x));
 
-        _partInfections.RemoveAll(x => severedParts.Any(y => y.CountsAs(x.Bodypart)));
         List<IBodypart> severedPartsAndOrgans = severedParts.SelectMany(x => x.Organs).Distinct().Concat(severedParts).ToList();
         List<IBone> severedBones = severedParts.SelectMany(x => x.Bones).Distinct().ToList();
 
@@ -150,6 +152,7 @@ public partial class Body
             severedPartsAndOrgans.Any(y => y.CountsAs(x.GetSubtype<IPertainToBodypartEffect>()?.Bodypart)));
         IGameItem newPart = BodypartGameItemComponentProto.CreateNewSeveredBodypart(Actor, severedParts, wornItems,
             removedImplants.Select(x => x.Parent), severedBones, removedTattoos, removedWounds);
+		DetachInfections(newPart, removedParts, removedWounds);
         newPart.RoomLayer = Actor.Corpse?.Parent.RoomLayer ?? Actor.RoomLayer;
         if (Actor.Corpse != null)
         {
@@ -234,6 +237,7 @@ public partial class Body
         IGameItem newPart = BodypartGameItemComponentProto.CreateNewSeveredBodypart(Actor, new[] { organ },
             Enumerable.Empty<IGameItem>(), removedImplants.Select(x => x.Parent), Enumerable.Empty<IBone>(),
             Enumerable.Empty<ITattoo>(), Enumerable.Empty<IWound>());
+		DetachInfections(newPart, new HashSet<IBodypart> { organ }, []);
         if (Actor.Corpse != null)
         {
             newPart.GetItemType<ISeveredBodypart>().DecayPoints = Actor.Corpse.DecayPoints;
@@ -293,14 +297,14 @@ public partial class Body
         }
     }
 
-    public void RecalculatePartsAndOrgans()
-    {
-		using var exposureChange = MudSharp.Form.Material.EnvironmentalExposureService.Changing(this);
+	private (HashSet<IBodypart> Parts, HashSet<IOrganProto> Organs, HashSet<IBone> Bones)
+		CalculateAnatomy(IEnumerable<IBodypart> severedRoots)
+	{
         List<IAdditionalBodypartsMerit> merits = Merits.Concat(Actor.Merits)
                            .OfType<IAdditionalBodypartsMerit>()
                            .Where(x => x.Applies(Actor)).ToList();
 
-        List<IBodypart> severedParts = _severedRoots
+        List<IBodypart> severedParts = severedRoots
                            .Where(x => Prosthetics.All(y => !ProstheticTargetsBodypart(y, x)))
                            .Concat(merits.SelectMany(x => x.RemovedBodyparts(Actor)))
                            .Distinct()
@@ -328,6 +332,13 @@ public partial class Body
                             .Distinct()
                             .ToHashSet();
 
+		return (newBodyparts, organs, bones);
+	}
+
+    public void RecalculatePartsAndOrgans()
+    {
+		using var exposureChange = MudSharp.Form.Material.EnvironmentalExposureService.Changing(this);
+		var (newBodyparts, organs, bones) = CalculateAnatomy(_severedRoots);
         if (_bodyparts == null)
         {
             _bodyparts = newBodyparts;

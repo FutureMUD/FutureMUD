@@ -129,6 +129,12 @@ public class ReplantationProcedure : BodypartSpecificSurgicalProcedure
             return;
         }
 
+		if (patient.Body is Body.Implementations.Body body && !body.CanRestoreSeveredInfections(item))
+		{
+			surgeon.OutputHandler.Send("The tissue is incompatible with the recipient. The procedure stops and the tissue remains intact.".ColourError());
+			return;
+		}
+
         surgeon.OutputHandler.Handle(
             new EmoteOutput(new Emote(
                 $"@ finish|finishes {DescribeProcedureGerund(surgeon, patient, additionalArguments)}.", surgeon,
@@ -170,7 +176,8 @@ public class ReplantationProcedure : BodypartSpecificSurgicalProcedure
             patient.Body.AddTattoo(tattoo);
         }
 
-        foreach (IWound wound in item.Wounds)
+		var wounds = item.Wounds.ToList();
+        foreach (IWound wound in wounds)
         {
             patient.Body.AddWound(wound);
             wound.SetNewOwner(patient);
@@ -187,6 +194,7 @@ public class ReplantationProcedure : BodypartSpecificSurgicalProcedure
             content.InsertAtSource(patient);
         }
 
+		(patient.Body as Body.Implementations.Body)?.RestoreSeveredInfections(item, wounds);
         item.SeveredBodypartWasInstalledInABody();
         item.Parent.Delete();
         CreateMedicalFinalisationRequiredEffect(surgeon, patient, result, rootPart.UpstreamConnection,

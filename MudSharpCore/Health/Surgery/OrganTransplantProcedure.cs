@@ -141,6 +141,12 @@ public class OrganTransplantProcedure : BodypartSpecificSurgicalProcedure
             return;
         }
 
+		if (patient.Body is Body.Implementations.Body body && !body.CanRestoreSeveredInfections(item))
+		{
+			surgeon.OutputHandler.Send("The tissue is incompatible with the recipient. The procedure stops and the tissue remains intact.".ColourError());
+			return;
+		}
+
         surgeon.OutputHandler.Handle(
             new EmoteOutput(new Emote(
                 $"@ finish|finishes {DescribeProcedureGerund(surgeon, patient, additionalArguments)}.", surgeon,
@@ -162,6 +168,7 @@ public class OrganTransplantProcedure : BodypartSpecificSurgicalProcedure
         difficulty = difficulty.StageDown(result.CheckDegrees());
 
         patient.Body.RestoreOrgan(partOrgan);
+		(patient.Body as Body.Implementations.Body)?.RestoreSeveredInfections(item, []);
         item.Parent.Delete();
         CreateMedicalFinalisationRequiredEffect(surgeon, patient, result, entryPart,
             Difficulty.Normal, true);

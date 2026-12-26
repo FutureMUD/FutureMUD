@@ -226,7 +226,7 @@ public sealed partial class DiscordConnection : IDiscordConnection
 
     private void SendClientMessage(string message, bool truncate = true)
     {
-        if (_stream is null) { return; }
+        if (_stream is null || !Gameworld.GetStaticBool("UseDiscordBot")) { return; }
         if (truncate && !message.StartsWith("remote ", StringComparison.Ordinal) && message.Length > 18000)
         {
             message = message[..18000] + "\n[Output truncated]";
@@ -241,6 +241,11 @@ public sealed partial class DiscordConnection : IDiscordConnection
 
     public bool OpenTcpConnection()
     {
+        if (!Gameworld.GetStaticBool("UseDiscordBot"))
+        {
+            return false;
+        }
+
         try
         {
             _lastConnectionAttempt = DateTime.UtcNow;

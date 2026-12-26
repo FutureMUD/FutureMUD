@@ -24,6 +24,20 @@ namespace MudSharp_Unit_Tests;
 public partial class DiscordRemoteServiceTests
 {
 	[TestMethod]
+	public void OpenTcpConnection_Disabled_DoesNotReadEndpointOrCredentials()
+	{
+		var world = new Mock<IFuturemud>(MockBehavior.Strict);
+		world.Setup(x => x.GetStaticBool("UseDiscordBot")).Returns(false);
+		var bridge = new DiscordConnection(world.Object);
+
+		Assert.IsFalse(bridge.OpenTcpConnection());
+		bridge.NotifyAccountCreated("newcomer");
+		bridge.HandleMessages();
+		world.Verify(x => x.GetStaticBool("UseDiscordBot"), Times.AtLeastOnce);
+		world.VerifyNoOtherCalls();
+	}
+
+	[TestMethod]
 	public void BridgeWrite_ClosedTransport_DoesNotEscapeIntoGameplay()
 	{
 		Assert.IsFalse(DiscordConnection.TryWriteBridgeFrame(new FailingWriteStream(), [1, 2, 3]));

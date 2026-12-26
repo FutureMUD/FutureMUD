@@ -117,7 +117,10 @@ internal sealed record StoryDefinition(long TemplateId, string Name, string Ques
 			Question = Question,
 			DisplayOrder = 1
 		};
-		foreach (var option in Options.Append(new StoryOption(Abstain, "Abstain.", "You have abstained.", 0)))
+		var abstention = Opinion
+			? new StoryOption(Abstain, "Keep my counsel.", "I kept my counsel.", 0)
+			: new StoryOption(Abstain, "Abstain.", "You have abstained.", 0);
+		foreach (var option in Options.Append(abstention))
 		{
 			question.Answers.Add(new Models.ScriptedEventMultipleChoiceQuestionAnswer
 			{

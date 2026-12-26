@@ -23,6 +23,19 @@ namespace MudSharp_Unit_Tests;
 public class StoryAreaTests
 {
 	[TestMethod]
+	[DataRow(true, "Keep my counsel.", "I kept my counsel.")]
+	[DataRow(false, "Abstain.", "You have abstained.")]
+	public void Ballot_AbstentionUsesTheRightJournalVoice(bool opinion, string prompt, string journal)
+	{
+		var plan = Plan() with { Opinion = opinion };
+		var ballot = plan.Ballot(1, "Area", 11, Opened, Opened.AddHours(1));
+		var answer = ballot.MultipleChoiceQuestions.Single().Answers.Single(a => a.BallotOption == StoryDefinition.Abstain);
+		Assert.AreEqual(prompt, answer.DescriptionBeforeChoice);
+		Assert.AreEqual(journal, answer.DescriptionAfterChoice);
+		Assert.IsTrue(answer.EndsEvent);
+	}
+
+	[TestMethod]
 	public void OpinionPrelude_ResumesWithoutChoosingAWinnerOrRepeatingEffects()
 	{
 		var store = Store();

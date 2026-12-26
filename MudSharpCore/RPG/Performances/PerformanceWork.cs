@@ -25,7 +25,10 @@ public enum PerformanceVerb
 	Guard,
 	Stage,
 	Unstage,
-	Wait, Ask, EndScene
+	Wait,
+	// Stored numerically in work definitions. Keep scene-only cues clear of ordinary stage actions.
+	Ask = 20,
+	EndScene = 21
 }
 
 public sealed class PerformanceRole

@@ -38,6 +38,16 @@ public class NpcSceneTests
 	};
 
 	[TestMethod]
+	[DataRow(11, PerformanceVerb.Wait)]
+	[DataRow(20, PerformanceVerb.Ask)]
+	[DataRow(21, PerformanceVerb.EndScene)]
+	public void SavedWork_CueUsesStableVerbNumbers(int number, PerformanceVerb verb)
+	{
+		var cue = System.Text.Json.JsonSerializer.Deserialize<PerformanceCue>($"{{\"Verb\":{number}}}");
+		Assert.AreEqual(verb, cue!.Verb);
+	}
+
+	[TestMethod]
 	public void SceneValidation_RequiresRestrictedWorkAndForwardOnlyBranches()
 	{
 		var work = Scene();

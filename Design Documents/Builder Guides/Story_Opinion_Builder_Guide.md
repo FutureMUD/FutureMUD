@@ -10,7 +10,7 @@ An opinion consultation gathers personal responses. The same ending occurs for e
 
 ## Prepare a consultation
 
-Create a dedicated [Scripted Event template](Scripted_Login_Events_Builder_Guide.md) with exactly one multiple-choice question and at least two answers. Remove answer filters and on-choice progs, attendance and chargen assignment. An optional character filter selects the eligible PCs. Include an explicit uncertainty answer when appropriate. The system adds an abstention automatically.
+Create a dedicated [Scripted Event template](Scripted_Login_Events_Builder_Guide.md) with exactly one multiple-choice question and at least two answers. Remove answer filters and on-choice progs, attendance and chargen assignment. An optional character filter selects the eligible PCs. Include an explicit uncertainty answer when appropriate. The system adds “Keep my counsel.” automatically. It records “I kept my counsel.” in the journal. Leaving the event with `back` keeps the question open for a later reply.
 
 Create a Story Area and queue the template. The two durations are real minutes. For example, given area 1, template 42 and effect prog 103, enter
 

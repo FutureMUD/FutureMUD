@@ -95,6 +95,8 @@ shopper close
 
 Choose a budget at least as large as the quoted price, and set the next trip a little ahead of the local game clock. New simple shoppers start with a zero budget, accept-all selection progs, equal weighting, and empty-shop skipping enabled. The `shop` and `item` progs decide eligibility. `shopweight` and `itemweight` return numbers for weighted random selection. Start with the default item progs. For a custom item filter, use a Boolean prog taking Item. For an item weight, use a Number prog taking Item. Both can also take Merchandise as the second parameter and the quoted price as a Number third parameter. Older saved item progs declared with Shop first receive the selected shop until you replace them.
 
+The [optional shopper history job](../Core/Server_Maintenance.md#shopper-and-staff-investigations) can trim older diagnostic entries. A founder can inspect its age and per-shopper minimum with `maintenance show shopperlogs`. The latest `noshop` and `skipped` entries survive. Shop sales and accounting records have independent lifetimes.
+
 After the trip, run `shopper log "Harbour Weekly Buyer"`. Look for the selected shop, a `buy` line for the item, and `finish`. Check the shop's sale record, stock count and proceeds. A virtual purchase consumes the sold item or reduces a stack, and the native sale can trigger merchandise auto-reorder. With reorder enabled, a full shelf after the trip can coexist with a completed sale.
 
 | Observation | What to inspect |

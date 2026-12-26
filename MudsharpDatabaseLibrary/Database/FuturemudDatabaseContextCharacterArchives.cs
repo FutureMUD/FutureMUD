@@ -13,6 +13,7 @@ public partial class FuturemudDatabaseContext
 	{
 		modelBuilder.Entity<Models.Character>(entity =>
 		{
+			entity.Property(x => x.HasRetainedAttribution).HasDefaultValue(false);
 			entity.Property(x => x.IsArchived).HasDefaultValue(false).IsConcurrencyToken();
 			entity.ToTable("Characters", table => table.HasCheckConstraint("CK_Characters_BodyOrArchive",
 				"`BodyId` IS NOT NULL OR `IsArchived` = 1"));

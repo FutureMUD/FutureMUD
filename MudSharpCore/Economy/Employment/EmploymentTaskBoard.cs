@@ -3200,7 +3200,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 	private readonly List<IEmploymentScheduledTaskRule> _scheduledRules = new();
 	private readonly List<IEmploymentConditionPredicate> _conditionPredicates = new();
 	private readonly List<IEmploymentScheduledRuleTemplate> _scheduledRuleTemplates = new();
-	private readonly List<IEmploymentActiveTask> _activeTasks = new();
+	private readonly LinkedList<IEmploymentActiveTask> _activeTasks = new();
 	private readonly IEmploymentPersistenceStore? _persistence;
 
 	public EmploymentTaskBoard(IEmploymentHost host)
@@ -3216,7 +3216,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		_host = host;
 		_persistence = persistence;
 		_scheduledRules.AddRange(scheduledRules);
-		_activeTasks.AddRange(activeTasks);
+		foreach (var task in activeTasks) PublishTask(task);
 		_conditionPredicates.AddRange(conditionPredicates ?? []);
 		_scheduledRuleTemplates.AddRange(scheduledRuleTemplates ?? []);
 	}
@@ -3621,7 +3621,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		{
 			IdempotencyKey = string.IsNullOrWhiteSpace(idempotencyKey) ? string.Empty : idempotencyKey.Trim()
 		};
-		Lending.LoanService.PublishOnCommit(() => _activeTasks.Add(task));
+		Lending.LoanService.PublishOnCommit(() => PublishTask(task));
 		_persistence?.SaveActiveTask(task);
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCreated, authorisedBy,
 			$"Created active task {name}.", task.CorrelationId);
@@ -4093,7 +4093,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 			_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCreated, null, description, task.CorrelationId);
 		}
 
-		_activeTasks.Add(task);
+		PublishTask(task);
 		concrete.MarkSpawned(now);
 		_host.DebugEmployment($"Scheduled task rule {concrete.Name} spawned active task {task.CorrelationId}.");
 		return [task];

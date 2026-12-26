@@ -2849,25 +2849,35 @@ The syntax is as follows:
         double decay = 1000;
         if (!ss.IsFinished)
         {
-            if (!double.TryParse(ss.PopSpeech(), out decay))
+            if (!double.TryParse(ss.PopSpeech(), actor, out decay) || !double.IsFinite(decay) || !ss.IsFinished)
             {
                 actor.Send("How much decay do you want to add to corpses in this room?");
                 return;
             }
         }
 
-		// This storyteller maintenance command deliberately modifies every corpse in the room.
-		foreach (ICorpse item in
-                 actor.Location.LayerGameItems(actor.RoomLayer).SelectNotNull(x => x.GetItemType<ICorpse>()))
-        {
-            item.DecayPoints += decay;
-        }
+		var items = actor.Location.LayerGameItems(actor.RoomLayer).ToArray();
+		var corpses = items.SelectNotNull(x => x.GetItemType<ICorpse>()).ToArray();
+		var parts = items.SelectNotNull(x => x.GetItemType<ISeveredBodypart>()).ToArray();
+		if (corpses.Any(x => !double.IsFinite(x.DecayPoints + decay)) ||
+		    parts.Any(x => !double.IsFinite(x.DecayPoints + decay)))
+		{
+			actor.Send("That would put at least one set of remains outside the supported range.".ColourError());
+			return;
+		}
 
-        foreach (ISeveredBodypart item in actor.Location.LayerGameItems(actor.RoomLayer)
-                                  .SelectNotNull(x => x.GetItemType<ISeveredBodypart>()))
-        {
-            item.DecayPoints += decay;
-        }
+		// Explicit staff edits must survive a restart even below the passive decay save threshold.
+		foreach (var corpse in corpses)
+		{
+			corpse.DecayPoints += decay;
+			corpse.Changed = true;
+		}
+
+		foreach (var part in parts)
+		{
+			part.DecayPoints += decay;
+			part.Changed = true;
+		}
 
         actor.Send("You add {0:N} decay points to all corpses in the room.", decay);
     }

@@ -1,122 +1,301 @@
 #nullable enable
 
-using Microsoft.EntityFrameworkCore;
-using MudSharp.Character;
-using MudSharp.Database;
-using MudSharp.Framework;
-using MudSharp.GameItems.Interfaces;
-using MudSharp.Magic;
-using MudSharp.Magic.Lifecycle;
-using MudSharp.NPC;
+using System.Globalization;
+using MudSharp.Accounts;
+using MudSharp.Effects.Concrete;
 
 namespace MudSharp.Commands.Modules;
 
 public partial class ImplementorModule
 {
-	private static void WithAllPCsLoaded(IFuturemud gameworld, Action maintenance)
+	private const string MaintenanceHelp = @"Founders can review, run and schedule the engine's built-in maintenance tasks. All times are real UTC.
+
+	#3maintenance#0 - list tasks and see when they are due
+	#3maintenance show <task>#0 - see scope, schedule, last result and scan position
+	#3maintenance history <task>#0 - see the ten most recent results (orphan scans omit empty pages)
+	#3maintenance preview <task>#0 - inspect the next pass without advancing the scan
+	#3maintenance run <task>#0 - run one pass, even when automatic runs are off
+	#3maintenance schedule <task> <interval> [HH:mm]#0 - repeat at an interval, optionally starting at a specified UTC time
+	#3maintenance retain <task> <days|default> [minimum]#0 - set real days to keep, with an optional row minimum for shopperlogs
+	#3maintenance hold <playerlogs|npclogs> <account ID>#0 - protect an account in this log
+	#3maintenance release <playerlogs|npclogs> <account ID>#0 - remove that protection
+	#3maintenance disable <task>#0 - stop automatic runs
+	#3maintenance reset <task>#0 - restore the built-in schedule and keep the scan position
+
+Use whole minutes, hours or days, from #31m#0 to #3365d#0. For example, #3maintenance schedule visits 1d 03:30#0 runs daily at 03:30 UTC. Missed intervals run once when possible. Only one pass runs at a time.
+
+Retention is independent of scheduling. Use 1 to 36500 real days. For example, #3maintenance retain shopperlogs 90d 50#0 keeps at least 50 rows per shopper. The minimum may be 0 to 1000. Restoring defaults preserves holds. Changing retention or holds restarts that scan.
+
+Changes and destructive passes require confirmation. The pass checks current eligibility when it runs. Inspect a failed or interrupted task before resuming it. Use #3maintenance run orphans#0 to page through possible orphaned items. That task cannot delete anything.";
+
+	[PlayerCommand("Maintenance", "maintenance")]
+	[CommandPermission(PermissionLevel.Founder)]
+	[HelpInfo("maintenance", MaintenanceHelp, AutoHelp.HelpArg)]
+	protected static void Maintenance(ICharacter actor, string input)
 	{
-		var loadedPCs = new List<ICharacter>();
-		Exception? maintenanceFailure = null;
-		try
+		if (!CanMaintain(actor) || actor.Gameworld.ServerMaintenance is not { } service)
 		{
-			EnsureAllPCsAreLoaded(gameworld, loadedPCs);
-			maintenance();
+			actor.Send("Maintenance requires a founder account and a running maintenance service.".ColourError());
+			return;
 		}
-		catch (Exception ex)
+
+		var ss = new StringStack(input.RemoveFirstWord());
+		var action = ss.PopSpeech().ToLowerInvariant();
+		if (action is "" or "list" && ss.IsFinished)
 		{
-			maintenanceFailure = ex;
-			throw;
-		}
-		finally
-		{
-			try
+			var rows = service.Tasks.Select(x => new[]
 			{
-				CleanupAllPCsLoaded(gameworld, loadedPCs);
-			}
-			catch (Exception cleanupFailure) when (maintenanceFailure is not null)
-			{
-				throw new AggregateException("Maintenance and temporary PC cleanup both failed.", maintenanceFailure, cleanupFailure);
-			}
+				x.Key.ColourName(), ScheduleText(x.IntervalMinutes, actor),
+				x.Retention is { } policy ? $"{policy.Days.ToString("N0", actor)}d".ColourValue() : "-",
+				x.Paused ? "Paused".ColourError() : DueText(x.NextRunUtc, actor),
+				x.Outcome.Colour(x.Paused ? Telnet.Red : Telnet.Green),
+				x.LastFinishedUtc?.ToString("yyyy-MM-dd HH:mm", actor) ?? "-"
+			});
+			actor.Send("Server maintenance (UTC)\n" +
+				StringUtilities.GetTextTable(rows, new[] { "Task", "Interval", "Keep", "Next", "Status", "Last finish" }, actor, Telnet.Green) +
+				$"\nUse {"maintenance show <task>".ColourCommand()} or {"help maintenance".ColourCommand()}.");
+			return;
 		}
+
+		var key = ss.PopSpeech().ToLowerInvariant();
+		var task = service.Tasks.FirstOrDefault(x => x.Key == key);
+		if (task is null)
+		{
+			actor.Send($"Choose a task from {service.Tasks.Select(x => x.Key.ColourName()).ListToString()}. See {"help maintenance".ColourCommand()}.");
+			return;
+		}
+
+		switch (action)
+		{
+			case "show" when ss.IsFinished:
+				actor.Send(DescribeTask(task, actor));
+				return;
+			case "history" when ss.IsFinished:
+				actor.Send(DescribeHistory(task, actor));
+				return;
+			case "preview" when ss.IsFinished:
+				actor.Send(task.Description + RetentionText(task, actor));
+				SendMaintenance(actor, service.Preview(key));
+				return;
+			case "run" when ss.IsFinished:
+				if (task.ReportOnly)
+				{
+					SendMaintenance(actor, service.Run(key, task.Revision, actor.Account.Id));
+					return;
+				}
+				ConfirmMaintenance(actor, service, [task], $"Run one pass of {key.ColourName()} now",
+					id => SendMaintenance(actor, service.Run(key, task.Revision, id)));
+				return;
+			case "disable" when ss.IsFinished:
+			case "reset" when ss.IsFinished:
+				var reset = action == "reset";
+				var target = reset ? $"Restore the built-in schedule ({ScheduleText(task.DefaultMinutes, actor)})" :
+					"Disable automatic runs";
+				ConfirmMaintenance(actor, service, [task], $"{target} for {key.ColourName()}",
+					id => SendMaintenance(actor, service.Configure(key, task.Revision, id, null, null, reset)));
+				return;
+			case "retain":
+			case "retention":
+				if (task.Retention is not { } current || task.DefaultRetention is not { } defaults)
+				{
+					actor.Send("That task has no adjustable retention window here.".ColourError());
+					return;
+				}
+
+				var window = ss.PopSpeech().ToLowerInvariant();
+				var restore = window == "default";
+				var days = defaults.Days;
+				if (!restore && !TryMaintenanceDays(window, out days)) break;
+				int? minimum = null;
+				if (!ss.IsFinished)
+				{
+					if (restore || current.MinimumPerShopper is null ||
+					    !int.TryParse(ss.PopSpeech(), NumberStyles.None, CultureInfo.InvariantCulture, out var floor) ||
+					    floor is < 0 or > ServerMaintenanceService.MaximumShopperMinimum || !ss.IsFinished) break;
+					minimum = floor;
+				}
+
+				var rowsToKeep = restore ? defaults.MinimumPerShopper : minimum ?? current.MinimumPerShopper;
+				var extra = rowsToKeep is { } n
+					? $" with a minimum of {n.ToString("N0", actor)} {"row".Pluralise(n != 1)} per shopper"
+					: "";
+				ConfirmMaintenance(actor, service, [task],
+					$"Set {key.ColourName()} retention to {days.ToString("N0", actor).ColourValue()} real {"day".Pluralise(days != 1)}{extra} and restart the scan without changing the schedule or holds",
+					id => SendMaintenance(actor, service.SetRetention(key, task.Revision, id, restore ? null : days, minimum)));
+				return;
+			case "hold":
+			case "release":
+				if (task.Retention?.HeldAccountIds is not { } holds ||
+				    !long.TryParse(ss.PopSpeech(), NumberStyles.None, CultureInfo.InvariantCulture, out var account) ||
+				    account <= 0 || !ss.IsFinished) break;
+				var holding = action == "hold";
+				if (holding == holds.Contains(account))
+				{
+					actor.Send(holding ? "That account is already on hold." : "That account is not on hold.");
+					return;
+				}
+
+				var name = ServerMaintenanceJobs.Read(db => db.Accounts.Where(x => x.Id == account)
+					.Select(x => x.Name).SingleOrDefault());
+				if (holding && name is null)
+				{
+					actor.Send("There is no such account.".ColourError());
+					return;
+				}
+
+				var accountLabel = $"#{account.ToString("N0", actor)} {name}".TrimEnd().ColourName();
+				ConfirmMaintenance(actor, service, [task], holding
+						? $"Protect account {accountLabel} from {key.ColourName()} cleanup"
+						: $"Release account {accountLabel} and allow expired {key.ColourName()} entries to be deleted on the next pass",
+					id => SendMaintenance(actor, service.SetAccountHold(key, task.Revision, id, account, holding)));
+				return;
+			case "schedule":
+				if (!TryMaintenanceInterval(ss.PopSpeech(), out var minutes)) break;
+				TimeOnly? first = null;
+				if (!ss.IsFinished)
+				{
+					var time = ss.PopSpeech();
+					// TimeOnly can normalise 24:00 to 00:00. Require the exact clock time we will display.
+					if (!ss.IsFinished || !TimeOnly.TryParseExact(time, "HH:mm", CultureInfo.InvariantCulture,
+						    DateTimeStyles.None, out var anchor) ||
+					    time != anchor.ToString("HH:mm", CultureInfo.InvariantCulture)) break;
+					first = anchor;
+				}
+				var start = first is null ? "after one interval" : $"at the next {first:HH:mm} UTC";
+				ConfirmMaintenance(actor, service, [task],
+					$"Run {key.ColourName()} every {ScheduleText(minutes, actor)}, starting {start}",
+					id => SendMaintenance(actor, service.Configure(key, task.Revision, id, minutes, first)));
+				return;
+		}
+
+		actor.Send(MaintenanceHelp.SubstituteANSIColour());
 	}
 
-	private static void CleanupDeadMaintenanceNpcs(IFuturemud gameworld)
+	internal static bool TryMaintenanceDays(string text, out int days)
 	{
-		using var isolated = FMDB.BeginIndependentScope();
-		using var db = new FMDB();
-		var candidates = FMDB.Context.Npcs.AsNoTracking()
-			.Where(x => x.Character!.State == (int)CharacterState.Dead && !x.Character.IsArchived)
-			.Select(x => new { x.CharacterId, x.Character!.BodyId }).ToArray();
-		var corpses = gameworld.Items.Where(x => !x.Deleted).SelectNotNull(x => x!.GetItemType<ICorpse>()).ToArray();
-		var parts = gameworld.Items.Where(x => !x.Deleted).SelectNotNull(x => x!.GetItemType<ISeveredBodypart>()).ToArray();
-		var archived = 0; var retained = 0; var failed = 0;
-		foreach (var candidate in candidates)
-		{
-			try
-			{
-				string diagnostic;
-				if (corpses.Any(x => x.RepresentsFinalCharacterDeath && x.OriginalCharacter?.Id == candidate.CharacterId) ||
-				    parts.Any(x => x.OriginalCharacterId == candidate.CharacterId))
-				{
-					diagnostic = "Physical remains still reference this canonical identity.";
-				}
-				else
-				{
-					var lifecycles = FMDB.Context.MagicSpellLifecycles.AsNoTracking().Include(x => x.Entities)
-						.Where(x => x.Entities.Any(y => y.Kind == (int)SpellOwnedEntityKind.AutonomousCharacter &&
-							y.EntityId == candidate.CharacterId)).ToArray().Select(SpellOwnedLifecycleStore.Read).ToArray();
-					if (TryArchiveMaintenanceNpc(gameworld, candidate.CharacterId, candidate.BodyId, lifecycles,
-						    RuntimeClock.UtcNow, out diagnostic))
-					{
-						archived++;
-						continue;
-					}
-				}
-				retained++;
-				gameworld.SystemMessage($"Retained dead NPC #{candidate.CharacterId}: {diagnostic}", true);
-			}
-			catch (Exception ex)
-			{
-				// A post-commit runtime failure can already have archived the graph. Do not claim retention or success.
-				failed++;
-				gameworld.SystemMessage($"Archival attempt for dead NPC #{candidate.CharacterId} failed: {ex.Message}. Inspect its lifecycle before retrying.", true);
-			}
-		}
-		gameworld.SystemMessage($"Archived {archived} eligible spell-owned dead NPCs; retained {retained} dead NPCs; failed {failed} archival attempts.", true);
+		var number = text.EndsWith('d') || text.EndsWith('D') ? text.AsSpan(0, text.Length - 1) : text.AsSpan();
+		return int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out days) &&
+		       days is >= 1 and <= ServerMaintenanceService.MaximumRetentionDays;
 	}
 
-	private static bool TryArchiveMaintenanceNpc(IFuturemud gameworld, long characterId, long? bodyId,
-		IReadOnlyList<SpellOwnedLifecycle> lifecycles, DateTime nowUtc, out string diagnostic)
+	internal static bool TryMaintenanceInterval(string text, out int minutes)
 	{
-		if (lifecycles.Count != 1)
+		minutes = 0;
+		if (text.Length < 2 || !int.TryParse(text.AsSpan(0, text.Length - 1), NumberStyles.None,
+			    CultureInfo.InvariantCulture, out var count) || count < 1) return false;
+		var scale = char.ToLowerInvariant(text[^1]) switch { 'm' => 1, 'h' => 60, 'd' => 1440, _ => 0 };
+		if (scale == 0 || count > ServerMaintenanceService.MaximumMinutes / scale) return false;
+		minutes = count * scale;
+		return true;
+	}
+
+	private static bool CanMaintain(ICharacter actor) =>
+		actor.PermissionLevel == PermissionLevel.Founder && actor.Account is { Id: > 0, Authority.Level: PermissionLevel.Founder };
+
+	private static string DueText(DateTime? utc, ICharacter actor) =>
+		utc?.ToString("yyyy-MM-dd HH:mm", actor).ColourValue() ?? "-";
+
+	private static string ScheduleText(int? minutes, ICharacter actor) =>
+		minutes is { } amount ? TimeSpan.FromMinutes(amount).Describe(actor).ColourValue() : "Off";
+
+	private static string RetentionText(MaintenanceTaskInfo task, ICharacter actor)
+	{
+		if (task.Retention is not { } policy || task.DefaultRetention is not { } defaults) return "";
+		var text = new StringBuilder();
+		text.Append($"\nKeep {policy.Days.ToString("N0", actor).ColourValue()} real {"day".Pluralise(policy.Days != 1)} (default {defaults.Days.ToString("N0", actor)}).");
+		if (policy.MinimumPerShopper is { } floor)
+			text.Append($" Keep at least {floor.ToString("N0", actor).ColourValue()} {"row".Pluralise(floor != 1)} per shopper (default {defaults.MinimumPerShopper!.Value.ToString("N0", actor)}).");
+		if (policy.HeldAccountIds is { } holds)
+			text.Append(holds.Count == 0 ? " No account holds." :
+				$"\nAccounts on hold in this log: {holds.Select(id => $"#{id.ToString("N0", actor)}".ColourValue()).ListToString()}.");
+		if (policy.ChangedByAccountId is { } id)
+			text.Append($" Last retention change by account #{id.ToString("N0", actor)}.");
+		return text.ToString();
+	}
+
+	private static string DescribeTask(MaintenanceTaskInfo task, ICharacter actor)
+	{
+		var sb = new StringBuilder();
+		sb.AppendLine($"{task.Key.ColourName()} {(task.ReportOnly ? "(report only)" : "")}".TrimEnd());
+		sb.AppendLine(task.Description + RetentionText(task, actor));
+		sb.AppendLine($"Automatic interval {ScheduleText(task.IntervalMinutes, actor)}. Built-in interval {ScheduleText(task.DefaultMinutes, actor)}.");
+		sb.AppendLine(task.ConfiguredByAccountId is { } staff ? $"Configured by account #{staff.ToString("N0", actor)}." : "Using the built-in schedule.");
+		sb.AppendLine(task.Paused ? "Automatic runs paused. Inspect before retrying or changing this schedule.".ColourError() :
+			$"Next run (UTC) {DueText(task.NextRunUtc, actor)}");
+		if (task.Cursor != 0)
 		{
-			diagnostic = "No unique creation-proven spell lifecycle; retain the canonical identity, body and history.";
-			return false;
+			var position = task.Retention?.HeldAccountIds is null ? "Continue after" : "Resume at command";
+			sb.AppendLine($"{position} #{task.Cursor.ToString("N0", actor).ColourValue()}.");
 		}
-		var lifecycle = lifecycles[0];
-		if (bodyId is not > 0 || !lifecycle.MayRemoveOwnedEntities ||
-		    lifecycle.State is not (SpellLifecycleState.Retiring or SpellLifecycleState.RemainsPending) ||
-		    lifecycle.DeathObservedUtc is null ||
-		    lifecycle.Entities.Count(x => x.Kind == SpellOwnedEntityKind.AutonomousCharacter) != 1 ||
-		    !lifecycle.Entities.Any(x => x.Kind == SpellOwnedEntityKind.AutonomousCharacter && x.Id == characterId) ||
-		    lifecycle.Entities.Count(x => x.Kind == SpellOwnedEntityKind.Body) != 1 ||
-		    !lifecycle.Entities.Any(x => x.Kind == SpellOwnedEntityKind.Body && x.Id == bodyId) ||
-		    lifecycle.Entities.Any(x => x.Kind is SpellOwnedEntityKind.CharacterInstance or SpellOwnedEntityKind.Room or SpellOwnedEntityKind.Exit))
+		var by = task.LastStartedUtc is null ? "" : task.LastRunByAccountId is { } id ? $" by account #{id.ToString("N0", actor)}" : " automatically";
+		sb.AppendLine($"Last pass{by} (UTC) {DueText(task.LastStartedUtc, actor)} to {DueText(task.LastFinishedUtc, actor)}");
+		sb.AppendLine(task.Outcome.Colour(task.Paused ? Telnet.Red : Telnet.Green));
+		return sb.Append(task.Result).ToString();
+	}
+
+	private static string DescribeHistory(MaintenanceTaskInfo task, ICharacter actor)
+	{
+		var sb = new StringBuilder();
+		sb.AppendLine($"Recent {task.Key.ColourName()} passes, newest first (UTC)");
+		if (task.ReportOnly) sb.AppendLine("Empty, complete scans are omitted. The latest pass is always shown by maintenance show.");
+		if (task.History.Count == 0) sb.AppendLine("No saved results.");
+		foreach (var entry in task.History)
 		{
-			diagnostic = "The lifecycle does not prove eligible retiring NPC ownership and correlated death; retain the physical graph.";
-			return false;
+			var source = entry.AccountId is { } id ? $"Account #{id.ToString("N0", actor)}" : "Automatic";
+			var elapsed = entry.FinishedUtc - entry.StartedUtc;
+			sb.AppendLine($"{entry.StartedUtc.ToString("yyyy-MM-dd HH:mm:ss", actor).ColourValue()}  {source}  " +
+				$"{entry.Outcome.Colour(entry.Outcome == "Succeeded" ? Telnet.Green : Telnet.Red)}  " +
+				$"{Math.Max(0, elapsed.TotalMilliseconds).ToString("N0", actor)} ms");
+			sb.AppendLine(entry.Result);
 		}
-		if (gameworld.CharacterArchives is not { } archives)
+		return sb.ToString();
+	}
+
+	private static void SendMaintenance(ICharacter actor, MaintenanceReply reply) =>
+		actor.Send(reply.Success ? reply.Message : reply.Message.ColourError());
+
+	private static void ConfirmMaintenance(ICharacter actor, IServerMaintenance service, MaintenanceTaskInfo[] tasks,
+		string description, Action<long> accepted)
+	{
+		if (actor.EffectsOfType<IProposalEffect>().Any(x => x.Proposal.Keywords.Contains("maintenance")))
 		{
-			diagnostic = "The archive service is unavailable; retain the physical graph.";
-			return false;
+			actor.Send($"Resolve your existing maintenance proposal first. Use {"accept ?".ColourCommand()} to see pending proposals.");
+			return;
 		}
-		var npc = gameworld.TryGetCharacter(characterId, true);
-		if (npc is not INPC || npc.Id != characterId || npc.Body?.Id != bodyId)
+
+		var accountId = actor.Account.Id;
+		actor.Send(string.Join("\n", tasks.Select(x => x.Description + RetentionText(x, actor) +
+			(x.Paused ? $"\n{x.Outcome}. {x.Result}".ColourError() : ""))) +
+			$"\n{description}? This uses the eligible records at execution time.\nUse {"accept maintenance".ColourCommand()} or {"decline maintenance".ColourCommand()} within two minutes.");
+		void Cancel() => actor.Send("You leave maintenance unchanged.");
+		actor.AddEffect(new Accept(actor, new GenericProposal(_ =>
 		{
-			diagnostic = "The exact owned native NPC and body could not be resolved; retain the physical graph.";
-			return false;
+			if (!CanMaintain(actor) || actor.Account.Id != accountId || !ReferenceEquals(service, actor.Gameworld.ServerMaintenance) ||
+			    tasks.Any(x => !service.Tasks.Any(current => current.Key == x.Key && current.Revision == x.Revision)))
+			{
+				actor.Send("Authority or task state changed. Review the current settings and try again.".ColourError());
+				return;
+			}
+
+			accepted(accountId);
+		}, _ => Cancel(), Cancel, description, "maintenance", tasks[0].Key)), TimeSpan.FromMinutes(2));
+	}
+
+	private static void ConfirmLegacyRemains(ICharacter actor)
+	{
+		if (!CanMaintain(actor) || actor.Gameworld.ServerMaintenance is not { } service)
+		{
+			actor.Send("Founder maintenance is unavailable.".ColourError());
+			return;
 		}
-		return archives.TryArchiveNpc(lifecycle.Origin.Id, lifecycle.Version, npc, nowUtc, out diagnostic);
+
+		var corpses = service.Tasks.Single(x => x.Key == "corpses");
+		var npcs = service.Tasks.Single(x => x.Key == "deadnpcs");
+		ConfirmMaintenance(actor, service, [corpses, npcs], "Run one corpse and one dead NPC pass now", id =>
+		{
+			var first = service.Run(corpses.Key, corpses.Revision, id);
+			SendMaintenance(actor, first);
+			if (first.Success) SendMaintenance(actor, service.Run(npcs.Key, npcs.Revision, id));
+		});
 	}
 }

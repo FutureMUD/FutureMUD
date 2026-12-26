@@ -16,6 +16,8 @@ namespace MudSharp.Models
         public decimal AuctionListingFeeFlat { get; set; }
         public decimal AuctionListingFeeRate { get; set; }
         public string Definition { get; set; }
+		public DateTime? LegacyResultsRecordedUtc { get; set; }
+		public virtual ICollection<EstateAuctionEvidence> EstateEvidence { get; set; } = new List<EstateAuctionEvidence>();
         public double DefaultListingTime { get; set; }
 
         public virtual EconomicZone EconomicZone { get; set; }

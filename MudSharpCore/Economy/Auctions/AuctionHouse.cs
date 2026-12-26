@@ -68,8 +68,10 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                 AuctionListingFeeRate = AuctionListingFeeRate,
                 AuctionHouseRoomId = room.Id,
                 DefaultListingTime = DefaultListingTime.TotalSeconds,
-                Definition = SaveDefinition().ToString()
+                Definition = SaveDefinition().ToString(),
+				LegacyResultsRecordedUtc = DateTime.UtcNow
             };
+			_definitionFingerprint = Fingerprint(dbitem.Definition);
             FMDB.Context.AuctionHouses.Add(dbitem);
             FMDB.Context.SaveChanges();
             _id = dbitem.Id;
@@ -415,6 +417,8 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                 continue;
             }
 
+			// This retry discharges the whole amount for the target. Keep the original sale-time flag.
+			MarkDeferredPaymentSettled(payment.Key, payment.Value);
             _sellerPaymentsOwed.Remove(payment.Key);
             Changed = true;
         }
@@ -576,6 +580,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                 : CharacterInstanceIdentityComparer.FrameworkItemId(item.PayoutTarget),
             PayoutTargetType = item.PayoutTarget?.FrameworkItemType,
             SoldToId = winningBid?.BidderId ?? 0L,
+			QueuedProceeds = !paid && winningBid != null && sellerProceeds > 0M ? sellerProceeds : null,
             PaidOutAtTime = paid
         });
         Changed = true;
@@ -606,11 +611,15 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         AuctionListingFeeRate = dbitem.AuctionListingFeeRate;
         DefaultListingTime = TimeSpan.FromSeconds(dbitem.DefaultListingTime);
 
+		_definitionFingerprint = Fingerprint(dbitem.Definition);
+		foreach (var evidence in dbitem.EstateEvidence)
+			_estateEvidence[EvidenceKey(evidence.EstateId, evidence.AssetId, evidence.AssetType)] = evidence.HadUnsold;
         XElement definition = XElement.Parse(dbitem.Definition);
         foreach (XElement result in definition.Elements("Result"))
         {
             _auctionResults.Add(new AuctionResult
             {
+				RecordedUtc = RecordedAt(result, dbitem.LegacyResultsRecordedUtc),
                 AssetId = long.Parse(result.Attribute("assetid")?.Value ?? result.Attribute("itemid")?.Value ?? "0"),
                 AssetType = result.Attribute("assettype")?.Value ?? "GameItem",
                 Sold = bool.Parse(result.Attribute("sold").Value),
@@ -628,6 +637,8 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                     var value => value
                 },
                 PayoutTargetType = result.Attribute("payouttype")?.Value,
+				QueuedProceeds = (decimal?)result.Attribute("queuedproceeds"),
+				DeferredPaymentSettled = (bool?)result.Attribute("paidlater") == true,
                 PaidOutAtTime = bool.Parse(result.Attribute("paid").Value)
             });
         }
@@ -717,6 +728,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         dbitem.ProfitsBankAccountId = ProfitsBankAccount?.Id;
         dbitem.DefaultListingTime = DefaultListingTime.TotalSeconds;
         dbitem.Definition = SaveDefinition().ToString();
+		_definitionFingerprint = Fingerprint(dbitem.Definition);
         Changed = false;
     }
 

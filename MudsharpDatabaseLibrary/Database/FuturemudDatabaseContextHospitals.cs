@@ -196,6 +196,8 @@ public partial class FuturemudDatabaseContext
 		modelBuilder.Entity<HospitalServiceRequest>(entity =>
 		{
 			entity.ToTable("HospitalServiceRequests");
+			entity.HasIndex(x => new { x.CompletedAtUtc, x.Id })
+				.HasDatabaseName("IX_HospitalServiceRequests_History");
 			entity.HasKey(e => e.Id).HasName("PRIMARY");
 
 			entity.HasIndex(e => e.HospitalId).HasDatabaseName("FK_HospitalServiceRequests_Hospitals_idx");

@@ -20,11 +20,16 @@ public static class PhysicalReferenceGuard
 	private sealed record Payload(long Id, string? Value);
 
 	public static IQueryable<ComponentRow> RemainsComponents(FuturemudDatabaseContext context, long? excludingItemId = null) =>
+		ReferenceComponents(context, excludingItemId, true, false);
+
+	private static IQueryable<ComponentRow> ReferenceComponents(FuturemudDatabaseContext context, long? excludingItemId,
+		bool remains, bool creators) =>
 		from component in context.GameItemComponents.AsNoTracking()
 		join prototype in context.GameItemComponentProtos.AsNoTracking()
 			on new { Id = component.GameItemComponentProtoId, Revision = component.GameItemComponentProtoRevision }
 			equals new { prototype.Id, Revision = prototype.RevisionNumber }
-		where (prototype.Type == "Corpse" || prototype.Type == "Bodypart") &&
+		where (remains && (prototype.Type == "Corpse" || prototype.Type == "Bodypart") ||
+		       creators && (prototype.Type == "TopicalCream" || prototype.Type == "ArmageddonEmberSeed")) &&
 			(excludingItemId == null || component.GameItemId != excludingItemId)
 		select new ComponentRow(component.Id, component.GameItemId, prototype.Type, component.Definition);
 
@@ -34,58 +39,55 @@ public static class PhysicalReferenceGuard
 	{
 		var characterIds = targets.Ids(PhysicalEntityKind.Character);
 		var instanceIds = targets.Ids(PhysicalEntityKind.CharacterInstance);
-		foreach (var kind in new[] { PhysicalEntityKind.Character, PhysicalEntityKind.Body, PhysicalEntityKind.CharacterInstance, PhysicalEntityKind.GameItem })
-		{
-			var ids = targets.Ids(kind);
-			if (ids.Length == 0) continue;
-			var type = kind.ToString();
-			var item = context.GameItems.AsNoTracking().Where(x => excludingItemId == null || x.Id != excludingItemId)
-				.FirstOrDefault(x => x.OwnerType == type && ids.Contains(x.OwnerId ?? 0) ||
-					x.PositionTargetType == type && ids.Contains(x.PositionTargetId ?? 0));
-			if (item is not null)
-			{
-				diagnostic = $"GameItem {item.Id}: {type} owner/position reference retains a physical entity.";
-				return false;
-			}
-			var actor = context.Characters.AsNoTracking().Where(x => !removedCharacters.Contains(x.Id))
-				.FirstOrDefault(x => x.PositionTargetType == type && ids.Contains(x.PositionTargetId ?? 0));
-			if (actor is not null)
-			{
-				diagnostic = $"Character {actor.Id}: PositionTargetType/PositionTargetId retains {type}.";
-				return false;
-			}
-			var instance = context.CharacterInstances.AsNoTracking().Where(x => !removedInstances.Contains(x.Id))
-				.FirstOrDefault(x => x.PositionTargetType == type && ids.Contains(x.PositionTargetId ?? 0));
-			if (instance is not null)
-			{
-				diagnostic = $"CharacterInstance {instance.Id}: PositionTargetType/PositionTargetId retains {type}.";
-				return false;
-			}
-		}
+		var linkedIds = characterIds.Concat(instanceIds).Concat(targets.Ids(PhysicalEntityKind.Body))
+			.Concat(targets.Ids(PhysicalEntityKind.GameItem)).Distinct().ToArray();
 
-		long? LegacyBody(long characterId) => context.Characters.AsNoTracking()
-			.Where(x => x.Id == characterId && !x.IsArchived).Select(x => x.BodyId).SingleOrDefault();
+		// Legacy final-death remains identify their body through the original character.
+		// Resolve just the bodies being retired before streaming components. This avoids
+		// a query per legacy item and a second reader on the same MySQL connection.
+		var bodyIds = targets.Ids(PhysicalEntityKind.Body);
+		var owners = bodyIds.Length == 0 ? new Dictionary<long, long?>() :
+			context.Characters.AsNoTracking().Where(x => !x.IsArchived && x.BodyId != null && bodyIds.Contains(x.BodyId.Value))
+				.Select(x => new { x.Id, x.BodyId }).ToDictionary(x => x.Id, x => x.BodyId);
 		var itemIds = targets.Ids(PhysicalEntityKind.GameItem);
 		if (itemIds.Length > 0 && context.Crimes.AsNoTracking().Any(x => x.ThirdPartyIItemType == "GameItem" && itemIds.Contains(x.ThirdPartyId ?? 0)))
 		{
 			diagnostic = "Crime.ThirdPartyIItemType/ThirdPartyId retains the item.";
 			return false;
 		}
-		if ((targets.HasKind(PhysicalEntityKind.Body) || targets.HasKind(PhysicalEntityKind.Wound)) && !Check(RemainsComponents(context, excludingItemId), "GameItemComponent",
-			x => x.Id, x => x.Definition, x => PhysicalReferenceCodecs.Component(x.Type, x.Definition, LegacyBody), targets, out diagnostic)) return false;
+		var checkRemains = bodyIds.Length > 0 || targets.HasKind(PhysicalEntityKind.Wound);
+		var checkCreators = characterIds.Length > 0 || instanceIds.Length > 0;
+		if ((checkRemains || checkCreators) &&
+		    !Check(ReferenceComponents(context, excludingItemId, checkRemains, checkCreators), "GameItemComponent",
+			    x => x.Id, x => x.Definition, x => PhysicalReferenceCodecs.Component(x.Type, x.Definition,
+				    id => owners.GetValueOrDefault(id)), targets, out diagnostic)) return false;
+		// Apply the payload budget to possible references. Empty native Effects envelopes
+		// are the common case and must not use up the entire limit on established worlds.
+		// Combine owner, position and effect checks in one read of each table. Shared
+		// numeric IDs still require an exact match on the framework item type.
 		if (!Check(context.Characters.AsNoTracking().Where(x => !removedCharacters.Contains(x.Id))
-			.Select(x => new Payload(x.Id, x.EffectData)), "Character.EffectData", x => x.Id, x => x.Value,
-			x => PhysicalReferenceCodecs.Effects(x.Value, targets: targets), targets, out diagnostic)) return false;
+			.Where(x => x.PositionTargetId != null && linkedIds.Contains(x.PositionTargetId.Value) ||
+			            x.EffectData != null && x.EffectData != "" && x.EffectData != "<Effects/>" && x.EffectData != "<Effects />")
+			.Select(x => new LinkedPayload(x.Id, x.EffectData, x.PositionTargetId, x.PositionTargetType, null, null)),
+			"Character.EffectData", x => x.Id, x => x.Value, x => x.References(targets), targets, out diagnostic)) return false;
 		if (!Check(context.Bodies.AsNoTracking().Where(x => !removedBodies.Contains(x.Id))
+			.Where(x => x.EffectData != null && x.EffectData != "" && x.EffectData != "<Effects/>" && x.EffectData != "<Effects />")
 			.Select(x => new Payload(x.Id, x.EffectData)), "Body.EffectData", x => x.Id, x => x.Value,
 			x => PhysicalReferenceCodecs.Effects(x.Value, targets: targets), targets, out diagnostic)) return false;
 		if (!Check(context.CharacterInstances.AsNoTracking().Where(x => !removedInstances.Contains(x.Id))
-			.Select(x => new Payload(x.Id, x.EffectData)), "CharacterInstance.EffectData", x => x.Id, x => x.Value,
-			x => PhysicalReferenceCodecs.Effects(x.Value, instanceMetadata: true, targets: targets), targets, out diagnostic)) return false;
+			.Where(x => x.PositionTargetId != null && linkedIds.Contains(x.PositionTargetId.Value) ||
+			            x.EffectData != null && x.EffectData != "" && x.EffectData != "<Effects/>" && x.EffectData != "<Effects />")
+			.Select(x => new LinkedPayload(x.Id, x.EffectData, x.PositionTargetId, x.PositionTargetType, null, null)),
+			"CharacterInstance.EffectData", x => x.Id, x => x.Value, x => x.References(targets, true), targets, out diagnostic)) return false;
 		if (!Check(context.GameItems.AsNoTracking().Where(x => excludingItemId == null || x.Id != excludingItemId)
-			.Select(x => new Payload(x.Id, x.EffectData)), "GameItem.EffectData", x => x.Id, x => x.Value,
-			x => PhysicalReferenceCodecs.Effects(x.Value, targets: targets), targets, out diagnostic)) return false;
-		if (!Check(context.Rooms.AsNoTracking().Select(x => new Payload(x.Id, x.EffectData)), "Room.EffectData", x => x.Id, x => x.Value,
+			.Where(x => x.OwnerId != null && linkedIds.Contains(x.OwnerId.Value) ||
+			            x.PositionTargetId != null && linkedIds.Contains(x.PositionTargetId.Value) ||
+			            x.EffectData != null && x.EffectData != "" && x.EffectData != "<Effects/>" && x.EffectData != "<Effects />")
+			.Select(x => new LinkedPayload(x.Id, x.EffectData, x.PositionTargetId, x.PositionTargetType, x.OwnerId, x.OwnerType)),
+			"GameItem.EffectData", x => x.Id, x => x.Value, x => x.References(targets), targets, out diagnostic)) return false;
+		if (!Check(context.Rooms.AsNoTracking()
+			.Where(x => x.EffectData != null && x.EffectData != "" && x.EffectData != "<Effects/>" && x.EffectData != "<Effects />")
+			.Select(x => new Payload(x.Id, x.EffectData)), "Room.EffectData", x => x.Id, x => x.Value,
 			x => PhysicalReferenceCodecs.Effects(x.Value, targets: targets), targets, out diagnostic)) return false;
 		if (characterIds.Length > 0 || instanceIds.Length > 0)
 		{
@@ -115,6 +117,24 @@ public static class PhysicalReferenceGuard
 		return true;
 	}
 
+	private sealed record LinkedPayload(long Id, string? Value, long? PositionId, string? PositionType,
+		long? OwnerId, string? OwnerType)
+	{
+		internal IEnumerable<PhysicalEntityReference> References(PhysicalReferenceTargets targets, bool instance = false)
+		{
+			if (PositionId is > 0 && TryKind(PositionType, out var position))
+				yield return new(position, PositionId.Value, "PositionTargetType/PositionTargetId");
+			if (OwnerId is > 0 && TryKind(OwnerType, out var owner))
+				yield return new(owner, OwnerId.Value, "OwnerType/OwnerId");
+			foreach (var reference in PhysicalReferenceCodecs.Effects(Value, instance, targets))
+				yield return reference;
+		}
+
+		private static bool TryKind(string? type, out PhysicalEntityKind kind) =>
+			Enum.TryParse(string.Equals(type, "Item", StringComparison.OrdinalIgnoreCase) ? "GameItem" : type,
+				ignoreCase: true, out kind);
+	}
+
 	private static bool CharacterVariableTypes(IQueryable<string> definitions, out string[] types, out string diagnostic)
 	{
 		types = [];
@@ -140,21 +160,23 @@ public static class PhysicalReferenceGuard
 	private static bool Check<T>(IQueryable<T> query, string source, Func<T, object> id, Func<T, string?> payload,
 		Func<T, IEnumerable<PhysicalEntityReference>> references, PhysicalReferenceTargets targets, out string diagnostic)
 	{
-		var rows = query.Take(RowLimit + 1).ToArray();
-		if (rows.Length > RowLimit)
+		var count = 0;
+		foreach (var row in query.Take(RowLimit + 1))
 		{
-			diagnostic = $"{source}: the known reference channel exceeds the bounded row limit.";
-			return false;
-		}
-		foreach (var row in rows)
-		{
+			if (++count > RowLimit)
+			{
+				diagnostic = $"{source}: the known reference channel exceeds the bounded row limit.";
+				return false;
+			}
 			try
 			{
 				if (payload(row)?.Length > PayloadLimit) throw new FormatException("Known reference payload exceeds its size limit.");
 				foreach (var reference in references(row))
 				{
 					if (!targets.Includes(reference)) continue;
-					diagnostic = $"{source} {id(row)}: {reference.Field} retains {reference.Kind} {reference.Id}.";
+					var channel = reference.Field is "PositionTargetType/PositionTargetId" or "OwnerType/OwnerId"
+						? source.Split('.')[0] : source;
+					diagnostic = $"{channel} {id(row)}: {reference.Field} retains {reference.Kind} {reference.Id}.";
 					return false;
 				}
 			}

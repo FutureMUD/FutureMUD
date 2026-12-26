@@ -887,9 +887,21 @@ namespace MudSharp.Database
                     .UseCollation("utf8_general_ci");
             });
 
+			modelBuilder.Entity<EstateAuctionEvidence>(entity =>
+			{
+				entity.ToTable("EstateAuctionEvidence");
+				entity.HasKey(x => new { x.AuctionHouseId, x.EstateId, x.AssetId, x.AssetType });
+				entity.Property(x => x.AssetType).HasMaxLength(32).IsRequired();
+				entity.HasOne<AuctionHouse>().WithMany(x => x.EstateEvidence).HasForeignKey(x => x.AuctionHouseId)
+					.OnDelete(DeleteBehavior.Cascade);
+				entity.HasOne(x => x.Estate).WithMany().HasForeignKey(x => x.EstateId)
+					.OnDelete(DeleteBehavior.Cascade);
+			});
+
             modelBuilder.Entity<AuctionHouse>(entity =>
             {
                 entity.ToTable("AuctionHouses");
+				entity.Property(x => x.LegacyResultsRecordedUtc).HasColumnType("datetime(6)");
                 entity.Property(e => e.Id).HasColumnType("bigint(20)");
                 entity.Property(e => e.EconomicZoneId).HasColumnType("bigint(20)");
                 entity.Property(e => e.AuctionHouseRoomId).HasColumnType("bigint(20)");
@@ -2927,6 +2939,7 @@ namespace MudSharp.Database
             modelBuilder.Entity<CharacterLog>(entity =>
             {
                 entity.ToTable("CharacterLog");
+				entity.HasIndex(x => new { x.IsPlayerCharacter, x.Time, x.Id });
                 entity.HasIndex(e => e.AccountId)
                     .HasDatabaseName("FK_CharacterLog_Accounts_idx");
 
@@ -3311,6 +3324,7 @@ namespace MudSharp.Database
 
                 entity.Property(e => e.PositionModifier).HasColumnType("int(11)");
 
+                entity.HasIndex(e => e.PositionTargetId);
                 entity.Property(e => e.PositionTargetId).HasColumnType("bigint(20)");
 
                 entity.Property(e => e.PositionTargetType)

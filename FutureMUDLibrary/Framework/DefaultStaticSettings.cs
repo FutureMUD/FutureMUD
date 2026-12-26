@@ -1080,6 +1080,7 @@ public static class DefaultStaticSettings
             {"OlfactoryTrackReductionPerTickSleet", "0.0083333333333333300"},
             { "TrackingEnabled", "true" },
             { "MaximumTrackCount", "10000"},
+            { "DeadNpcMaintenanceGraceDays", "30" },
             { "PostCombatEngageDelaySeconds", "10.0"},
             { "MerchandisePermitsItemDecayByDefault", "false"},
             { "DefaultMusketMeleeWeaponType", "0"},

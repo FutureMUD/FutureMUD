@@ -38,6 +38,28 @@ namespace MudSharp.Database
 			ConfigureRacialMerits(modelBuilder);
 			ConfigureAgeDescriptions(modelBuilder);
 			ConfigureClanAddresses(modelBuilder);
+			modelBuilder.Entity<ShopperLog>(entity =>
+			{
+				// Keep the existing FK index and unbounded legacy field when adding covering indexes.
+				entity.Property(x => x.LogType).HasColumnType("longtext");
+				entity.HasIndex(x => x.ShopperId);
+				entity.HasIndex(x => new { x.ShopperId, x.DateTime, x.Id });
+				entity.HasIndex(x => new { x.ShopperId, x.LogType, x.DateTime, x.Id }).HasPrefixLength(0, 32, 0, 0);
+			});
+			modelBuilder.Entity<ServerMaintenanceTask>(entity =>
+			{
+				entity.ToTable("ServerMaintenanceTasks");
+				entity.HasKey(x => x.TaskKey);
+				entity.Property(x => x.TaskKey).HasMaxLength(64).ValueGeneratedNever();
+				entity.Property(x => x.Revision).IsConcurrencyToken();
+				entity.Property(x => x.NextRunUtc).HasColumnType("datetime(6)");
+				entity.Property(x => x.LastStartedUtc).HasColumnType("datetime(6)");
+				entity.Property(x => x.LastFinishedUtc).HasColumnType("datetime(6)");
+				entity.Property(x => x.LastOutcome).HasMaxLength(24).IsRequired();
+				entity.Property(x => x.LastResult).HasColumnType("text").IsRequired();
+				entity.Property(x => x.Retention).HasColumnType("text");
+				entity.Property(x => x.RecentRuns).HasColumnType("mediumtext");
+			});
 			modelBuilder.Entity<StagedPerformanceRecord>(entity =>
 			{
 				entity.ToTable("StagedPerformanceRecords");

@@ -162,6 +162,8 @@ Financial periods are not passive records. The zone actively closes the current 
 
 Checkout posts sales tax to the shop's outstanding balance. Closing reports that tax alongside gross sales and net revenue and assesses any profit tax. Remitting before close therefore leaves the sales tax paid. Historical totals include assessed tax, while held revenue and its ledger reflect actual receipts and withdrawals. Persisted shop summaries and zone totals use the successor period's key. Reports resolve that key to the trading period and retain the configured number of closed periods plus the active one.
 
+Founders can also run [periods maintenance](../Core/Server_Maintenance.md) to enforce a lower retention count between closes. It rechecks the locked zone, current period and oldest saved IDs before committing a trim. It never closes a period, assesses taxes or advances the calendar. Turning off this extra schedule leaves the normal close transaction intact.
+
 An early close ends the current period at the local in-game time and replaces its scheduled listener. On startup the calendar processes an overdue close after shops, transactions and tax rules have loaded.
 
 Shop reports use a half-open trading interval in whole UTC seconds. A transaction stamped at the closing second belongs to the successor period. The engine saves pending shop and zone activity before closing the period. The close itself commits the old period's end, the successor, tax balances, shop results and zone revenue in one database transaction. After an interruption the database holds either the previous open period or the completed close. The calendar loads that state on restart and can close a period that is still overdue.
@@ -232,6 +234,8 @@ Ordinary bail refunds draw on the authority’s funds. The quote includes only k
 ### Retention and settlement history
 
 The analytics service maintains the journal, snapshot series and establishment statements on a real-time schedule. Live financial balances and outstanding claims have independent persistence. The optional snapshot collector and automatic retention have separate schedules. [Retention rules and operations](Economy_System_Workflows_and_Integration.md#automated-retention)
+
+Separate [opt-in history jobs](../Core/Server_Maintenance.md#retention-settings-and-consequences) expire shopper decisions, settled auction results, whole restaurant bills and hospital bookings. The domain owner rechecks custody, claims, live state and the saved record before deleting settled business detail. Character attribution and estate relisting evidence commit with the deletion. Runtime collections drop the affected rows after commit. A conflicting live save, bill, payout or recovery keeps the related history.
 
 ### Virtual Establishment Balances and Ledgers
 Several economy systems can now operate without a live settlement bank account by using a persisted virtual cash reserve. Player-facing cash remains physical currency items at the character edge; establishment cash is stored as `VirtualCashBalance` rows keyed by owner type, owner id, and currency.

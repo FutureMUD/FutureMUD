@@ -64,6 +64,8 @@ public partial class Character
     public long Location { get; set; }
     public long? BodyId { get; set; }
     public bool IsArchived { get; set; }
+	/// <summary>Settled business history was removed but this identity must survive.</summary>
+	public bool HasRetainedAttribution { get; set; }
     public long CultureId { get; set; }
     public string EffectData { get; set; }
     public string BirthdayDate { get; set; }

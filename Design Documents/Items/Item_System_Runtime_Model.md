@@ -667,20 +667,9 @@ The builder-facing `comp update` workflow exists to force these update passes ac
 
 ## Staff maintenance and canonical NPC retention
 
-`debug cleanupcorpses` still identifies superfluous final-death corpses through their
-resolved owner/body and existing decay policy. Its subsequent dead-NPC pass retains and
-reports unqualified identities instead of deleting their bodies alone. Only an exact
-creation-proven retiring lifecycle with correlated native death can reach the guarded
-NPC archive service. Foreign goods, serialized remains, historical and runtime references
-retain the graph; failed archival attempts are reported separately from retained or
-successfully archived NPCs. See [spell-owned lifecycle boundaries](../Magic/Spell_Owned_Lifecycle.md).
+Founders use [server maintenance](../Core/Server_Maintenance.md) to preview, run and schedule bounded passes. `impdebug cleanupcorpses` still combines a corpse pass with guarded archival of creation-proven spell NPCs. The separate `ordinarynpcs` task follows the saved NPC template revision. Both archival paths check incoming physical references and retain identities for history. See [spell-owned lifecycle boundaries](../Magic/Spell_Owned_Lifecycle.md).
 
-The active `debug orphans` report and corpse maintenance both guarantee cleanup of the
-temporary offline PCs they acquired, including partial preload failures. Every temporary
-PC receives a quit attempt, statistics recording resumes in `finally`, and cleanup
-failure remains visible. The disabled destructive orphan-item cleanup is not re-enabled.
-Existing corpse inventory deletion is not qualified for foreign-goods evacuation by
-these changes; native summon creation/remains/decay/evacuation adapters remain pending.
+Corpse cleanup requires an exact loaded owner and body, a loose unpreserved item and matching saved evidence. Only a skeletal dead NPC or an obsolete corpse of a confirmed living owner qualifies. Recoverable equipment moves first. Unknown custody, unsupported attachments or a changed location preserve the remains. The orphan report uses native item and process records to exclude known claims. Neither scan loads every offline player, and the report has no deletion action.
 
 ## Morphing, Destruction, and Replacement
 ### Morphing

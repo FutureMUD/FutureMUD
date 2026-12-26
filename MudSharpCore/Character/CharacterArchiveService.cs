@@ -10,14 +10,16 @@ using MudSharp.Accounts;
 using MudSharp.Body;
 using MudSharp.Character.Name;
 using MudSharp.Database;
+using MudSharp.Framework;
 using MudSharp.Magic;
+using MudSharp.NPC.Templates;
 using MudSharp.Magic.Lifecycle;
 using Db = MudSharp.Models;
 
 namespace MudSharp.Character;
 
-/// <summary>Conservative, transactional compaction of a proven dead spell-created NPC.</summary>
-public sealed class CharacterArchiveService : ICharacterArchiveService
+/// <summary>Conservative, transactional compaction after explicit ownership or template authorization.</summary>
+public sealed partial class CharacterArchiveService : ICharacterArchiveService
 {
 	private const int RowLimit = 100000;
 	private static readonly MethodInfo SetMethod = typeof(DbContext).GetMethods()
@@ -56,50 +58,59 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 		return result.Success;
 	}
 
-	private static (bool Success, string Diagnostic) ArchiveNpc(Guid lifecycleId, long expectedVersion,
-		ICharacter character, DateTime nowUtc)
+	private static (bool Success, string Diagnostic) ArchiveNpc(Guid? lifecycleId, long expectedVersion,
+		ICharacter? character, DateTime nowUtc, OrdinaryRequest? ordinary = null)
 	{
-		string diagnostic;
-		if (FMDB.WritesAreSuppressed || character is not MudSharp.NPC.NPC runtime || character.IsPlayerCharacter ||
-		    character.Id <= 0 || character.Body?.Id is not > 0 || nowUtc.Kind != DateTimeKind.Utc)
-		{
-			diagnostic = "Compaction requires a writable scope and a native NPC identity with an exact persisted body.";
-			return (false, diagnostic);
-		}
-		using (var isolated = FMDB.BeginIndependentScope(requireWrites: true))
+		var diagnostic = string.Empty;
+		var runtime = character as MudSharp.NPC.NPC;
+		var characterId = ordinary?.CharacterId ?? character?.Id ?? 0;
+		var bodyId = ordinary?.BodyId ?? character?.Body?.Id ?? 0;
+		var apply = ordinary?.Apply ?? true;
+		if (apply && FMDB.WritesAreSuppressed || nowUtc.Kind != DateTimeKind.Utc || characterId <= 0 || bodyId <= 0 ||
+		    (ordinary is null) != lifecycleId.HasValue || character is null && ordinary is null ||
+		    character is not null && (runtime is null || character.IsPlayerCharacter ||
+		        character.Id != characterId || character.Body?.Id != bodyId))
+			return (false, "Compaction requires a confirmed NPC identity, exact persisted body and valid authority.");
+		var world = ordinary?.World ?? character!.Gameworld;
+		using (var isolated = FMDB.BeginIndependentScope(requireWrites: apply))
 		using (var db = new FMDB())
 		using (var transaction = FMDB.Context.Database.BeginTransaction(IsolationLevel.Serializable))
 		{
 			var context = FMDB.Context;
-			var row = context.MagicSpellLifecycles.Include(x => x.Entities).SingleOrDefault(x => x.Id == lifecycleId);
-			if (row is null || row.Version != expectedVersion)
+			Db.MagicSpellLifecycle? row = null;
+			SpellOwnedLifecycle? lifecycle = null;
+			IReadOnlyList<SpellOwnedEntity> claims = [];
+			if (lifecycleId.HasValue)
 			{
-				diagnostic = "The lifecycle is missing or changed; reload before compaction.";
-				return (false, diagnostic);
+				row = context.MagicSpellLifecycles.Include(x => x.Entities).SingleOrDefault(x => x.Id == lifecycleId);
+				if (row is null || row.Version != expectedVersion)
+				{
+					diagnostic = "The lifecycle is missing or changed; reload before compaction.";
+					return (false, diagnostic);
+				}
+				lifecycle = SpellOwnedLifecycleStore.Read(row);
+				SpellLifecycleTransitions.ValidateUtc(nowUtc, lifecycle);
+				claims = lifecycle.Entities;
+				if (!lifecycle.MayRemoveOwnedEntities ||
+				    claims.Count(x => x.Kind == SpellOwnedEntityKind.AutonomousCharacter) != 1 ||
+				    claims.Count(x => x.Kind == SpellOwnedEntityKind.AutonomousCharacter && x.Id == characterId) != 1 ||
+				    claims.Count(x => x.Kind == SpellOwnedEntityKind.Body && x.Id == bodyId) != 1 ||
+				    claims.Any(x => x.Kind is SpellOwnedEntityKind.CharacterInstance or SpellOwnedEntityKind.Room or SpellOwnedEntityKind.Exit ||
+					    x.Kind == SpellOwnedEntityKind.Body && x.Id != bodyId) ||
+				    lifecycle.State is not (SpellLifecycleState.Retiring or SpellLifecycleState.RemainsPending or SpellLifecycleState.Completed))
+				{
+					return (false, "Only an exact retiring autonomous NPC and its creation-proven body can be compacted.");
+				}
 			}
-			var lifecycle = SpellOwnedLifecycleStore.Read(row);
-			SpellLifecycleTransitions.ValidateUtc(nowUtc, lifecycle);
-			var archive = context.CharacterArchives.SingleOrDefault(x => x.CharacterId == character.Id);
-			var bodyId = character.Body.Id;
-			var claims = lifecycle.Entities;
-			if (!lifecycle.MayRemoveOwnedEntities ||
-			    claims.Count(x => x.Kind == SpellOwnedEntityKind.AutonomousCharacter) != 1 ||
-			    claims.Count(x => x.Kind == SpellOwnedEntityKind.AutonomousCharacter && x.Id == character.Id) != 1 ||
-			    claims.Count(x => x.Kind == SpellOwnedEntityKind.Body && x.Id == bodyId) != 1 ||
-			    claims.Any(x => x.Kind is SpellOwnedEntityKind.CharacterInstance or SpellOwnedEntityKind.Room or SpellOwnedEntityKind.Exit ||
-				    x.Kind == SpellOwnedEntityKind.Body && x.Id != bodyId) ||
-			    lifecycle.State is not (SpellLifecycleState.Retiring or SpellLifecycleState.RemainsPending or SpellLifecycleState.Completed))
-			{
-				return (false, "Only an exact retiring autonomous NPC and its creation-proven body can be compacted.");
-			}
+			var archive = context.CharacterArchives.SingleOrDefault(x => x.CharacterId == characterId);
 			if (archive is not null)
 			{
-				if (archive.LifecycleId != lifecycleId || archive.OriginalBodyId != bodyId ||
-				    !context.Characters.Any(x => x.Id == character.Id && x.IsArchived && x.BodyId == null) ||
-				    context.Bodies.Any(x => x.Id == bodyId) || context.Npcs.Any(x => x.CharacterId == character.Id) ||
-				    context.CharacterInstances.Any(x => x.CharacterId == character.Id) ||
-				    context.CharacterBodies.Any(x => x.CharacterId == character.Id) ||
-				    context.CharacterBodySources.Any(x => x.CharacterId == character.Id) || lifecycle.DeathObservedUtc is null)
+				if (lifecycle is null || archive.LifecycleId != lifecycleId || archive.OriginalBodyId != bodyId ||
+				    !context.Characters.Any(x => x.Id == characterId && x.IsArchived && x.BodyId == null) ||
+				    context.Bodies.Any(x => x.Id == bodyId) || context.Npcs.Any(x => x.CharacterId == characterId) ||
+				    context.CharacterInstances.Any(x => x.CharacterId == characterId) ||
+				    context.CharacterBodies.Any(x => x.CharacterId == characterId) ||
+				    context.CharacterBodySources.Any(x => x.CharacterId == characterId) || lifecycle.DeathObservedUtc is null)
 				{
 					return Hold("The existing archive does not match this lifecycle's compacted graph.");
 				}
@@ -107,46 +118,45 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 			}
 			else
 			{
-				if (lifecycle.State == SpellLifecycleState.Completed)
+				if (lifecycle?.State == SpellLifecycleState.Completed)
 					return Hold("Completed ownership has no matching archive; do not infer compaction authority.");
-				var identity = context.Characters.SingleOrDefault(x => x.Id == character.Id);
+				var identity = context.Characters.SingleOrDefault(x => x.Id == characterId);
 				var body = context.Bodies.SingleOrDefault(x => x.Id == bodyId);
 				if (identity is null || body is null || identity.IsArchived || identity.AccountId is not null ||
 				    identity.IsAdminAvatar || identity.BodyId != bodyId || identity.DeathTime is null ||
 				    !((CharacterState)identity.State).HasFlag(CharacterState.Dead) ||
-				    !character.State.HasFlag(CharacterState.Dead) || lifecycle.DeathObservedUtc is null ||
-				    !context.Npcs.Any(x => x.CharacterId == character.Id))
+				    character is not null && !character.State.HasFlag(CharacterState.Dead) ||
+				    lifecycle is { DeathObservedUtc: null } ||
+				    !context.Npcs.Any(x => x.CharacterId == characterId))
 				{
 					return Hold("Persisted native death and an accountless NPC graph must be correlated before compaction.");
 				}
-				if (HasRuntimeDependants(character))
+				if (ordinary is not null && OrdinaryHold(context, ordinary, identity, character) is { } ordinaryHold)
+					return Hold(ordinaryHold);
+				if (character is not null && HasRuntimeDependants(character))
 					return Hold("A runtime group, guard, movement, mount, combat or position relationship retains the NPC.");
-				if (context.Crimes.Any(x => x.CriminalId == character.Id && !x.IsFinalised))
+				if (context.Crimes.Any(x => x.CriminalId == characterId && !x.IsFinalised))
 					return Hold("Unresolved enforcement still requires a physical criminal; preserve the NPC graph.");
-				var physicalHold = character.Body.AllItems.Any() ? "physical possessions" :
-					character.Bodies.Any(x => x.Id != bodyId) ? "other body forms" :
-					character.Effects.Any() ? "runtime character effects" :
-					!RetirementBodyEffects.TryCapture(character.Body, out _) ? "runtime body effects" :
-					character.Gameworld.Characters.Any(x => x.Id != character.Id && x.Body?.Id == bodyId) ? "another live actor using this body" :
+				var physicalHold = character?.Body.AllItems.Any() == true ? "physical possessions" :
+					character?.Bodies.Any(x => x.Id != bodyId) == true ? "other body forms" :
+					character?.Effects.Any() == true ? "runtime character effects" :
+					character is not null && !RetirementBodyEffects.TryCapture(character.Body, out _) ? "runtime body effects" :
+					world.Characters.Any(x => x.Id != characterId && x.Body?.Id == bodyId) ? "another live actor using this body" :
 					!NpcArchiveReferencePolicy.IsEmptyEffects(identity.EffectData) ? "persisted character effects or unrecognized effect XML" :
 					!NpcArchiveReferencePolicy.IsEmptyEffects(body.EffectData) ? "persisted body effects or unrecognized effect XML" :
 					claims.Any(x => x.Kind == SpellOwnedEntityKind.GameItem && context.GameItems.Any(y => y.Id == x.Id)) ? "dependent owned items" :
-					lifecycle.RemainsItemId is { } remains && context.GameItems.Any(x => x.Id == remains) ? "persisted remains" : null;
+					lifecycle?.RemainsItemId is { } remains && context.GameItems.Any(x => x.Id == remains) ? "persisted remains" : null;
 				if (physicalHold is not null)
 				{
 					return Hold($"Physical archival held: {physicalHold} remain; retain the physical graph.");
 				}
-				if (context.CharacterInstances.Any(x => x.CharacterId == character.Id &&
+				if (context.CharacterInstances.Any(x => x.CharacterId == characterId &&
 					    (!x.IsPrimary || x.BodyId != bodyId || !((CharacterState)x.State).HasFlag(CharacterState.Dead))) ||
-				    context.CharacterBodies.Any(x => x.CharacterId == character.Id && x.BodyId != bodyId) ||
-				    context.CharacterBodySources.Any(x => x.CharacterId == character.Id && x.BodyId != bodyId) ||
-				    context.GameItems.Any(x => x.OwnerId == bodyId && x.OwnerType == "Body" ||
-					    x.OwnerId == character.Id && x.OwnerType == "Character" ||
-					    x.PositionTargetId == bodyId && x.PositionTargetType == "Body" ||
-					    x.PositionTargetId == character.Id && x.PositionTargetType == "Character") ||
+				    context.CharacterBodies.Any(x => x.CharacterId == characterId && x.BodyId != bodyId) ||
+				    context.CharacterBodySources.Any(x => x.CharacterId == characterId && x.BodyId != bodyId) ||
 				    context.Wounds.Any(x => x.BodyId == bodyId && x.LodgedItemId != null))
 				{
-					return Hold("A live instance, borrowed form, polymorphic item reference or lodged possession remains.");
+					return Hold("A live instance, borrowed form or lodged possession remains.");
 				}
 				var wounds = context.Wounds.AsNoTracking().Where(x => x.BodyId == bodyId).Take(257).ToArray();
 				var woundHistory = JsonSerializer.Serialize(wounds.Select(x => new
@@ -155,7 +165,7 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 					x.CurrentShock, x.CurrentStun, x.Internal, x.ActorOriginId, x.ToolOriginId, x.RealTimeOfWound,
 					x.WoundType, x.ExtraInformation
 				}));
-				var displayName = character.PersonalName.GetName(NameStyle.FullWithNickname);
+				var displayName = character?.PersonalName.GetName(NameStyle.FullWithNickname) ?? identity.Name ?? string.Empty;
 				var shortDescription = body.ShortDescription ?? string.Empty;
 				var fullDescription = body.FullDescription ?? string.Empty;
 				if (wounds.Length > 256 || woundHistory.Length > 65535 || displayName.Length > 1024 ||
@@ -166,37 +176,44 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 				{
 					return Hold("Historical attribution exceeds this bounded archive format; retain the graph for explicit handling.");
 				}
+				var history = false;
+				if (ordinary is not null)
+				{
+					var claimsOnIdentity = OrdinaryClaims(context, characterId);
+					if (claimsOnIdentity.Hold is not null) return Hold(claimsOnIdentity.Hold);
+					history = identity.HasRetainedAttribution || claimsOnIdentity.History;
+				}
 				var compactRows = new HashSet<object>(ReferenceEqualityComparer.Instance);
-				foreach (var principal in new[] { (typeof(Db.Character), character.Id), (typeof(Db.Body), bodyId) })
+				foreach (var principal in new[] { (typeof(Db.Character), characterId), (typeof(Db.Body), bodyId) })
 				{
 					foreach (var foreignKey in context.Model.FindEntityType(principal.Item1)!.GetReferencingForeignKeys())
 					{
-						if (foreignKey.Properties.Count != 1 || foreignKey.PrincipalKey.Properties.Single().Name != "Id")
+						if (foreignKey.Properties.Count != 1 || foreignKey.PrincipalKey.Properties.Count != 1 || foreignKey.PrincipalKey.Properties[0].Name != "Id")
 							return Hold("An unclassified composite/alternate identity relation requires explicit archival handling.");
-						var matches = Rows(context, foreignKey.DeclaringEntityType, foreignKey.Properties.Single(), principal.Item2);
-						if (matches.Count == 0) continue;
-						if (matches.Count > RowLimit) return Hold("A dependent graph exceeds the bounded compaction batch.");
 						var type = foreignKey.DeclaringEntityType.ClrType.Name;
 						var property = foreignKey.Properties.Single().Name;
-						if (principal.Item1 == typeof(Db.Body) && matches.Any(x =>
-						        x is Db.CharacterBody form && form.CharacterId != character.Id ||
-						        x is Db.CharacterBodySource source && source.CharacterId != character.Id ||
-						        x is Db.CharacterBodyRetirement retirement && retirement.CharacterId != character.Id))
-							return Hold($"Foreign ownership in {type}.{property} retains the claimed body.");
+						if (principal.Item1 == typeof(Db.Character) && IsIdentityHistory(type, property, ordinary is not null))
+						{
+							// A single matching row rules out deletion. Never materialise the character's entire log.
+							if (ordinary?.Policy == NpcCleanupPolicy.Delete && !history)
+								history = Rows(context, foreignKey.DeclaringEntityType, foreignKey.Properties[0], characterId, 1).Count != 0;
+							continue;
+						}
+						// One reference is enough for an unknown or non-local relation. Avoid
+						// materialising potentially large histories just to decline the pass.
+						var local = principal.Item1 == typeof(Db.Character)
+							? property == "CharacterId" && (CharacterStateRows.Contains(type) || type is "Npc" or "CharacterInstance")
+							: property == "BodyId" && (BodyStateRows.Contains(type) || type is "CharacterInstance" or "Character");
+						var matches = Rows(context, foreignKey.DeclaringEntityType, foreignKey.Properties.Single(), principal.Item2,
+							local ? RowLimit + 1 : 1);
+						if (matches.Count == 0) continue;
+						if (matches.Count > RowLimit) return Hold("A dependent graph exceeds the bounded compaction batch.");
+						if (matches.Any(x => HasForeignPhysicalOwner(x, characterId, bodyId)))
+							return Hold($"Foreign ownership in {type}.{property} retains the claimed graph.");
 						if (principal.Item1 == typeof(Db.Body) && type == "Character" && property == "BodyId" &&
-						    matches.All(x => ((Db.Character)x).Id == character.Id)) continue;
-						if (principal.Item1 == typeof(Db.Character) &&
-						    (type is "Crime" or "CharacterLog" ||
-						     type == "Wound" && property == "ActorOriginId" ||
-						     type == "Writing" && property is "AuthorId" or "TrueAuthorId" ||
-						     type == "Drawing" && property == "AuthorId" ||
-						     type == "CharacterCombatSetting" && property == "CharacterOwnerId")) continue;
-						var removable = principal.Item1 == typeof(Db.Character)
-							? CharacterStateRows.Contains(type) && property == "CharacterId" || type == "Npc" && property == "CharacterId" ||
-							  type == "CharacterInstance" && property == "CharacterId"
-							: BodyStateRows.Contains(type) && property == "BodyId" || type == "CharacterInstance" && property == "BodyId" &&
-							  matches.All(x => ((Db.CharacterInstance)x).CharacterId == character.Id);
-						if (!removable) return Hold($"Retained or unclassified relation {type}.{property} requires explicit handling.");
+						    matches.All(x => ((Db.Character)x).Id == characterId)) continue;
+						if (!local || type == "Character")
+							return Hold($"Retained or unclassified relation {type}.{property} requires explicit handling.");
 						foreach (var match in matches) compactRows.Add(match);
 					}
 				}
@@ -214,43 +231,63 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 					}
 				}
 				var instanceIds = compactRows.OfType<Db.CharacterInstance>().Select(x => x.Id).ToArray();
+				if (ordinary is not null && HasInstanceClaims(context, characterId, instanceIds))
+					return Hold("Movement, transport, stabling, a patrol or an arena retains the character instance.");
 				if (context.CharacterInstances.Any(x => x.AnchorInstanceId != null && instanceIds.Contains(x.AnchorInstanceId.Value)))
 					return Hold("A dependent anchored instance prevents identity compaction.");
-				if (context.GameItems.Any(x => x.OwnerType == "CharacterInstance" && instanceIds.Contains(x.OwnerId ?? 0) ||
-					    x.PositionTargetType == "CharacterInstance" && instanceIds.Contains(x.PositionTargetId ?? 0)))
-					return Hold("A polymorphic item reference retains a physical character instance.");
-				if (wounds.Any(x => context.Infections.Any(y => y.WoundId == x.Id)))
-					return Hold("An infection graph requires explicit historical handling before compaction.");
+				var woundIds = wounds.Select(x => x.Id).ToArray();
 				var targets = new PhysicalReferenceTargets(
-					new[] { new PhysicalEntityReference(PhysicalEntityKind.Character, character.Id, "CharacterId"),
+					new[] { new PhysicalEntityReference(PhysicalEntityKind.Character, characterId, "CharacterId"),
 						new PhysicalEntityReference(PhysicalEntityKind.Body, bodyId, "BodyId") }
 					.Concat(instanceIds.Select(x => new PhysicalEntityReference(PhysicalEntityKind.CharacterInstance, x, "InstanceId")))
 					.Concat(wounds.Select(x => new PhysicalEntityReference(PhysicalEntityKind.Wound, x.Id, "WoundId"))));
+				if (ordinary is not null && context.MagicSpellOwnedEntities.Any(x =>
+				        x.Kind == (int)SpellOwnedEntityKind.CharacterInstance && instanceIds.Contains(x.EntityId)))
+					return Hold("A spell still claims a physical instance.");
 				if (!DeletedPrincipalReferencesAreClear(context, compactRows, out var referenceDiagnostic))
 					return Hold(referenceDiagnostic);
-				if (!PhysicalReferenceGuard.RuntimeReferencesAreClear(character.Gameworld, targets))
+				if (!PhysicalReferenceGuard.RuntimeReferencesAreClear(world, targets))
 					return Hold("A typed live effect reference retains the physical graph.");
-				if (!PhysicalReferenceGuard.PersistedReferencesAreClear(context, targets, [character.Id], [bodyId],
+				if (!PhysicalReferenceGuard.PersistedReferencesAreClear(context, targets, [characterId], [bodyId],
 					instanceIds, null, out referenceDiagnostic))
 					return Hold(referenceDiagnostic);
 
-				context.CharacterArchives.Add(new Db.CharacterArchive
+				if (ordinary?.Policy == NpcCleanupPolicy.Delete && !history)
+					history = HasIdentityHistory(context, world, characterId, bodyId);
+				var delete = ordinary?.Policy == NpcCleanupPolicy.Delete && !history;
+				if (ordinary is not null)
 				{
-					CharacterId = character.Id, OriginalBodyId = bodyId, LifecycleId = lifecycleId,
-					ArchivedUtc = nowUtc, DisplayName = displayName, ShortDescription = shortDescription,
-					FullDescription = fullDescription, WoundHistory = woundHistory,
-					Provenance = lifecycle.Origin.Provenance
-				});
-				identity.IsArchived = true;
-				identity.BodyId = null;
-				identity.Body = null;
-				identity.Status = (int)CharacterStatus.Retired;
-				identity.NeedsModel = "NoNeeds";
-				identity.Outfits = null;
-				identity.PositionTargetId = null;
-				identity.PositionTargetType = string.Empty;
-				identity.PositionEmote = string.Empty;
-				identity.RoutePosition = null;
+					var action = delete ? (apply ? "Deleted" : "Would delete") : (apply ? "Archived" : "Would archive");
+					diagnostic = $"{action} NPC #{characterId} from template #{ordinary.TemplateId}r{ordinary.Revision}.{ordinary.Disposition.Explanation}" +
+					             (history ? " History requires permanent attribution." : "");
+					if (!apply) return (true, diagnostic);
+				}
+
+				if (delete)
+				{
+					context.Characters.Remove(identity);
+				}
+				else
+				{
+					context.CharacterArchives.Add(new Db.CharacterArchive
+					{
+						CharacterId = characterId, OriginalBodyId = bodyId, LifecycleId = lifecycleId,
+						ArchivedUtc = nowUtc, DisplayName = displayName, ShortDescription = shortDescription,
+						FullDescription = fullDescription, WoundHistory = woundHistory,
+						Provenance = lifecycle?.Origin.Provenance ??
+								$"NPC template #{ordinary!.TemplateId}r{ordinary.Revision} ({ordinary.Policy}), history fallback {history}.{ordinary.Disposition.Explanation}"
+					});
+					identity.IsArchived = true;
+					identity.BodyId = null;
+					identity.Body = null;
+					identity.Status = (int)CharacterStatus.Retired;
+					identity.NeedsModel = "NoNeeds";
+					identity.Outfits = null;
+					identity.PositionTargetId = null;
+					identity.PositionTargetType = string.Empty;
+					identity.PositionEmote = string.Empty;
+					identity.RoutePosition = null;
+				}
 				context.RemoveRange(compactRows);
 				context.Bodies.Remove(body);
 				context.SaveChanges();
@@ -259,7 +296,7 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 
 			(bool Success, string Diagnostic) Hold(string reason)
 			{
-				if (lifecycle.State != SpellLifecycleState.Completed && row.Diagnostic != reason)
+				if (row is not null && lifecycle?.State != SpellLifecycleState.Completed && row.Diagnostic != reason)
 				{
 					row.Diagnostic = reason;
 					row.Version = checked(row.Version + 1);
@@ -270,28 +307,67 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 				return (false, reason);
 			}
 		}
-		runtime.ReleaseArchivedRuntime();
-		return (true, string.Empty);
+		runtime?.ReleaseArchivedRuntime();
+		return (true, diagnostic);
 	}
 
-	private static List<object> Rows(FuturemudDatabaseContext context, IEntityType type, IProperty property, long id)
+	// An imported row can have more than one populated owner column even when the
+	// native writer normally sets just one. A shared row is never local state.
+	internal static bool HasForeignPhysicalOwner(object row, long characterId, long bodyId) => row switch
+	{
+		Db.CharacterBody form => form.CharacterId != characterId || form.BodyId != bodyId,
+		Db.CharacterBodySource source => source.CharacterId != characterId || source.BodyId != bodyId,
+		Db.CharacterBodyRetirement retirement => retirement.CharacterId != characterId || retirement.BodyId != bodyId,
+		Db.CharacterInstance instance => instance.CharacterId != characterId || instance.BodyId != bodyId,
+		Db.Wound wound => wound.GameItemId is not null || wound.VehicleId is not null || wound.VehicleDamageZoneId is not null,
+		Db.PerceiverMerit merit => merit.GameItemId is not null || merit.BodyId is { } b && b != bodyId ||
+			merit.CharacterId is { } c && c != characterId,
+		Db.HooksPerceivable hook => hook.GameItemId is not null || hook.RoomId is not null ||
+			hook.ZoneId is not null || hook.ShardId is not null || hook.BodyId is { } b && b != bodyId ||
+			hook.CharacterId is { } c && c != characterId,
+		_ => false
+	};
+
+	private static List<object> Rows(FuturemudDatabaseContext context, IEntityType type, IProperty property, long id, int limit = RowLimit + 1) =>
+		Rows(context, type, property, [id], limit);
+
+	private static List<object> Rows(FuturemudDatabaseContext context, IEntityType type, IProperty property, long[] ids, int limit)
 	{
 		var query = (IQueryable)SetMethod.MakeGenericMethod(type.ClrType).Invoke(context, null)!;
 		var parameter = Expression.Parameter(type.ClrType, "row");
 		var value = Expression.Call(typeof(EF), nameof(EF.Property), [property.ClrType], parameter, Expression.Constant(property.Name));
-		var predicate = Expression.Lambda(Expression.Equal(value, Expression.Convert(Expression.Constant(id), value.Type)), parameter);
+		// Capture the ID as a query parameter. A literal in the dynamic expression
+		// would compile a separate EF query per identity per relationship.
+		Expression comparison;
+		if (ids.Length == 1)
+		{
+			Expression<Func<long>> bindId = () => ids[0];
+			comparison = Expression.Equal(value, Expression.Convert(bindId.Body, value.Type));
+		}
+		else
+		{
+			Expression<Func<long[]>> bindIds = () => ids;
+			var nullable = Nullable.GetUnderlyingType(value.Type) is not null;
+			Expression key = nullable ? Expression.Property(value, "Value") : value;
+			comparison = Expression.Call(typeof(Enumerable), nameof(Enumerable.Contains), [typeof(long)], bindIds.Body, key);
+			if (nullable) comparison = Expression.AndAlso(Expression.Property(value, "HasValue"), comparison);
+		}
+		var predicate = Expression.Lambda(comparison, parameter);
 		var where = Expression.Call(typeof(Queryable), nameof(Queryable.Where), [type.ClrType], query.Expression, Expression.Quote(predicate));
-		var take = Expression.Call(typeof(Queryable), nameof(Queryable.Take), [type.ClrType], where, Expression.Constant(RowLimit + 1));
+		var take = Expression.Call(typeof(Queryable), nameof(Queryable.Take), [type.ClrType], where, Expression.Constant(limit));
 		return query.Provider.CreateQuery(take).Cast<object>().ToList();
 	}
 
 	internal static bool DeletedPrincipalReferencesAreClear(FuturemudDatabaseContext context,
 		HashSet<object> removedRows, out string diagnostic)
 	{
-		foreach (var principal in removedRows.Where(x => x is Db.CharacterInstance or Db.Wound))
+		// A wounded body may have hundreds of historical wounds. Check their inbound
+		// links in a single bounded query per relationship, not one round trip per wound.
+		var principals = removedRows.Where(x => x is Db.CharacterInstance or Db.Wound)
+			.GroupBy(x => context.Entry(x).Metadata, x => (long)context.Entry(x).Property("Id").CurrentValue!);
+		foreach (var group in principals)
 		{
-			var entity = context.Entry(principal).Metadata;
-			var id = (long)context.Entry(principal).Property("Id").CurrentValue!;
+			var entity = group.Key;
 			foreach (var key in entity.GetReferencingForeignKeys())
 			{
 				if (key.Properties.Count != 1 || key.PrincipalKey.Properties.Count != 1 ||
@@ -300,10 +376,17 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 					diagnostic = $"{entity.ClrType.Name}: an incoming composite/alternate physical relation needs a disposition.";
 					return false;
 				}
-				var matches = Rows(context, key.DeclaringEntityType, key.Properties[0], id);
-				if (matches.Count <= RowLimit && matches.All(removedRows.Contains)) continue;
-				diagnostic = $"{key.DeclaringEntityType.ClrType.Name}.{key.Properties[0].Name} retains {entity.ClrType.Name} {id}.";
-				return false;
+				foreach (var ids in group.Chunk(256))
+				{
+					var matches = Rows(context, key.DeclaringEntityType, key.Properties[0], ids, RowLimit + 1);
+					var retained = matches.FirstOrDefault(x => !removedRows.Contains(x));
+					if (retained is null && matches.Count <= RowLimit) continue;
+					var source = $"{key.DeclaringEntityType.ClrType.Name}.{key.Properties[0].Name}";
+					diagnostic = retained is null
+						? $"{source} exceeds the bounded reference check."
+						: $"{source} retains {entity.ClrType.Name} {context.Entry(retained).Property(key.Properties[0].Name).CurrentValue}.";
+					return false;
+				}
 			}
 		}
 		diagnostic = string.Empty;
@@ -374,6 +457,7 @@ public sealed class CharacterArchiveService : ICharacterArchiveService
 		       world.Bodies.Any(x => x.Id == character.Body.Id && !ReferenceEquals(x, character.Body)) ||
 		       world.GroupAIs.Any(x => x.GroupMembers.Any(y => y.Id == character.Id) ||
 			       x.GroupRoles.Keys.Any(y => y.Id == character.Id)) ||
+		       world.NPCs.OfType<MudSharp.NPC.INPC>().Any(x => x.BodyguardingCharacterID == character.Id) ||
 		       world.CachedBodyguards.Any(x => x.Key == character.Id && x.Value.Count != 0 ||
 			       x.Value.Any(y => y.Id == character.Id)) ||
 		       world.Actors.Concat(world.CachedActors).Any(x => x.Id != character.Id &&

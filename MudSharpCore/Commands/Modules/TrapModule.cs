@@ -7,6 +7,7 @@ using MudSharp.Commands.Trees;
 using MudSharp.Computers;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
+using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Revision;
 using MudSharp.GameItems;
@@ -227,9 +228,9 @@ internal class TrapModule : Module<ICharacter>
 	}
 
 	internal static IReadOnlyList<(IPerceivable Anchor, TrapEffect Trap)> AllTraps(IFuturemud gameworld,
-		bool activeOnly = false, bool includeOfflineCharacters = false)
+		bool activeOnly = false)
 	{
-		var traps = AllTrapAnchors(gameworld, includeOfflineCharacters)
+		var traps = AllTrapAnchors(gameworld)
 			.SelectMany(anchor => anchor.EffectsOfType<TrapEffect>().Select(trap => (Anchor: anchor, Trap: trap)));
 		return (activeOnly
 			? traps.Where(x => x.Trap.State is not TrapState.Spent and not TrapState.Expired)
@@ -237,36 +238,35 @@ internal class TrapModule : Module<ICharacter>
 			.ToList();
 	}
 
-	internal static int DeleteAllTraps(IFuturemud gameworld)
+	internal static IReadOnlyList<IEffect> TrapCleanupTargets(IFuturemud gameworld) =>
+		AllTrapAnchors(gameworld)
+			.SelectMany(anchor => anchor.Effects)
+			.Where(x => x is TrapEffect or TrapPayloadScheduleEffect or TrapResetEffect or TrapSpentCleanupEffect)
+			.ToArray();
+
+	internal static int DeleteAllTraps(IFuturemud gameworld, IReadOnlyList<IEffect> confirmed)
 	{
-		var anchors = AllTrapAnchors(gameworld, includeOfflineCharacters: true);
-		var traps = anchors
-			.SelectMany(anchor => anchor.EffectsOfType<TrapEffect>().Select(trap => (Anchor: anchor, Trap: trap)))
-			.ToList();
-		foreach (var (anchor, trap) in traps)
+		var current = TrapCleanupTargets(gameworld);
+		if (confirmed.Count != current.Count ||
+		    !current.ToHashSet(ReferenceEqualityComparer.Instance).SetEquals(confirmed)) return -1;
+
+		// Removing a trap can itself cancel timers. Never sweep effects created by its callbacks.
+		var deleted = 0;
+		foreach (var effect in confirmed.OrderByDescending(x => x is TrapEffect))
 		{
-			anchor.RemoveEffect(trap, true);
+			if (!effect.Owner.Effects.Any(x => ReferenceEquals(x, effect))) continue;
+			effect.Owner.RemoveEffect(effect, true);
+			if (effect is TrapEffect) deleted++;
 		}
 
-		foreach (var anchor in anchors)
-		{
-			anchor.RemoveAllEffects<TrapPayloadScheduleEffect>(null, true);
-			anchor.RemoveAllEffects<TrapResetEffect>(null, true);
-			anchor.RemoveAllEffects<TrapSpentCleanupEffect>(null, true);
-		}
-
-		return traps.Count;
+		return deleted;
 	}
 
-	private static IReadOnlyList<IPerceivable> AllTrapAnchors(IFuturemud gameworld, bool includeOfflineCharacters)
+	private static IReadOnlyList<IPerceivable> AllTrapAnchors(IFuturemud gameworld)
 	{
 		var characters = gameworld.Actors
 			.Concat(gameworld.CachedActors)
 			.Concat(gameworld.Characters);
-		if (includeOfflineCharacters)
-		{
-			characters = characters.Concat(gameworld.LoadAllPlayerCharacters());
-		}
 
 		return gameworld.Rooms
 			.Cast<IPerceivable>()

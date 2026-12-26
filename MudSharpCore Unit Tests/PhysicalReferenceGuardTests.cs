@@ -13,6 +13,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
 using MudSharp.Database;
+using MudSharp.Economy.Employment;
 using MudSharp.Effects;
 using MudSharp.Effects.Interfaces;
 using MudSharp.Effects.Concrete;
@@ -21,6 +22,8 @@ using MudSharp.Body;
 using MudSharp.Magic;
 using MudSharp.Magic.Lifecycle;
 using MudSharp.Framework;
+using MudSharp.Framework.Revision;
+using MudSharp.NPC.Templates;
 using MudSharp.FutureProg;
 using Db = MudSharp.Models;
 
@@ -201,9 +204,160 @@ public class PhysicalReferenceGuardTests
 		}
 	}
 
-	private static FuturemudDatabaseContext Context(QueryCapture? capture = null) => new(
-		new DbContextOptionsBuilder<FuturemudDatabaseContext>().UseInMemoryDatabase(Guid.NewGuid().ToString(), options => options.EnableNullChecks(false))
-			.AddInterceptors(capture ?? new QueryCapture()).Options);
+	private static FuturemudDatabaseContext Context(QueryCapture? capture = null)
+	{
+		// Each database is isolated. Only the query-shape test needs its own interceptor
+		// and therefore a distinct EF service provider.
+		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString(), settings => settings.EnableNullChecks(false));
+		if (capture is not null) options.AddInterceptors(capture);
+		return new FuturemudDatabaseContext(options.Options);
+	}
+
+	[TestMethod]
+	[DataRow("Delete", "Keep", NpcCleanupPolicy.Keep)]
+	[DataRow("Delete", "Archive", NpcCleanupPolicy.Archive)]
+	[DataRow("Keep", "Delete", NpcCleanupPolicy.Keep)]
+	[DataRow("Archive", "Delete", NpcCleanupPolicy.Archive)]
+	[DataRow("Delete", "Delete", NpcCleanupPolicy.Delete)]
+	[DataRow("Delete", "unknown", NpcCleanupPolicy.Keep)]
+	public void PublishedCleanup_OnlyStrengthensTheCreationRevision(string original, string current, NpcCleanupPolicy expected)
+	{
+		using var db = Context();
+		Db.NpcTemplate Revision(int revision, string policy, RevisionStatus status) => new()
+		{
+			Id = 42, RevisionNumber = revision, Type = "Variable",
+			Definition = $"<Definition><DeadNpcCleanup>{policy}</DeadNpcCleanup></Definition>",
+			EditableItem = new Db.EditableItem { Id = revision + 5, RevisionStatus = (int)status }
+		};
+		db.NpcTemplates.AddRange(Revision(0, original, RevisionStatus.Revised), Revision(1, current, RevisionStatus.Current));
+		db.SaveChanges();
+		var policies = CharacterArchiveService.ReadDispositions(db.NpcTemplates, 1);
+		Assert.AreEqual(expected, policies[(42, 0)].Effective);
+		Assert.AreEqual(1, policies[(42, 0)].PublishedRevision);
+		db.NpcTemplates.Add(Revision(2, "Delete", RevisionStatus.UnderDesign));
+		db.SaveChanges();
+		Assert.AreEqual(NpcCleanupPolicy.Keep,
+			CharacterArchiveService.ReadDispositions(db.NpcTemplates, 2)[(42, 2)].Effective);
+		db.NpcTemplates.Add(Revision(3, "Delete", RevisionStatus.Current));
+		db.SaveChanges();
+		Assert.AreEqual(NpcCleanupPolicy.Keep,
+			CharacterArchiveService.ReadDispositions(db.NpcTemplates, 2).GetValueOrDefault((42, 0)).Effective);
+	}
+
+	[TestMethod]
+	[DataRow("<ActiveItem sellerid='17' sellertype='Character'/>", true, false)]
+	[DataRow("<ActiveItem payoutid='17' payouttype='Character'/>", true, false)]
+	[DataRow("<ActiveItem><Bid bidder='17'/></ActiveItem>", true, false)]
+	[DataRow("<Unclaimed><ActiveItem/><Bid bidder='17'/></Unclaimed>", true, false)]
+	[DataRow("<Unclaimed><ActiveItem character='17'/></Unclaimed>", true, false)]
+	[DataRow("<Refund character='17'/>", true, false)]
+	[DataRow("<Refund character='17' amount='1.50'/>", true, false)]
+	[DataRow("<Refund character='17' amount='0.00'/>", false, true)]
+	[DataRow("<SellerPayment targetid='17' targettype='Character'/>", true, false)]
+	[DataRow("<SellerPayment targetid='17' targettype='Clan'/>", false, false)]
+	[DataRow("<Result soldto='17'/>", false, true)]
+	[DataRow("<Result sellerid='17' sellertype='Character'/>", false, true)]
+	[DataRow("<Result sellerid='17' sellertype='Clan' soldto='117'/>", false, false)]
+	public void OrdinaryNpc_AuctionsSeparateLiveClaimsFromTradingHistory(string xml, bool hold, bool history)
+	{
+		var claims = CharacterArchiveService.AuctionClaims(XElement.Parse($"<Definition>{xml}</Definition>"), 17);
+		Assert.AreEqual(hold, claims.Hold is not null);
+		Assert.AreEqual(history, claims.History);
+	}
+
+	[TestMethod]
+	public void OrdinaryNpc_LoanSuccessorsAndSellerSharesRespectCustodyAndSettlement()
+	{
+		using var db = Context();
+		var loan = new Db.LendingContract
+		{
+			Id = 1, BorrowerId = 4, Status = "Offered",
+			Definition = """{"Kind":"Mortgage","SuccessorId":17,"SellerShares":[{"OwnerId":18,"OwnerType":"Character"},{"OwnerId":19,"OwnerType":"Clan"}],"ApprovedBy":20}"""
+		};
+		db.LendingContracts.Add(loan);
+		db.SaveChanges();
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 4).Hold);
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 17).Hold);
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 18).Hold);
+		Assert.AreEqual(((string?)null, false), CharacterArchiveService.OrdinaryClaims(db, 19));
+		Assert.AreEqual(((string?)null, true), CharacterArchiveService.OrdinaryClaims(db, 20));
+		loan.Status = "Active";
+		db.SaveChanges();
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 4).Hold);
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 17).Hold);
+		Assert.AreEqual(((string?)null, true), CharacterArchiveService.OrdinaryClaims(db, 18));
+		loan.Status = "Closed";
+		loan.SecurityKey = "Item:1";
+		db.SaveChanges();
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 17).Hold);
+		loan.SecurityKey = null;
+		db.SaveChanges();
+		Assert.AreEqual(((string?)null, true), CharacterArchiveService.OrdinaryClaims(db, 17));
+		loan.Definition = "null";
+		db.SaveChanges();
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 4).Hold);
+	}
+
+	[TestMethod]
+	public void OrdinaryNpc_OnlyUnsettledPayRequiresThePhysicalCharacter()
+	{
+		using var db = Context();
+		var payroll = new Db.EmploymentPayableRecord
+		{
+			Id = 1, EmployeeId = 17, Status = (int)EmploymentPayableStatus.ReadyToClaim
+		};
+		var project = new Db.ProjectPayable { Id = 1, CharacterId = 18, ProjectOwnerCharacterId = 19 };
+		db.EmploymentPayables.Add(payroll);
+		db.ProjectPayables.Add(project);
+		db.SaveChanges();
+		foreach (var id in new[] { 17, 18, 19 }) Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, id).Hold);
+		project.ClaimedAt = DateTime.UtcNow;
+		foreach (var status in new[] { EmploymentPayableStatus.Claimed, EmploymentPayableStatus.Settled, EmploymentPayableStatus.Waived })
+		{
+			payroll.Status = (int)status;
+			db.SaveChanges();
+			foreach (var id in new[] { 17, 18, 19 })
+				Assert.AreEqual(((string?)null, true), CharacterArchiveService.OrdinaryClaims(db, id));
+		}
+	}
+
+	[TestMethod]
+	public void OrdinaryNpc_ActiveTenantAndUnreturnedBondRequireTheCharacter()
+	{
+		using var db = Context();
+		var lease = new Db.PropertyLease
+		{
+			Id = 1, LeaseholderReference = "17|Character", BondReturned = false,
+			TenantInfo = "<Tenants><Tenant id='18' type='Character'/><Tenant id='19' type='Clan'/></Tenants>"
+		};
+		db.PropertyLeases.Add(lease);
+		var property = new Db.Property { Id = 1, LeaseId = 1 };
+		db.Properties.Add(property);
+		db.SaveChanges();
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 18).Hold);
+		Assert.AreEqual(((string?)null, false), CharacterArchiveService.OrdinaryClaims(db, 19));
+		property.LeaseId = null;
+		db.SaveChanges();
+		Assert.IsNotNull(CharacterArchiveService.OrdinaryClaims(db, 17).Hold);
+		Assert.AreEqual(((string?)null, true), CharacterArchiveService.OrdinaryClaims(db, 18));
+		lease.BondReturned = true;
+		db.SaveChanges();
+		Assert.AreEqual(((string?)null, true), CharacterArchiveService.OrdinaryClaims(db, 17));
+	}
+
+	[TestMethod]
+	public void OrdinaryNpc_VehicleOccupantsAndMovementRecordsCanDependOnAnInstanceAlone()
+	{
+		using var db = Context();
+		db.VehicleOccupancies.Add(new Db.VehicleOccupancy { Id = 1, CharacterId = 7, CharacterInstanceId = 17 });
+		db.ActiveRouteMotions.Add(new Db.ActiveRouteMotion { Id = 1, MoverId = 33, MoverType = 0 });
+		db.SaveChanges();
+		Assert.IsTrue(CharacterArchiveService.HasInstanceClaims(db, 4, [17]));
+		Assert.IsTrue(CharacterArchiveService.HasInstanceClaims(db, 4, [33]));
+		Assert.IsTrue(CharacterArchiveService.HasInstanceClaims(db, 33, []));
+		Assert.IsFalse(CharacterArchiveService.HasInstanceClaims(db, 4, [5]));
+	}
 
 	[TestMethod]
 	public void PersistedGuard_StaticDefinitionTables_AreNeverQueried()
@@ -233,6 +387,36 @@ public class PhysicalReferenceGuardTests
 		StringAssert.Contains(diagnostic, "GameItemComponent 4");
 		StringAssert.Contains(diagnostic, "Bodypart/OriginalBodyId");
 		Assert.IsTrue(PhysicalReferenceGuard.PersistedReferencesAreClear(context, Targets(PhysicalEntityKind.Body), [], [], [], 7, out diagnostic), diagnostic);
+	}
+
+	[TestMethod]
+	[DataRow("TopicalCream", "CreatorId", PhysicalEntityKind.Character)]
+	[DataRow("ArmageddonEmberSeed", "CreatorInstanceId", PhysicalEntityKind.CharacterInstance)]
+	public void PersistedGuard_ProtectsBoundConsumableCreator(string type, string attribute, PhysicalEntityKind kind)
+	{
+		using var context = Context();
+		context.GameItemComponentProtos.Add(new() { Id = 1, RevisionNumber = 2, Type = type, Name = "binding", Definition = "<Definition/>", Description = "" });
+		context.GameItemComponents.Add(new() { Id = 4, GameItemComponentProtoId = 1, GameItemComponentProtoRevision = 2, GameItemId = 7, Definition = $"<Definition {attribute}='17'/>" });
+		context.SaveChanges();
+		Assert.IsFalse(PhysicalReferenceGuard.RemainsComponents(context).Any());
+		Assert.IsFalse(PhysicalReferenceGuard.PersistedReferencesAreClear(context, Targets(kind), [], [], [], null, out var diagnostic));
+		StringAssert.Contains(diagnostic, $"{type}/@{attribute}");
+		Assert.IsTrue(PhysicalReferenceGuard.PersistedReferencesAreClear(context, Targets(kind, 19), [], [], [], null, out diagnostic), diagnostic);
+	}
+
+	[TestMethod]
+	[DataRow("117 23", null, false)]
+	[DataRow("3 17 23", null, true)]
+	[DataRow("", "<Witnesses><Witness kind='Character' source='17'/></Witnesses>", true)]
+	[DataRow("", "<Witnesses><Witness kind='Virtual' source='17'/></Witnesses>", false)]
+	[DataRow("", "<Witnesses><Witness kind='Character' source='4' location='17'/></Witnesses>", false)]
+	[DataRow("", "<Witnesses><Witness source='17'", true)]
+	public void NpcCleanup_CrimeWitnessHistoryDistinguishesCharacters(string witnesses, string? memory, bool expected)
+	{
+		using var context = Context();
+		context.Crimes.Add(new() { Id = 4, WitnessIds = witnesses, WitnessMemory = memory });
+		context.SaveChanges();
+		Assert.AreEqual(expected, CharacterArchiveService.HasWitnessHistory(context, 17));
 	}
 
 	[TestMethod]
@@ -358,6 +542,33 @@ public class PhysicalReferenceGuardTests
 		StringAssert.Contains((string)args[2]!, instance ? "AnchorInstanceId" : "WoundId");
 		removed.Add(dependent);
 		Assert.AreEqual(true, method.Invoke(null, args));
+	}
+
+	[TestMethod]
+	public void CompactableState_CannotBelongToAnotherPhysicalOwner()
+	{
+		Assert.IsTrue(CharacterArchiveService.HasForeignPhysicalOwner(new Db.PerceiverMerit { BodyId = 3, GameItemId = 4 }, 2, 3));
+		Assert.IsTrue(CharacterArchiveService.HasForeignPhysicalOwner(new Db.HooksPerceivable { CharacterId = 2, RoomId = 3 }, 2, 3));
+		Assert.IsTrue(CharacterArchiveService.HasForeignPhysicalOwner(new Db.Wound { BodyId = 3, VehicleId = 4 }, 2, 3));
+		Assert.IsTrue(CharacterArchiveService.HasForeignPhysicalOwner(new Db.CharacterBody { BodyId = 3, CharacterId = 4 }, 2, 3));
+		Assert.IsFalse(CharacterArchiveService.HasForeignPhysicalOwner(new Db.Wound { BodyId = 3, ActorOriginId = 4 }, 2, 3));
+		Assert.IsFalse(CharacterArchiveService.HasForeignPhysicalOwner(new Db.HooksPerceivable { CharacterId = 2 }, 2, 3));
+	}
+
+	[TestMethod]
+	public void DeletedPrincipal_BatchedWoundsCheckAllIdsAndPermitOnlyRemovedDependants()
+	{
+		using var context = Context();
+		var wounds = Enumerable.Range(1, 256).Select(id => new Db.Wound { Id = id }).ToList();
+		var retained = new Db.Infection { Id = 257, WoundId = 256 };
+		context.AddRange(wounds);
+		context.AddRange(new Db.Infection { Id = 258, WoundId = null }, retained);
+		context.SaveChanges();
+		var removed = wounds.Cast<object>().ToHashSet();
+		Assert.IsFalse(CharacterArchiveService.DeletedPrincipalReferencesAreClear(context, removed, out var reason));
+		StringAssert.Contains(reason, "WoundId retains Wound 256.");
+		removed.Add(retained);
+		Assert.IsTrue(CharacterArchiveService.DeletedPrincipalReferencesAreClear(context, removed, out _));
 	}
 
 	[TestMethod]

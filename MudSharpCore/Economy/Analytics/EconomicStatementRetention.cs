@@ -286,8 +286,14 @@ public static class EconomicStatementRetention
 	private static EconomicStatementRetentionBatchResult RunVirtualCashBatch(
 		FuturemudDatabaseContext db, EconomyRetentionPolicy policy, DateTime nowUtc, int batchSize)
 	{
+		// An interrupted donation relies on the exact debit as a duplicate-payment guard.
+		// The daily summary no longer has that request identity.
 		IQueryable<VirtualCashLedgerEntry> eligibleEntries = db.VirtualCashLedgerEntries
-			.Where(x => x.RealDateTime < policy.DetailCutoff(nowUtc));
+			.Where(x => x.RealDateTime < policy.DetailCutoff(nowUtc))
+			.Where(x => !(x.OwnerType == "Hospital" && x.DestinationKind == "BloodDonor" &&
+				x.ReferenceType == "HospitalServiceRequest" && x.Amount < 0M &&
+				db.HospitalServiceRequests.Any(request => request.Id == x.ReferenceId &&
+					request.HospitalId == x.OwnerId && request.CompletedAtUtc == null)));
 		foreach (var window in policy.OpenWindows.Where(x => x.PeriodStartUtc.HasValue))
 		{
 			eligibleEntries = ExcludeOpenWindowEntries(db, eligibleEntries, window.ZoneId,

@@ -301,6 +301,7 @@ public class VariableNPCTemplate : NPCTemplateBase
                 new XElement("OnLoadProg", OnLoadProg?.Id ?? 0),
                 new XElement("HealthStrategy", HealthStrategy?.Id ?? 0L),
                 new XElement("DefaultCombatSetting", DefaultCombatSetting?.Id ?? 0L),
+                new XElement("DeadNpcCleanup", CleanupPolicy),
                 SaveTemplateLoadAdditions(),
                 new XElement("GenderChances", new object[]
                 {
@@ -856,6 +857,7 @@ public class VariableNPCTemplate : NPCTemplateBase
 
     #region Building Commands
     public override string HelpText => @"You can use the following options with this command:
+	#3cleanup keep|archive|delete#0 - sets the policy for dead NPCs from this revision. Delete preserves identity where history exists.
 
 	#3name <name>#0 - renames the template
 	#3skillgroups <seed> <decline|fill>#0 - opts into deterministic skill groups, choosing optional-group policy

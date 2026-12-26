@@ -13,10 +13,7 @@ public sealed partial class EconomyAnalyticsService
 	private const int RetentionBatchSize = 500;
 	private const string JournalStartKey = "EconomyJournalOriginalCoverageUtc";
 	private static readonly string[] RetentionQueues = ["journal", "snapshots", "bank", "shop", "virtual cash"];
-	private static readonly TimeSpan IdleRetentionInterval = TimeSpan.FromHours(1);
 	private readonly string[] _retentionProgress = [.. Enumerable.Repeat("awaiting first pass", 5)];
-	private Task<List<RetentionBatch>>? _retentionTask;
-	private DateTime _nextRetentionCheckUtc;
 
 	internal sealed record RetentionBatch(int Queue, bool Worked, DateTime CheckedUtc, Action<IFuturemud>? AfterCommit, Exception? Failure);
 
@@ -29,7 +26,7 @@ public sealed partial class EconomyAnalyticsService
 		if (!EconomyRetentionPolicy.TryParse(setting, out _))
 			throw new ArgumentOutOfRangeException(nameof(policy));
 		SaveConfiguration(EconomyRetentionPolicy.Setting, setting);
-		_nextRetentionCheckUtc = DateTime.MinValue;
+		(_gameworld.ServerMaintenance as ServerMaintenanceService)?.WakeEconomy();
 	}
 
 	private void InitialiseRetentionStatus(FuturemudDatabaseContext db)
@@ -48,36 +45,13 @@ public sealed partial class EconomyAnalyticsService
 	private static string DescribeRetentionBatch(DateTime checkedUtc, bool worked) =>
 		$"{checkedUtc:u}, {(worked ? "compacted a batch, checking for more" : "caught up")}";
 
-	private void CheckRetentionSchedule()
+	internal Task<MaintenanceResult> StartRetentionPass()
 	{
-		if (_retentionTask is { IsCompleted: false } || FMDB.WritesAreSuppressed) return;
-		if (_retentionTask is not null)
-		{
-			var results = _retentionTask.GetAwaiter().GetResult();
-			_retentionTask = null;
-			foreach (var batch in results)
-			{
-				if (batch.Failure is not null)
-				{
-					_retentionProgress[batch.Queue] = $"failed at {batch.CheckedUtc:u}, retry scheduled";
-					ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(batch.Failure,
-						$"Economic history maintenance: {RetentionQueues[batch.Queue]}", false));
-					continue;
-				}
-
-				batch.AfterCommit?.Invoke(_gameworld);
-				_retentionProgress[batch.Queue] = DescribeRetentionBatch(batch.CheckedUtc, batch.Worked);
-			}
-
-			if (results.All(x => !x.Worked && x.Failure is null))
-				_nextRetentionCheckUtc = DateTime.UtcNow + IdleRetentionInterval;
-		}
-
-		if (DateTime.UtcNow < _nextRetentionCheckUtc) return;
 		if (!EconomyRetentionPolicy.TryParse(RetentionConfiguration, out var policy))
 		{
 			Array.Fill(_retentionProgress, "paused: invalid retention settings");
-			return;
+			return Task.FromResult(new MaintenanceResult("Invalid economy retention settings. No queues were run.",
+				DefaultDelayMinutes: 60, Retry: true));
 		}
 
 		var now = DateTime.UtcNow;
@@ -93,7 +67,43 @@ public sealed partial class EconomyAnalyticsService
 					day is null ? null : day.DayNumberInYear() / 7, period?.FinancialPeriodStart);
 			})]
 		};
-		_retentionTask = Task.Run(() => RunRetentionPass(policy, now));
+		return Task.Run(() =>
+		{
+			var batches = RunRetentionPass(policy, now);
+			var failed = batches.Count(x => x.Failure is not null);
+			var worked = batches.Count(x => x.Worked);
+			var summary = string.Join(", ", batches.Select(x =>
+				$"{RetentionQueues[x.Queue]} {(x.Failure is not null ? "failed" : x.Worked ? "compacted" : "caught up")}"));
+			return new MaintenanceResult(summary, Apply: () => ApplyRetentionPass(batches),
+				DefaultDelayMinutes: worked == 0 && failed == 0 ? 60 : 1, Retry: failed != 0);
+		});
+	}
+
+	private void ApplyRetentionPass(IReadOnlyList<RetentionBatch> results)
+	{
+		List<Exception> failures = [];
+		foreach (var batch in results)
+		{
+			if (batch.Failure is not null)
+			{
+				_retentionProgress[batch.Queue] = $"failed at {batch.CheckedUtc:u}";
+				ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(batch.Failure,
+					$"Economic history maintenance: {RetentionQueues[batch.Queue]}", false));
+				continue;
+			}
+
+			try
+			{
+				batch.AfterCommit?.Invoke(_gameworld);
+				_retentionProgress[batch.Queue] = DescribeRetentionBatch(batch.CheckedUtc, batch.Worked);
+			}
+			catch (Exception error)
+			{
+				_retentionProgress[batch.Queue] = "committed, cache refresh failed";
+				failures.Add(error);
+			}
+		}
+		if (failures.Count != 0) throw new AggregateException("Economic history cache refresh failed.", failures);
 	}
 
 	private static List<RetentionBatch> RunRetentionPass(EconomyRetentionPolicy policy, DateTime now)

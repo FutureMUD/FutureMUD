@@ -10,6 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Xml;
 using Microsoft.EntityFrameworkCore;
+using MudSharp.Logging;
 
 namespace MudSharp.Server;
 
@@ -206,13 +207,8 @@ internal static class ExceptionReporter
 		var written = false;
 		try
 		{
-			var path = Path.Combine(directory ?? Environment.CurrentDirectory,
-				$"Fatal Exception {DateTime.UtcNow:yyyy-MM-dd HH-mm-ss.fffffff} UTC {Guid.NewGuid():N}.txt");
-			using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
-			using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
-			{
-				writer.Write(report);
-			}
+			using (var file = new RegisteredLogFile(EngineLogKind.Exception, directory))
+				file.Writer.Write(report);
 			written = true;
 		}
 		catch (Exception error) { WriteFallback(fallback, $"Exception report file unavailable ({error.GetType().Name}).\n{report}"); }

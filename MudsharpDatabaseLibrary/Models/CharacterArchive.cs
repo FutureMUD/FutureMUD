@@ -4,12 +4,13 @@ using System;
 
 namespace MudSharp.Models;
 
-/// <summary>Immutable attribution for a compacted spell-created NPC; never a materializable actor.</summary>
+/// <summary>Immutable attribution for a compacted NPC; never a materializable actor.</summary>
 public class CharacterArchive
 {
 	public long CharacterId { get; set; }
 	public long OriginalBodyId { get; set; }
-	public Guid LifecycleId { get; set; }
+	/// <summary>Only a spell-created NPC has a corresponding spell lifecycle.</summary>
+	public Guid? LifecycleId { get; set; }
 	public DateTime ArchivedUtc { get; set; }
 	public string DisplayName { get; set; } = string.Empty;
 	public string ShortDescription { get; set; } = string.Empty;

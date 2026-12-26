@@ -1,11 +1,11 @@
 ﻿using System.IO;
+using MudSharp.Logging;
 
 namespace MudSharp.Server;
 
 internal class FutureMUDConsoleWriter : IDisposable
 {
-    private FileStream fileStream;
-    private StreamWriter fileWriter;
+	private readonly RotatingLogWriter _file;
     private TextWriter doubleWriter;
     private TextWriter oldOut;
 
@@ -28,6 +28,12 @@ internal class FutureMUDConsoleWriter : IDisposable
             two.Flush();
         }
 
+		public override void Write(string value)
+		{
+			one.Write(value);
+			two.Write(value);
+		}
+
         public override void Write(char value)
         {
             one.Write(value);
@@ -35,18 +41,14 @@ internal class FutureMUDConsoleWriter : IDisposable
         }
     }
 
-    public FutureMUDConsoleWriter(string path)
+    public FutureMUDConsoleWriter()
     {
         oldOut = Console.Out;
 
         try
         {
-            fileStream = File.Create(path);
-
-            fileWriter = new StreamWriter(fileStream);
-            fileWriter.AutoFlush = true;
-
-            doubleWriter = new DoubleWriter(fileWriter, oldOut);
+			_file = new RotatingLogWriter(EngineLogKind.Console);
+			doubleWriter = new DoubleWriter(_file, oldOut);
         }
         catch (Exception e)
         {
@@ -61,14 +63,6 @@ internal class FutureMUDConsoleWriter : IDisposable
     public void Dispose()
     {
         Console.SetOut(oldOut);
-        if (fileWriter != null)
-        {
-            fileWriter.Flush();
-            fileWriter.Close();
-            fileWriter = null;
-        }
-
-        fileStream?.Close();
-        fileStream = null;
+		_file?.Dispose();
     }
 }

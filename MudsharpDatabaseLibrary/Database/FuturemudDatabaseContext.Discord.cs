@@ -53,6 +53,8 @@ public partial class FuturemudDatabaseContext
 			entity.HasIndex(x => new { x.DiscordUserId, x.CreatedUtc });
 			entity.HasIndex(x => new { x.HookId, x.CreatedUtc });
 			entity.HasIndex(x => x.CreatedUtc);
+			entity.Property(x => x.DetailsExpired).HasDefaultValue(false);
+			entity.HasIndex(x => new { x.DetailsExpired, x.CreatedUtc });
 		});
 		modelBuilder.Entity<DiscordIntegrationSetting>(entity =>
 		{

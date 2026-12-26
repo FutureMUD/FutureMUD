@@ -76,6 +76,7 @@ internal static partial class GNHProgram
 				["--lifecycle-run"] => RunLifecycleAcceptanceChecks(),
 				["--npc-archive-run"] => RunNpcArchiveAcceptanceChecks(),
 				["--npc-archive-maintenance-run"] => RunNpcArchiveMaintenanceChecks(),
+				["--maintenance-equipment-run"] => RunMaintenanceEquipment(),
 				["--spell-owned-npc-run"] => RunSpellOwnedNpcAcceptanceChecks(),
 				["--spell-owned-retirement-run"] => RunSpellOwnedNpcRetirementChecks(),
 				["--created-consumables-run"] => RunCreatedConsumablesChecks(),

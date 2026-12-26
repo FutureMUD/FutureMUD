@@ -1111,6 +1111,13 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 		if (receipt is not null && !receipt.Continue()) return;
 		if (!_isCombatSimulationRoom) Gameworld?.Influences?.Leave(movingCharacter, this);
 		if (receipt is not null && !receipt.Continue()) return;
+		// Stasis anchors are exposed only while physically present. Charge the old
+		// room's interval before removal makes the anchor look like an offline lookup.
+		if (!_isCombatSimulationRoom && movingCharacter.State.HasFlag(CharacterState.Stasis))
+		{
+			EnvironmentalExposureService.SettleExisting(movingCharacter);
+			if (receipt is not null && !receipt.Continue()) return;
+		}
         base.Leave(movingCharacter);
 		RouteSpatialService.Instance.UntrackPerceivable(movingCharacter);
 		if (!_isCombatSimulationRoom)

@@ -100,6 +100,89 @@ public class EnvironmentalExposureIntegrationTests
 	}
 
 	[TestMethod]
+	public void GroundContact_OfflineCharacterLoadingEffectsWaitsForEntry()
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(DamageType.Burning, 3, 3));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		var actor = Mock.Get(body.Object.Actor);
+		actor.SetupGet(x => x.State).Returns(CharacterState.Awake | CharacterState.Stasis);
+		var otherInstance = Mock.Of<ICharacter>(x => x.Id == actor.Object.Id);
+		f.Room.SetupGet(x => x.Characters).Returns([otherInstance]);
+
+		// Loading several effects after boot used to advance an offline body between additions.
+		using (f.Service.Change(actor.Object)) { }
+		f.Now = f.Now.AddSeconds(1);
+		using (f.Service.Change(body.Object)) { }
+		f.Service.Track(actor.Object);
+		f.Service.Track(body.Object);
+		f.Advance(2);
+		Assert.IsEmpty(f.Damage);
+		Assert.AreEqual(0, f.Service.ActiveCount);
+
+		f.Now = f.Now.AddMinutes(10);
+		actor.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		f.Room.SetupGet(x => x.Characters).Returns([actor.Object]);
+		f.Service.Track(actor.Object);
+		f.Advance(1);
+		Assert.AreEqual(3.0, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
+	public void GroundContact_EmbodiedStasisAnchorIsExposedOnlyWhilePresent()
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(DamageType.Burning, 3, 3));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		var actor = body.Object.Actor;
+		Mock.Get(actor).SetupGet(x => x.State).Returns(CharacterState.Stasis);
+		f.Room.SetupGet(x => x.Characters).Returns([actor]);
+		f.Service.Track(body.Object);
+		f.Advance(1);
+		Assert.AreEqual(3.0, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+
+		f.Room.SetupGet(x => x.Characters).Returns(Array.Empty<ICharacter>());
+		f.Advance(1);
+		Assert.AreEqual(3.0, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+		Assert.AreEqual(0, f.Service.ActiveCount);
+	}
+
+	[TestMethod]
+	public void GroundContact_StasisAnchorReentersClockWhenMovementCompletes()
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		f.Room.Setup(x => x.Terrain(null).GroundHazard).Returns(new GroundHazard(DamageType.Burning, 3, 3));
+		var foot = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1 && x.Orientation == Orientation.Lowest);
+		var body = f.Body("partless", foot);
+		body.SetupGet(x => x.PositionState).Returns(PositionStanding.Instance);
+		var actor = Mock.Get(body.Object.Actor);
+		actor.SetupGet(x => x.State).Returns(CharacterState.Stasis);
+		var source = Mock.Of<IRoom>();
+		actor.SetupGet(x => x.Location).Returns(source);
+		body.SetupGet(x => x.Location).Returns(source);
+		// EnterCore establishes destination membership before MoveTo updates Location.
+		f.Room.SetupGet(x => x.Characters).Returns([actor.Object]);
+		f.Now = f.Now.AddSeconds(2);
+		using (f.Service.Change(actor.Object))
+		{
+			actor.SetupGet(x => x.Location).Returns(f.Room.Object);
+			body.SetupGet(x => x.Location).Returns(f.Room.Object);
+		}
+
+		Assert.AreEqual(1, f.Service.ActiveCount);
+		Assert.IsEmpty(f.Damage);
+		f.Advance(1);
+		Assert.AreEqual(3.0, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
 	public void GroundContact_ActiveClockChargesMovingFeetOnlyAndStopsOnFlight()
 	{
 		var f = new WorldFixture();

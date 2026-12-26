@@ -144,8 +144,10 @@ public class MaintenanceHistoryMySqlTests
 		Assert.IsFalse(db.CharacterLogs.Any(x => x.Id == afterHeld.Id));
 		// A vanished scan anchor is safe, and releasing the hold allows subsequent passes.
 		Assert.AreEqual(0L, ServerMaintenanceJobs.CommandLogs(db, holds, false, Now, true, afterHeld.Id).Cursor);
-		for (var i = 0; i < 2; i++)
-			ServerMaintenanceJobs.CommandLogs(db, holds with { HeldAccountIds = [] }, false, Now, true);
+		var cursorless = ServerMaintenanceJobs.CommandLogs(db, holds with { HeldAccountIds = [] }, false, Now, true);
+		Assert.IsTrue(cursorless.MoreWork);
+		Assert.AreEqual(0L, cursorless.Cursor);
+		Assert.IsFalse(ServerMaintenanceJobs.CommandLogs(db, holds with { HeldAccountIds = [] }, false, Now, true).MoreWork);
 		Assert.AreEqual(boundary.Id, db.CharacterLogs.Single().Id);
 	}
 
@@ -181,6 +183,21 @@ public class MaintenanceHistoryMySqlTests
 		ServerMaintenanceJobs.ShopperLogs(db, task with { Retention = task.Retention! with { MinimumPerShopper = 0 } }, Now, true);
 		Assert.AreEqual(4, db.ShopperLogs.Count());
 		Assert.IsTrue(db.ShopperLogs.All(x => x.LogType == "noshop" || x.LogType == "skipped"));
+
+		db.ShopperLogs.AddRange(Enumerable.Range(0, 501).Select(_ => new Db.ShopperLog
+		{
+			ShopperId = shoppers[0], LogType = "buy", DateTime = Old, MudDateTime = "Never", LogEntry = "test"
+		}));
+		db.SaveChanges();
+		db.ChangeTracker.Clear();
+		task = task with { Retention = task.Retention! with { MinimumPerShopper = 0 } };
+		var full = ServerMaintenanceJobs.ShopperLogs(db, task, Now, true);
+		Assert.IsTrue(full.MoreWork);
+		Assert.AreEqual(shoppers[0], full.Cursor, "Normal schedules must give other shoppers a turn.");
+		Assert.AreEqual(0L, full.BacklogCursor, "The first shopper still has an eligible entry.");
+		Assert.AreEqual(5, db.ShopperLogs.Count());
+		ServerMaintenanceJobs.ShopperLogs(db, task with { Cursor = full.BacklogCursor!.Value }, Now, true);
+		Assert.AreEqual(4, db.ShopperLogs.Count());
 	}
 
 	private static void CheckAuctions(FuturemudDatabaseContext db, Mock<IFuturemud> world, IEconomicZone zone, long room,
@@ -242,6 +259,17 @@ public class MaintenanceHistoryMySqlTests
 		StringAssert.Contains(Run(true), "1 obsolete");
 		Assert.IsFalse(db.EstateAuctionEvidence.Any());
 		Assert.IsFalse(Load().HasExpiredEstateResult(estate.Id, asset, false));
+
+		var bulk = new XElement("Definition", Enumerable.Range(1000, 101)
+			.Select(id => (sale with { AssetId = id }).SaveToXml())).ToString();
+		db.AuctionHouses.Where(x => x.Id == house.Id).ExecuteUpdate(s => s.SetProperty(x => x.Definition, bulk));
+		current = Load();
+		var first = AuctionHouse.PruneResults(world.Object, 0, Now, true);
+		Assert.IsTrue(first.MoreWork);
+		Assert.AreEqual(0L, first.BacklogCursor);
+		Assert.AreEqual(1, current.AuctionResults.Count());
+		Assert.IsFalse(AuctionHouse.PruneResults(world.Object, first.Cursor, Now, true).MoreWork);
+		Assert.IsFalse(Load().AuctionResults.Any());
 	}
 
 	private static void CheckRestaurants(FuturemudDatabaseContext db, Mock<IFuturemud> world, IEconomicZone zone,
@@ -419,7 +447,9 @@ public class MaintenanceHistoryMySqlTests
 		steps.ExecuteUpdate(s => s.SetProperty(x => x.BoardText, original.BoardText));
 		StringAssert.Contains(Run(false).Summary, "need indexing");
 		Assert.IsNull(steps.Select(x => EF.Property<long?>(x, property)).Single());
-		StringAssert.Contains(Run(true).Summary, "indexed");
+		var indexed = Run(true);
+		StringAssert.Contains(indexed.Summary, "indexed");
+		Assert.IsTrue(indexed.MoreWork);
 		Assert.AreEqual(done.Id, steps.Select(x => EF.Property<long?>(x, property)).Single());
 		Assert.AreEqual(savedTask.ProvenanceJson,
 			db.EmploymentActiveTasks.AsNoTracking().Single(x => x.Id == savedTask.Id).ProvenanceJson);

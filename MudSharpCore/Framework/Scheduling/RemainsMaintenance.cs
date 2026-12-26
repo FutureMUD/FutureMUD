@@ -242,10 +242,12 @@ internal static class RemainsMaintenance
 
 	internal static MaintenanceResult DeadNpcs(IFuturemud world, long cursor, bool apply)
 	{
-		var page = ServerMaintenanceJobs.Read(db => db.Npcs.AsNoTracking()
-			.Where(x => x.CharacterId > cursor && !x.Character!.IsArchived &&
-				(x.Character.State & (int)CharacterState.Dead) != 0)
-			.OrderBy(x => x.CharacterId).Select(x => new { x.CharacterId, x.Character!.BodyId })
+		var page = ServerMaintenanceJobs.Read(db =>
+			(from actor in db.Characters.AsNoTracking()
+			 join npc in db.Npcs on actor.Id equals npc.CharacterId
+			 where actor.Id > cursor && !actor.IsArchived && (actor.State & (int)CharacterState.Dead) != 0
+			 orderby actor.Id
+			 select new { CharacterId = actor.Id, actor.BodyId })
 			.Take(PageSize + 1).ToArray());
 		var ids = page.Take(PageSize).Select(x => x.CharacterId).ToArray();
 		var claims = ServerMaintenanceJobs.Read(db => db.MagicSpellLifecycles.AsNoTracking().Include(x => x.Entities)

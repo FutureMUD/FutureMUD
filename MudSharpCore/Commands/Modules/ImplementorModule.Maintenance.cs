@@ -15,6 +15,9 @@ public partial class ImplementorModule
 	#3maintenance history <task>#0 - see the ten most recent results (orphan scans omit empty pages)
 	#3maintenance preview <task>#0 - inspect the next pass without advancing the scan
 	#3maintenance run <task>#0 - run one pass, even when automatic runs are off
+	#3maintenance backlog <task> [passes]#0 - work through the remainder of one sweep, up to 10000 passes or two hours
+	#3maintenance cancel <task>#0 - stop a backlog after any pass already started
+	#3maintenance report orphans [page]#0 - review candidate IDs from the current scan in this session
 	#3maintenance schedule <task> <interval> [HH:mm]#0 - repeat at an interval, optionally starting at a specified UTC time
 	#3maintenance retain <task> <days|default> [minimum]#0 - set real days to keep, with an optional row minimum for shopperlogs
 	#3maintenance hold <playerlogs|npclogs> <account ID>#0 - protect an account in this log
@@ -26,7 +29,9 @@ Use whole minutes, hours or days, from #31m#0 to #3365d#0. For example, #3mainte
 
 Retention is independent of scheduling. Use 1 to 36500 real days. For example, #3maintenance retain shopperlogs 90d 50#0 keeps at least 50 rows per shopper. The minimum may be 0 to 1000. Restoring defaults preserves holds. Changing retention or holds restarts that scan.
 
-Changes and destructive passes require confirmation. The pass checks current eligibility when it runs. Inspect a failed or interrupted task before resuming it. Use #3maintenance run orphans#0 to page through possible orphaned items. That task cannot delete anything.";
+A backlog starts one task at a time, shares heartbeats with due tasks and keeps the existing schedule and holds. It stops on completion, limits, a partial result, failure, cancellation or shutdown. Check progress with #3maintenance show <task>#0. A restart keeps the saved scan position and ends the backlog.
+
+Changes and destructive passes require confirmation. The pass checks current eligibility when it runs. Inspect a failed or interrupted task before resuming it. Use #3maintenance report orphans#0 after an orphan pass. The report resets on restart, at the next sweep or after a full range of up to 100000 candidates. It cannot delete anything.";
 
 	[PlayerCommand("Maintenance", "maintenance")]
 	[CommandPermission(PermissionLevel.Founder)]
@@ -48,7 +53,8 @@ Changes and destructive passes require confirmation. The pass checks current eli
 				x.Key.ColourName(), ScheduleText(x.IntervalMinutes, actor),
 				x.Retention is { } policy ? $"{policy.Days.ToString("N0", actor)}d".ColourValue() : "-",
 				x.Paused ? "Paused".ColourError() : DueText(x.NextRunUtc, actor),
-				x.Outcome.Colour(x.Paused ? Telnet.Red : Telnet.Green),
+				(service.Backlog is { StopReason: null } active && active.Key == x.Key ? "Backlog" : x.Outcome)
+					.Colour(x.Paused ? Telnet.Red : Telnet.Green),
 				x.LastFinishedUtc?.ToString("yyyy-MM-dd HH:mm", actor) ?? "-"
 			});
 			actor.Send("Server maintenance (UTC)\n" +
@@ -68,7 +74,7 @@ Changes and destructive passes require confirmation. The pass checks current eli
 		switch (action)
 		{
 			case "show" when ss.IsFinished:
-				actor.Send(DescribeTask(task, actor));
+				actor.Send(DescribeTask(task, actor, service.Backlog));
 				return;
 			case "history" when ss.IsFinished:
 				actor.Send(DescribeHistory(task, actor));
@@ -76,6 +82,25 @@ Changes and destructive passes require confirmation. The pass checks current eli
 			case "preview" when ss.IsFinished:
 				actor.Send(task.Description + RetentionText(task, actor));
 				SendMaintenance(actor, service.Preview(key));
+				return;
+			case "backlog":
+				var passes = ServerMaintenanceService.MaximumBacklogPasses;
+				if (!ss.IsFinished && (!int.TryParse(ss.PopSpeech(), NumberStyles.None, CultureInfo.InvariantCulture, out passes) ||
+				    passes is < 1 or > ServerMaintenanceService.MaximumBacklogPasses || !ss.IsFinished)) break;
+				ConfirmMaintenance(actor, service, [task],
+					$"Work through {key.ColourName()} from the current position for up to {passes.ToString("N0", actor).ColourValue()} " +
+					$"{"pass".Pluralise(passes != 1)} or {ServerMaintenanceService.BacklogBudget.Describe(actor)}, keeping the schedule and holds. " +
+					$"Use {$"maintenance cancel {key}".ColourCommand()} to stop after a started pass. Begin now",
+					id => SendMaintenance(actor, service.StartBacklog(key, task.Revision, id, passes)));
+				return;
+			case "cancel" when ss.IsFinished:
+				SendMaintenance(actor, service.CancelBacklog(key, actor.Account.Id));
+				return;
+			case "report" when key == "orphans":
+				var page = 1;
+				if (!ss.IsFinished && (!int.TryParse(ss.PopSpeech(), NumberStyles.None, CultureInfo.InvariantCulture, out page) ||
+				    page < 1 || !ss.IsFinished)) break;
+				actor.Send(DescribeOrphanReport(service.OrphanReport, page, actor));
 				return;
 			case "run" when ss.IsFinished:
 				if (task.ReportOnly)
@@ -213,11 +238,38 @@ Changes and destructive passes require confirmation. The pass checks current eli
 		return text.ToString();
 	}
 
-	private static string DescribeTask(MaintenanceTaskInfo task, ICharacter actor)
+	internal static string DescribeOrphanReport(MaintenanceItemReport? report, int page, ICharacter actor)
+	{
+		const int pageSize = 50;
+		if (report is null) return $"No report in this session. Use {"maintenance run orphans".ColourCommand()} first.";
+		var pages = Math.Max(1, (report.Candidates.Count + pageSize - 1) / pageSize);
+		if (page < 1 || page > pages) return $"Choose a page from 1 to {pages.ToString("N0", actor)}.".ColourError();
+
+		var text = new StringBuilder();
+		text.AppendLine($"Report only. {report.Candidates.Count.ToString("N0", actor).ColourValue()} possible orphans. " +
+			$"Page {page.ToString("N0", actor)} of {pages.ToString("N0", actor)}.");
+		text.AppendLine((report.AfterId == 0 ? "From the beginning" : $"After #{report.AfterId.ToString("N0", actor)}") +
+			(report.ReachedEnd ? " through the end of the sweep." : $" through #{report.ThroughId.ToString("N0", actor)}."));
+		if (report.Incomplete) text.AppendLine("Some custody records could not be checked.".ColourError());
+		text.AppendLine("Verify ownership before acting. Other references may exist. This list resets with a new range or restart.");
+		text.Append(string.Join(", ", report.Candidates.Skip((page - 1) * pageSize).Take(pageSize)
+			.Select(x => $"#{x.ToString("N0", actor)}".ColourValue())));
+		return text.ToString();
+	}
+
+	private static string DescribeTask(MaintenanceTaskInfo task, ICharacter actor, MaintenanceBacklog? backlog)
 	{
 		var sb = new StringBuilder();
 		sb.AppendLine($"{task.Key.ColourName()} {(task.ReportOnly ? "(report only)" : "")}".TrimEnd());
 		sb.AppendLine(task.Description + RetentionText(task, actor));
+		if (backlog?.Key == task.Key)
+		{
+			sb.AppendLine($"Backlog by account #{backlog.AccountId.ToString("N0", actor)} from {DueText(backlog.StartedUtc, actor)} UTC. " +
+				$"{backlog.CompletedPasses.ToString("N0", actor).ColourValue()} of up to {backlog.MaximumPasses.ToString("N0", actor)} passes finished.");
+			sb.AppendLine(backlog.StopReason ??
+				$"Running until {DueText(backlog.DeadlineUtc, actor)} UTC at latest. Use {$"maintenance cancel {task.Key}".ColourCommand()} to stop.");
+		}
+		if (task.ReportOnly) sb.AppendLine($"Review this session's IDs with {"maintenance report orphans".ColourCommand()}.");
 		sb.AppendLine($"Automatic interval {ScheduleText(task.IntervalMinutes, actor)}. Built-in interval {ScheduleText(task.DefaultMinutes, actor)}.");
 		sb.AppendLine(task.ConfiguredByAccountId is { } staff ? $"Configured by account #{staff.ToString("N0", actor)}." : "Using the built-in schedule.");
 		sb.AppendLine(task.Paused ? "Automatic runs paused. Inspect before retrying or changing this schedule.".ColourError() :

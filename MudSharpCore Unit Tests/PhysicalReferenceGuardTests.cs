@@ -70,6 +70,44 @@ public class PhysicalReferenceGuardTests
 	}
 
 	[TestMethod]
+	public void ReferenceDocumentCache_UsesExactPayloadAndResolvesTargetsAndOwnersOnEachPass()
+	{
+		var documents = new PhysicalReferenceDocuments();
+		const string legacy = "<Definition><OriginalCharacter>7</OriginalCharacter></Definition>";
+		Assert.AreEqual(17L, PhysicalReferenceCodecs.Component("Corpse", legacy, _ => 17, documents).Single().Id);
+		Assert.AreEqual(29L, PhysicalReferenceCodecs.Component("Corpse", legacy, _ => 29, documents).Single().Id);
+
+		var body = new PhysicalReferenceTargets([new(PhysicalEntityKind.Body, 17, "body")]) { Documents = documents };
+		var actor = new PhysicalReferenceTargets([new(PhysicalEntityKind.Character, 17, "actor")]) { Documents = documents };
+		var xml = Effect("BodyBackup", "<BackupBodyId>17</BackupBodyId>");
+		Assert.IsFalse(PhysicalReferenceCodecs.Effects(xml, targets: actor).Any());
+		Assert.IsTrue(PhysicalReferenceCodecs.Effects(xml, targets: body).Any(body.Includes));
+		Assert.IsFalse(PhysicalReferenceCodecs.Effects(xml.Replace("17", "18"), targets: body).Any(body.Includes));
+		Assert.ThrowsExactly<System.Xml.XmlException>(() => PhysicalReferenceCodecs.Effects("<bad", targets: body).ToArray());
+		documents.Clear();
+		Assert.IsTrue(PhysicalReferenceCodecs.Effects(xml, targets: body).Any(body.Includes));
+	}
+
+	[TestMethod]
+	public void RelationshipPlans_ReuseOnlyTheQueryAndTrackCurrentOwnersAndClaims()
+	{
+		using var db = Context();
+		var first = new Db.Body { Id = 7 };
+		var second = new Db.Body { Id = 8 };
+		var infection = new Db.Infection { Id = 1, OwnerId = 7 };
+		db.AddRange(first, second, infection);
+		db.SaveChanges();
+		Assert.IsFalse(CharacterArchiveService.ProjectionBodyReferencesAreClear(db, first, [], out var held));
+		StringAssert.Contains(held, "Infection.OwnerId");
+		Assert.IsTrue(CharacterArchiveService.ProjectionBodyReferencesAreClear(db, first, [infection], out _));
+		Assert.IsTrue(CharacterArchiveService.ProjectionBodyReferencesAreClear(db, second, [], out _));
+		infection.OwnerId = 8;
+		db.SaveChanges();
+		Assert.IsTrue(CharacterArchiveService.ProjectionBodyReferencesAreClear(db, first, [], out _));
+		Assert.IsFalse(CharacterArchiveService.ProjectionBodyReferencesAreClear(db, second, [], out _));
+	}
+
+	[TestMethod]
 	public void Effects_NestedSpellChildren_InspectTheirCodecWithoutReadingStoredSpellText()
 	{
 		var xml = Effect("MagicSpellParent", "<Caster>7</Caster><CasterInstance>17</CasterInstance>" +

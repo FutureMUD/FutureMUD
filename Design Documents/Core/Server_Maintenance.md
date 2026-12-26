@@ -12,10 +12,11 @@ maintenance show ordinarynpcs
 maintenance preview ordinarynpcs
 maintenance preview corpses
 maintenance run orphans
+maintenance report orphans
 maintenance history orphans
 ```
 
-A founder account and an acting character with Founder permission are both required. For a destructive pass or a change to a schedule, type `accept maintenance` or `decline maintenance` within two minutes. Acceptance checks the account, permission, running service and exact revisions again. A competing change or automatic pass invalidates the proposal. The report-only `orphans` pass needs no confirmation.
+A founder account and an acting character with Founder permission are both required. For a destructive pass or a change to a schedule, type `accept maintenance` or `decline maintenance` within two minutes. Acceptance checks the account, permission, running service and exact revisions again. A competing change or automatic pass invalidates the proposal. A single report-only `orphans` pass needs no confirmation. A backlog always requires confirmation.
 
 For example, to run a daily orphan report at 03:30 UTC, do the following.
 
@@ -43,6 +44,9 @@ accept maintenance
 | `maintenance history <task>` | Show up to ten recent results, newest first, with UTC start, elapsed time, outcome and account or automatic origin. Complete empty orphan pages do not displace findings. The latest page remains visible in `show`. |
 | `maintenance preview <task>` | Show the next proposed work. Economy reports policy and previous checks. Spell NPCs require additional native checks on execution. |
 | `maintenance run <task>` | Request a single pass. A database worker can finish on a later heartbeat. Check `show` for completion. |
+| `maintenance backlog <task> [passes]` | Start one bounded sweep from the current position. Check progress and the last stop reason in `show`. |
+| `maintenance cancel <task>` | Stop starting backlog passes. A running pass may still commit. |
+| `maintenance report orphans [page]` | Read 50 candidate IDs per page from the current session. |
 | `maintenance schedule <task> <interval> [HH:mm]` | Accept one whole number with `m`, `h` or `d`, between one minute and 365 days inclusive. The first run is one interval from acceptance or the next occurrence of the given 24-hour UTC time. |
 | `maintenance retain <task> <days\|default> [minimum]` | Keep 1 to 36,500 whole real days. An optional `d` suffix is accepted. Only `shopperlogs` accepts a row minimum (0 to 1,000). |
 | `maintenance hold <task> <account ID>` | Protect the account in `playerlogs` or `npclogs`. |
@@ -51,6 +55,25 @@ accept maintenance
 | `maintenance reset <task>` | Restore the built-in interval and its adaptive behaviour. Keep the cursor and results. For a stock-off task this switches off automatic work. |
 
 All durations in the schedule are real time. An explicit interval replaces any built-in fast catch-up or idle delay. A custom daily schedule therefore processes **one batch a day**, even with a backlog. A missed sequence becomes one due pass, then the schedule advances to the next future interval without replaying every missed slot. A manual pass can satisfy an already due run. It leaves a future custom due time in place.
+
+## Clearing a backlog
+
+Use a one-off [backlog](../../MudSharpCore/Framework/Scheduling/ServerMaintenanceService.Backlog.cs) to handle an initial accumulation or finish a sweep after changing a policy. Check the next pass and any holds first. For example, these commands authorise at most 100 passes over expired player commands.
+
+```text
+maintenance preview playerlogs
+maintenance backlog playerlogs 100
+accept maintenance
+maintenance show playerlogs
+```
+
+The first pass starts on confirmation. Later passes share the engine's one-second heartbeat with normal scheduled work. Only one pass runs at a time. A due task gets a turn between backlog passes. A worker can need a later heartbeat to complete its receipt. Database load and world checks affect elapsed time. This mode keeps each task's batch limits, schedule, retention and holds. It works when the schedule is off. A pass can satisfy a due interval.
+
+The optional pass limit is a whole number from 1 to 10,000 and defaults to 10,000. No new backlog pass starts after two hours. A started pass can finish beyond the deadline. A partial result, failure, uncertain write, shutdown or `maintenance cancel playerlogs` stops further backlog starts. The normal schedule still applies. Cancel first and wait for any running pass to finish before changing this task's settings or adding a hold. After a failed or interrupted pass, inspect the result and confirm a single pass or review the schedule before requesting another backlog.
+
+Progress is measured in committed pass receipts. Each pass records the initiating account and applies the checks afresh. A restart preserves the last durable cursor and receipts but ends the one-off permission. A later backlog continues at that cursor. No backlog loops back to revisit earlier protected rows. New claims and rows can change during the scan. Reaching the end means the sweep finished, even if some records must stay.
+
+A page full of protected commands still advances. A backlog revisits a shopper or auction house after a full batch. Ordinary individual and scheduled passes rotate to the next owner so a busy one cannot block the rest. Legacy hospital indexing continues into request inspection. A queue without a cursor can request another batch, including a final empty check. The economy job stops on any failed queue and reports the other queues' outcomes.
 
 ## Task catalogue
 
@@ -64,7 +87,7 @@ All durations in the schedule are real time. An explicit interval replaces any b
 | `corpses` | Off | Inspect up to 100 saved corpse IDs and do at most five detailed checks against loaded remains. After the first detailed check, stop starting new ones when 150 ms has elapsed. Verify the physical owner, item, custody and destination. |
 | `deadnpcs` | Off | Inspect up to 100 dead NPCs for proven spell ownership. Attempt at most one native archive. This cannot retire an ordinary NPC. |
 | `ordinarynpcs` | Off | Inspect up to 100 eligible deaths beyond the grace period. Attempt at most one complete reference check and disposition. Existing populations are affected if enabled. |
-| `orphans` | Off | Read up to 500 item IDs. Report at most 20 candidates, using the last displayed ID as the cursor if needed. No deletion or quarantine. |
+| `orphans` | Off | Check up to 500 consecutive item IDs and advance past the full page. Sample up to 20 matches in the receipt and publish every candidate in the report. No deletion or quarantine. |
 
 On a new writable world the service creates the built-in active schedules. After that the persistent next-run time governs restarts. The stock visits and Discord jobs continue with another batch on the next available heartbeat if the previous batch was full. Finishing a paged scan resets its cursor to zero. Holds and records below the cursor are reconsidered on a later sweep. A low number of removals may mean a high number of protected records.
 
@@ -212,6 +235,8 @@ These defaults apply when a recognised old definition has no policy field. An un
 
 The default grace period is 30 real days from the persisted death. A founder can change `DeadNpcMaintenanceGraceDays` through `editstaticconfig DeadNpcMaintenanceGraceDays` and the in-game editor, from 0 through 36,500 whole days. Zero removes the time buffer only. A missing death time, inconsistent death flags or invalid configuration never grants authority. Check `maintenance preview ordinarynpcs` after changing it. The grace period applies to ordinary NPC retirement, independently of skeleton removal.
 
+Both NPC tasks page in character ID order. The [ordinary pass](../../MudSharpCore/Framework/Scheduling/OrdinaryNpcMaintenance.cs) first counts definite holds such as spell ownership, loaded remains, saved effects, severed parts, infection records or possessions. These checks can only keep an NPC. Any proposed retirement still requires all native checks in the current serializable transaction and the live world. Parameterised relationship queries run again on each check. A bounded cache can reuse an exact XML document within a sweep. Resolved owners, reference matches and permission to remove a graph are never cached.
+
 The [ordinary policy checks](../../MudSharpCore/Character/CharacterArchiveService.Ordinary.cs) and [archive transaction](../../MudSharpCore/Character/CharacterArchiveService.cs) separate two questions.
 
 - **Can the physical graph be retired?** Hold active or ambiguous accounts, possessions, remains, body claims, other forms, dependants, guards, groups, effects, unsettled money, work, estates, unfinished magic, active enforcement and incoming physical references. New unclassified foreign keys, malformed known reference payloads or exceeded scan limits stop compaction. Check both loaded and saved evidence. A live actor with unsaved changes stays. Offline inspection does not require logging in an NPC.
@@ -238,9 +263,13 @@ The checks run in a serializable transaction. They verify death, template, exact
 
 A missing room and inventory association also describes legitimate craft inputs, unclaimed auction lots and component-owned goods. The former destructive sweep used incomplete negative evidence. A mass offline-player preload also changed the live world and could strand partially loaded state on failure. The replacement [candidate report](../../MudSharpCore/Framework/Scheduling/ItemCustodyReport.cs) never issues a deletion. `impdebug orphans`, `impdebug cleanupitems`, `impdebug cleanuporphans` and `impdebug cleanupthedead` preview the current page. Use `maintenance run orphans` to move forward.
 
+The game thread snapshots which of the next 500 item IDs are unloaded. A worker checks saved links and process documents for an execution pass. Preview is synchronous and leaves the published report alone. Each unindexed incoming position or ownership channel is checked once per page. The saved cursor advances past scanned IDs, including those beyond the first 20 examples shown in a receipt.
+
+Use `maintenance report orphans 2` for the second page of 50 IDs. The full list is in memory. Its heading identifies the covered range, including scans resumed partway through after restart. A new sweep replaces it. To bound memory, a backlog stops before another 500 IDs could exceed 100,000 candidates. Review this range before running again. The next manual or scheduled pass then starts a new range. Only the sampled receipts and scan position survive a restart.
+
 The cheapest reliable process flag is often the process's own saved record. The report first looks at a primary-key page and excludes loaded items, normal locations, ownership, containment in either direction, physical attachments, incoming and outgoing owner and position links, native deletion journals and known relational claims. Those include wounds and tools, hooks, crime evidence, property keys, doors, shops, hotels, stables, work, estates, loans, computers, spells and vehicle infrastructure. Only if candidates remain does the [process reader](../../MudSharpCore/Framework/Scheduling/ProcessItemClaims.cs) inspect active craft inputs, pending products and active or unclaimed auction assets. If a candidate is a corpse, it also checks unfinished animation loans. A composite component index joins the exact prototype revision. The reader distinguishes property auctions, commodity originals and historical lots from currently held goods. Releasing custody removes the exclusion automatically when the owning system saves.
 
-The reader limits its work to 4,096 owner documents, 1,048,576 characters per document and 4,194,304 in aggregate. A malformed or oversized contract produces an incomplete-scan warning. Unknown third-party storage, custom components, serialized references and in-flight saves can still yield false positives. A candidate means **inspect this item**, even if the same ID recurs over several sweeps. A future destructive path would need complete typed ownership registration, an audited backfill for old data, a grace period, an independent recheck and recoverable quarantine. A free-standing boolean can remain stale after either a missing claim or a missed release.
+The process reader limits its work to 4,096 owner documents, 1,048,576 characters per document and 4,194,304 in aggregate. The separate [component reader](../../MudSharpCore/Framework/Scheduling/ComponentItemClaims.cs) checks child slots such as belt connections, magazine and chamber contents, containers, sheaths, bow ammunition and laser power packs. It reads up to 25,000 relevant component definitions, 1,048,576 characters per definition and 8,388,608 overall. It ignores unrelated numbers such as quantities and timers. A malformed or oversized contract produces an incomplete-scan warning. Unknown third-party storage, custom components, serialized references and in-flight saves can still yield false positives. A candidate means **inspect this item**, even if the same ID recurs over several sweeps. A future destructive path would need complete typed ownership registration, an audited backfill for old data, a grace period, an independent recheck and recoverable quarantine. A free-standing boolean can remain stale after either a missing claim or a missed release.
 
 ### Other administrative actions
 
@@ -278,7 +307,8 @@ For the next round, start with an inventory of retained bytes in media and close
 ## Performance and limits
 
 - Batches bound mutations. They cannot make every eligibility query constant time. A complete retirement may read many unrelated effects, serialized ownership documents and incoming relationships. Normal empty effect envelopes are skipped in SQL. Linked rows use typed IDs, reference checks on local wounds are batched and one non-local reference can stop the pass.
-- In a local Debug run against disposable MySQL with 100,489 extra empty-effect items, an ordinary NPC check took hundreds of milliseconds on the world thread. This workload included few nonempty effects. It is a useful warning for a busy game and does not predict production latency. Enabling this job at one-minute intervals can process at most 60 detailed checks per hour. Protected candidates also consume that allowance.
+- In a local Debug run against disposable MySQL with 100,489 extra empty-effect items, an ordinary NPC check took hundreds of milliseconds on the world thread. This workload included few nonempty effects. It is a useful warning for a busy game and does not predict production latency. Enabling this job at one-minute intervals can process at most 60 detailed checks per hour. Candidates held by the page checks can share a pass. A candidate that reaches the full relationship check still consumes that pass, even when ultimately held.
+- In a local Debug comparison on a migrated copy of an existing world, 5,067 eligible ordinary deaths took 3,397 passes, down from 4,673. The same 3,050 archives, 323 deletions and 1,694 holds were observed. A repeat after restart took 37 ordinary passes. The orphan report scanned 17,335 items in 35 pages instead of 278 overlapping pages, with a median of about 7 ms on the game thread per page. Component claims explained all 50 candidates removed from the report. These measurements exclude heartbeat delays. Run initial backlogs during quiet periods and monitor the slowest passes as well as the median.
 - In a separate local MySQL check, a 500-ID page against 100,489 synthetic items and components with 100,000 spell lifecycles took 24 to 29 ms for the relational checks across four warm passes. The process checks took about 2 ms with one active craft and no auction history. The query used a covering index lookup on `MagicSpellLifecycles.RemainsItemId`. With no spell rows, the same relational pass took 23 to 30 ms. This verifies the index avoids a scan of that history. It does not cover the cost of many active crafts or large auction documents.
 - On a disposable MySQL 8.0 database with 10,000 synthetic records per table, `EXPLAIN ANALYZE` selected covering range scans for the 500-row Discord and closed-visit selectors, using `IX_DiscordRemoteInvocations_DetailsExpired_CreatedUtc` and `IX_CharacterRoomPresences_Open`. This verifies selection only. Deletion, locking and cache publication have separate costs.
 - A disposable MySQL 8.0 check used 100,489 synthetic rows in each of the shopper and command logs. For one busy shopper the original combined predicate sorted 97,204 matching entries. Selecting up to 502 oldest keys first used the time index, and the eligibility query read 502 rows by primary key. The command selector read 501 keys with no holds or 1,001 with holds, even with a completely protected backlog. These are local `EXPLAIN ANALYZE` observations for selection, excluding deletion, network and commit time.

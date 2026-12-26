@@ -3,6 +3,7 @@
 using System.Data;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -240,7 +241,10 @@ public sealed partial class CharacterArchiveService : ICharacterArchiveService
 					new[] { new PhysicalEntityReference(PhysicalEntityKind.Character, characterId, "CharacterId"),
 						new PhysicalEntityReference(PhysicalEntityKind.Body, bodyId, "BodyId") }
 					.Concat(instanceIds.Select(x => new PhysicalEntityReference(PhysicalEntityKind.CharacterInstance, x, "InstanceId")))
-					.Concat(wounds.Select(x => new PhysicalEntityReference(PhysicalEntityKind.Wound, x.Id, "WoundId"))));
+					.Concat(wounds.Select(x => new PhysicalEntityReference(PhysicalEntityKind.Wound, x.Id, "WoundId"))))
+				{
+					Documents = ordinary?.Documents
+				};
 				if (ordinary is not null && context.MagicSpellOwnedEntities.Any(x =>
 				        x.Kind == (int)SpellOwnedEntityKind.CharacterInstance && instanceIds.Contains(x.EntityId)))
 					return Hold("A spell still claims a physical instance.");
@@ -328,8 +332,34 @@ public sealed partial class CharacterArchiveService : ICharacterArchiveService
 		_ => false
 	};
 
-	private static List<object> Rows(FuturemudDatabaseContext context, IEntityType type, IProperty property, long id, int limit = RowLimit + 1) =>
-		Rows(context, type, property, [id], limit);
+	// A single identity can have over a hundred inbound relationships. Cache only the
+	// parameterised query plan per EF model property. Always execute it in the caller's
+	// current transaction with tracking, including the one-row history/hold checks.
+	private static readonly ConditionalWeakTable<IProperty, Func<FuturemudDatabaseContext, long, int, IEnumerable<object>>>
+		RelationshipQueries = new();
+
+	private static Func<FuturemudDatabaseContext, long, int, IEnumerable<object>> CompileRelationship<T>(IProperty property)
+		where T : class
+	{
+		var name = property.Name;
+		return property.ClrType == typeof(long?)
+			? EF.CompileQuery((FuturemudDatabaseContext db, long id, int limit) =>
+				db.Set<T>().Where(row => EF.Property<long?>(row, name) == id).Take(limit))
+			: EF.CompileQuery((FuturemudDatabaseContext db, long id, int limit) =>
+				db.Set<T>().Where(row => EF.Property<long>(row, name) == id).Take(limit));
+	}
+
+	private static List<object> Rows(FuturemudDatabaseContext context, IEntityType type, IProperty property, long id,
+		int limit = RowLimit + 1)
+	{
+		if (type != property.DeclaringType || property.ClrType != typeof(long) && property.ClrType != typeof(long?))
+			return Rows(context, type, property, [id], limit);
+		var query = RelationshipQueries.GetValue(property, static key =>
+			(Func<FuturemudDatabaseContext, long, int, IEnumerable<object>>)typeof(CharacterArchiveService)
+				.GetMethod(nameof(CompileRelationship), BindingFlags.Static | BindingFlags.NonPublic)!
+				.MakeGenericMethod(key.DeclaringType.ClrType).Invoke(null, [key])!);
+		return query(context, id, limit).ToList();
+	}
 
 	private static List<object> Rows(FuturemudDatabaseContext context, IEntityType type, IProperty property, long[] ids, int limit)
 	{

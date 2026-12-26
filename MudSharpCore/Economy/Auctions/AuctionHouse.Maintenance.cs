@@ -111,12 +111,15 @@ public partial class AuctionHouse
 		var stale = db.EstateAuctionEvidence.Where(x => x.AuctionHouseId == house.Id &&
 				(x.Estate.EstateStatus == (int)EstateStatus.Finalised || x.Estate.EstateStatus == (int)EstateStatus.Cancelled))
 			.OrderBy(x => x.EstateId).ThenBy(x => x.AssetId).ThenBy(x => x.AssetType).Take(ResultsPerPass).ToArray();
+		var moreInHouse = count == ResultsPerPass || stale.Length == ResultsPerPass;
 		var summary = $"House #{house.Id}, {stored.Definition.Length:N0} XML characters, {rows.Length:N0} {"result".Pluralise(rows.Length != 1)}. " +
 			$"Before {cutoff:u}, {count:N0} {"result".Pluralise(count != 1)} and " +
 			$"{stale.Length:N0} obsolete estate {"marker".Pluralise(stale.Length != 1)} " +
 			$"{(apply ? "removed" : "eligible")}. {held:N0} held in this pass." +
-			(count == ResultsPerPass ? " More may remain." : "");
-		if (!apply || count == 0 && stale.Length == 0) return new(summary, next);
+			(moreInHouse ? " More may remain in this house." : "");
+		var resultPage = new MaintenanceResult(summary, next, MoreWork: moreInHouse,
+			BacklogCursor: moreInHouse ? cursor : null);
+		if (!apply || count == 0 && stale.Length == 0) return resultPage;
 
 		var selected = expired.Select(i => house._auctionResults[i]).ToArray();
 		var evidence = house.StageEstateEvidence(db, selected);
@@ -135,7 +138,7 @@ public partial class AuctionHouse
 		foreach (var (key, unsold) in evidence) house._estateEvidence[key] = unsold;
 		for (var i = expired.Count - 1; i >= 0; i--) house._auctionResults.RemoveAt(expired[i]);
 		house._definitionFingerprint = Fingerprint(stored.Definition);
-		return new(summary, next);
+		return resultPage;
 	}
 
 	private static IEnumerable<long> AttributedCharacters(AuctionResult result)

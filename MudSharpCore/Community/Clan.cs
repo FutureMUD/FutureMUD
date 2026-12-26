@@ -241,26 +241,40 @@ public partial class Clan : SaveableItem, IClan
         }
     }
 
+	internal static void AccruePay(IClanMembership member, IPaygrade paygrade, IAppointment appointment = null)
+	{
+		var amount = paygrade.PayAmount;
+		// A zero award still enforces the member's current backpay cap.
+		member.AwardPay(paygrade.PayCurrency, amount);
+		if (amount == 0M)
+		{
+			return;
+		}
+
+		var description = appointment is null
+			? $"Paygrade {paygrade.Name} payroll accrual"
+			: $"Appointment {appointment.Name} payroll accrual";
+		ClanPayrollHistoryEntry.Create(member, paygrade.PayCurrency, amount, ClanPayrollHistoryType.PayAccrued,
+			description, paygrade, appointment);
+	}
+
     protected virtual void ProcessPays(object[] arguments)
     {
-        foreach (IClanMembership member in Memberships)
-        {
-            if (member.Paygrade != null)
-            {
-                member.AwardPay(member.Paygrade.PayCurrency, member.Paygrade.PayAmount);
-                ClanPayrollHistoryEntry.Create(member, member.Paygrade.PayCurrency, member.Paygrade.PayAmount,
-                    ClanPayrollHistoryType.PayAccrued,
-                    $"Paygrade {member.Paygrade.Name} payroll accrual", member.Paygrade);
-            }
+		foreach (var member in Memberships)
+		{
+			if (member.Paygrade is { } paygrade)
+			{
+				AccruePay(member, paygrade);
+			}
 
-            foreach (IAppointment appointment in member.Appointments.Where(x => x.Paygrade != null))
-            {
-                member.AwardPay(appointment.Paygrade.PayCurrency, appointment.Paygrade.PayAmount);
-                ClanPayrollHistoryEntry.Create(member, appointment.Paygrade.PayCurrency, appointment.Paygrade.PayAmount,
-                    ClanPayrollHistoryType.PayAccrued,
-                    $"Appointment {appointment.Name} payroll accrual", appointment.Paygrade, appointment);
-            }
-        }
+			foreach (var appointment in member.Appointments)
+			{
+				if (appointment.Paygrade is { } appointmentGrade)
+				{
+					AccruePay(member, appointmentGrade, appointment);
+				}
+			}
+		}
 
         _nextPay = new MudDateTime(PayInterval.GetNextDateExclusive(Calendar, NextPay.Date), NextPay.Time,
             NextPay.TimeZone);

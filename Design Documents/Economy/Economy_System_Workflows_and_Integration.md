@@ -354,7 +354,7 @@ Practical note:
 - a drawdown issues cash to the actor and funds it from the clan virtual treasury first, then the default clan bank account when present
 - every drawdown stores an audit reason, actor, period window, amount, and balance after withdrawal, and also writes a virtual treasury ledger row
 - names must fit 200 characters and audit reasons 1000, with oversized direct inputs rejected before any debit or period rollover; generated bank withdrawal descriptions are truncated at whole Unicode text-element boundaries to fit 255 characters, while the clan record keeps the full audit reason
-- payroll history is clan payroll audit data, while the broader employment/job subsystem remains separate
+- `clan payroll` shows the 50 newest matching entries. Totals include older entries. Adjustments affect the accrued total and collections appear as positive payments. Zero-paying grades still apply the backpay cap without generating a payday entry. Employment and job records are separate.
 
 ### Markets, Categories, Influences, Populations, and Shoppers
 The market system becomes useful when the world wants more than fixed shop pricing.

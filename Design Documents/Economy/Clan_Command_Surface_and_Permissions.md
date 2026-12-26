@@ -173,7 +173,7 @@ The balance sheet is gated by `CanViewTreasury`. It summarises clan-owned bank a
 
 `clan payroll <clan> appointment <appointment>`
 
-Payroll history is gated by `CanViewTreasury`. It records payroll accruals from normal payday processing, manual backpay adjustments, and pay collection events. Review commands can filter by individual member, rank, or appointment, and show both summary totals and recent audit rows.
+Payroll history requires `CanViewTreasury`. It records nonzero payday accruals, manual backpay adjustments and pay collection events. A zero-paying grade or appointment still applies the backpay cap. Earlier zero entries remain visible. The member, rank and appointment filters apply to both the all-time totals and the latest 50 matching entries.
 
 ### Clan hall cells
 

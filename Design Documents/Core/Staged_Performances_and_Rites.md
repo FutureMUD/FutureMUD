@@ -116,6 +116,12 @@ The prototype uses named performers, one nominated NPC understudy per part, indi
 
 The longer design below includes candidate pools, custom grace policies, employment task integration and consequence progs as possible extensions. The three fixtures are short playable excerpts. Builders supply the script and music appropriate to their setting.
 
+### Attendance queries
+
+`performancephase(number, location)` reads the current production at an explicitly bound room. It reports the state without returning names, cast lists, reasons or prop data. For a dated booking the production clock room determines whether it is booked today or on another date. A repeating run can become booked again immediately on completion or cancellation. This query does not reconstruct an occurrence from the previous outcome. Public attendance and the invitation window remain decisions for the calling content.
+
+`performancecommitted(character)` uses physical-instance identity to test active registrations, assigned cast, understudies, actual performers and pending performer returns. A performance claim also counts. Merely being in an audience room does not reserve anyone. Neither query signs anyone in, advances the plan or materialises an absent participant.
+
 ### What the rehearsals demonstrated
 
 | Rehearsal | Observed in the disposable game world |

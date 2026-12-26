@@ -28,6 +28,7 @@ using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Magic;
+using MudSharp.NPC.AI;
 using MudSharp.PerceptionEngine;
 using MudSharp.Planes;
 
@@ -147,6 +148,31 @@ public class PhysicalManipulationTests
 		f.Body.Verify(x => x.CouldOpen(It.IsAny<IOpenable>()), Times.Never);
 		f.Origin.Setup(x => x.CanGetAccess(f.Door.Object.Parent, f.Actor.Object)).Returns(false);
 		Assert.IsFalse(PathSearch.PathIncludeUnlockableDoors(f.Actor.Object)(f.Side.Object));
+	}
+
+	[TestMethod]
+	public void PathingAI_LaterDoor_RespectsKeySettingAccessAndActualReach()
+	{
+		var f = DoorBeyondFirstRoom();
+		var ring = Mock.Of<IKeyring>();
+		var bunch = new Mock<IGameItem>();
+		bunch.Setup(x => x.GetItemType<IKeyring>()).Returns(ring);
+		f.Body.SetupGet(x => x.ExternalItems).Returns([bunch.Object]);
+		f.BuiltIn.Setup(x => x.CouldUnlockOnArrival(f.Actor.Object, ring)).Returns(true);
+		Assert.IsFalse(PathingAIBase.CanPlanDoor(f.Actor.Object, f.Side.Object, false));
+		Assert.IsTrue(PathingAIBase.CanPlanDoor(f.Actor.Object, f.Side.Object, true));
+		f.BuiltIn.Verify(x => x.CanUnlock(It.IsAny<ICharacter>(), It.IsAny<IKey>()), Times.Never);
+		f.Origin.Setup(x => x.CanGetAccess(f.Door.Object.Parent, f.Actor.Object)).Returns(false);
+		Assert.IsFalse(PathingAIBase.CanPlanDoor(f.Actor.Object, f.Side.Object, true));
+		f.Origin.Setup(x => x.CanGetAccess(f.Door.Object.Parent, f.Actor.Object)).Returns(true);
+		f.Body.SetupGet(x => x.ExternalItems).Returns([]);
+		Assert.IsFalse(PathingAIBase.CanPlanDoor(f.Actor.Object, f.Side.Object, true));
+		f.Body.SetupGet(x => x.ExternalItems).Returns([bunch.Object]);
+		f.Actor.SetupGet(x => x.Location).Returns(f.Origin.Object);
+		Assert.IsFalse(PathingAIBase.CanPlanDoor(f.Actor.Object, f.Side.Object, true));
+		f.BuiltIn.Setup(x => x.CanUnlock(f.Actor.Object, ring)).Returns(true);
+		Assert.IsTrue(PathingAIBase.CanPlanDoor(f.Actor.Object, f.Side.Object, true));
+		f.Door.Verify(x => x.Open(), Times.Never);
 	}
 
 	[TestMethod]

@@ -858,6 +858,11 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
         {
             MudSharp.Economy.Employment.EmploymentHiringPass.ForgetDormant(loginCharacter);
         }
+		if (loginCharacter.RemoveAllEffects<ScheduledNpcAbsence>())
+		{
+			MudSharp.NPC.NpcAbsences.For(loginCharacter.Gameworld).Forget(loginCharacter);
+		}
+
         loginCharacter.State &= ~CharacterState.Stasis;
         loginCharacter.LastMinutesUpdate = System.DateTime.UtcNow;
         loginCharacter.LoginDateTime = System.DateTime.UtcNow;

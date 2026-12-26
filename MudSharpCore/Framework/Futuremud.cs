@@ -1841,7 +1841,9 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
             {
                 return null;
             }
-            if (useCachedValues || cached.AffectedBy<EmploymentStasisEffect>() || _characterMaterialisationBootPhase == CharacterMaterialisationBootPhase.Disallowed)
+            if (useCachedValues || cached.AffectedBy<EmploymentStasisEffect>() ||
+                cached.AffectedBy<ScheduledNpcAbsence>() ||
+                _characterMaterialisationBootPhase == CharacterMaterialisationBootPhase.Disallowed)
             {
                 return _cachedActors.Get(id);
             }

@@ -694,19 +694,8 @@ public abstract class PathingAIBase : ArtificialIntelligenceBase
         FollowPathAction(ch, path);
     }
 
-    protected Func<IRoomExit, bool> GetSuitabilityFunction(ICharacter ch, bool requireSuccess = true)
+    protected virtual Func<IRoomExit, bool> GetSuitabilityFunction(ICharacter ch, bool requireSuccess = true)
     {
-        List<IKey> keys = UseKeys
-            ? ch.Body.ExternalItems.SelectNotNull(y => y.GetItemType<IKey>())
-                .Concat(
-                    ch.Body.ExternalItems
-                      .SelectNotNull(y => y.GetItemType<IContainer>())
-                      .Where(y => (y.Parent.GetItemType<IOpenable>()?.IsOpen ?? true) ||
-                                  y.Parent.GetItemType<IOpenable>().CanOpen(ch.Body))
-                      .SelectMany(y => y.Contents.SelectNotNull(z => z.GetItemType<IKey>()))
-                ).ToList()
-            : new List<IKey>();
-
         return x =>
         {
             if (ch.CanCross(x).Success && ch.CanMoveForPathPlanning(x))
@@ -714,18 +703,10 @@ public abstract class PathingAIBase : ArtificialIntelligenceBase
                 return true;
             }
 
-            if (OpenDoors && x.Exit.Door?.IsOpen == false)
-            {
-                if (x.Exit.Door.CanOpen(ch.Body))
-                {
-                    return true;
-                }
-
-				if (UseKeys && CanUnlockDoor(ch, x.Exit.Door, keys))
-				{
-					return true;
-				}
-            }
+			if (OpenDoors && x.Exit.Door?.IsOpen == false && CanPlanDoor(ch, x, UseKeys))
+			{
+				return true;
+			}
 
 			if (SmashLockedDoors && CanSmashDoor(ch, x))
             {
@@ -740,6 +721,20 @@ public abstract class PathingAIBase : ArtificialIntelligenceBase
             return false;
         };
     }
+
+	internal static bool CanPlanDoor(ICharacter actor, IRoomExit side, bool useKeys)
+	{
+		// Remote edges need a preview from the approaching side. Actual manipulation
+		// still runs through the ordinary movement strategy at each door.
+		if (!ReferenceEquals(side.Origin, actor.Location))
+		{
+			return PathSearch.CouldOpenOnArrival(actor, side, useKeys);
+		}
+
+		var door = side.Exit.Door;
+		return door.CanOpen(actor.Body) ||
+		       useKeys && CanUnlockDoor(actor, door, FollowingPath.AccessibleKeys(actor).ToList());
+	}
 
 	internal static bool CanUnlockDoor(ICharacter actor, IDoor door, IReadOnlyList<IKey> keys)
 	{
@@ -774,36 +769,38 @@ public abstract class PathingAIBase : ArtificialIntelligenceBase
             return false;
         }
 
-		(IRoom? target, IEnumerable<IRoomExit> pathEnumerables) = GetPath(ch);
-		var path = pathEnumerables.ToList();
-		var shouldTrySpatialPath = target?.RouteDefinition is not null || path.Count == 0;
-		if (shouldTrySpatialPath)
-		{
-			var (spatialTarget, spatialPath) = ResolveSpatialPath(ch, target);
-			if (spatialTarget is not null && spatialPath is not null && spatialPath.Steps.Count > 0 &&
-				RequiresSpatialFollowing(spatialPath))
-			{
-				var spatialEffect = CreatePathingEffect(ch, spatialPath);
-				spatialEffect.PathingOwner = this;
-				ch.AddEffect(spatialEffect);
-				OnBeginPathing(ch, spatialTarget, spatialPath.TraversedExits);
-				FollowPathAction(ch, spatialEffect);
-				return true;
-			}
-		}
-
-		if (target is null || path.Count == 0 || target.RouteDefinition is not null)
+		var (target, path, spatialPath) = SelectPath(ch);
+		if (target is null || (spatialPath is null && (path.Count == 0 || target.RouteDefinition is not null)))
 		{
 			return false;
 		}
 
-		FollowingPath effect = CreatePathingEffect(ch, path);
+		var effect = spatialPath is null ? CreatePathingEffect(ch, path) : CreatePathingEffect(ch, spatialPath);
 		effect.PathingOwner = this;
 		ch.AddEffect(effect);
-		OnBeginPathing(ch, target, path);
+		OnBeginPathing(ch, target, spatialPath?.TraversedExits ?? path);
 		FollowPathAction(ch, effect);
 		return true;
     }
+
+	// A controller with multiple destinations can try both kinds of route to its
+	// first choice before running a fallback prog. Other controllers keep exit-first planning.
+	protected virtual (IRoom? Target, IReadOnlyList<IRoomExit> Exits, ISpatialPath? Spatial) SelectPath(ICharacter ch)
+	{
+		var (target, exits) = GetPath(ch);
+		var path = exits.ToList();
+		if (target?.RouteDefinition is not null || path.Count == 0)
+		{
+			var (destination, spatial) = ResolveSpatialPath(ch, target);
+			if (destination is not null && spatial is not null && spatial.Steps.Count > 0 &&
+			    RequiresSpatialFollowing(spatial))
+			{
+				return (destination, [], spatial);
+			}
+		}
+
+		return (target, path, null);
+	}
 
     protected virtual FollowingPath CreatePathingEffect(ICharacter ch, IEnumerable<IRoomExit> path)
     {

@@ -14,6 +14,18 @@ namespace MudSharp_Unit_Tests;
 public class InventoryExtensionsTests
 {
 	[TestMethod]
+	public void GetInventoryString_EmptyInventory_DescribesSelfUnlessSuppressed()
+	{
+		var inventory = new Mock<IInventory>();
+		inventory.Setup(x => x.IsSelf(inventory.Object)).Returns(true);
+
+		Assert.AreEqual("You are completely naked, and are not holding or wielding anything.",
+			inventory.Object.GetInventoryString(inventory.Object));
+		Assert.AreEqual(string.Empty,
+			inventory.Object.GetInventoryString(inventory.Object, ignoreCover: false, describeEmpty: false));
+	}
+
+	[TestMethod]
 	public void GetInventoryString_AttachedItemOnCoveredBelt_ShowsCoveredAttachedItem()
 	{
 		var (inventory, perceiver, scabbard, trousers) = AttachedItemInventory(WearableItemCoverStatus.Covered);

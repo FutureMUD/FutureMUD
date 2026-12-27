@@ -3,6 +3,7 @@ using MudSharp.Body.Disfigurements;
 using MudSharp.Body.PartProtos;
 using MudSharp.Body.Traits;
 using MudSharp.Celestial;
+using MudSharp.Character.Heritage;
 using MudSharp.Communication.Language;
 using MudSharp.Community;
 using MudSharp.Construction;
@@ -1136,17 +1137,21 @@ public partial class Body
                 }
             }
 
-            // Inventory
-            sb.AppendLine();
-
             if (!CanSee(thing.Location) && !thing.IsSelf(this))
             {
+                sb.AppendLine();
                 sb.AppendLine("It is too dark for you to make out any of their equipment.");
                 return sb.ToString();
             }
 
-            sb.AppendLine(actor.Body.GetInventoryString(Actor));
-			var hum = MudSharp.Effects.Concrete.ItemPresentation.DescribeCarriedHum(actor, Actor);
+			var inventory = actor.Body.GetInventoryString(Actor, ignoreCover: false,
+				describeEmpty: !AnimalLineageHelper.IsAnimal(actor));
+			if (!string.IsNullOrEmpty(inventory))
+			{
+				sb.AppendLine().AppendLine(inventory);
+			}
+
+			var hum = ItemPresentation.DescribeCarriedHum(actor, Actor);
 			if (!string.IsNullOrEmpty(hum)) sb.AppendLine(hum);
         }
 

@@ -682,13 +682,13 @@ The syntax is:
     }
 
     [PlayerCommand("Petition", "petition")]
-    [HelpInfo("petition", @"The petition command is used to send a message to staff. This will also send the message to a staff discord, in case nobody is on, and log it to a board that they can read in game.
+    [HelpInfo("petition", @"Use #3petition#0 to ask staff for help. Keep your message under 350 characters.
 
-The syntax for this command is as follows:
+	#3petition all <message>#0 - send a message to all staff
+	#3petition guides <message>#0 - contact online guides and staff, if you're a new player, guide or staff member
+	#3petition <account> <message>#0 - contact an available staff member using the account name shown by #3who#0
 
-	#3petition all <message>#0 - petition all staff
-	#3petition guides <message>#0 - petition all staff and guides
-	#3petition <who> <message>#0 - send a message to a specific visible online staff member", AutoHelp.HelpArgOrNoArg)]
+Only #3petition all#0 can notify staff on Discord. If no staff are online, it also leaves a message on the game's petitions board if one is configured.", AutoHelp.HelpArgOrNoArg)]
     protected static void Petition(ICharacter actor, string input)
     {
         StringStack ss = new(input.RemoveFirstWord());

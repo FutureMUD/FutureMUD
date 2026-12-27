@@ -677,11 +677,16 @@ The syntax is:
     [PlayerCommand("Introduce", "introduce")]
     [RequiredCharacterState(CharacterState.Conscious)]
     [HelpInfo("introduce",
-        @"The introduce command allows you to let others know your name, and also creates a ""dub"" (a keyword alias) for you with the people to whom you introduce yourself.
+        @"Use #3introduce#0 when you introduce yourself or someone else in character. People who hear you can then remember the name you give them.
 
-You can introduce yourself or others. To introduce others, you need to have been introduced to them yourself, or have set up a dub for them (see HELP DUB) and added a name for them (see HELP DUBNAME). You will always introduce yourself by your current name (the name which you have NAME SELECT <which>).
+	#3introduce me#0 - introduce yourself by your current name
+	#3introduce <person>#0 - introduce someone by the name you have recorded for them
 
-The syntax is #3INTRODUCE ME#0 or #3INTRODUCE <person>#0. You can append a bracketed emote to this command.",
+To go by another name, use #3alias select <name>#0 before introducing yourself. Use #3alias clear#0 to go back to your real name.
+
+To introduce someone else, you need a dub with a name recorded for them. You can get one by hearing an introduction, or use #3dub <person> <keyword>#0 followed by #3dubname <person> <name>#0.
+
+You can add an emote in parentheses, e.g. #3introduce me (with a slight bow)#0.",
         AutoHelp.HelpArgOrNoArg)]
     [CustomModuleName("Game")]
     protected static void Introduce(ICharacter actor, string command)

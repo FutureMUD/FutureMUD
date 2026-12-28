@@ -1,3 +1,9 @@
+---
+slug: municipal-authority
+category: Economy
+summary: Set up the charter, staff the counters and verify that the municipality can handle reports, court business and payments when players are away.
+---
+
 # Running a municipal authority
 
 A municipality combines existing clans, a legal authority, an economic zone and staffed counters. The council can replace its rotating members and make spending decisions. The permanent staff keep receiving reports, hearing cases, paying debts and fulfilling public orders when no players attend.

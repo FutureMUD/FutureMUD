@@ -1,3 +1,9 @@
+---
+slug: municipal-council
+category: Economy
+summary: Configure council seats, elect a chair and let citizens seek appointments while permanent officers keep the town running.
+---
+
 # Municipal council and appointments
 
 The optional council charter adds a public roll, co-option, petitions for offices, recorded motions and a route to an elected chair. It uses existing clans, appointments, ranks and elections. Municipal administration continues through designated NPC officers while seats and applications are open to players.

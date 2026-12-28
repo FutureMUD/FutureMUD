@@ -15,7 +15,7 @@ public partial class GameItem
 	internal bool HouseholdStock()
 	{
 		if (_id == 0 || Deleted || Destroyed || NativeDeletionInProgress || HasDeletionObservers ||
-		    HasSupersedingInstance || SpellCreationOrigin != null || InAuctionEscrow() || InInventoryOf != null ||
+		    HasSupersedingInstance || SpellCreationOrigin != null || InAuctionEscrow() || IsInProtectedCustody || InInventoryOf != null ||
 		    Wounds.Any() || Hooks.Any() || !SurfaceLiquidState.IsEmpty ||
 		    Effects.Any(x => x is not ItemOnDisplayInShop) ||
 		    ContainedIn is null && DirectLocation is not Room ||

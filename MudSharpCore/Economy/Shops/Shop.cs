@@ -1153,7 +1153,7 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper shopper = null)
     {
-        if (!merchandise.WillSell || quantity <= 0) return;
+        if (!merchandise.WillSell || quantity <= 0 || item.IsInProtectedCustody) return;
         var calculation = VirtualSaleQuote(merchandise, item, quantity);
         if (calculation is not { UnavailableReason: null }) return;
         SettleVirtualShopper(merchandise, item, quantity, shopper, calculation);
@@ -1162,7 +1162,7 @@ public abstract partial class Shop : SaveableItem, IShop
 	// Preview and checkout must count the same saleable units. Items in a
 	// customer's hands and equipment cannot satisfy a protected reserve.
     private static bool EligibleVirtualStockItem(IGameItem item, IMerchandise merchandise) =>
-        !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null &&
+        !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null && !item.IsInProtectedCustody &&
         (merchandise.MerchandiseType == MerchandiseType.Commodity) == (item.GetItemType<ICommodity>() is not null) &&
         !EmploymentEquipmentRegister.ContainsRegistered(item);
 

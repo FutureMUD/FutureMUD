@@ -13,6 +13,8 @@ using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Shoppers;
+using MudSharp.Economy.Wages;
+using MudSharp.Economy.Civil;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
@@ -26,6 +28,42 @@ namespace MudSharp_Unit_Tests;
 
 public partial class MudDateTimeTests
 {
+	[TestMethod]
+	public void WagePriority_RetryableStapleRetainsPriorityOnlyUntilClosedOrExpired()
+	{
+		var (world, zone, _) = PopulationShopperWorld(0M);
+		var group = new WageGroup(1, zone.Id, zone.Currency.Id, "Test group");
+		var morning = _testCalendar.CurrentDateTime + MudTimeSpan.FromHours(9);
+		var later = morning + MudTimeSpan.FromHours(1);
+		// Scheduling committed before the sale rolled back. The next listener is tomorrow.
+		WageShopper.RegisterLoaders();
+		var staple = (WageShopper)ShopperBase.LoadShopper(new MudSharp.Models.Shopper
+		{
+			Id = 76, Name = "Food", Type = "wage", EconomicZoneId = zone.Id,
+			Interval = "every 1 days +000", NextDate = (morning + MudTimeSpan.FromDays(1)).GetDateTimeString(),
+			Definition = $"""
+				<Wage group="1" population="2" limit="10" armed="true" staple="true" slot="{morning.GetDateTimeString()}">
+					<Line shop="3" merchandise="5" reserve="1" essential="true" />
+				</Wage>
+				"""
+		}, world.Object);
+		try
+		{
+			world.SetupGet(x => x.Shoppers).Returns(new All<IShopper> { staple });
+			Assert.AreSame(staple, WageService.DueStaples(world.Object, group, later).Single());
+			Assert.IsEmpty(WageService.DueStaples(world.Object, group, later + MudTimeSpan.FromDays(1)));
+			WageService.SkipOutstanding(world.Object, group, staple, "Closed on retry.");
+			Assert.IsEmpty(WageService.DueStaples(world.Object, group, later));
+			CivilRegistry.For(world.Object).Remove(zone.Id, WageService.ReceiptKind, $"visit:{staple.Id}:{staple.Slot}");
+			Assert.IsEmpty(WageService.DueStaples(world.Object, group, later));
+			Assert.AreSame(staple, WageService.DueStaples(world.Object, group, staple.NextShop).Single());
+		}
+		finally
+		{
+			staple.ReleaseListener();
+		}
+	}
+
 	[TestMethod]
 	public void ShopperRun_RequiresTheIdOrFullNameAndRunsJustOneBuyer()
 	{

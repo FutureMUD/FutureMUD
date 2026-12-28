@@ -89,13 +89,42 @@ internal static partial class WageService
 		return options.OrderByDescending(x => x.Wait).ThenBy(x => x.Actor.Id <= last).ThenBy(x => x.Actor.Id).FirstOrDefault();
 	}
 
+	private static string VisitKey(WageShopper shopper) => $"visit:{shopper.Id}:{shopper.Slot}";
+
+	private static bool VisitClosed(IFuturemud world, WageGroup group, WageShopper shopper, Cursor? cursor,
+		MudDateTime scheduled) =>
+		cursor != null && Date(world, cursor.Slot) >= scheduled ||
+		CivilRegistry.For(world).Get<WageReceipt>(group.ZoneId, ReceiptKind, VisitKey(shopper)) != null;
+
+	internal static IEnumerable<WageShopper> DueStaples(IFuturemud world, WageGroup group, MudDateTime now)
+	{
+		MudDateTime? Due(WageShopper shopper)
+		{
+			if (shopper.NextShop >= now && shopper.NextShop.Date.Equals(now.Date)) return shopper.NextShop;
+
+			// The listener advances before checkout. An interrupted slot remains open for a same-day retry.
+			if (shopper.Slot.Length == 0) return null;
+			var scheduled = Date(world, shopper.Slot);
+			if (scheduled > now || !scheduled.Date.Equals(now.Date)) return null;
+			var cursor = CivilRegistry.For(world).Get<Cursor>(group.ZoneId, "WageCursor", Key(shopper.Id));
+			return VisitClosed(world, group, shopper, cursor, scheduled) ? null : scheduled;
+		}
+
+		return Shoppers(world, group)
+			.Where(x => x.Staple)
+			.Select(x => (Shopper: x, Due: Due(x)))
+			.Where(x => x.Due != null)
+			.OrderBy(x => x.Due)
+			.ThenBy(x => x.Shopper.Id)
+			.Select(x => x.Shopper);
+	}
+
 	// Keep a willing purchaser free for each affordable staple still due today.
 	// Nothing is taken off a shelf or reserved against another shopper or player.
 	private static HashSet<long> PriorityBuyers(IFuturemud world, WageGroup group, MudDateTime now)
 	{
 		var busy = new HashSet<long>();
-		foreach (var staple in Shoppers(world, group).Where(x => x.Staple && x.NextShop.Date.Equals(now.Date) &&
-			         x.NextShop >= now).OrderBy(x => x.NextShop).ThenBy(x => x.Id))
+		foreach (var staple in DueStaples(world, group, now))
 		{
 			if (!ValidPair(world, group, staple) || staple.Line is not { Essential: true } line ||
 			    world.Shops.Get(line.ShopId) is not Shop shop ||
@@ -111,10 +140,9 @@ internal static partial class WageService
 	{
 		if (shopper.Slot.Length == 0) return;
 		var records = CivilRegistry.For(world);
-		var key = $"visit:{shopper.Id}:{shopper.Slot}";
-		if (records.Get<WageReceipt>(group.ZoneId, ReceiptKind, key) != null) return;
+		var key = VisitKey(shopper);
 		var cursor = records.Get<Cursor>(group.ZoneId, "WageCursor", Key(shopper.Id));
-		if (cursor != null && Date(world, cursor.Slot) >= Date(world, shopper.Slot)) return;
+		if (VisitClosed(world, group, shopper, cursor, Date(world, shopper.Slot))) return;
 		Receipt(world, group.ZoneId, key, new WageReceipt(group.Id, 0, shopper.Slot,
 			"Skipped", shopper.Id, 0, Line: shopper.Line?.MerchandiseId ?? 0, Detail: reason));
 		records.Put(group.ZoneId, "WageCursor", Key(shopper.Id), new Cursor(cursor?.CharacterId ?? 0, shopper.Slot));
@@ -130,10 +158,9 @@ internal static partial class WageService
 		var scheduled = Date(world, shopper.Slot);
 		if (scheduled > now || !scheduled.Date.Equals(now.Date)) return "No pending visit this game day.";
 		var records = CivilRegistry.For(world);
-		var key = $"visit:{shopper.Id}:{shopper.Slot}";
+		var key = VisitKey(shopper);
 		var cursor = records.Get<Cursor>(group.ZoneId, "WageCursor", Key(shopper.Id));
-		if (cursor != null && Date(world, cursor.Slot) >= scheduled ||
-		    records.Get<WageReceipt>(group.ZoneId, ReceiptKind, key) != null)
+		if (VisitClosed(world, group, shopper, cursor, scheduled))
 			return "This household visit was already closed.";
 
 		return Atomic(world, group.ZoneId, $"visit:{shopper.Id}", () =>

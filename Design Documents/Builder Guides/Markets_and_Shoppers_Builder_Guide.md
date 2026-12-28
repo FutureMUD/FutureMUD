@@ -183,7 +183,7 @@ For a death or revival, use the [probate procedure](../Economy/Estate_Probate_an
 
 ## Run an extra visit
 
-An administrator can test a simple or population shopper immediately. With a wage shopper this command only retries an interrupted visit on the original game day. It cannot add a budget, reroll stress or reopen a completed or skipped visit. Use its ID or exact name. Check the appointment and stock first.
+An administrator can test a simple or population shopper immediately. With a wage shopper this command only retries an interrupted visit on the original game day. It cannot add a budget, reroll stress or reopen a completed or skipped visit. An affordable staple keeps priority over ordinary household purchases while its interrupted visit can still be retried that day. This sets aside an eligible buyer, leaving the goods available to players. Virtual shoppers exclude goods in protected custody from both purchases and stock reserves. Use its ID or exact name. Check the appointment and stock first.
 
 ```text
 shopper show "Harbour Household Buyer"

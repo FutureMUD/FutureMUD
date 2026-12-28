@@ -70,11 +70,11 @@ public class Binding : WoundCareAction, IAffectProximity
 
     public Binding(ICharacter owner, ICharacter target) : base(owner, target)
     {
-        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is binding $1's wounds.";
-        CancelEmoteString = "@ $0|stop|stops binding $1's wounds.";
-        LDescAddendum = "binding $1's wounds";
+        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is binding $1=0's wounds.";
+        CancelEmoteString = "@ $0|stop|stops binding $1=0's wounds.";
+        LDescAddendum = "binding $1=0's wounds";
         TargetEffect = new BeingBound(target) { Binder = owner };
-        ActionDescription = "binding $1's wounds";
+        ActionDescription = "binding $1=0's wounds";
         _blocks.Add("general");
         _blocks.Add("movement");
         target.AddEffect(TargetEffect);
@@ -179,8 +179,8 @@ public class Binding : WoundCareAction, IAffectProximity
         var bleeding = TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
                                       .Any(x => x.BleedStatus == BleedStatus.Bleeding);
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(bleeding
-            ? "@ cannot bind any more of $1's visible bleeding wounds."
-            : "@ have|has finished binding all of $1's visible bleeding wounds.", CharacterOwner, CharacterOwner,
+            ? "@ cannot bind any more of $1=0's visible bleeding wounds."
+            : "@ have|has finished binding all of $1=0's visible bleeding wounds.", CharacterOwner, CharacterOwner,
             TargetCharacter)));
         FinishTreatment();
     }

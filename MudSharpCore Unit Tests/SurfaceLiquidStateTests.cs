@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Form.Material;
+using MudSharp.Form.Shape;
 using MudSharp.Framework;
 using MudSharp.GameItems;
 using MudSharp.Magic;
@@ -14,6 +15,30 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class SurfaceLiquidStateTests
 {
+	[TestMethod]
+	public void GetAdditionalText_BloodOnCharacter_UsesApparentGenderOnlyForCharacter()
+	{
+		var world = Mock.Of<IFuturemud>();
+		var viewer = Mock.Of<IPerceiver>();
+		var subject = new Mock<IPerceivable>();
+		var blood = CreateLiquid("blood");
+		blood.SetupGet(x => x.DrenchedDescription).Returns("It is drenched with blood");
+		blood.SetupGet(x => x.DisplayColour).Returns(Telnet.Red);
+		var state = new SurfaceLiquidState(world);
+		state.AddLiquid(new LiquidMixture(blood.Object, 2.0, world));
+
+		string Describe() => state.GetAdditionalText(0, 1, viewer, true, subject.Object).StripANSIColour();
+		subject.Setup(x => x.ApparentGender(viewer)).Returns(Male.Instance);
+		Assert.AreEqual("He is drenched with blood", Describe());
+		subject.Setup(x => x.ApparentGender(viewer)).Returns(Indeterminate.Instance);
+		Assert.AreEqual("They are drenched with blood", Describe());
+		subject.Setup(x => x.IsSelf(viewer)).Returns(true);
+		Assert.AreEqual("You are drenched with blood", Describe());
+		Assert.AreEqual("It is drenched with blood", state.GetAdditionalText(0, 1, viewer, false));
+		blood.SetupGet(x => x.DrenchedDescription).Returns("Blood drips everywhere.");
+		Assert.AreEqual("Blood drips everywhere.", Describe());
+	}
+
 	[TestMethod]
 	public void DistinctLots_AreBoundedOnAdditionAndLoad_WhileCompatibleLotsStillMerge()
 	{
@@ -199,6 +224,12 @@ public class SurfaceLiquidStateTests
 		var result = state.GetAdditionalText(0.0, 1.0, new Mock<IPerceiver>().Object, false);
 
 		Assert.AreEqual("It is caked with some dried blood.\n\tIt is caked with some dried ichor.", result);
+
+		var viewer = Mock.Of<IPerceiver>();
+		var subject = new Mock<IPerceivable>();
+		subject.Setup(x => x.ApparentGender(viewer)).Returns(Female.Instance);
+		Assert.AreEqual("She is caked with some dried blood.\n\tShe is caked with some dried ichor.",
+			state.GetAdditionalText(0, 1, viewer, false, subject.Object));
 	}
 
 	[TestMethod]

@@ -42,10 +42,10 @@ public class RelocatingBone : WoundCareAction, IAffectProximity
     public RelocatingBone(ICharacter owner, ICharacter target, IBone bone) : base(owner, target)
     {
         Bone = bone;
-        WhyCannotMoveEmoteString = $"@ cannot move because $0 $0|are|is relocating $1's {Bone.FullDescription()}.";
-        CancelEmoteString = $"@ $0|stop|stops relocating $1's {Bone.FullDescription()}.";
-        LDescAddendum = $"relocating $1's {Bone.FullDescription()}";
-        ActionDescription = $"relocating $1's {Bone.FullDescription()}";
+        WhyCannotMoveEmoteString = $"@ cannot move because $0 $0|are|is relocating $1=0's {Bone.FullDescription()}.";
+        CancelEmoteString = $"@ $0|stop|stops relocating $1=0's {Bone.FullDescription()}.";
+        LDescAddendum = $"relocating $1=0's {Bone.FullDescription()}";
+        ActionDescription = $"relocating $1=0's {Bone.FullDescription()}";
         _blocks.Add("general");
         _blocks.Add("movement");
     }
@@ -79,7 +79,7 @@ public class RelocatingBone : WoundCareAction, IAffectProximity
         if (wound == null)
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                $"@ stop|stops relocating $1's {Bone.FullDescription()} because it no longer requires that treatment.",
+                $"@ stop|stops relocating $1=0's {Bone.FullDescription()} because it no longer requires that treatment.",
                 CharacterOwner, CharacterOwner, TargetCharacter)));
             Owner.RemoveEffect(this, true);
             return;
@@ -90,7 +90,7 @@ public class RelocatingBone : WoundCareAction, IAffectProximity
         {
             CharacterOwner.OutputHandler.Send(wound.WhyCannotBeTreated(TreatmentType.Relocation));
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                $"@ stop|stops relocating $1's {Bone.FullDescription()} because it no longer requires that treatment.",
+                $"@ stop|stops relocating $1=0's {Bone.FullDescription()} because it no longer requires that treatment.",
                 CharacterOwner, CharacterOwner, TargetCharacter)));
             Owner.RemoveEffect(this, true);
             return;

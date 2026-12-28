@@ -186,7 +186,9 @@ public sealed class BodySurfaceLiquidState : ILocalisedSurfaceLiquidState
 	public ItemSaturationLevel SaturationLevel(double coating, double absorb) => SaturationLevelForLiquid(LiquidVolume, coating, absorb);
 	public ItemSaturationLevel SaturationLevelForLiquid(double total, double coating, double absorb) => new SurfaceLiquidState(_world).SaturationLevelForLiquid(total, coating, absorb);
 	public string GetAddendumText(double coating, double absorb, bool colour) => DescriptionState().GetAddendumText(coating, absorb, colour);
-	public string GetAdditionalText(double coating, double absorb, IPerceiver voyeur, bool colour) => DescriptionState().GetAdditionalText(coating, absorb, voyeur, colour);
+	public string GetAdditionalText(double coating, double absorb, IPerceiver voyeur, bool colour) => GetAdditionalText(coating, absorb, voyeur, colour, null);
+	internal string GetAdditionalText(double coating, double absorb, IPerceiver voyeur, bool colour, IPerceivable? subject) =>
+		DescriptionState().GetAdditionalText(coating, absorb, voyeur, colour, subject);
 	public XElement SaveToXml() => new("Surface", new XAttribute("Version", 2), _states.Where(x => !x.Value.IsEmpty)
 		.Select(x => new XElement("Part", new XAttribute("Id", x.Key), x.Value.SaveToXml())));
 }

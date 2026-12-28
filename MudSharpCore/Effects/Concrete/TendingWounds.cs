@@ -42,10 +42,10 @@ public class TendingWounds : WoundCareAction, IAffectProximity
 
     public TendingWounds(ICharacter owner, ICharacter target) : base(owner, target)
     {
-        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is tending to $1's wounds.";
-        CancelEmoteString = "@ $0|stop|stops tending to $1's wounds.";
-        LDescAddendum = "tending to $1's wounds";
-        ActionDescription = "tending to $1's wounds";
+        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is tending to $1=0's wounds.";
+        CancelEmoteString = "@ $0|stop|stops tending to $1=0's wounds.";
+        LDescAddendum = "tending to $1=0's wounds";
+        ActionDescription = "tending to $1=0's wounds";
         _blocks.Add("general");
         _blocks.Add("movement");
         BeginInventoryPlan();
@@ -98,7 +98,7 @@ public class TendingWounds : WoundCareAction, IAffectProximity
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(
                 new Emote(
-                    "@ have|has finished providing all of the wound care that $1's visible wounds currently need.",
+                    "@ have|has finished providing all of the wound care that $1=0's visible wounds currently need.",
                     CharacterOwner, CharacterOwner, TargetCharacter)));
             FinishTreatment();
             return;
@@ -124,7 +124,7 @@ public class TendingWounds : WoundCareAction, IAffectProximity
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(
                 new Emote(
-                    "@ stop|stops tending to $1's wounds because #0 no longer has the correct tools.",
+                    "@ stop|stops tending to $1=0's wounds because #0 no longer have|has the correct tools.",
                     CharacterOwner, CharacterOwner, TargetCharacter)));
             Owner.RemoveEffect(this, true);
             return;
@@ -151,7 +151,7 @@ public class TendingWounds : WoundCareAction, IAffectProximity
 
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(
             new Emote(
-                "@ have|has finished providing all of the wound care that $1's visible wounds currently need.",
+                "@ have|has finished providing all of the wound care that $1=0's visible wounds currently need.",
                 CharacterOwner, CharacterOwner, TargetCharacter)));
         FinishTreatment();
     }

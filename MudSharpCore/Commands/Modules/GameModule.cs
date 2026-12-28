@@ -2231,7 +2231,7 @@ To rinse liquid off your body, use #3spill <vessel> self [<amount>]#0.", AutoHel
                 {
                     //empty effectQueue means current item has no more cleanable effects
                     actor.OutputHandler.Handle(
-                        new EmoteOutput(new Emote("@ have|has finished cleaning $0.", actor, gitem)));
+                        new EmoteOutput(new Emote("@ have|has finished cleaning $1=0.", actor, actor, gitem)));
                     if (itemQueue.Any())
                     {
                         //if we have any cleanable items left, queue up the next one
@@ -2371,14 +2371,14 @@ To rinse liquid off your body, use #3spill <vessel> self [<amount>]#0.", AutoHel
                         new CharacterActionWithTarget(actor, gitem,
                                 CleanAction(gitem, actor, effectQueue, itemQueue),
                                 $"cleaning {gitem.Name}",
-                                "@ $0|stop|stops cleaning $1.",
-                                "@ cannot move because $0 $0|are|is cleaning $1.",
+                                "@ $0|stop|stops cleaning $1=0.",
+                                "@ cannot move because $0 $0|are|is cleaning $1=0.",
                                 new[] { "general", "movement" }, "cleaning an item"),
                         effectQueue.Peek().BaseCleanTime);
                 return;
             }
 
-            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ have|has finished cleaning $0.", actor, gitem)));
+            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ have|has finished cleaning $1=0.", actor, actor, gitem)));
 
             if (itemQueue.Any())
             {
@@ -2512,8 +2512,8 @@ To rinse liquid off your body, use #3spill <vessel> self [<amount>]#0.", AutoHel
                 new CharacterActionWithTarget(actor, target,
                         CleanAction(target, actor, effectQueue, new Queue<IPerceivable>()),
                         $"cleaning {target.Name}",
-                        "@ $0|stop|stops cleaning $1.",
-                        "@ cannot move because $0 $0|are|is cleaning $1.",
+                        "@ $0|stop|stops cleaning $1=0.",
+                        "@ cannot move because $0 $0|are|is cleaning $1=0.",
                         new[] { "general", "movement" }, "cleaning an item"),
                 effectQueue.Peek().BaseCleanTime);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(effectQueue.Peek().EmoteBeginClean, actor, target)));

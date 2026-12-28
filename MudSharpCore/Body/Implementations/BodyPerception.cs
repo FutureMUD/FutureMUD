@@ -585,7 +585,7 @@ public partial class Body
 		}
 
         var (coating, absorb) = LiquidAbsorbtionAmounts;
-        var surfaceText = SurfaceLiquidState.GetAdditionalText(coating, absorb, voyeur, true);
+        var surfaceText = BodyLiquids.GetAdditionalText(coating, absorb, voyeur, true, Actor);
         if (!string.IsNullOrWhiteSpace(surfaceText))
         {
             text = $"{text}\n\t{surfaceText}";

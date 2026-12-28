@@ -52,6 +52,9 @@ internal sealed partial class InfluenceService
 			Item(rite.InstrumentId);
 			Knowledge(rite.KnowledgeId);
 			Liquid(rite.LiquidId);
+			CheckPermission(rite.AccessProgId);
+			if (rite.SchoolId is { } school && _world.MagicSchools.Get(school) is null)
+				throw new ArgumentException($"Unknown magic school #{school}.");
 		}
 
 		foreach (var rule in rules.Work.Values)

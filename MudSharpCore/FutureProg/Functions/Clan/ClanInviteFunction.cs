@@ -35,6 +35,12 @@ internal class ClanInviteFunction : BuiltInFunction
             return StatementResult.Error;
         }
 
+        if (MudSharp.Economy.Civil.MunicipalService.ManagedClan(clan.Gameworld, clan.Id))
+        {
+            Result = new BooleanVariable(false);
+            return StatementResult.Normal;
+        }
+
         if (rank == null)
         {
             rank = clan.Ranks.Any() ? clan.Ranks.First() : null;

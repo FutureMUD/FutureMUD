@@ -2348,6 +2348,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 
         NoiseEmission.RaiseEvent(this, source, volume, noiseType, audioText);
 
+		var notifyHollows = MudSharp.NPC.AI.HollowAI.HasLegacyListeners(Gameworld);
 		if (RouteRoomAudioPropagation.Instance.RequiresSpatialPropagation(this, volume))
 		{
 			// Any bounded audio graph that touches RouteRoom topology uses the spatial audio
@@ -2360,7 +2361,8 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 				volume,
 				source,
 				originalLayer,
-				ignoreOriginLayer);
+				ignoreOriginLayer,
+				noiseType);
 			return;
 		}
 
@@ -2377,11 +2379,20 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 
             List<IRoomExit> directions = location.ExitsBetween(this, 10).ToList();
             AudioVolume adjustedVolume = volume.StageDown((uint)Math.Max(0, directions.Count - 1));
+			if (notifyHollows)
+			{
+				MudSharp.NPC.AI.HollowAI.NotifyLegacyNoise(location, this, source, adjustedVolume, noiseType);
+			}
             location.Handle(new AudioOutput(
                 new Emote(string.Format(audioText, directions.DescribeDirectionsToFrom(), adjustedVolume.DescribeEnum(true)), source),
                 adjustedVolume,
                 flags: OutputFlags.PurelyAudible | OutputFlags.IgnoreWatchers));
         }
+
+		if (notifyHollows)
+		{
+			MudSharp.NPC.AI.HollowAI.NotifyLegacyNoise(this, this, source, volume, noiseType);
+		}
 
         foreach (RoomLayer layer in Terrain(null).TerrainLayers)
         {

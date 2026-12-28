@@ -1,4 +1,5 @@
-﻿using MudSharp.Effects.Concrete;
+﻿using MudSharp.Economy.Civil;
+using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
 using MudSharp.NPC;
 using MudSharp.NPC.AI;
@@ -153,7 +154,7 @@ public class PatrolController : IPatrolController
         CollectionDictionary<IEnforcementAuthority, ICharacter> enforcerCounts)
     {
         ICorpseRecoveryReport pendingReport = LegalAuthority.CorpseRecoveryReports
-            .FirstOrDefault(x => x.Status == CorpseRecoveryReportStatus.Pending);
+            .FirstOrDefault(x => x.Status == CorpseRecoveryReportStatus.Pending && !MortuaryService.CivilDispatch(x));
         if (pendingReport == null)
         {
             return false;

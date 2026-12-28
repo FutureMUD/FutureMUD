@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.12.1.0",
-  "LatestMigrationId": "20261226132512_PreserveSeveredItemInfections",
-  "GeneratedUtc": "2026-12-26T13:34:34.4637026Z"
+  "LatestMigrationId": "20261227094659_CivilServiceRegisters",
+  "GeneratedUtc": "2026-12-27T09:56:45.6018664Z"
 }

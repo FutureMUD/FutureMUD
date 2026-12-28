@@ -6,13 +6,103 @@ This document describes the current runtime behaviour for estate probate, item o
 
 The implementation is intentionally zone-local. A deceased character may generate multiple estates, with one estate per economic zone that contains relevant assets.
 
+## Optional human probate policy
+
+An economic zone may opt into a race-based probate policy. Configure a probate
+office and enable estates on the economic zone first. Administrators can then
+use `estate policy <zone> create <race>`. The selected race includes its
+descendants. The policy applies to primary player and non-player characters
+and creates a case even when they leave no assets. Guest and secondary
+instances are excluded.
+
+The economic zone for the room takes precedence. Use
+`estate policy <zone> add <physical-zone>` to include otherwise unassigned
+rooms in a physical zone. This fallback assigns personal effects to probate
+without granting the economic zone any policing authority. Use `remove` to
+remove a physical zone, `human` to change the race, `clan` to select a
+fallback inheritor or `none` to use the controlling clan, and `show` to
+inspect the policy. `delete` is available after all cases have closed.
+The economic zone retains its existing discovery and claim timing settings,
+office locations and auction house configuration.
+
+Every case is linked to its final death and, when present, the particular
+corpse. Repeated intake reuses the case, including after finalisation. A
+revival holds outstanding cases. An authorised manager can release a hold
+only after confirming the same death, using `estate releasehold <id> <reason>`.
+The original death must still match the corpse. The hold cancels active listings
+and refunds the leading bid. Where cancellation cannot complete, the hold
+also blocks settlement.
+
+An independent administrator who verifies that the character is alive can
+use `estate reconcile <id> <reason>`. An uncomplicated case closes without
+distribution. The ruling restores items still titled to the estate and
+enables their owners to collect the sealed effects. It never releases the
+old body. Pending claims, loans, executed sales or payments, and land
+already conveyed to the estate require separate review. A settled estate
+keeps its previous awards. Different economic zones retain title to their
+own assets.
+
+Civil intake records the inventory and debts in one transaction. An interrupted
+older intake remains ineligible for claims, sale and settlement. A manager
+reconciles the recorded inventory with `estate declare` and `estate exclude`,
+then uses `estate recover <estate> <reason>` to attest to the reconciliation.
+Recovery checks existing debt references before adding missing claims and
+records the officer, reason and time. It does not search private homes or
+shops for belongings. A recovered case receives a fresh claim period if the
+previous one had already closed.
+
+## Review and settlement
+
+Public lists and public case summaries use the safe identification supplied
+by the civil service. Detailed property, accounts, heirs and other claims
+are available to authorised managers. Living wills remain private to their
+owner and administrators. Claimants can see their own claim status and receive
+private journal notices, including when offline.
+
+An unassessed claim prevents settlement after the claim period ends. A
+manager must approve or reject it with a reason. An interested officer must
+leave the ruling to another authorised officer. A recorded valuation is
+available through `estate value <estate> <asset> <amount> <reason>`.
+`estate declare <estate> <item-id> <reason>` records a verified additional
+item without moving it. `estate exclude <estate> <asset> <reason>` removes
+an incorrectly recorded asset without changing its physical ownership.
+`estate setheir <estate> <character|clan> <who> <reason>` records a
+replacement when the nominated heir cannot receive the residue. Rulings are
+retained with their author and time.
+
+Estate items must be in the matching receipted civic custody before sale or
+transfer. The service never extracts goods from another person's inventory
+or a remote container. A keeper can accept effects through the mortuary or
+the private funeral receipt process. The inventory includes nested items
+individually and excludes registered third-party property and court exhibits.
+Unassigned assets pass in kind to the nominated heir or the configured
+fallback clan. A bequest that still matches the estate is honoured in kind.
+
+For claims requiring cash, probate uses available bank balances first, then
+lists one eligible asset at a time as needed. Secured loan collateral retains
+its priority. Containers must be empty before listing so their contents
+cannot be sold with them accidentally. Partial property shares stay in kind.
+An auction rechecks the estate's current eligibility before settlement.
+A newly disputed or protected asset is withdrawn with bidder refunds and
+returns to estate custody for review. An approved specific award remains
+protected from sale.
+
+An unpriced or unsold item is never automatically listed at zero. If a
+shortfall remains after eligible sales, a manager can record
+`estate resolve <estate> <reason>` to accept it. A failed or unsold lot
+returns to custody for review or a deliberate relisting. A held or unresolved
+case cannot be finalised.
+
+The original game-wide NPC eligibility prog and the workflow below remain
+available for zones without a human probate policy.
+
 ## Probate Lifecycle
 
 - At death, a zone with probate enabled can open an estate for captured assets, an outstanding loan claim, a released pledge or a recovery surplus.
 - Player characters are always eligible to create estates when assets are captured, but guests never do.
-- NPCs only create estates when the game-wide `NpcEstateProg` static configuration resolves to a valid boolean prog and that prog returns true for the NPC. Invalid or missing configuration falls back to the stock `AlwaysFalse` behavior.
+- Outside civil eligibility, NPCs only create estates when the game-wide `NpcEstateProg` static configuration resolves to a valid boolean prog and that prog returns true for the NPC. Invalid or missing configuration falls back to the stock `AlwaysFalse` behavior.
 - A separate estate is created for each economic zone that receives captured assets.
-- If the same character dies again before an earlier estate in that zone is finalised or cancelled, the existing open estate is reused instead of creating a duplicate probate case.
+- The default workflow reuses an open case for the same character in a zone. A civil office matches the death itself. A later death after revival receives a separate case.
 - An eligible borrower's lender can register a claim in the loan's zone even when the character has no other assets there. The contract records the estate and claim IDs. The debt freezes at death. Probate accounts for the pledged asset's realised proceeds before distributing the remaining estate.
 - An outstanding pawn ticket brings the original item from lender custody into the estate as the target of that claim. After sale, collateral proceeds pay the lender up to the debt. A recourse shortfall competes with other claims against the general estate. A non-recourse shortfall is written off. Final distribution waits for deferred auction payments to clear.
 - Living characters may also create an `EstateWill` in advance with `estate create`, which captures the current asset snapshot for that zone and can hold pre-approved bequests.
@@ -26,7 +116,7 @@ unresolved, or the exact corpse body differs from the owner's current body, it r
 refusal before estate processing or custody mutations. Corpse
 recovery preserves the assigned report and does not emit a success emote for that refusal;
 a resolved intake can complete successfully even when it has no estate.
-- After the owning economic zone's `EstateClaimPeriodLength` expires:
+- For zones without a human probate policy, after the owning economic zone's `EstateClaimPeriodLength` expires:
   - estates with no approved claims finalise directly;
   - estates with approved claims only move to `Liquidating` if at least one approved claim actually requires liquidation.
 - Administrators and authorised zone managers can move an estate into `Liquidating` manually with `estate liquidate <id>`.
@@ -58,6 +148,12 @@ Assumed estate values are now derived per asset type:
   - the average sale price for matching vending-machine selections in the same economic zone;
 - if no item value can be derived, it still falls back to zero.
 
+### Household wages
+
+An approved wage group requires estates in its zone. Death freezes the original NPC's account and stops new household accrual. A balance or a claim can establish an estate on its own. The claim stays with the original native payroll until recovered. Finalisation draws actual funds once into the normal creditor and residue calculation. Recovered pay is free of further household spending. Later payments follow the recorded beneficiary only when the estate and creditor status permit it.
+
+A held late payment stays on the deceased's statement. After independently resolving the creditor position, a senior administrator can use `wagegroup <id> probate <npc> confirm <reason>` to release those funds to the recorded eligible recipient. This command cannot choose a new heir. Use the civil office's revival procedure where a civil case exists. With ordinary probate, `wagegroup <id> revival <npc> confirm <reason>` can clear a safe case for the original living autonomous NPC. An unresolved transfer, claim or liquidation needs separate attention. A successor or copy receives no mandate.
+
 ## Claims
 
 Claims are now first-class persistent records attached to estates.
@@ -79,6 +175,15 @@ System-generated secured claims are currently created for:
 
 Player claims are submitted with the `estate claim` command during the claim phase. Claims can then be approved or rejected by administrators or members of the economic zone's controlling clan who hold the `CanManageEstates` privilege.
 
+For an item whose estate asset ID is private or unknown, a claimant can use
+`estate claim <id> evidence <description>` to describe the item and supporting
+evidence. The public case summary does not reveal the inventory or balances.
+A manager can verify and declare an omitted asset, then use
+`estate linkclaim <estate> <claim> <asset> <reason>` to link the evidence to a
+new targeted claim. The claimant receives a private notice. The linked claim
+requires a separate reasoned approval or rejection. Evidence alone cannot be
+approved as a cash claim.
+
 Claims may now either be generic cash claims or targeted asset claims:
 
 - targeted claims store a direct reference to an individual estate property, bank account, or game item;
@@ -86,6 +191,8 @@ Claims may now either be generic cash claims or targeted asset claims:
 - only one approved targeted claim may exist for a given asset at a time;
 - targeted claims whose asset has already been transferred, liquidated, or otherwise disappeared can no longer be approved.
 - pre-approved bequests created on an `EstateWill` are stored as already-approved targeted claims and are revalidated against the captured asset set when the character dies.
+  Bequests for assets absent at death are rejected with a recorded reason.
+  Valid beneficiaries receive a private journal notice when the case opens.
 
 ## Finalisation
 
@@ -156,7 +263,7 @@ Players can manage their nominated heir:
 Additional runtime notes:
 
 - `heir` with no further arguments reports the currently nominated heir, if any;
-- character heirs must be nominated through normal present-room targeting rather than by global ID or offline-name lookup;
+- character heirs and character bequest recipients must be nominated through normal present-room targeting, with administrators able to use global lookup;
 - clan heirs still use normal clan lookup.
 
 ### `ownership`
@@ -190,6 +297,9 @@ Probate interaction is provided through:
 - `estate payout [<estate>]`
 - `estate claim <id> <amount> <reason>`
 - `estate claim <id> asset <asset> <reason>`
+- `estate claim <id> evidence <description>`
+- `estate linkclaim <estate> <claim> <asset> <reason>`
+- `estate recover <estate> <reason>`
 - `estate approve <estate> <claim> [reason]`
 - `estate reject <estate> <claim> <reason>`
 - `estate listasset <estate> <asset> [<reserve>] [<buyout>]`
@@ -227,22 +337,17 @@ Economic zones can now define both:
 - a morgue office cell for player interaction;
 - a morgue storage cell for corpse and belongings custody.
 
-Players report bodies with `report body <corpse>`. The local legal authority for the corpse's zone creates a corpse-recovery job and dispatches a patrol when resources are available. On successful pickup:
+Players report bodies with `report body <corpse>`. See [civil mortuary and court custody](Civil_Mortuary_and_Court_Custody.md) for civilian collection, reporting, hand-in and the release of effects.
 
-- the corpse is moved into the economic zone's morgue storage room;
-- a configurable static-string emote is echoed by the recovering enforcer;
-- the patrol concludes immediately after the pickup is complete;
-- possessions are stripped from the corpse and packed into a belongings bundle only if an estate actually exists;
-- probate is opened immediately for the deceased's estate in that zone when one exists;
-- if no estate exists, the corpse is still stored in the morgue and belongings remain on the corpse.
+Under the default policy the legal authority creates a recovery job and dispatches a patrol when resources are available. The enforcer announces the pickup using the configured emote and moves the body into the economic zone's morgue storage room. The patrol then ends. If the deceased has an estate in this zone, the service packs the belongings separately and opens probate immediately. Otherwise the belongings stay on the body.
 
-The public command surface is `morgue`, and it only works from a morgue office:
+The default morgue office accepts these commands.
 
 - `morgue list`
 - `morgue claim corpse <which>`
 - `morgue claim item <which>`
 
-Claiming a corpse is limited to administrators, estate managers, and the direct inheritor. Claiming items from morgue bundles is limited to items already marked as owned by the claiming character.
+The default office releases a body to an administrator, estate manager or direct inheritor. A character can claim items already marked as theirs. A configured civil office uses its funeral representatives, holds and separate collection permissions instead.
 
 ## Persistence
 

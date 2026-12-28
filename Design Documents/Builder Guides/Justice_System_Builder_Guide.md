@@ -429,6 +429,20 @@ A new sentence sets the execution date one in-game day ahead. The ordinary dispa
 
 The patrol prepares, retrieves the prisoner, offers a chance to surrender, then escorts and secures them before the last words and ceremony. The engine requires actual helplessness, submission or equivalent control. A restraint that leaves the prisoner mobile may be insufficient. The patrol completes the sentence only when the engine confirms death. When attempts are exhausted, the route returns the prisoner to holding, delays the date and aborts. Missing keys or an unusable path can stop the route before the sentence is attempted. Inspect `legalauthority status`, `showenforcers`, `showpatrols` and the prisoner's `score` to distinguish a normal wait from a setup problem. [Execution patrol runtime](../Economy/Law_System_Runtime.md#execution-patrols) · [Building game drugs](Drug_Builder_Guide.md)
 
+## Establish a civic court store and sale
+
+Create a private store with a lock and a public office separate from the courtroom. Choose a house in the same economic zone and an active treasury account owned by the controlling clan. Court custody retains the legal owner's title until a valid disposition. Do not use the prisoners' effects room as the court store.
+
+As an administrator, use `court configure help` for the full argument order. Supply the zone, authority, auction house, office, courtroom, store, treasury account, law and notice days. The court room must match the authority's court location. Configure officer appointments and the protected legal classes with `court configure ids`. Officer appointments may come from a separate court or legal clan. The treasury remains owned by the zone's controlling clan. Configure eligible gaming prototypes or tags and restricted tags before enabling any forfeiture in play. A court with no eligible gaming prototype or tag cannot forfeit goods.
+
+A temporary officer can be appointed with `court appoint <zone> <character> <role> <days> <reason>`. Roles are `seize`, `consign`, `clerk`, `judge` and `senior`. Administrators can record a revocation with `court revoke <appointment> <reason>`. Ordinary judges need the native authority to judge the defendant's legal class. A protected class also requires the senior role.
+
+At the office, receive a defendant's titled item or an item from the defendant's remand bundle with `court custody <crime> <item> <reason>`. Use the item's numeric ID for a remand bundle. The receipt records its original title and contents. A second case can attach a separate hold, including while the exhibit is listed. A listed exhibit is withdrawn and its bidder's refund is recorded first. At the court, record a return, restitution to the identified victim, or a dated hold. The recipient collects at the office when every hold permits the same release.
+
+A remand receipt can identify a presumed owner when an item has no recorded title. A claimant can use `court object <receipt> <reason>` at the office. At the court, a judge can use `court uphold <receipt> <content-ids|none> <reason>` to recognise the objector's title to the unmarked item. List only the unmarked contents whose ownership the judge has established, separated by commas. Other titles remain intact. The claimant collects when every case permits release. A return without a title finding restores possession of the unmarked item.
+
+For a forfeiture, first record a final conviction under the configured law. A judge then uses `court forfeit <receipt> own-gaming <reason>` to record the finding. Inspect `court notices` at the office or house. An objector can file `court object <receipt> <reason>` at the office. Resolve the objection and make a fresh order before consignment. A consigning officer uses `court consign <receipt> <reserve>` after the notice expires. The house takes its usual fee and pays the treasury. Officers who decided or consigned the lot cannot bid. If no one bids, the item returns to the secure store and may be consigned again. A failed store transfer leaves an unclaimed lot for `court recover <receipt>`.
+
 ## Diagnose the case from each role
 
 | What happened | Where to look |

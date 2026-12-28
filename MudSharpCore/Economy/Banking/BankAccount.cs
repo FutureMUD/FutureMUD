@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MudSharp.Community;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Lending;
 using MudSharp.Framework.Revision;
 using MudSharp.Framework.Save;
@@ -155,6 +156,7 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public void SetAccountOwner(IFrameworkItem owner)
     {
+        if (MunicipalService.IsManagedAccount(Gameworld, Id)) throw new InvalidOperationException("A municipal treasury cannot change ownership.");
         if (LoanService.GuardingSettlement)
         {
             var prior = _accountOwner; var reference = _accountOwnerReference;
@@ -426,6 +428,7 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public decimal MaximumWithdrawal()
     {
+        if (MunicipalService.IsManagedAccount(Gameworld, Id)) return 0M;
         return Math.Max(0.0M, CurrentBalance + BankAccountType.MaximumOverdrawAmount);
     }
 
@@ -475,6 +478,8 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     private (bool Truth, string Error) CanWithdraw(decimal amount, bool ignoreCurrencyReserves, bool includeWithdrawalFees)
     {
+        if (!MunicipalService.CanDebitManagedAccount(Gameworld, Id, amount))
+            return (false, "This public treasury requires a municipal warrant.");
         if (amount <= 0.0M)
         {
             return (false, "The withdrawal amount must be greater than zero.");
@@ -520,6 +525,7 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public void Withdraw(decimal amount)
     {
+        MunicipalService.DemandManagedDebit(Gameworld, Id, amount);
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
         RecordTransaction(new BankAccountTransaction(this, BankTransactionType.Withdrawal, amount,
             CurrentBalance - amount, time,
@@ -570,6 +576,7 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
 	internal void WithdrawFromTransactionWithDescription(decimal amount, string transactionDescription)
     {
+        MunicipalService.DemandManagedDebit(Gameworld, Id, amount);
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
         RecordTransaction(new BankAccountTransaction(this, BankTransactionType.WithdrawalFromTransaction, amount,
             CurrentBalance - amount, time,
@@ -590,6 +597,7 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public void WithdrawFromTransfer(decimal amount, string toBankCode, int toAccount, string transferReference)
     {
+        MunicipalService.DemandManagedDebit(Gameworld, Id, amount);
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
         var description = TransferDescription($"Withdraw {Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal)} to {toAccount} ({toBankCode})", transferReference, out var feeReference);
         RecordTransaction(new BankAccountTransaction(this, BankTransactionType.WithdrawalFromTransfer, amount,
@@ -709,18 +717,21 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public void DepositInterest(decimal amount)
     {
+        if (MunicipalService.IsManagedAccount(Gameworld, Id)) return;
         CurrentMonthInterest += amount;
         Changed = true;
     }
 
     public void DoDailyFee(decimal amount)
     {
+        if (MunicipalService.IsManagedAccount(Gameworld, Id)) return;
         CurrentMonthFees += amount;
         Changed = true;
     }
 
     public void AccountRolledOver()
     {
+        if (MunicipalService.IsManagedAccount(Gameworld, Id)) return;
         AccountStatus = BankAccountStatus.Closed;
         decimal change = CurrentBalance + CurrentMonthInterest - CurrentMonthFees;
         CurrentBalance = 0.0M;
@@ -734,6 +745,7 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public void FinaliseMonth()
     {
+        if (MunicipalService.IsManagedAccount(Gameworld, Id)) return;
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
         CurrentBalance -= CurrentMonthFees;
         RecordTransaction(new BankAccountTransaction(this, BankTransactionType.ServiceFee, CurrentMonthFees,
@@ -749,6 +761,8 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
     public void ChargeFee(decimal amount, BankTransactionType transactionType, string feeDescription,
         string transferReference = null)
     {
+        if (MunicipalService.IsManagedAccount(Gameworld, Id) && amount != 0M)
+            throw new InvalidOperationException("Municipal treasuries cannot be charged account fees.");
         MudDateTime time = Bank.EconomicZone.ZoneForTimePurposes.DateTime(Bank.EconomicZone.FinancialPeriodReferenceCalendar);
         string feeType = "Other Fee";
         switch (transactionType)
@@ -807,6 +821,7 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public (bool Truth, string Reason) CloseAccount(ICharacter actor)
     {
+        if (MunicipalService.IsManagedAccount(Gameworld, Id)) return (false, "A municipal treasury cannot be closed.");
         if (CurrentBalance != 0.0M)
         {
             return (false,
@@ -821,6 +836,8 @@ public class BankAccount : SaveableItem, IBankAccount, ILazyLoadDuringIdleTime
 
     public void SetStatus(BankAccountStatus status)
     {
+        if (status == BankAccountStatus.Closed && MunicipalService.IsManagedAccount(Gameworld, Id))
+            throw new InvalidOperationException("A municipal treasury cannot be closed.");
         if (LoanService.GuardingSettlement) { var prior = AccountStatus; LoanService.OnRollback(() => { AccountStatus = prior; Changed = true; }); }
         AccountStatus = status;
         Changed = true;

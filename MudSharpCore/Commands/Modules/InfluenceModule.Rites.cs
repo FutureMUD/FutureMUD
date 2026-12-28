@@ -24,11 +24,12 @@ internal partial class InfluenceModule
 	[RequiredCharacterState(CharacterState.Able)]
 	[NoMeleeCombatCommand]
 	[DelayBlock("general", "You must first stop {0} before you can do that.")]
-	[HelpInfo("rite", @"List known rites or offer one to a willing person.
+	[HelpInfo("rite", @"List your known rites or perform one here.
 	#3rite <scale>#0
 	#3rite <scale> <rite> me|<person> [from <held vessel>] [for <incident>]#0
 	#3rite <scale> service <completed project id> for <incident>#0
-	The other participant must #3accept rite#0 within a minute. Stay together with the required instruments. Consult #3reckoning#0 privately for an obligation's reference.", AutoHelp.HelpArgOrNoArg)]
+	#3rite <scale> <ministry> <person or item>#0 - stay at the subject's side until the rite ends
+	For an offered treatment the other participant must #3accept rite#0 within a minute. Stay together with the required instruments. Consult #3reckoning#0 privately for an obligation's reference.", AutoHelp.HelpArgOrNoArg)]
 	protected static void Rite(ICharacter actor, string input)
 	{
 		InfluenceAction(actor, () =>
@@ -45,6 +46,11 @@ internal partial class InfluenceModule
 
 			var key = args.PopSpeech().ToLowerInvariant();
 			var token = args.PopSpeech();
+			if (scale.Rules.Rites.TryGetValue(key, out var rite) && InfluenceService.IsMinistry(rite))
+			{
+				SendInfluenceResult(actor, service.BeginMinistry(scale, actor, key, args.IsFinished ? token : string.Empty));
+				return;
+			}
 			if (key == "service" && long.TryParse(token, out var project))
 			{
 				if (!args.PopSpeech().EqualTo("for") || args.IsFinished)

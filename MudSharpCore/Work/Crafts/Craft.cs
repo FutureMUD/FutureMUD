@@ -5,6 +5,7 @@ using MudSharp.Body.Traits;
 using MudSharp.Body.Traits.Subtypes;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Economy.Burial;
 using MudSharp.Effects.Concrete;
 using MudSharp.Events;
 using MudSharp.Framework.Revision;
@@ -14,6 +15,7 @@ using MudSharp.GameItems.Inventory;
 using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
+using MudSharp.RPG.Law;
 using MudSharp.Work.Crafts.Inputs;
 using MudSharp.Work.Crafts.Products;
 using MudSharp.Work.Crafts.Tools;
@@ -451,6 +453,28 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         return finalQuality;
     }
 
+	// Grave work uses the configured craft trait to determine pace and effort. Even a
+	// poor result completes the work. The outcome is stored on the workpiece.
+	private double GravePace(ICharacter character, IActiveCraftGameItemComponent component)
+	{
+		if (CheckTrait is null) return 1.0;
+		if (component.CheckOutcome is Outcome.NotTested or Outcome.None)
+		{
+			var check = Gameworld.GetCheck(CheckType.CraftOutcomeCheck);
+			component.CheckOutcome = check.Check(character, CheckDifficulty, CheckTrait,
+				traitUseType: IsPracticalCheck ? TraitUseType.Practical : TraitUseType.Theoretical);
+		}
+		return component.CheckOutcome switch
+		{
+			Outcome.MajorFail => 1.75,
+			Outcome.Fail => 1.50,
+			Outcome.MinorFail => 1.25,
+			Outcome.Pass => 0.90,
+			Outcome.MajorPass => 0.80,
+			_ => 1.0
+		};
+	}
+
     private Outcome HandleSkillCheck(ICharacter character, IActiveCraftGameItemComponent component)
     {
         if (CheckTrait == null)
@@ -734,7 +758,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
     private (bool Success, IEnumerable<(ICraftInput Input, IPerceivable Target)> Inputs, Dictionary<int, IInventoryPlan>
         InventoryPlan, IEnumerable<ICraftInput> missingInputs) ScoutToolsAndInputs(ICharacter character,
             IActiveCraftGameItemComponent component, int fromPhase = 1, int toPhase = int.MaxValue,
-			CraftEmploymentSelection selection = null, Action<string> toolFailure = null)
+			CraftEmploymentSelection selection = null, Action<string> toolFailure = null, long? graveTargetId = null)
     {
         // Sanity Check Max Phase
         if (toPhase > PhaseEchoes.Count())
@@ -744,6 +768,10 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
 		var activeWork = component as ActiveCraftGameItemComponent;
 		selection ??= activeWork?.EmploymentSelection;
+		graveTargetId ??= activeWork?.GraveTargetId;
+		IEnumerable<IPerceivable> ScoutInput(ICraftInput input) =>
+			CraftEmploymentSelection.ScoutInputs(character, input, selection)
+				.Where(x => input is not GraveInput || graveTargetId is null || x.Id == graveTargetId);
 		Dictionary<int, IInventoryPlan> plans = new();
 		var spent = new Dictionary<IGameItem, TimeSpan>(ReferenceEqualityComparer.Instance);
 		foreach (var phase in fromPhase.GetIntRange(toPhase))
@@ -775,7 +803,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
             if (_craftInputConsumedPhases[input.Id] < fromPhase)
             {
-                List<IPerceivable> makeup = CraftEmploymentSelection.ScoutInputs(character, input, selection).ToList();
+                List<IPerceivable> makeup = ScoutInput(input).ToList();
                 if (!makeup.Any())
                 {
                     missingInputs.Add(input);
@@ -791,7 +819,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                 continue;
             }
 
-            List<IPerceivable> targets = CraftEmploymentSelection.ScoutInputs(character, input, selection).ToList();
+            List<IPerceivable> targets = ScoutInput(input).ToList();
             if (!targets.Any())
             {
                 missingInputs.Add(input);
@@ -937,7 +965,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 		CanDoCraft(character, component, allowStartOnly, ignoreToolAndMaterialFailure, null);
 
 	internal (bool Success, string Error) CanDoCraft(ICharacter character, IActiveCraftGameItemComponent component,
-		bool allowStartOnly, bool ignoreToolAndMaterialFailure, CraftEmploymentSelection selection)
+		bool allowStartOnly, bool ignoreToolAndMaterialFailure, CraftEmploymentSelection selection, long? graveTargetId = null)
     {
         if (!CharacterState.Able.HasFlag(character.State))
         {
@@ -964,7 +992,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         }
 
 		string toolFailure = null;
-        (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, component, selection: selection, toolFailure: error => toolFailure = error);
+        (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, component, selection: selection, toolFailure: error => toolFailure = error, graveTargetId: graveTargetId);
 		if (toolFailure is not null && !ignoreToolAndMaterialFailure) return (false, toolFailure);
         if (success)
         {
@@ -1031,6 +1059,16 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                             Products.All(x => x.IsValid()) && FailProducts.All(x => x.IsValid()) &&
                             _craftPhases.All(x => IsValidPhaseLength(x.PhaseLengthInSeconds)) &&
                             PhaseEchoes.Any() && AppearInCraftsListProg != null;
+			if (Products.OfType<GraveStateProduct>().ToList() is { Count: > 0 } graveProducts)
+			{
+				var graveInputs = Inputs.Where(x => x is GraveInput or GravePlotInput).ToList();
+				_craftIsValid &= graveProducts.Count == 1 && Products.Count() == 1 && !FailProducts.Any() &&
+				                 Inputs.Count() == 1 && graveInputs.Count == 1 && CheckTrait is not null &&
+				                 (graveProducts[0].Operation == GraveWorkOperation.Dig
+					                 ? graveInputs[0] is GravePlotInput
+					                 : graveInputs[0] is GraveInput input &&
+					                   input.RequiredOpen == (graveProducts[0].Operation == GraveWorkOperation.Fill));
+			}
         }
     }
 
@@ -1148,9 +1186,35 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
     public void BeginCraft(ICharacter character) => BeginCraft(character, null);
 
-	internal void BeginCraft(ICharacter character, CraftEmploymentSelection selection)
+	public void BeginGraveCraft(ICharacter character, long graveItemId, bool illicit = false) =>
+		BeginCraft(character, null, graveItemId, illicit);
+
+	internal void BeginCraft(ICharacter character, CraftEmploymentSelection selection, long? graveTargetId = null, bool graveIllicit = false)
     {
-        var feasibility = CanDoCraft(character, null, true, false, selection);
+		if (graveIllicit && !Products.OfType<GraveStateProduct>().Any(x => x.Operation == GraveWorkOperation.Reopen))
+		{
+			character.Send("Illicit work is available only when reopening a grave.");
+			return;
+		}
+		if (Inputs.Any(x => x is GraveInput) && graveTargetId is null)
+		{
+			character.Send("Choose the grave with craft begin <craft> at <grave reference>.");
+			return;
+		}
+		if (Products.OfType<GraveStateProduct>().Any(x => x.Operation == GraveWorkOperation.Reopen))
+		{
+			var plot = BurialService.Plots(Gameworld).FirstOrDefault(x => x.ItemId == graveTargetId && x.RoomId == character.Location?.Id);
+			if (plot is null) { character.Send("Choose a grave in this location."); return; }
+			if (!BurialService.CanReopen(character, plot, graveIllicit, out var reason)) { character.Send(reason); return; }
+			if (graveIllicit && character.Account?.ActLawfully == true &&
+			    AutomaticCrimeExtensions.CheckWouldBeACrime(Gameworld, character, CrimeTypes.GraveDisturbance,
+				    target: Gameworld.TryGetItem(plot.ItemId, false), additionalInformation: "openly disturbing a grave"))
+			{
+				character.Send($"That action would be a crime. {CrimeExtensions.StandardDisableIllegalFlagText}");
+				return;
+			}
+		}
+        var feasibility = CanDoCraft(character, null, true, false, selection, graveTargetId);
         if (!feasibility.Success)
         {
             character.Send(feasibility.Error);
@@ -1162,7 +1226,10 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         ActiveCraftGameItemComponent craftItem = ActiveCraftGameItemComponentProto.LoadActiveCraft(this);
 		craftItem.EmploymentSelection = selection;
 		craftItem.EmploymentTaskId = selection?.Task.Id;
-        if (influence.BindSite) craftItem.BoundRoomId = character.Location?.Id;
+		craftItem.GraveTargetId = graveTargetId;
+		craftItem.GraveIllicit = graveIllicit;
+		craftItem.GraveIllicitWorkerId = graveIllicit ? character.Id : null;
+        if (influence.BindSite || Inputs.Any(x => x is GraveInput or GravePlotInput)) craftItem.BoundRoomId = character.Location?.Id;
         craftItem.Parent.RoomLayer = character.RoomLayer;
         craftItem.Parent.InsertAtSource(character);
         craftItem.Parent.Login();
@@ -1176,7 +1243,17 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         character.AddEffect(effect, TimeSpan.FromSeconds(5));
         character.OutputHandler.Handle(
             new EmoteOutput(new Emote($"@ begin|begins the craft {Name.Colour(Telnet.Green)}", character)));
-        OnUseProgStart?.Execute(character);
+        if (graveIllicit && Products.OfType<GraveStateProduct>().Any(x => x.Operation == GraveWorkOperation.Reopen))
+		{
+			character.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins openly disturbing a grave.", character)));
+			var witnesses = character.Location.CharactersInSpatialVicinity(character)
+				.Where(x => x != character && x.CanSee(character)).ToList();
+			if (witnesses.Count > 0)
+				AutomaticCrimeExtensions.CheckPossibleCrime(Gameworld, character, CrimeTypes.GraveDisturbance,
+					target: Gameworld.TryGetItem(graveTargetId.Value, false), additionalInformation: "openly disturbing a grave",
+					witnesses: witnesses);
+		}
+		OnUseProgStart?.Execute(character);
     }
 
     public void PauseCraft(ICharacter character, IActiveCraftGameItemComponent component, IActiveCraftEffect effect)
@@ -1220,16 +1297,22 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 			return (false, "Resume this work through the original employment task.");
 		}
 
+		if (active is ActiveCraftGameItemComponent graveWork && !ValidateGraveWork(character, graveWork, out var graveReason))
+			return (false, graveReason);
+
 		if (active is ActiveCraftGameItemComponent work && !work.HasRepairTargets(character))
 			return (false, "Recover the original equipment before resuming this craft.");
 
+		if (active is ActiveCraftGameItemComponent { BoundRoomId: { } roomId } && character.Location?.Id != roomId)
+			return (false, "Return to the original work site before resuming.");
         var influence = InfluenceWorkChecks.Craft(this, character, false, (active as ActiveCraftGameItemComponent)?.BoundRoomId);
         if (!influence.Allowed) return (false, influence.Reason);
         if (GetCraftAccessRefusal(character) is { } refusal)
         {
             return (false, refusal);
         }
-		if (active is ActiveCraftGameItemComponent { AwaitingRelease: true }) return (true, string.Empty);
+		if (active is ActiveCraftGameItemComponent { AwaitingRelease: true } or
+		    ActiveCraftGameItemComponent { PhaseInProgress: true }) return (true, string.Empty);
 
 		string toolFailure = null;
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, active, active.Phase, toolFailure: error => toolFailure = error);
@@ -1281,10 +1364,72 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         };
 
         effect.SubscribeEvents();
-        character.AddEffect(effect, TimeSpan.FromSeconds(5));
+        character.AddEffect(effect, active is ActiveCraftGameItemComponent { PhaseInProgress: true } pending
+			? pending.PendingPhaseDuration : TimeSpan.FromSeconds(5));
         character.OutputHandler.Handle(
             new EmoteOutput(new Emote($"@ resume|resumes the craft {Name.Colour(Telnet.Green)}", character)));
     }
+
+	internal bool ValidateGraveWork(ICharacter actor, ActiveCraftGameItemComponent work, out string reason)
+	{
+		reason = string.Empty;
+		var product = Products.OfType<GraveStateProduct>().FirstOrDefault();
+		if (product is null) return true;
+		if (work.BoundRoomId != actor.Location?.Id || work.GraveIllicit &&
+		    work.GraveIllicitWorkerId != actor.Id)
+		{
+			reason = "Return to the original grave work site. Illicit work can only be resumed by its original worker.";
+			return false;
+		}
+		if (work.GraveIllicit && actor.Account?.ActLawfully == true &&
+		    AutomaticCrimeExtensions.CheckWouldBeACrime(Gameworld, actor, CrimeTypes.GraveDisturbance,
+			    target: work.GraveTargetId is { } id ? Gameworld.TryGetItem(id, false) : null,
+			    additionalInformation: "openly disturbing a grave"))
+		{
+			reason = $"That action would be a crime. {CrimeExtensions.StandardDisableIllegalFlagText}";
+			return false;
+		}
+		var data = work.ConsumedInputs.Values.Select(x => x.Data).OfType<GraveWorkData>().ToList();
+		if (data.Count > 1 || data.Count == 1 &&
+		    !BurialService.ValidateWork(actor, data[0].Plot, product.Operation, work.GraveIllicit, out reason))
+		{
+			if (string.IsNullOrEmpty(reason)) reason = "The original grave reservation is unavailable.";
+			return false;
+		}
+		if (data.Count == 0 && product.Operation != GraveWorkOperation.Dig)
+		{
+			var target = BurialService.Plots(Gameworld).FirstOrDefault(x => x.ItemId == work.GraveTargetId &&
+				x.RoomId == actor.Location?.Id);
+			if (target is null || product.Operation == GraveWorkOperation.Reopen &&
+			    !BurialService.CanReopen(actor, target, work.GraveIllicit, out reason))
+			{
+				if (string.IsNullOrEmpty(reason)) reason = "The original grave is unavailable.";
+				return false;
+			}
+		}
+		if (data.Count == 1 && BurialService.Completed(Gameworld, data[0].Plot, product.Operation)) return true;
+		if (work.FinalPhasePending || work.AwaitingRelease)
+		{
+			foreach (var (toolId, itemId, phase) in work.GraveTools)
+			{
+				if (!_tools.TryGetValue(toolId, out var tool))
+				{
+					reason = "A required grave tool is no longer configured.";
+					return false;
+				}
+				var accepts = tool.EvaluateToolFunction(this, phase);
+				var action = InventoryPlanAction.LoadAction(Gameworld, tool.DesiredState, 0, 0,
+					item => item.Id == itemId && accepts(item), null, 1, tool.ToolFitness, true, tool);
+				var plan = new InventoryPlanTemplate(Gameworld, action).CreatePlan(actor);
+				if (plan.PlanIsFeasible() != InventoryPlanFeasibility.Feasible)
+				{
+					reason = "Recover the original tools before finishing this grave work.";
+					return false;
+				}
+			}
+		}
+		return true;
+	}
 
     public bool HandleCraftPhase(ICharacter character, IActiveCraftEffect effect,
         IActiveCraftGameItemComponent component, int phase)
@@ -1296,12 +1441,23 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 			return false;
 		}
 
+		if (component is ActiveCraftGameItemComponent graveWorkItem && !ValidateGraveWork(character, graveWorkItem, out var graveReason))
+		{
+			character.Send(graveReason);
+			return false;
+		}
+
 		if (component is ActiveCraftGameItemComponent work && !work.HasRepairTargets(character))
 		{
 			character.Send("Recover the original equipment before continuing this craft.");
 			return false;
 		}
 
+		if (component is ActiveCraftGameItemComponent { BoundRoomId: { } roomId } && character.Location?.Id != roomId)
+		{
+			character.Send("Return to the original work site before continuing.");
+			return false;
+		}
         var influence = InfluenceWorkChecks.Craft(this, character, false, (component as ActiveCraftGameItemComponent)?.BoundRoomId);
         if (!influence.Allowed)
         {
@@ -1327,24 +1483,25 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                         character, character)));
             }
 
-            PauseCraft(character, component, effect);
             return false;
         }
 
         ICraftPhase craftPhase = _craftPhases[phase - 1];
-        if (craftPhase.StaminaUsage > 0.0 && !character.CanSpendStamina(craftPhase.StaminaUsage))
+		var graveWork = Products.OfType<GraveStateProduct>().Any();
+		var pace = graveWork ? GravePace(character, component) : 1.0;
+		var stamina = craftPhase.StaminaUsage * pace;
+        if (stamina > 0.0 && !character.CanSpendStamina(stamina))
         {
             character.OutputHandler.Handle(new EmoteOutput(
                 new Emote(
                     $"@ stop|stops {ActionDescription} because #0 $0|are|is too exhausted to continue.",
                     character, character)));
-            PauseCraft(character, component, effect);
             return false;
         }
 
         IInventoryPlan plan = plans.Single().Value;
         List<InventoryPlanActionResult> results = plan.ExecuteWholePlan().ToList();
-        double phaseLengthSeconds = craftPhase.PhaseLengthInSeconds;
+        double phaseLengthSeconds = craftPhase.PhaseLengthInSeconds * pace;
         List<(IGameItem Item, ICraftTool Tool)> tools = results
                     .Select(x => (Item: x.PrimaryTarget, Tool: x.OriginalReference as ICraftTool))
                     .Where(x => x.Tool != null)
@@ -1361,7 +1518,6 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
             character.OutputHandler.Handle(new EmoteOutput(
                 new Emote($"@ stop|stops {ActionDescription} because this craft has an invalid phase duration.",
                     character, character)));
-            PauseCraft(character, component, effect);
             return false;
         }
 
@@ -1374,10 +1530,12 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 			return false;
 		}
 
-		if (craftPhase.StaminaUsage > 0.0)
+		if (stamina > 0.0)
 		{
-			character.SpendStamina(craftPhase.StaminaUsage);
+			character.SpendStamina(stamina);
 		}
+		if (graveWork && component is ActiveCraftGameItemComponent graveComponent)
+			graveComponent.RecordGraveTools(phase, tools.Select(x => (x.Tool.Id, x.Item.Id)));
 
 		character.SetExertionToMinimumLevel(craftPhase.ExertionLevel);
         foreach ((IGameItem item, ICraftTool tool) in tools)
@@ -1394,12 +1552,20 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                          !component.ConsumedInputs.ContainsKey(x.Value)))
             {
                 IPerceivable target = inputs.First(x => x.Input == input.Value).Target;
-                component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target));
+				try
+				{
+					component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target));
+				}
+				catch (InvalidOperationException) when (input.Value is GraveInput or GravePlotInput)
+				{
+					character.Send("The grave reservation is no longer available.");
+					return false;
+				}
             }
         }
 
-        HandleSkillCheck(character, component);
-        ItemQuality referenceQuality = GetReferenceQuality(character, component);
+        if (!graveWork) HandleSkillCheck(character, component);
+        ItemQuality referenceQuality = graveWork ? ItemQuality.Standard : GetReferenceQuality(character, component);
 
         string echo;
         if (component.HasFailed)
@@ -1440,6 +1606,11 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         return true;
     }
 
+    // Most crafts release at the start of the last phase. Completion products wait for that phase to elapse.
+    internal TimeSpan DisplayedDuration => TimeSpan.FromMilliseconds(
+        (Products.Any(x => x is ICraftProductOnSuccessfulCompletion) ? PhaseLengths : PhaseLengths.SkipLast(1))
+        .Sum(x => x.TotalMilliseconds));
+
     public string DisplayCraft(ICharacter character)
     {
         StringBuilder sb = new();
@@ -1448,7 +1619,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         sb.AppendLineColumns((uint)character.LineFormatLength, 3,
             $"Category: {Category?.Colour(Telnet.Green) ?? "None".Colour(Telnet.Red)}",
             $"Interruptable: {(Interruptable ? "Yes".Colour(Telnet.Green) : "No".Colour(Telnet.Red))}",
-            $"Total Length: {TimeSpan.FromMilliseconds(PhaseLengths.Take(PhaseLengths.Count() - 1).Sum(x => x.TotalMilliseconds)).Describe(character).ColourValue()}"
+            $"Total Length: {DisplayedDuration.Describe(character).ColourValue()}"
         );
         sb.AppendLineColumns((uint)character.LineFormatLength, 3,
             $"Skill: {CheckTrait?.Name.Colour(Telnet.Green) ?? "None".Colour(Telnet.Red)}",

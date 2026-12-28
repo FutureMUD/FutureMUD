@@ -616,6 +616,7 @@ public partial class GameItem : IHaveWounds
 			if (!Deleted) return this;
 			Destroyed = true; EndHealthTick(); return null;
 		}
+		if (ProtectsRegisteredRemains) return this;
         if (InInventoryOf == null)
         {
             OutputHandler.Handle(new EmoteOutput(new Emote("@ have|has been destroyed!", this)));

@@ -95,6 +95,9 @@ namespace MudSharp.GameItems
         IFrameworkItem Owner { get; }
         ItemOwnershipReference? OwnershipReference { get; }
         bool HasOwner { get; }
+
+		/// <summary>Ordinary transfers cannot remove an item from sealed custody.</summary>
+		bool IsInProtectedCustody => false;
         bool IsOwnedBy(IFrameworkItem owner);
         void SetOwner(IFrameworkItem owner);
         void ClearOwner();

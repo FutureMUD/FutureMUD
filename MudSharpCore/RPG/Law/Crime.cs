@@ -3,7 +3,9 @@ using MudSharp.Character.Name;
 using MudSharp.Commands.Trees;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Lending;
 using MudSharp.Form.Characteristics;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Variables;
@@ -702,6 +704,8 @@ public partial class Crime : LateInitialisingItem, ICrime
                 return $"set a dangerous trap{locationAddendum}";
             case CrimeTypes.SkippingBill:
                 return $"left a restaurant without paying a bill{locationAddendum}";
+            case CrimeTypes.GraveDisturbance:
+                return $"unlawfully disturbed a grave{locationAddendum}";
             default:
                 return "committed an unknown crime";
         }
@@ -915,30 +919,32 @@ public partial class Crime : LateInitialisingItem, ICrime
 
     public void Forgive(ICharacter forgiver, string reason)
     {
-        // Stop active enforcement
-        foreach (IPatrol? patrol in LegalAuthority.Patrols)
+        CourtService.OnAcquitted(Gameworld, this, () =>
         {
-            if (patrol.ActiveEnforcementCrime == this)
+            // Delete the charge and end its receipts in one transaction. Preserve the
+            // in-memory case and its patrols if a withdrawal or database write fails.
+            using (new FMDB())
             {
-                patrol.InvalidateActiveCrime();
+                Gameworld.SaveManager.Flush();
+                if (FMDB.Context.Crimes.Find(Id) is { } dbitem)
+                {
+                    FMDB.Context.Crimes.Remove(dbitem);
+                    FMDB.Context.SaveChanges();
+                }
             }
-        }
 
-        // TODO - log this
-        Gameworld.SaveManager.Abort(this);
-        Gameworld.Destroy(this);
-        using (new FMDB())
-        {
-            Gameworld.SaveManager.Flush();
-            Models.Crime? dbitem = FMDB.Context.Crimes.Find(Id);
-            if (dbitem != null)
+            LoanService.AfterCommit(() =>
             {
-                FMDB.Context.Crimes.Remove(dbitem);
-                FMDB.Context.SaveChanges();
-            }
-        }
+                foreach (var patrol in LegalAuthority.Patrols.Where(x => x.ActiveEnforcementCrime == this).ToList())
+                {
+                    patrol.InvalidateActiveCrime();
+                }
 
-        LegalAuthority.RemoveCrime(this);
+                Gameworld.SaveManager.Abort(this);
+                Gameworld.Destroy(this);
+                LegalAuthority.RemoveCrime(this);
+            });
+        });
     }
 
     public void Convict(ICharacter? enforcer, PunishmentResult result, string reason)
@@ -948,6 +954,22 @@ public partial class Crime : LateInitialisingItem, ICrime
             return;
         }
 
+        if (LoanService.GuardingSettlement)
+        {
+            var fine = FineRecorded;
+            var custody = CustodialSentenceLength;
+            var execution = ExecutionPunishment;
+            var bond = GoodBehaviourBond;
+            var overrideKind = ManualSentenceMinimumOverride;
+            var convicted = HasBeenConvicted;
+            var finalised = HasBeenFinalised;
+            LoanService.OnRollback(() =>
+            {
+                FineRecorded = fine; CustodialSentenceLength = custody; ExecutionPunishment = execution;
+                GoodBehaviourBond = bond; ManualSentenceMinimumOverride = overrideKind;
+                HasBeenConvicted = convicted; HasBeenFinalised = finalised;
+            });
+        }
         FineRecorded = result.Fine;
         CustodialSentenceLength = result.CustodialSentence;
         ExecutionPunishment = result.Execution;
@@ -956,20 +978,31 @@ public partial class Crime : LateInitialisingItem, ICrime
         // TODO - log
         HasBeenConvicted = true;
         HasBeenFinalised = true;
-        LegalAuthority.HandleDiscordNotificationOfConviction(Criminal, this, result, enforcer);
         LegalAuthority.ConvictCrime(Criminal, this, result);
-        foreach (long progId in result.OnPunishProgIds)
+        LoanService.AfterCommit(() =>
         {
-            Gameworld.FutureProgs.Get(progId)?.Execute(Criminal, Law.Name);
-        }
+            LegalAuthority.HandleDiscordNotificationOfConviction(Criminal, this, result, enforcer);
+            foreach (long progId in result.OnPunishProgIds)
+                Gameworld.FutureProgs.Get(progId)?.Execute(Criminal, Law.Name);
+        });
         // TODO - echo to enforcers
     }
 
     public void Acquit(ICharacter enforcer, string reason)
     {
-        HasBeenConvicted = false;
-        HasBeenFinalised = true;
-        LegalAuthority.FinaliseCrime(this);
+        CourtService.OnAcquitted(Gameworld, this, () =>
+        {
+            var convicted = HasBeenConvicted;
+            var finalised = HasBeenFinalised;
+            LoanService.OnRollback(() =>
+            {
+                HasBeenConvicted = convicted;
+                HasBeenFinalised = finalised;
+            });
+            HasBeenConvicted = false;
+            HasBeenFinalised = true;
+            LoanService.AfterCommit(() => LegalAuthority.FinaliseCrime(this));
+        });
     }
 
     public bool EligableForAutomaticConviction()

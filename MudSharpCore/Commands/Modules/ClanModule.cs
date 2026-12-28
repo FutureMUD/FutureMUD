@@ -1917,6 +1917,7 @@ The syntax is:
 	#3payday#0", AutoHelp.HelpArg)]
     protected static void Payday(ICharacter actor, string command)
     {
+        var municipalClaims = MudSharp.Economy.Civil.MunicipalService.ReportPayday(actor);
         List<IClanMembership> memberships = actor.ClanMemberships.Where(x => x.Clan.AdministrationRooms.Contains(actor.Location))
                                .ToList();
 
@@ -1925,13 +1926,13 @@ The syntax is:
             // Not in any clan's administrative rooms, just show what paydays they have
             if (!actor.ClanMemberships.Any())
             {
-                actor.Send("You are not in any clans.");
+                if (!municipalClaims) actor.Send("You are not in any clans.");
                 return;
             }
 
             if (actor.ClanMemberships.All(x => x.Paygrade == null && x.Appointments.All(y => y.Paygrade == null)))
             {
-                actor.Send("None of your clans pay you anything.");
+                if (!municipalClaims) actor.Send("None of your clans pay you anything.");
                 return;
             }
 
@@ -2035,6 +2036,12 @@ Your next payday is {3}.
             Dictionary<ICurrency, Dictionary<ICoin, int>> changeToLoad = new();
             foreach (KeyValuePair<ICurrency, decimal> pay in membership.BackPayDiciontary.Where(x => x.Value > 0).ToList())
             {
+				if (MudSharp.Economy.Wages.WageService.OwnsClaim(actor.Gameworld, membership.Clan.Id, membership.MemberId, pay.Key.Id))
+				{
+					actor.OutputHandler.Send("This pay is assigned to automatic household collection.");
+					continue;
+				}
+
                 Dictionary<ICurrencyPile, Dictionary<ICoin, int>> coins = pay.Key.FindCurrency(currencyPiles, pay.Value);
                 decimal amount = coins.Sum(x => x.Value.Sum(y => y.Value * y.Key.Value));
                 if (!CashPayment.TryPrepareCoins(pay.Key, pay.Value, actor, out var payCoins)) continue;

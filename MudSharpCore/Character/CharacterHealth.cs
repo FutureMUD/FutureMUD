@@ -6,6 +6,7 @@ using MudSharp.Character.Name;
 using MudSharp.Community.Boards;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Estates;
 using MudSharp.Email;
 using MudSharp.Events;
@@ -111,6 +112,7 @@ public partial class Character
         }
 
         State = CharacterState.Dead;
+		MunicipalService.OnMunicipalDeath(this);
         if (IsPrimaryInstance)
         {
             foreach (var membership in ClanMemberships.Where(x => !x.IsArchivedMembership).ToList())
@@ -169,7 +171,9 @@ public partial class Character
             corpse.InsertAtSource(this);
         }
 
-        MudSharp.Economy.Estates.Estate.CreateEstatesForCharacterDeath(this).ToList();
+		CourtService.ReturnOnDeath(this);
+		var estates = MudSharp.Economy.Estates.Estate.CreateEstatesForCharacterDeath(this, corpse?.Id ?? 0).ToList();
+		MortuaryService.RecordDeath(this, corpse, estates);
 
         Location.Leave(this);
 
@@ -239,6 +243,7 @@ public partial class Character
         ResumeMagicResourceGeneratorHeartbeats();
         RefreshForcedTransformationHeartbeatRegistration();
 
+		MortuaryService.Revived(this);
         Body.Resurrect(location);
         Corpse = null;
 		Gameworld?.Influences?.Refresh(this);

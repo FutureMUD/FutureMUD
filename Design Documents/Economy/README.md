@@ -5,6 +5,9 @@ Start with the master guides below. Outstanding designs are requirements or prop
 ## Master guides
 
 - [FutureMUD Economy System: Runtime](Economy_System_Runtime.md)
+- [Running a municipal authority](../Builder%20Guides/Municipal_Authority_Builder_Guide.md)
+- [Municipal council and appointments](../Builder%20Guides/Municipal_Council_Builder_Guide.md)
+- [Municipal finance](Municipal_Finance_Runtime.md)
 - [Employment System](Employment_System.md)
 - [Employment restart and recovery](Employment_Restart_and_Recovery.md)
 - [Workshop equipment, transport, repair and sole proprietors](Employment_Workshop_Logistics.md)
@@ -27,6 +30,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [FutureMUD Economy System: Seeder State and Gaps](Economy_System_Seeder_State_and_Gaps.md)
 - [FutureMUD Economy System: Workflows and Integration](Economy_System_Workflows_and_Integration.md)
 - [Estate Probate and Item Ownership](Estate_Probate_and_Item_Ownership.md)
+- [Civil mortuary and court custody](Civil_Mortuary_and_Court_Custody.md)
 
 ## Outstanding designs and roadmaps
 

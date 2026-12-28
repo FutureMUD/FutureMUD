@@ -55,6 +55,10 @@ internal sealed class PopulationShopper : ShopperBase
 		FinishClone(source);
 	}
 
+	internal bool CanPair => _valid && !_paused && !_once && _unitCap == 1 && _lines.Count == 1 && _budget > 0M;
+	internal long PopulationId => _populationId;
+	internal decimal Budget => _budget;
+	internal PopulationShopperLine? SingleLine => _lines.Count == 1 ? _lines[0] : null;
 	public override string ShopperType => "population";
 	public override IShopper Clone(string name) => new PopulationShopper(this, name);
 
@@ -116,6 +120,14 @@ internal sealed class PopulationShopper : ShopperBase
 
 	public override bool BuildingCommand(ICharacter actor, StringStack command)
 	{
+		if (!command.PeekSpeech().EqualTo("preview") &&
+		    Gameworld.Shoppers?.OfType<IWageShopper>().Any(x => x.PopulationShopperId == Id &&
+			    (x.IsPaired || Wages.WageService.Group(Gameworld, x.WageGroupId) is { } group &&
+				    !Wages.WageService.Editable(group))) == true)
+		{
+			actor.OutputHandler.Send("Unpair this schedule through its wage group before editing it.");
+			return false;
+		}
 		switch (command.PopForSwitch())
 		{
 			case "population":

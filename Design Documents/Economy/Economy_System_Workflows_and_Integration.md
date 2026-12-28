@@ -342,6 +342,7 @@ Current player/admin-facing clan finance workflows include:
 - `clan budget <clan> list|view|audit|create|draw|close` for appointment budgets
 - `clan balance <clan>` or `clan balance sheet <clan>` for a cross-system balance sheet
 - `clan payroll <clan> [member|rank|appointment <which>]` for payroll audit history
+- `wagebill <clan>` for a treasury member's view of an approved NPC household payroll. Senior administrators can [configure collection and funded purchases](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages) through `wagegroup` and the shopper editor
 - `clan treasury <clan> balance|ledger|deposit|withdraw` for virtual treasury review and cash movements
 
 Budget creation and closure require the clan `CanCreateBudgets` privilege. Budget, balance-sheet, and payroll-history review require `CanViewTreasury`. Budget drawdown can also be performed by someone who holds or controls the budgeted appointment, so builders can give an office practical spending authority without exposing the whole treasury.
@@ -373,7 +374,9 @@ Current builder steps usually include:
 
 Population thresholds and simple shopper filters can call FutureProgs. A population shopper needs no selection prog. Its purchases affect retail stock and proceeds. The market heartbeat retains responsibility for household savings and stress.
 
-To test demand without advancing the clock, [run an extra visit](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#run-an-extra-visit). Compare the shopper log, stock and takings before and after. A visit can consume real stock and trigger restocking. It leaves the regular appointment in place.
+For a `wage` shopper, `shopper run` retries only an outstanding opportunity on its scheduled game day. A completed or missed visit and its original stress decision are final.
+
+To test simple or population demand without advancing the clock, [run an extra visit](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#run-an-extra-visit). Compare the shopper log, stock and takings before and after. A visit can consume real stock and trigger restocking. It leaves the regular appointment in place.
 
 Practical note on the stock seeder package:
 
@@ -730,15 +733,15 @@ Current economy-world setup now needs to account for both probate and morgue acc
 - probate offices expose the player-facing `estate` command surface
 - morgue offices expose the player-facing `morgue` command surface
 - morgue storage rooms are back-room custody spaces and should not be used as public traffic cells
-- the game-wide `NpcEstateProg` static configuration determines whether NPCs can enter the estate workflow at all, while guests are always excluded
+- [civil probate](Estate_Probate_and_Item_Ownership.md#optional-human-probate-policy) includes primary characters of the configured race and its descendants, even for empty cases. Other NPCs use `NpcEstateProg`. Guests are always excluded
 
 The underlying workflow is intentionally split across economy and legal systems:
 
 - the economic zone owns the probate and morgue locations
-- the legal authority for the corpse's zone owns the pickup queue and patrol response
+- the designated authority owns the report queue. A [civil mortuary](Civil_Mortuary_and_Court_Custody.md) uses civilian bearers and accepts physical hand-in. Other authorities can use the existing patrol response
 - estate claim timing is opened either by the normal discovery timer or by morgue intake/admin action
 - corpses can still be recovered into morgue storage even when no estate is created, in which case belongings remain on the corpse
-- corpse recovery patrol dispatch now prefers patrols configured for the dedicated corpse-recovery strategy
+- patrol recovery prefers patrols configured for the dedicated corpse-recovery strategy
 - probate offices are also where characters create will estates, manage bequests, and collect persisted cash payouts that could not be delivered straight into bank accounts
 
 ### Seeder depth is narrow
@@ -852,3 +855,7 @@ Players enable automatic repayment with `loan autopay <loan id> from <account>`,
 The game checks enabled mandates approximately once per real minute against the zone calendar. It attempts the full amount currently due, including arrears, through the same guarded settlement as a manual repayment. Failed attempts make no withdrawal and leave the loan due. Automatic retries occur on the next game day or when a new instalment becomes due. A borrower can pay manually, refill or replace the account, or use RETRY sooner. Account authority, currency, fees, balance and bank reserves are checked again on every attempt.
 
 An unresolved failure appears on the statement, when the failure reason changes for an online borrower, and on login while a payment remains due. Paying all arrears clears the failure. Death, probate and collateral recovery stop automatic withdrawals. An accepted refinance carries the mandate onto the replacement loan. Mandates, retry dates and failure reasons are stored with the loan's signed terms and survive restart.
+
+## Municipal warrants and receipts
+
+Use [the council roll](../Builder%20Guides/Municipal_Council_Builder_Guide.md) to decide which exact transfer is authorised. After the vote closes, the treasury checks the approving motion, the current pay period, the unspent allocation or reserve, and the receipt. Both the appointed custodian on duty and authorised players use the same financial checks. An expired resolution cannot shadow a later one with the same terms. See [municipal finance](Municipal_Finance_Runtime.md) for the order, payroll and tax flows.

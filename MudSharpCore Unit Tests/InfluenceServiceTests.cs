@@ -18,6 +18,7 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Magic;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Influences;
 using MudSharp.Work.Agriculture;
@@ -77,8 +78,9 @@ public class InfluenceServiceTests
 		public InfluenceService.Scale Scale => Runtime.Find("test")!;
 		public FuturemudDatabaseContext Open() => new(_options);
 
-		public Fixture()
+		public Fixture(bool registry = false)
 		{
+			if (registry) World.As<IInfluenceMinistryRegistry>();
 			_options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
 				.UseInMemoryDatabase(Guid.NewGuid().ToString())
 				.AddInterceptors(_fault)
@@ -546,6 +548,108 @@ public class InfluenceServiceTests
 		Assert.IsFalse(f.Runtime.Complete(expired!).Success);
 		Assert.AreEqual(90m, f.Read().Earned);
 		Assert.AreEqual(-40m, f.Read(traveller).Exposure);
+	}
+
+	private static void InstallMinistries(Fixture f, Func<bool> ordained)
+	{
+		var gate = new Mock<IFutureProg>();
+		gate.SetupGet(x => x.Id).Returns(41);
+		gate.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		gate.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
+		gate.Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Returns(() => ordained());
+		var progs = new All<IFutureProg>();
+		progs.Add(gate.Object);
+		f.World.SetupGet(x => x.FutureProgs).Returns(progs);
+		var schools = new All<IMagicSchool>();
+		schools.Add(Mock.Of<IMagicSchool>(x => x.Id == 5 && x.SchoolVerb == "office"));
+		f.World.SetupGet(x => x.MagicSchools).Returns(schools);
+		Mock.Get(f.Subject).SetupGet(x => x.Controller).Returns(Mock.Of<IController>());
+		var definition = InfluenceTemplates.Load("sanctity");
+		definition.Rites["attend"] = new InfluenceRite(InfluenceRiteKind.CharacterMinistry, "Attend a person.",
+			SchoolId: 5, AccessProgId: 41, DurationSeconds: 30);
+		definition.Rites["remember"] = new InfluenceRite(InfluenceRiteKind.ItemMinistry, "Remember the dead.",
+			SchoolId: 5, AccessProgId: 41, DurationSeconds: 60);
+		f.Start(definition);
+	}
+
+	[TestMethod]
+	public void Ministry_WithoutRegistry_DoesNotExposeAnUnfulfillableRite()
+	{
+		using var f = new Fixture();
+		InstallMinistries(f, () => true);
+		Assert.IsEmpty(f.Runtime.SchoolRites(f.Subject, 5));
+		Assert.IsFalse(f.Runtime.PrepareMinistry(f.Scale, f.Subject, "attend", f.AddActor(102), out _).Success);
+		Assert.IsFalse(f.Runtime.KnownRites(f.Scale, f.Subject).Any(x => x.Contains("remember")));
+	}
+
+	[TestMethod]
+	public void Ministry_OfficeAloneCanAttendAnUnconsciousPatient_OnlyCompletionMarksThatCase()
+	{
+		using var f = new Fixture(registry: true);
+		var ordained = false;
+		InstallMinistries(f, () => ordained);
+		var patient = f.AddActor(102);
+		Mock.Get(patient).SetupGet(x => x.State).Returns(CharacterState.Unconscious);
+		var registry = f.World.As<IInfluenceMinistryRegistry>();
+		var episode = "patient/102/crisis/A";
+		var reason = "No longer eligible.";
+		registry.Setup(x => x.TryBegin(f.Subject, "attend", patient, out episode, out reason)).Returns(true);
+		registry.Setup(x => x.TryComplete(f.Subject, "attend", patient, episode,
+			It.Is<string>(id => !string.IsNullOrWhiteSpace(id)), out reason)).Returns(true);
+		InfluenceResult Begin(out Func<InfluenceResult>? finish) =>
+			f.Runtime.PrepareMinistry(f.Scale, f.Subject, "attend", patient, out finish);
+		Assert.IsFalse(Begin(out _).Success);
+		Assert.IsEmpty(f.Runtime.SchoolRites(f.Subject, 5));
+		ordained = true;
+		Assert.AreEqual(2, f.Runtime.SchoolRites(f.Subject, 5).Count());
+		Assert.IsEmpty(f.Subject.Capabilities);
+		Assert.IsFalse(f.Runtime.RequestRite(f.Scale, "attend", f.Subject, patient, null, null, out _).Success);
+		Assert.IsFalse(f.Runtime.PrepareMinistry(f.Scale, f.Subject, "attend", f.Subject, out _).Success);
+		Assert.IsFalse(f.Runtime.PrepareMinistry(f.Scale, f.Subject, "remember", patient, out _).Success);
+		Assert.IsEmpty(registry.Invocations.Where(x => x.Method.Name == "TryBegin"));
+		Assert.IsTrue(Begin(out var suspended).Success);
+		ordained = false;
+		Assert.IsFalse(suspended!().Success);
+		ordained = true;
+		Assert.IsTrue(Begin(out var departed).Success);
+		f.Move(patient, f.AddSite(2));
+		f.Move(patient, f.Room);
+		Assert.IsFalse(departed!().Success);
+		Assert.IsTrue(Begin(out var current).Success);
+		Assert.IsEmpty(registry.Invocations.Where(x => x.Method.Name == "TryComplete"));
+		Assert.IsTrue(current!().Success);
+		Assert.IsFalse(current().Success);
+		registry.Verify(x => x.TryComplete(f.Subject, "attend", patient, episode, It.IsAny<string>(), out reason),
+			Times.Once);
+		Assert.AreEqual(0m, f.Read().Earned);
+	}
+
+	[TestMethod]
+	public void Ministry_RemainsMustStayInReach_AndTheRegistryCanRejectAnExpiredCase()
+	{
+		using var f = new Fixture(registry: true);
+		InstallMinistries(f, () => true);
+		var remains = Mock.Of<IGameItem>(x => x.Id == 37 && x.Location == f.Room);
+		Mock.Get(f.Room).SetupGet(x => x.GameItems).Returns([remains]);
+		var registry = f.World.As<IInfluenceMinistryRegistry>();
+		var episode = "interment-17";
+		var reason = "The case has changed.";
+		registry.Setup(x => x.TryBegin(f.Subject, "remember", remains, out episode, out reason)).Returns(true);
+		registry.Setup(x => x.TryComplete(f.Subject, "remember", remains, episode, It.IsAny<string>(), out reason))
+			.Returns(false);
+		InfluenceResult Begin(out Func<InfluenceResult>? finish) =>
+			f.Runtime.PrepareMinistry(f.Scale, f.Subject, "remember", remains, out finish);
+		Assert.IsTrue(Begin(out var missing).Success);
+		Mock.Get(f.Room).SetupGet(x => x.GameItems).Returns([]);
+		Assert.IsFalse(missing!().Success);
+		Mock.Get(f.Room).SetupGet(x => x.GameItems).Returns([remains]);
+		Assert.IsTrue(Begin(out var expired).Success);
+		var refused = expired!();
+		Assert.IsFalse(refused.Success);
+		Assert.AreEqual(reason, refused.Message);
+		registry.Verify(x => x.TryComplete(f.Subject, "remember", remains, episode, It.IsAny<string>(), out reason),
+			Times.Once);
+		registry.Verify(x => x.TryBegin(f.Subject, "remember", remains, out episode, out reason), Times.Exactly(2));
 	}
 
 	[TestMethod]

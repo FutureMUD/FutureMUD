@@ -1,5 +1,6 @@
 ﻿using MudSharp.Commands.Trees;
 using MudSharp.Database;
+using MudSharp.Economy.Civil;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
@@ -345,6 +346,11 @@ public class Appointment : SaveableItem, IAppointment
 
     public (bool Truth, string Error) CanNominate(ICharacter character)
     {
+        if (!MunicipalService.EligibleCouncilMember(character, Id))
+        {
+            return (false, "The chair requires a current seat and separation from the judicial bench.");
+        }
+
         if (CanNominateProg is not null && CanNominateProg.Execute<bool?>(character) != true)
         {
             return (false,

@@ -9,6 +9,7 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Economy;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Currency;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
@@ -90,7 +91,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public bool CheckPrototypeForUpdate()
     {
-		if (HasSupersedingInstance || SpellCreationOrigin?.IsTemporary == true) return false;
+		if (HasSupersedingInstance || SpellCreationOrigin?.IsTemporary == true || ProtectsRegisteredRemains) return false;
 		if (GetItemType<ICorpse>() is not null && Gameworld.SpellOwnedCorpseAnimations?.IsBorrowedCorpse(Id) == true) return false;
         if (Prototype.Status == RevisionStatus.Obsolete || Prototype.Status == RevisionStatus.Revised)
         {
@@ -2041,8 +2042,20 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 	private HashSet<IGameItemComponent>? _deletedComponents;
 
 
+	// A permanent ossuary has one receipt per physical body. Recursive container
+	// deletion and item replacement must not erase or scatter those bodies.
+	private bool ProtectsRegisteredRemains =>
+		GetItemType<OssuaryGameItemComponent>()?.Contents.Any() == true ||
+		IsItemType<ICorpse>() && (ContainedIn?.IsItemType<OssuaryGameItemComponent>() == true ||
+			DeathReturnService.IsWalkingBody(this));
+
     public void Delete()
     {
+		if (ProtectsRegisteredRemains || GetItemType<GraveGameItemComponent>() is { } grave && grave.Contents.Any())
+		{
+			return;
+		}
+
 		DeleteCore(null);
     }
 
@@ -2921,8 +2934,15 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     #region IGameItem Inventory-Related Members
 
+	public bool IsInProtectedCustody => CivilProtection.IsHeld(this);
+
     public ItemGetResponse CanGet(ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
     {
+		if (IsInProtectedCustody)
+		{
+			return ItemGetResponse.Unpositionable;
+		}
+
 		if (Deleted || Destroyed || GetItemType<IStackable>() is { Quantity: <= 0 })
 		{
 			return ItemGetResponse.Unpositionable;
@@ -3523,7 +3543,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     private void Morph(IGameItem _)
     {
-        if (!CanStartReplacement) return;
+        if (!CanStartReplacement || ProtectsRegisteredRemains) return;
         _replacing = true;
         try
         {

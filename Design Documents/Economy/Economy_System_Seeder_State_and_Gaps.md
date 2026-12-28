@@ -228,6 +228,7 @@ Feasible seed content:
 - income-focused templates that target specific household archetypes without changing supply or demand
 - sample populations representing commoners, merchants, martial households, priestly households, monastic households, literate middling households in later eras, and elites across multiple historical eras
 - reusable `SimpleShopper` templates seeded as live stock shoppers with scale-adjusted budgets
+- `WageShopper` uses local named salaries and shop lines. It is disabled by default. Configure opted-in monthly rolls, floors, optional income ceilings and shop schedules through [the wage group workflow](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages). No new schema, starting cash, default roster or implicit wage schedule is required
 - the optional `PopulationShopper` is configured after installation against actual local shops and merchandise. Seeding populations does not enable these buyers or change existing simple shoppers into population shoppers. Adding a commodity line captures its pricing weight. Shops also opt into spoilage retries separately on each suitable production goal. Existing goals default to zero retries.
 
 Why they are seed-friendly now:
@@ -236,7 +237,7 @@ Why they are seed-friendly now:
 - market category composition is serialized data, so aggregate baskets can be shipped without special code
 - a world can combine timed supply reserves with independently removable shortages and stock shops against the resulting prices. Each world's starting deadlines, household budgets, merchant inventories and production losses belong in its local setup. Installing the template does not start a shortage or grant a shop inventory
 - market population needs, stress thresholds, and flicker thresholds are already serialized data
-- shopper behavior is explicitly configured through progs rather than baked into code paths
+- simple shoppers support selection progs. Population and wage shoppers use configured lines, budgets and stock protections
 
 Current stock package limits:
 
@@ -366,7 +367,7 @@ Important adjacent implications:
 The subsystem is now live enough for ordinary runtime use:
 
 - estate creation can be disabled per economic zone when a world does not want probate at all
-- deaths with no captured assets no longer create empty estates
+- the stock workflow skips empty estates. An enabled [civil probate policy](Estate_Probate_and_Item_Ownership.md#optional-human-probate-policy) records eligible deaths even without assets
 - guests are always excluded from estate creation, and NPC estate creation is now controlled by a game-wide static prog setting
 - asset valuation now follows current sale state, bank balance, and local market price inference
 - claims can target individual estate assets and can sometimes be resolved by in-kind transfer instead of liquidation
@@ -469,3 +470,7 @@ The worldfile importer also activates the four attached flat-fee wagon-storage a
 Merchandise load arguments are backed by the `MerchandiseLoadArguments` migration, which gives existing records an empty payload. The blank database snapshot must include that migration. Garment fitting itself uses existing component XML and adds no per-item database rows or size foreign keys.
 
 Economic transaction search requires the participant lookup indexes and nullable bank owner-at-booking fields. The migration preserves unknown owners on existing postings. No seeder choices or historical ownership backfill are required.
+
+## Optional municipal authority
+
+Municipalities require local choices about jurisdiction, clans, office holders, court procedure, on-duty substitutes, public desks, bank accounts and prices. The [municipal authority guide](../Builder%20Guides/Municipal_Authority_Builder_Guide.md) describes the setup. Existing worlds retain their ordinary payroll unless configured. A game that uses background taxation must choose a turnover estimate and a rate. The municipal service only exempts its explicit in-kind roster from cash accrual. Other NPC wage spending remains a separate design decision.

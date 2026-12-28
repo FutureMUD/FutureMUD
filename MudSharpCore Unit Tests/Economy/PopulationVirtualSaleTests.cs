@@ -7,6 +7,7 @@ using MudSharp.Body;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy;
 using MudSharp.Economy.Shops;
+using MudSharp.Economy.Shoppers;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
@@ -16,6 +17,34 @@ namespace MudSharp_Unit_Tests;
 
 public partial class ShopTests
 {
+	[TestMethod]
+	public void VirtualSales_ProtectedDisplayStockCannotBeSoldOrCountTowardsTheReserve()
+	{
+		var proto = RegisterPrototype(792);
+		var line = new Merchandise(_shop, "test goods", proto.Object, 10M, true, null, null);
+		_shop.AddMerchandise(line);
+		var held = CreateStackedItem(793, 2, proto.Object);
+		var ordinary = CreateStackedItem(794, 1, proto.Object);
+		foreach (var item in new[] { held, ordinary })
+		{
+			var display = new ItemOnDisplayInShop(item.Object, _shop, line);
+			item.Setup(x => x.EffectsOfType<ItemOnDisplayInShop>()).Returns([display]);
+			_shop.AddToStock(null, item.Object, line);
+		}
+
+		held.SetupGet(x => x.IsInProtectedCustody).Returns(true);
+		var request = new PopulationShopperLine(_shop.Id, line.Id, 1, true);
+		Assert.AreSame(ordinary.Object, Shop.AvailableVirtualStock(_shop, line).Single());
+		Assert.IsNull(_shop.HouseholdQuote(request, 10M, out var reason));
+		Assert.AreEqual("Stock protected.", reason);
+		Assert.IsFalse(_shop.TryBuyVirtualShopper(line, held.Object, 1, 10M, 0, null, out _));
+		Assert.IsFalse(_shop.TryBuyVirtualShopper(line, ordinary.Object, 1, 10M, 1, null, out _));
+		_shop.BuyVirtualShopper(line, held.Object, 2);
+		held.Verify(x => x.Delete(), Times.Never);
+		Assert.AreEqual(2, held.Object.Quantity);
+		Assert.AreEqual(0M, _shop.ExpectedCashBalance);
+	}
+
 	[TestMethod]
 	public void PopulationVirtualSale_UsesDealAndEnforcesPriceAndReserve()
 	{
@@ -61,6 +90,10 @@ public partial class ShopTests
 		var exact = true;
 		_currency.Setup(x => x.FindCoinsForAmount(10M, out exact)).Returns(new Dictionary<ICoin, int>());
 		var pile = sack.Object.GetItemType<ICommodity>();
+		sack.SetupGet(x => x.IsInProtectedCustody).Returns(true);
+		Assert.IsFalse(_shop.TryBuyVirtualCommodityUnit(grain, sack.Object, 100, 10M, 0, null, out _));
+		Assert.AreEqual(280.0, pile.Weight);
+		sack.SetupGet(x => x.IsInProtectedCustody).Returns(false);
 		Assert.AreEqual(2, Shop.VirtualUnits(grain, sack.Object));
 		Assert.IsFalse(_shop.TryBuyVirtualCommodityUnit(grain, sack.Object, 100, 9M, 1, null, out _));
 		Assert.IsFalse(_shop.TryBuyVirtualCommodityUnit(grain, sack.Object, 200, 20M, 0, null, out _));

@@ -11,7 +11,7 @@ public enum InfluenceTarget { Ground, Standing, Neutral, Constant }
 public enum InfluenceValue { Earned, Standing, Present }
 public enum InfluenceRoute { Earned, Exposure, Consequence }
 public enum InfluenceClock { Embodied, Deadline }
-public enum InfluenceRiteKind { Examine, Cleanse, Protect, Surety, Resolve, Ward }
+public enum InfluenceRiteKind { Examine, Cleanse, Protect, Surety, Resolve, Ward, CharacterMinistry, ItemMinistry }
 public enum InfluencePresencePolicy { Priority, Primary }
 
 public sealed record InfluenceRange(decimal? Min = null, decimal? Max = null, bool IncludeMin = true, bool IncludeMax = true)
@@ -68,7 +68,7 @@ public sealed record InfluenceRite(InfluenceRiteKind Kind, string Description, d
 	long? InstrumentId = null, long? LiquidId = null, double Volume = 0, int CooldownSeconds = 0,
 	InfluenceRange? Ground = null, string? Protection = null, string? Transition = null,
 	decimal Cost = 0, int DurationSeconds = 0, bool Attended = false, decimal? TestGround = null,
-	bool Available = true);
+	bool Available = true, long? AccessProgId = null, long? SchoolId = null);
 
 public sealed record InfluenceWorkRule(InfluenceWorkKind Kind, long DefinitionId, InfluenceRange Ground,
 	string Refusal, bool Effective = false, bool Maintained = true, string? Role = null);

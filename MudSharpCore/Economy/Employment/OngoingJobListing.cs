@@ -629,6 +629,8 @@ You will be paid {PayDescriptionForJobListing()}.{(PersonalProject is not null ?
 
     public override IActiveJob ApplyForJob(ICharacter actor)
     {
+		if (ClanMembership is not null && MudSharp.Economy.Civil.MunicipalService.ManagedClan(Gameworld, ClanMembership.Id))
+			throw new InvalidOperationException("That public office requires a municipal commission.");
         var actorIdentityId = CharacterInstanceIdentityComparer.IdentityId(actor);
         MudDateTime? endingDate = MaximumDuration is not null
             ? EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime + MaximumDuration

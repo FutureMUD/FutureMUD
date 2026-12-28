@@ -186,6 +186,33 @@ For offers to someone else, the recipient types `accept rite`. Both participants
 
 Use `influence sanctity forecast me 20 -90` to compare travel preparations. With enough room before the expedition limit a traveller loses 15 points unprotected or 7.5 while blessed. A 25% relic and a 50% blessing together leave 37.5% of the original rate. The strongest item in each family counts.
 
+## Offer a ministry
+
+The civil service supports a living patient's last rites and a commendation over the dead. First configure [the office, officiants and return policy](../Economy/Civil_Mortuary_and_Court_Custody.md#death-rites-and-returns). In the scale's `Rites` dictionary, use the following keys. Replace the sample IDs with the school's ID and the ID of a Boolean prog taking one character. It should check the officiant's current orders.
+
+```json
+{
+  "lastrites": {
+    "Kind": "CharacterMinistry",
+    "Description": "Give last rites to a dying person.",
+    "SchoolId": 1,
+    "AccessProgId": 100,
+    "DurationSeconds": 30
+  },
+  "commend": {
+    "Kind": "ItemMinistry",
+    "Description": "Commend the dead at their remains or occupied grave.",
+    "SchoolId": 1,
+    "AccessProgId": 100,
+    "DurationSeconds": 60
+  }
+}
+```
+
+With a scale called `sanctity`, use `rite sanctity lastrites <person>` beside a living person in critical danger. An unconscious patient can receive it. For a deceased person use `rite sanctity commend <corpse>` beside accessible remains or `rite sanctity commend <grave>` at their occupied grave. The latter works through the cover. The verbs use ordinary target keywords. The officiant must remain present and able to act. Stopping the rite writes nothing.
+
+The school groups these duties for display. Access depends on the prog, any configured knowledge, and the receiving office's clan and ranks. A ministry grants no other power, spends no resource, and needs no response from the patient. Test refusal with a lay character, a healthy patient and a second attempt over the same death. Check `morgue policy <zone> arrivals` as staff after a completed rite and death.
+
 ## Connect work and settlement
 
 Check every example ID and use distinct current local projects for service and settlement. `definitionid` is a craft or project definition ID. For agriculture it is the operation number, such as 1 for sowing or 7 for orchard planting.

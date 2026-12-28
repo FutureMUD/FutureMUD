@@ -337,6 +337,7 @@ Verified current parts:
 - `ShopperBase`
 - `SimpleShopper`
 - `PopulationShopper`
+- `WageShopper`
 
 The current model works roughly like this:
 
@@ -639,18 +640,33 @@ Clan payroll history is persisted separately from the employment/job subsystem. 
 
 Unified clan employment is separate from this legacy clan payroll history. Clan-host contracts, openings, task boards, scheduled rules, manager goals, employment ledgers, and payroll liabilities live in the unified employment-host model; clan rank/appointment payroll remains the existing clan payday system.
 
+### NPC wages and funded retail
+
+`WageService` adds a standing collection instruction to a named NPC's monthly clan payroll. A game without an approved group keeps its existing payroll and shops. No member can inherit a wage account by obtaining a job, replacing an office holder or sharing an NPC template. The first adapter covers rank and appointment pay in a single zone currency. PC payday, municipal commissions, employment contracts, projects and job listings retain their existing settlement paths.
+
+1. The clan listener posts each actual increase in native backpay once. The approval identifies the member, grade, rate and optional appointment. An award creates a claim, with no spendable balance. Rewinding the calendar cannot reissue that payroll. A shortfall, a changed grade or a bonus remains visible.
+2. The game heartbeat checks only the registered groups and desks. The game calendar determines the delay and daily retry limit. A functioning desk, fixture, authorised banking arrangements and any required chest must still exist. Ordinary claims require a permanent, autonomous NPC. Offstage, stasis, possession and a conflicting lease suspend collection. Frozen estate claims use the recorded identity.
+3. Each desk protects the approved floor, relevant budget commitments and other claimants. It projects renewed allowances even when no one has opened the budget. A budget with a separate bank can still draw on shared virtual float, so payroll preserves the exposed float and can use the payroll bank for the difference. It draws treasury coin with exact change, then virtual float, then eligible deposits without a withdrawal fee. It pays older claims first and divides one date's shortage proportionally in spendable units, rotating ties. Existing debt remains attached to the original member through departure. Ordinary payday cannot collect the same earmarked debt.
+4. Only an enabled, named income line can generate money. Verified current service qualifies up to the desk's monthly ceiling after measured receipts and previous support. Funds are measured against the last reconciled treasury total. An unexplained drop requires staff review. Older debt, vacancies and frozen accounts cannot use this allowance. A supplement goes straight into the qualifying gross settlement.
+5. A payment reduces backpay, records payroll history, handles salary withholding once and credits net pay to the character's virtual balance under `Wage:<zone id>`. Local funds, savings, fractional rounding reserves and exceptional arrears are restrictions on that one balance. Unrepresented domestic costs are an explicit sink. Unused balances do not expire. While a regular payment is overdue, optional shopping stops and essentials may use a limited amount of savings.
+6. A `WageShopper` pays the public tax-inclusive price from one eligible household. Each person may buy once per local game day. Staple priority reserves a willing purchaser without removing any stock. Longest wait and a persisted tie cursor determine the buyer. The shop checks the shelf, original priced portion, current quote and reserve again at settlement. A successful transaction consumes one safe item or portion, credits the till once and records the buyer and tax. Replenishment and item cleanup follow commit. No goods, private coins or travel are required of the NPC.
+
+Groups, desk books, household allocations, cursors, immutable receipts, staff amendments and commit markers use the versioned civil registry. The shopper row stores its pairing, interval, appointment, last slot and stress sample. The existing cash ledger owns the money. The guarded settlement saves the affected native records together and verifies an ambiguous commit against an independent read. Staff can retry an interrupted visit on its original game day with `shopper run`. A purchase or recorded skip closes it. Pausing closes outstanding visits. Pairing starts only after a funded collection, leaves the next ordinary appointment in place and alternates at the former cadence. Restoring the ordinary schedule keeps transactions and starts at the first unconsumed date.
+
+See [the setup and recovery guide](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages) and [wage probate](Estate_Probate_and_Item_Ownership.md#household-wages).
+
 ### Estates
 Estates are now a live persisted subsystem.
 
 Verified current runtime behavior:
 
-- death creates or reuses one open estate per economic zone that receives captured assets, but only when the zone has estates enabled
-- zones that receive no captured assets do not create empty estates
+- enabled zones open probate for captured assets and qualifying loan obligations
+- an optional [race-based probate office](Estate_Probate_and_Item_Ownership.md#optional-human-probate-policy) also records empty cases, links each case to the final death and can cover otherwise unassigned physical zones
 - guests never produce estates even though they are characters
-- NPC estates are gated by the game-wide `NpcEstateProg` static configuration and default to not producing estates when the configuration is missing or invalid
+- outside civil eligibility, the game-wide `NpcEstateProg` determines NPC eligibility and defaults to false when missing or invalid
 - living characters can create zone-local `EstateWill` records in advance and populate them with approved bequests before death
 - estates advance from `Undiscovered` to `ClaimPhase` on the zone discovery timer or immediately through `estate open <id>`
-- estate managers can manually move an estate into `Liquidating` with `estate liquidate <id>`
+- managers can request liquidation with `estate liquidate <id>`. The civil policy blocks unresolved claims and holds, uses available balances first and schedules one eligible sale at a time
 - all non-admin player-facing estate interaction is gated to probate-office cells configured on the economic zone
 - claims, assessment, liquidation, auction integration, and finalisation all persist through the database layer
 - item ownership is part of the runtime path for estate transfer and morgue recovery rather than a missing prerequisite
@@ -675,7 +691,7 @@ Verified current claim and finalisation behavior:
 - targeted claims default to the current assumed value of the referenced asset
 - targeted non-secured claims can be resolved by transferring the claimed asset in kind instead of liquidating the whole estate
 - duplicate approved targeted claims against the same asset are blocked
-- line-of-credit debt alone no longer creates a new estate; it only attaches to an estate that already exists because assets were captured
+- line-of-credit debt attaches to an existing estate and cannot create one on its own
 - partial property ownership held by the deceased is inherited in kind and is not eligible for estate liquidation
 - will bequests are represented as pre-approved targeted claims and are revalidated against the real captured asset set at death
 
@@ -685,7 +701,9 @@ Economic zones now expose a two-room morgue model:
 - morgue office for public command interaction
 - morgue storage for corpse and belongings custody
 
-This integrates economy and legal runtime behavior:
+A [civil mortuary](Civil_Mortuary_and_Court_Custody.md) can assign collection to a pair of civilian bearers in the designated authority's area. Direct intake, volunteer transport and bearer transport share one receipt. Funeral release is independent of estate distribution. Investigative holds and revival review block release.
+
+The default patrol workflow remains available elsewhere.
 
 - `report body <corpse>` creates a legal-authority corpse-recovery job for the local enforcement zone
 - patrol dispatch prefers patrol routes configured with the dedicated `CorpseRecovery` strategy when one exists
@@ -778,7 +796,7 @@ Verified current active behavior:
 - an opt-in population shopper checks current stress to limit discretionary units after buying essentials. It reads the population's existing stress without settling savings again. A visit can only use the selected market's shops in the shopper's zone
 - the population shopper rechecks eligible physical stock, the reserve and the tax-inclusive quote at checkout. A sale uses the shop's usual virtual sale, tax and restocking records. One-shot visits pause at the appointment even if nothing is bought
 
-An administrator can use `shopper run <id|exact name>` to request one additional visit. The shopper uses its normal eligibility and budget checks. Paused shoppers refuse. The extra visit leaves the scheduled listener, next date, interval and pending one-shot pause intact. The log identifies the staff character. A simple shopper uses the actual total charged for a stack or a whole commodity pile. A population shopper buys one item or one complete priced portion of a commodity at a time. The stored portion must still match the merchandise. A partial sale leaves the remainder of the original pile on display.
+An administrator can use `shopper run <id|exact name>` to request one additional simple or population visit. For a wage shopper this command can only retry an interrupted same-day opportunity. The shopper uses its normal eligibility and budget checks. Paused shoppers refuse. The extra visit leaves the scheduled listener, next date, interval and pending one-shot pause intact. The log identifies the staff character. A simple shopper uses the actual total charged for a stack or a whole commodity pile. A population shopper buys one item or one complete priced portion of a commodity at a time. The stored portion must still match the merchandise. A partial sale leaves the remainder of the original pile on display.
 
 ### Verified current market-price and income calculation shape
 - category price multipliers are now calculated as the market formula result plus the summed flat percentage price adjustments for that category, clamped to zero or above
@@ -982,3 +1000,7 @@ The game checks enabled mandates approximately once per real minute against the 
 An unresolved failure appears on the statement, when the failure reason changes for an online borrower, and on login while a payment remains due. Paying all arrears clears the failure. Death, probate and collateral recovery stop automatic withdrawals. An accepted refinance carries the mandate onto the replacement loan. Mandates, retry dates and failure reasons are stored with the loan's signed terms and survive restart.
 
 In-game and Discord administrators share two background search slots per game world and one slot per account. The game thread polls for completed work on its second heartbeat and checks the recipient before delivery. Name resolution, receipt queries and aggregation run on the worker's private database connection. Administrative cross-book transaction search uses dated journal, bank, shop and virtual cash receipts. New bank postings capture the owner ID and framework type alongside booking currency and UTC before deferred persistence. The lookup and aggregation contract is documented in [Administrator transaction investigations](Economy_System_Workflows_and_Integration.md#administrator-transaction-investigations).
+
+## Municipal accounts and payroll
+
+A configured [municipal charter](Municipal_Finance_Runtime.md) keeps three institutional accounts and separate court deposits. The payroll service reserves accepted terms and outstanding claims. It transfers collected taxes before assessing any configured background activity. A council appropriation changes the available budget for purchases. A reserve release or levy requires its own recorded approval. The appointed NPC custodian may settle current approvals at the treasury station. The monthly boundary uses the configured day and hour on the economic zone calendar.

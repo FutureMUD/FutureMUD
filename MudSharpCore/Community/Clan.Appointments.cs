@@ -1,4 +1,5 @@
 using MudSharp.Accounts;
+using MudSharp.Economy.Civil;
 
 #nullable enable
 
@@ -8,6 +9,11 @@ public partial class Clan
 {
 	public void Recall(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (IsTemplate)
 		{
 			actor.OutputHandler.Send("Template clans cannot hold recall ballots.");
@@ -83,6 +89,11 @@ public partial class Clan
 
 	public void ConfirmElection(ICharacter actor, StringStack command, bool veto)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send("Specify an election ID or appointment.");
@@ -111,6 +122,11 @@ public partial class Clan
 
 	public void Resign(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		var membership = ActorMembership(actor);
 		if (membership is null || membership.IsArchivedMembership)
 		{

@@ -1,4 +1,5 @@
 using MudSharp.Construction;
+using MudSharp.Economy.Civil;
 using System.Globalization;
 
 namespace MudSharp.RPG.Law.PatrolStrategies;
@@ -71,6 +72,7 @@ public class InvestigationPatrolStrategy : CrimeTargetedPatrolStrategyBase
 		                     patrol.PatrolLeader.CanSee(criminal) &&
 		                     patrol.PatrolLeader.GetProximity(criminal) <= Proximity.VeryDistant;
 		crime.RecordInvestigationEvidence(patrol.PatrolLeader, EvidenceReliability, identityKnown);
+		MunicipalService.RecordJusticeInvestigators(Gameworld, crime, patrol.PatrolMembers);
 		patrol.PatrolLeader.OutputHandler.Handle(new EmoteOutput(new Emote(
 			"@ inspect|inspects the area carefully, collecting evidence about a reported crime.",
 			patrol.PatrolLeader,

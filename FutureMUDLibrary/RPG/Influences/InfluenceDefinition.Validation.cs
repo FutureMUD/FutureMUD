@@ -199,7 +199,8 @@ public sealed partial record InfluenceDefinition
 		{
 			if (rite.Ground is not null) Interval(rite.Ground, key);
 			Check(!string.IsNullOrWhiteSpace(rite.Description) && KnownRole(rite.Role) && rite.KnowledgeId is null or > 0 &&
-				rite.InstrumentId is null or > 0 && rite.LiquidId is null or > 0 && rite.CooldownSeconds >= 0 &&
+				rite.InstrumentId is null or > 0 && rite.LiquidId is null or > 0 && rite.AccessProgId is null or > 0 &&
+				rite.SchoolId is null or > 0 && rite.CooldownSeconds >= 0 &&
 				double.IsFinite(rite.Volume) && (rite.LiquidId.HasValue ? rite.Volume > 0 : rite.Volume == 0) &&
 				(!rite.TestGround.HasValue || InRange(rite.TestGround.Value)) && rite.Amount is >= 0 and <= 2000000 &&
 				rite.Cost is >= -2000000 and <= 2000000 && (rite.Kind switch
@@ -210,6 +211,11 @@ public sealed partial record InfluenceDefinition
 					InfluenceRiteKind.Resolve => rite.Transition is not null && rite.Attended && (!rite.Available || rite.KnowledgeId.HasValue) &&
 						Stages.Values.Any(x => x.Transitions?.ContainsKey(rite.Transition) == true),
 					InfluenceRiteKind.Ward => rite.Amount > 0 && rite.DurationSeconds > 0 && (!rite.Available || rite.LiquidId.HasValue),
+					InfluenceRiteKind.CharacterMinistry or InfluenceRiteKind.ItemMinistry =>
+						rite is { DurationSeconds: > 0, SchoolId: not null, AccessProgId: not null,
+							Amount: 0, Cost: 0, LiquidId: null, InstrumentId: null, CooldownSeconds: 0, Role: null,
+							Ground: null, Protection: null, Transition: null, TestGround: null, Attended: false,
+							Direction: InfluenceDirection.Either },
 					InfluenceRiteKind.Examine => true,
 					_ => false
 				}), $"Invalid supplies, permission, target or effect in rite {key}.");

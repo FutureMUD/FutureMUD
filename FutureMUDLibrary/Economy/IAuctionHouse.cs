@@ -58,6 +58,7 @@ namespace MudSharp.Economy
         public decimal MinimumPrice { get; init; }
         public decimal? BuyoutPrice { get; init; }
         public long? RecoveryContractId { get; init; }
+        public long? CivicExhibitId { get; init; }
         public MudDateTime ListingDateTime { get; init => field = new MudDateTime(value); } = null!;
         public MudDateTime FinishingDateTime { get; init => field = new MudDateTime(value); } = null!;
 
@@ -94,6 +95,7 @@ namespace MudSharp.Economy
                 new XAttribute("price", MinimumPrice),
                 new XAttribute("buyout", BuyoutPrice.HasValue ? BuyoutPrice.Value : "none"),
                 new XAttribute("recovery", RecoveryContractId ?? 0L),
+                new XAttribute("civicexhibit", CivicExhibitId ?? 0L),
                 new XAttribute("list", ListingDateTime.GetDateTimeString()),
                 new XAttribute("finish", FinishingDateTime.GetDateTimeString()),
                 new XAttribute("account", PayoutTarget is IBankAccount account ? account.Id : 0L),

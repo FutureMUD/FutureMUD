@@ -145,6 +145,8 @@ public sealed partial class CharacterArchiveService
 		    db.EnvironmentalMagicOperations.Any(x => x.ActorId == id && x.Status != "Completed") ||
 		    VancianStateStore.Unresolved(db).Any(x => x.CharacterId == id))
 			return "Unfinished magic operations require the original body or identity.";
+		if (Economy.Wages.WageService.BlocksRetirement(world, id))
+			return "This NPC has a household pay mandate, balance or outstanding claim.";
 		if (db.VirtualCashBalances.Any(x => x.OwnerId == id && x.OwnerType == "Character" && x.Balance != 0))
 			return "A nonzero virtual cash balance still belongs to this NPC.";
 

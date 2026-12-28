@@ -34,6 +34,12 @@ internal class WieldFunction : BuiltInFunction
         }
 
         IGameItem target = (IGameItem)ParameterFunctions[1].Result;
+        if (target?.IsInProtectedCustody == true)
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
+
         if (target == null)
         {
             ErrorMessage = "Target GameItem was null in Wield function.";

@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226132512_PreserveSeveredItemInfections";
+    public override string LastMigrationId => "20261227094659_CivilServiceRegisters";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -7203,6 +7203,40 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("FK_CheckTemplateDifficulties_CheckTemplates");
 
                 b.ToTable("CheckTemplateDifficulties");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CivilServiceRecord", b =>
+            {
+                b.Property<long>("EconomicZoneId")
+                    .HasColumnType("bigint(20)");
+
+                var kind = b.Property<string>("Kind")
+                    .HasColumnType("varchar(64)")
+                    .UseCollation("utf8mb4_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(kind, "utf8mb4");
+
+                var recordKey = b.Property<string>("RecordKey")
+                    .HasColumnType("varchar(96)")
+                    .UseCollation("utf8mb4_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(recordKey, "utf8mb4");
+
+                var definition = b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext")
+                    .UseCollation("utf8mb4_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(definition, "utf8mb4");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint(20)");
+
+                b.HasKey("EconomicZoneId", "Kind", "RecordKey")
+                    .HasName("PRIMARY");
+
+                b.ToTable("CivilServiceRecords");
             });
 
         modelBuilder.Entity("MudSharp.Models.Clan", b =>
@@ -32373,6 +32407,16 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("FK_CheckTemplateDifficulties_CheckTemplates");
 
                 b.Navigation("CheckTemplate");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CivilServiceRecord", b =>
+            {
+                b.HasOne("MudSharp.Models.EconomicZone", null)
+                    .WithMany()
+                    .HasForeignKey("EconomicZoneId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("FK_CivilServiceRecords_EconomicZones");
             });
 
         modelBuilder.Entity("MudSharp.Models.Clan", b =>

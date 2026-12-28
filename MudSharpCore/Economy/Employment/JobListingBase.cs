@@ -871,6 +871,8 @@ public abstract class JobListingBase : SaveableItem, IJobListing
 
     public (bool Truth, string Error) IsEligibleForJob(ICharacter actor)
     {
+		if (ClanMembership is not null && MudSharp.Economy.Civil.MunicipalService.ManagedClan(Gameworld, ClanMembership.Id))
+			return (false, "That public office requires a commission at the municipal desk.");
         if (actor.ActiveJobs.Any(x => !x.IsJobComplete && x.Listing == this))
         {
             return (false, "You already hold this job, and so cannot apply for it again.");

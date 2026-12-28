@@ -723,6 +723,17 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
 
     public void ReportSalesTaxCollected(IShop shop, decimal amount)
     {
+		if (Lending.LoanService.GuardingSettlement)
+		{
+			var credit = _shopsTaxesInCredit[shop.Id];
+			var outstanding = _shopsOutstandingSalesTaxes[shop.Id];
+			Lending.LoanService.OnRollback(() =>
+			{
+				_shopsTaxesInCredit[shop.Id] = credit;
+				_shopsOutstandingSalesTaxes[shop.Id] = outstanding;
+				Changed = true;
+			});
+		}
         Changed = true;
         if (_shopsTaxesInCredit[shop.Id] > 0.0M)
         {
@@ -1207,6 +1218,11 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
 
     private bool BuildingCommandEstatesEnabled(ICharacter actor, StringStack command)
     {
+        if (EstatesEnabled && Wages.WageService.NeedsService(this))
+        {
+            actor.OutputHandler.Send("Settle household pay and probate mandates before disabling estates.".ColourError());
+            return false;
+        }
         EstatesEnabled = !EstatesEnabled;
         Changed = true;
         actor.OutputHandler.Send(
@@ -1419,6 +1435,11 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
                     actor.OutputHandler.Send("Outstanding loans still use this calendar for their payment dates.");
                     return;
                 }
+                if (Wages.WageService.NeedsService(this))
+                {
+                    actor.OutputHandler.Send("Household payrolls still use this calendar.".ColourError());
+                    return;
+                }
                 FinancialPeriodReferenceCalendar.DaysUpdated -= ReferenceCalendarOnDaysUpdated;
                 FinancialPeriodReferenceCalendar = calendar;
                 calendar.DaysUpdated += ReferenceCalendarOnDaysUpdated;
@@ -1550,6 +1571,11 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
             return false;
         }
 
+        if (Wages.WageService.NeedsService(this))
+        {
+            actor.OutputHandler.Send("Settle household pay and balances before changing the zone currency.".ColourError());
+            return false;
+        }
         Currency = currency;
         Changed = true;
         foreach ((IFinancialPeriod Period, decimal TotalTaxRevenue) revenue in _historicalRevenues.ToList())

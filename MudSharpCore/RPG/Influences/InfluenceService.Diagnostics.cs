@@ -101,6 +101,8 @@ internal sealed partial class InfluenceService
 		string Volume(double value) => viewer.Gameworld.UnitManager?.DescribeMostSignificantExact(value,
 			MudSharp.Framework.Units.UnitType.FluidVolume, viewer) ?? value.ToString("G", viewer);
 		var terms = rite.Description;
+		if (IsMinistry(rite))
+			terms += $" Remain present for {TimeSpan.FromSeconds(rite.DurationSeconds).Describe(viewer)}.";
 		if (rite.Kind == InfluenceRiteKind.Surety)
 			terms += $" The officiant's earned standing changes by {rite.Cost.ToString("+0.####;-0.####;0", viewer)} " +
 				$"to clear {rite.Amount.ToString("0.####", viewer)} points of exposure.";
@@ -113,8 +115,15 @@ internal sealed partial class InfluenceService
 	}
 
 	internal IEnumerable<string> KnownRites(Scale scale, ICharacter actor) => scale.Rules.Rites
-		.Where(x => x.Value.Available && Knows(actor, x.Value.KnowledgeId))
+		.Where(x => KnowsRite(actor, x.Value))
 		.Select(x => $"{x.Key.ColourCommand()}  {DescribeRite(x.Value, actor)}");
+
+	internal IEnumerable<(string ScaleName, string Key, InfluenceRite Rite)> SchoolRites(ICharacter actor, long schoolId) =>
+		from scale in _scales.Values
+		where scale.Active && scale.Applies(actor)
+		from entry in scale.Rules.Rites
+		where entry.Value.SchoolId == schoolId && KnowsRite(actor, entry.Value)
+		select (scale.Row.Name, entry.Key, entry.Value);
 
 	internal string Personal(ICharacter actor)
 	{

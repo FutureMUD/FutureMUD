@@ -3169,6 +3169,40 @@
     "Has Help": true
   },
   {
+    "Component Type Name": "Grave",
+    "Component Type Description": "A fixed grave with a soil cover changed through crafts.",
+    "Technology": "General",
+    "Builder Primary Type": "grave",
+    "Builder Aliases": [
+      "grave"
+    ],
+    "Prototype Class": "MudSharp.GameItems.Prototypes.GraveGameItemComponentProto",
+    "Component Capabilities": [
+      "IContainer",
+      "ILockable",
+      "IOpenable"
+    ],
+    "Exclusive Types": [
+      "IContainer",
+      "ILockable",
+      "IOpenable"
+    ],
+    "Required Sibling Types": [],
+    "Runtime Component Class": "MudSharp.GameItems.Components.GraveGameItemComponent",
+    "Has Prototype XML Load": true,
+    "Has Prototype XML Save": true,
+    "Has Create Path": true,
+    "Has Component Load Path": true,
+    "Has Revision Copy Path": true,
+    "Has Builder Command Path": true,
+    "Has Runtime Copy Path": true,
+    "Has Context-Dependent Requirements": false,
+    "Prevents Manual Load": false,
+    "Has Builder Loader": true,
+    "Has Database Loader": true,
+    "Has Help": true
+  },
+  {
     "Component Type Name": "GridLiquidSource",
     "Component Type Description": "Supplies liquid from a \u001B[1;36m[liquid grid]\u001B[0;39m through the existing \u001B[1;34m[liquid container]\u001B[0;39m interaction surface and can expose a physical connector",
     "Technology": "General",
@@ -4309,6 +4343,7 @@
     ],
     "Prototype Class": "MudSharp.GameItems.Prototypes.ItemPermissionsGameItemComponentProto",
     "Component Capabilities": [
+      "ICurseRemovableItem",
       "IItemInteractionPermissions"
     ],
     "Exclusive Types": [],
@@ -5745,6 +5780,40 @@
     ],
     "Required Sibling Types": [],
     "Runtime Component Class": "MudSharp.GameItems.Components.OfferingReceiverGameItemComponent",
+    "Has Prototype XML Load": true,
+    "Has Prototype XML Save": true,
+    "Has Create Path": true,
+    "Has Component Load Path": true,
+    "Has Revision Copy Path": true,
+    "Has Builder Command Path": true,
+    "Has Runtime Copy Path": true,
+    "Has Context-Dependent Requirements": false,
+    "Prevents Manual Load": false,
+    "Has Builder Loader": true,
+    "Has Database Loader": true,
+    "Has Help": true
+  },
+  {
+    "Component Type Name": "Ossuary",
+    "Component Type Description": "Fixed custody for the skeletal remains of a recorded burial.",
+    "Technology": "General",
+    "Builder Primary Type": "ossuary",
+    "Builder Aliases": [
+      "ossuary"
+    ],
+    "Prototype Class": "MudSharp.GameItems.Prototypes.OssuaryGameItemComponentProto",
+    "Component Capabilities": [
+      "IContainer",
+      "ILockable",
+      "IOpenable"
+    ],
+    "Exclusive Types": [
+      "IContainer",
+      "ILockable",
+      "IOpenable"
+    ],
+    "Required Sibling Types": [],
+    "Runtime Component Class": "MudSharp.GameItems.Components.OssuaryGameItemComponent",
     "Has Prototype XML Load": true,
     "Has Prototype XML Save": true,
     "Has Create Path": true,

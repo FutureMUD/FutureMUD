@@ -1,3 +1,4 @@
+using MudSharp.Economy.Civil;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
@@ -31,6 +32,7 @@ public class SheriffPatrolStrategy : PatrolStrategyBase
     protected void CheckJusticeSystem(IPatrol patrol)
     {
         ILegalAuthority authority = patrol.LegalAuthority;
+        if (MunicipalService.ControlsJustice(Gameworld, authority)) return;
 
         // Is there already a criminal in the court?
         if (patrol.LegalAuthority.CourtLocation.Characters.Any(x =>

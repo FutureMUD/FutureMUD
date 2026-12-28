@@ -1,3 +1,4 @@
+using MudSharp.Economy.Civil;
 using MimeKit.IO.Filters;
 using MoreLinq;
 using MudSharp.Accounts;
@@ -1159,7 +1160,7 @@ With each of the emotes, you can use the following tokens:
     {
         base.CharacterFiveSecondTick(enforcer);
         EnforcerEffect enforcerEffect = EnforcerEffect(enforcer);
-        if (enforcerEffect is null)
+        if (enforcerEffect is null || MunicipalService.ControlsJustice(enforcer.Gameworld, enforcerEffect.LegalAuthority))
         {
             return false;
         }

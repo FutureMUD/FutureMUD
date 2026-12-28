@@ -1,4 +1,5 @@
 ﻿using MudSharp.Effects.Concrete;
+using MudSharp.Economy.Civil;
 
 #nullable enable
 
@@ -10,7 +11,8 @@ public static class EnforcementCrimeExtensions
 	// judge and for a court that resolves overdue cases without a judge.
 	internal static List<ICrime> AutomaticTrialCharges(this ILegalAuthority authority, ICharacter defendant) =>
 		authority.KnownCrimesForIndividual(defendant)
-			.Where(x => x.EligableForAutomaticConviction() && x.CanSupportRemand())
+			.Where(x => x.EligableForAutomaticConviction() && x.CanSupportRemand() &&
+			            !MunicipalService.IsReleasedOnSummons(defendant.Gameworld, x))
 			.ToList();
 
 	// The persisted case flags protect an existing deposit even when the character's
@@ -18,7 +20,7 @@ public static class EnforcementCrimeExtensions
 	internal static Dictionary<ICrime, decimal> QuoteBail(this ILegalAuthority authority, ICharacter prisoner)
 	{
 		var charges = authority.KnownCrimesForIndividual(prisoner)
-			.Where(x => x.CanSupportRemand())
+			.Where(x => x.CanSupportRemand() && !MunicipalService.IsReleasedOnSummons(prisoner.Gameworld, x))
 			.ToList();
 		if (charges.Count == 0 || charges.Any(x => x.BailPosted || !x.Law.CanBeOfferedBail))
 		{

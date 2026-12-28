@@ -175,6 +175,8 @@ The balance sheet is gated by `CanViewTreasury`. It summarises clan-owned bank a
 
 Payroll history requires `CanViewTreasury`. It records nonzero payday accruals, manual backpay adjustments and pay collection events. A zero-paying grade or appointment still applies the backpay cap. Earlier zero entries remain visible. The member, rank and appointment filters apply to both the all-time totals and the latest 50 matching entries.
 
+`wagebill <clan>` shows an approved household payroll, protected funds, arrears and the projected shortfall to active members with `CanViewTreasury` and to administrators. Personal balances, receipts and amendments require the administrator-only `wagegroup` command. Financial amendments require senior administrator authority. See [NPC wage setup](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages).
+
 ### Clan hall cells
 
 `clan hall <clan>`
@@ -253,3 +255,7 @@ Rank and appointment editing include `address` rules, with the same creation/edi
 `clan set addresslook` requires clan-detail editing permission and toggles that clan's shared-clan look hint. `clan address <clan> <speaker|none> <subject> [hidden]` is an administrator-only local-character resolution preview; `hidden` is an explicit diagnostic disclosure override. NPC-facing text getters have no such override. The global wording is edited through `editstaticstring ClanFormOfAddressLookFormat`.
 
 See [Clan forms of address](Clan_Forms_of_Address.md) for commands, nullable-speaker behavior, conditional signatures and template-copy semantics.
+
+## Municipal roster protection
+
+Clans managed by an enabled municipal council charter use the municipal application and commission procedures. Generic roster changes, external control, recall and resignation are guarded for these clans. Chair elections continue through the native election commands with seated-councillor eligibility. The municipal command records applications and reasons, supports one independent review, and applies the relevant authority and location checks. See the [municipal council guide](../Builder%20Guides/Municipal_Council_Builder_Guide.md).

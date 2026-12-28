@@ -275,6 +275,17 @@ internal static partial class LoanService
 		return true;
 	}
 
+	/// <summary>Test the title of a whole lot, including collateral hidden inside another article.</summary>
+	internal static bool SecuresOutstandingLoan(IGameItem item)
+	{
+		var keys = item.DeepItems.Select(x => $"Item:{x.Id}").ToArray();
+		using (new FMDB())
+		{
+			return FMDB.Context.LendingContracts.Any(x => keys.Contains(x.SecurityKey) &&
+				(x.Status == "Active" || x.Status == "Recovery"));
+		}
+	}
+
 	internal static void Secure(ICharacter actor, IFrameworkItem lender, LendingContract contract, LoanTerms terms, bool contributionPaid = false)
 	{
 		if (terms.Kind == "Pawn")
@@ -729,6 +740,15 @@ internal static partial class LoanService
 				if (loan.SecurityKey != null && terms.Kind == "Pawn" && terms.CustodyStatus == "Held")
 				{
 					var item = character.Gameworld.TryGetItem(terms.AssetId, true);
+					if (MudSharp.Economy.Estates.Estate.CivilCase(estate) != null &&
+					    (!GuardingSettlement || item == null || item.Owner != lender || !IsDetachedEstatePawn(item)))
+					{
+						// Preserve the pledge and freeze accrual until the lender can establish custody.
+						terms.InterestPausedForRecovery = true;
+						Store(loan, terms);
+						continue;
+					}
+
 					if (item != null && item.Owner == lender)
 					{
 						RegisterEstatePawn(estate, item);
@@ -771,6 +791,14 @@ internal static partial class LoanService
 				var estate = getEstate(zone);
 				var item = character.Gameworld.TryGetItem(terms.AssetId, true);
 				var lender = Lender(character.Gameworld, loan);
+				if (estate != null && MudSharp.Economy.Estates.Estate.CivilCase(estate) != null &&
+				    (!GuardingSettlement || item == null || item.Owner != character && item.Owner != lender || !IsDetachedEstatePawn(item)))
+				{
+					terms.InterestPausedForRecovery = true;
+					Store(loan, terms);
+					continue;
+				}
+
 				if (estate is null || item is null || (item.Owner != character && item.Owner != lender)) continue;
 				RegisterEstatePawn(estate, item);
 				terms.CustodyStatus = "Estate";
@@ -794,12 +822,31 @@ internal static partial class LoanService
 
 	private static void RegisterEstatePawn(Estate estate, IGameItem item)
 	{
+		if (GuardingSettlement && item is MudSharp.GameItems.GameItem native) native.EnlistLendingCustody();
 		item.InInventoryOf?.Take(item);
 		item.ContainedIn?.Take(item);
 		item.Location?.Extract(item);
 		item.SetOwner(estate);
 		if (!estate.Assets.Any(x => x.Asset.FrameworkItemEquals(item.Id, item.FrameworkItemType)))
 			estate.AddAsset(new MudSharp.Economy.Estates.EstateAsset(estate, item, false));
+	}
+
+	private static bool IsDetachedEstatePawn(IGameItem item) =>
+		item.Location == null && item.ContainedIn == null && item.InInventoryOf == null;
+
+	internal static bool HasPendingCivilCollateral(IEstate estate)
+	{
+		if (!HasPortfolio(estate.Gameworld)) return false;
+		using var handle = new FMDB();
+		var borrower = CharacterInstanceIdentityComparer.IdentityId(estate.Character);
+		var loans = FMDB.Context.LendingContracts.Where(x => x.BorrowerId == borrower &&
+			x.EconomicZoneId == estate.EconomicZone.Id && !x.EstateId.HasValue &&
+			(x.Status == "Active" || x.Status == "Recovery" || x.Status == "Paid" || x.Status == "Closed")).ToList();
+		return loans.Any(loan =>
+		{
+			var terms = Terms(loan);
+			return terms.Kind == "Pawn" && terms.CustodyStatus is "Held" or "Ready";
+		});
 	}
 
 	internal static bool IsEstateLoanClaim(IEstateClaim claim)

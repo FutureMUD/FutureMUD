@@ -1,4 +1,5 @@
-﻿using MudSharp.Character.Name;
+using MudSharp.Economy.Civil;
+using MudSharp.Character.Name;
 using MudSharp.CharacterCreation;
 using MudSharp.Database;
 using MudSharp.Framework.Save;
@@ -200,6 +201,7 @@ public partial class Election : SaveableItem, IElection
         }
 
         MudDateTime now = Appointment.Clan.Calendar.CurrentDateTime;
+        MunicipalService.PrepareCouncilElection(Gameworld, this, now);
         if (ElectionStage == ElectionStage.Preinstallation && now < ResultsInEffectDate)
         {
             return false;
@@ -520,7 +522,8 @@ public partial class Election : SaveableItem, IElection
 
     public void Nominate(IClanMembership nominee)
     {
-        if (Appointment.Clan.IsTemplate || IsRecall) return;
+        if (Appointment.Clan.IsTemplate || IsRecall ||
+            !MunicipalService.ValidCouncilElectionMember(Gameworld, Appointment.Id, nominee, candidate: true)) return;
         if (!_nominees.Contains(nominee))
         {
             _nominees.Add(nominee);
@@ -562,7 +565,9 @@ public partial class Election : SaveableItem, IElection
 
     public void Vote(IClanMembership voter, IClanMembership nominee, int votes)
     {
-        if (Appointment.Clan.IsTemplate) return;
+        if (Appointment.Clan.IsTemplate ||
+            !MunicipalService.ValidCouncilElectionMember(Gameworld, Appointment.Id, voter) ||
+            !MunicipalService.ValidCouncilElectionMember(Gameworld, Appointment.Id, nominee, candidate: true)) return;
         // Recall ballots use positive weights for removal and negative weights for retention.
         if (IsRecall && (ElectionStage != ElectionStage.Voting || IsFinalised ||
             Appointment.Clan.Calendar.CurrentDateTime >= VotingEndDate || nominee != RecallTarget ||
@@ -814,6 +819,8 @@ public partial class Election : SaveableItem, IElection
             Counter<IClanMembership> counter = new();
             foreach ((IClanMembership Voter, IClanMembership Nominee, int Votes) vote in _votes)
             {
+                if (!MunicipalService.ValidCouncilElectionMember(Gameworld, Appointment.Id, vote.Voter) ||
+                    !MunicipalService.ValidCouncilElectionMember(Gameworld, Appointment.Id, vote.Nominee, candidate: true)) continue;
                 counter[vote.Nominee] += vote.Votes;
             }
 

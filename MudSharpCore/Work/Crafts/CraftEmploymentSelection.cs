@@ -3,6 +3,7 @@ using MudSharp.Economy.Employment;
 using MudSharp.Economy.Shops;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Components;
 using MudSharp.Work.Crafts.Inputs;
 
 #nullable enable
@@ -57,6 +58,7 @@ internal sealed record CraftEmploymentSelection(IEmploymentActiveTask Task, int 
 		}
 
 		if (candidate is not IGameItem item) return true;
+		if (item.GetItemType<GraveGameItemComponent>() is not null && input is not GraveInput) return false;
 		var task = selection?.Task;
 		if (input is ConditionRepairInput)
 		{
@@ -116,6 +118,7 @@ internal sealed record CraftEmploymentSelection(IEmploymentActiveTask Task, int 
 	internal static bool PermitsTool(ICharacter actor, ICraftTool tool, int phase, IGameItem item,
 		CraftEmploymentSelection? selection)
 	{
+		if (item.GetItemType<GraveGameItemComponent>() is not null) return false;
 		var task = selection?.Task;
 		var reserved = selection?.Reservation?.Tools.FirstOrDefault(x => x.Phase == phase && x.ToolId == tool.Id);
 		if (reserved is not null && reserved.ItemId != item.Id) return false;

@@ -35,6 +35,12 @@ internal class WearFunction : BuiltInFunction
         }
 
         IGameItem target = (IGameItem)ParameterFunctions[1].Result;
+        if (target?.IsInProtectedCustody == true)
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
+
         if (target == null)
         {
             ErrorMessage = "Target GameItem was null in Wear function.";

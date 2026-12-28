@@ -15,6 +15,29 @@ This is the primary AI reference. The companion document [Event_System_for_AI_an
 
 The `aicontrolled` type supports a builder-authored role, permitted rooms, reference documents, optional memories, independent thinking levels and a per-body spending allowance. A purely conversational character can have a separate pathing AI. An embodied character requires one owner for each behaviour. Resolve competing movement, pursuit or animal behaviour before enabling it. Group AI membership blocks embodied control. The Animal AI's embodied helper mode can supply its native schedules, checks and selected activities while leaving initiative to the model. See the [builder guide](../Builder%20Guides/AI_Controlled_NPC_Builder_Guide.md) and [controller](Embodied_NPC_Controller.md).
 
+### Hollow AI
+
+The optional `hollow` individual AI responds to audible sound, local speech and alerts. It remembers the room where a sound occurred for a bounded time and attempts one ordinary movement step after each delay. It never opens doors, takes fall exits or follows a moving character outside the sound memory. Route rooms are excluded from room-only investigation because their coordinates cannot be represented by this memory.
+
+A `signal` from a signal instrument in the configured family takes priority over ordinary sounds. The default family is `Church bell`. Hearing and movement use the native checks. A local sound may draw attention to a visible player. The AI also periodically considers local players and warns them before engaging. It only initiates attacks against active, embodied, primary player characters. It excludes link-dead players, helpless targets and all NPCs, including other Hollows. Three or more visible, active non-Hollow bystanders suppress new attacks. The target, crowd, room, peaceful effects and native combat admission are checked again after the warning delay.
+
+An audible bell interrupts an attack that is still being telegraphed. It does not break an established grapple or force disengagement from combat. Sound attracts the NPC to the source room. A player who leaves quietly can avoid it.
+
+Use `ai edit new hollow <name>` and `ai set` with the following options.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `bellfamily <family\|none>` | Church bell | Signal instrument family to prioritise, or none |
+| `volume <1-7>` | 3 | Minimum received AudioVolume |
+| `range <1-8>` | 4 | Maximum investigation distance in exits |
+| `memory <10-600>` | 90 | Sound memory lifetime in seconds |
+| `movedelay <2-60>` | 8 | Seconds before each movement attempt |
+| `attackdelay <3-60>` | 8 | Seconds of visible warning before engagement |
+| `movechance <0-100>` | 65 | Percent chance of a step at an opportunity |
+| `attackchance <0-100>` | 20 | Percent chance of a local attack at an opportunity |
+
+Attach the definition with `npc set ai add <name>`. Use a suitable native melee combat setting and race with the desired natural attacks. With `GrappleForKill`, a Hollow prefers a usable strangle attack during a grapple. Other combatants retain the ordinary strategy. The definition contains configuration only. Sound memories and pending actions are temporary effects on each NPC and are discarded on restart.
+
 ## Scope
 
 ### Session disposition memory

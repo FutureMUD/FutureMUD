@@ -34,6 +34,12 @@ internal class GetFunction : BuiltInFunction
         }
 
         IGameItem target = (IGameItem)ParameterFunctions[1].Result;
+        if (target?.IsInProtectedCustody == true)
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
+
         if (target == null)
         {
             ErrorMessage = "Target GameItem was null in Get function.";
@@ -191,6 +197,12 @@ internal class GetContainerFunction : BuiltInFunction
         }
 
         IGameItem target = (IGameItem)ParameterFunctions[1].Result?.GetObject;
+        if (target?.IsInProtectedCustody == true)
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
+
         if (target == null)
         {
             ErrorMessage = "Target GameItem was null in GetContainer function.";

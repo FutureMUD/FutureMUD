@@ -99,7 +99,8 @@ public class CharacterActionWithTarget : CharacterAction
             }
         }
 
-        if (TargetCharacter != null)
+        // The owner already handles its own state changes, including self-treatment.
+        if (TargetCharacter != null && !ReferenceEquals(TargetCharacter, CharacterOwner))
         {
             TargetCharacter.OnStateChanged -= TargetStateChanged;
             TargetCharacter.OnStateChanged += TargetStateChanged;
@@ -169,7 +170,7 @@ public class CharacterActionWithTarget : CharacterAction
 
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because $1 $1|are|is no longer where it should be."));
+                $"{CancellationClause} because $1 $1|are|is no longer where it should be."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -178,7 +179,7 @@ public class CharacterActionWithTarget : CharacterAction
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
+                $"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -187,7 +188,7 @@ public class CharacterActionWithTarget : CharacterAction
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
+                $"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -196,7 +197,7 @@ public class CharacterActionWithTarget : CharacterAction
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
+                $"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -205,7 +206,7 @@ public class CharacterActionWithTarget : CharacterAction
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has died."));
+                $"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has died."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -214,7 +215,7 @@ public class CharacterActionWithTarget : CharacterAction
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because {(args.Mover == Target ? "$1" : "#0")} {(args.Mover == Target ? "$1|" : "%0|")}are|is no longer there."));
+                $"{CancellationClause} because {(args.Mover == Target ? "$1" : "#0")} {(args.Mover == Target ? "$1|" : "%0|")}are|is no longer there."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -232,7 +233,7 @@ public class CharacterActionWithTarget : CharacterAction
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has been engaged in melee!"));
+                $"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has been engaged in melee!"));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -241,7 +242,7 @@ public class CharacterActionWithTarget : CharacterAction
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is now {TargetCharacter.State.Describe()}."));
+                $"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is now {TargetCharacter.State.Describe().ToLowerInvariant()}."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }

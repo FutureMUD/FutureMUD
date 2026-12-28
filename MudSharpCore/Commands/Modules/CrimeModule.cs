@@ -617,7 +617,7 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
             CrimeLocation = null
         };
         legal.AccuseCrime(crime);
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ accuse|accuses $1 of $2.", actor, actor,
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ accuse|accuses $1=0 of $2.", actor, actor,
             who, new DummyPerceivable(_ => law.Name))));
     }
 
@@ -730,7 +730,7 @@ The syntax is as follows:
                 crime.Forgive(actor, ss.SafeRemainingArgument);
             }
 
-            actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1 of all &1's crimes.", actor, actor, who));
+            actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1=0 of all &1's crimes.", actor, actor, who));
             foreach (ILegalAuthority jurisdiction in jurisdictions)
             {
                 jurisdiction.CheckCharacterForCustodyChanges(who);
@@ -755,7 +755,7 @@ The syntax is as follows:
         }
 
         forgivencrime.Forgive(actor, ss.SafeRemainingArgument);
-        actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1 for $2.", actor, actor, who,
+        actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1=0 for $2.", actor, actor, who,
             new DummyPerceivable(_ => forgivencrime.Law.Name)));
         forgivencrime.LegalAuthority.CheckCharacterForCustodyChanges(who);
     }
@@ -1343,7 +1343,7 @@ You can combine these options when the law allows them:
 
     internal static void RecordConviction(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, ICrime targetCrime, PunishmentResult punishment)
     {
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ convict|convicts $1 of $2 and sentence|sentences &1 to $3", actor,
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ convict|convicts $1=0 of $2 and sentence|sentences &1 to $3", actor,
             actor,
             target,
             new DummyPerceivable(_ => targetCrime.Law.Name, customColour: Telnet.White),
@@ -1502,7 +1502,7 @@ There are the following syntaxes for this command:
 
     internal static void RecordAcquittal(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, ICrime targetCrime)
     {
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ acquit|acquits $1 of the charge that #1 $2.", actor,
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ acquit|acquits $1=0 of the charge that #1 $2.", actor,
             actor,
             target,
             new DummyPerceivable(x => targetCrime.DescribeCrimeAtTrial(x), customColour: Telnet.White)
@@ -1868,7 +1868,7 @@ Durations use ordinary time units such as #3hours#0, #3days#0 or #3weeks#0; mont
 				Controller = privateController
 			}, timespan);
 			actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-				"@ authorise|authorises $1 to work on private property controlled by $2 for $3.", actor, actor,
+				"@ authorise|authorises $1=0 to work on private property controlled by $2 for $3.", actor, actor,
 				target,
 				new DummyPerceivable(privateController.Name, customColour: Telnet.Cyan),
 				new DummyPerceivable(perceiver =>
@@ -1892,7 +1892,7 @@ Durations use ordinary time units such as #3hours#0, #3days#0 or #3weeks#0; mont
                 target.RemoveAllEffects<PermitWork>(x => x.Property == localProperty);
                 target.AddEffect(new PermitWork(target) { Property = localProperty }, timespan);
                 actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-                        "@ authorise|authorises $1 to work on the property $2 for $3.",
+                        "@ authorise|authorises $1=0 to work on the property $2 for $3.",
                         actor,
                         actor,
                         target,
@@ -1911,7 +1911,7 @@ Durations use ordinary time units such as #3hours#0, #3days#0 or #3weeks#0; mont
         target.RemoveAllEffects<PermitWork>(x => x.Room == actor.Location);
         target.AddEffect(new PermitWork(target) { Room = actor.Location }, timespan);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-            "@ authorise|authorises $1 to work in this location for $2.", actor, actor, target,
+            "@ authorise|authorises $1=0 to work in this location for $2.", actor, actor, target,
             new DummyPerceivable(perceiver =>
                 timespan.Humanize(2, perceiver.Account.Culture, TimeUnit.Year, TimeUnit.Second)))));
     }
@@ -2770,7 +2770,7 @@ The syntax is as follows:
         }
         else
         {
-            actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ pay|pays to engage {target.PersonalName.GetName(NameStyle.FullName)} as $1's lawyer {actionText}.", actor, actor, who)));
+            actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ pay|pays to engage {target.PersonalName.GetName(NameStyle.FullName)} as $1=0's lawyer {actionText}.", actor, actor, who)));
             who.OutputHandler.Send(new EmoteOutput(new Emote($"@ pay|pays to engage {target.PersonalName.GetName(NameStyle.FullName)} as your lawyer.", actor, actor, who)));
         }
 

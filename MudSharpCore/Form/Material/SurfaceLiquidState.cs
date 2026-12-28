@@ -430,23 +430,41 @@ public sealed class SurfaceLiquidState : ISurfaceLiquidState
 		return texts.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ListToString(conjunction: "", separator: " ");
 	}
 
-	public string GetAdditionalText(double coating, double absorb, IPerceiver voyeur, bool colour)
+	public string GetAdditionalText(double coating, double absorb, IPerceiver voyeur, bool colour) =>
+		GetAdditionalText(coating, absorb, voyeur, colour, null);
+
+	internal string GetAdditionalText(double coating, double absorb, IPerceiver voyeur, bool colour, IPerceivable? subject)
 	{
+		string Describe(string text)
+		{
+			if (subject is null || string.IsNullOrEmpty(text) || !text.StartsWith("It is ", StringComparison.OrdinalIgnoreCase))
+			{
+				return text;
+			}
+
+			if (subject.IsSelf(voyeur))
+			{
+				return $"You are {text[6..]}";
+			}
+
+			var gender = subject.ApparentGender(voyeur);
+			return $"{gender.Subjective(true)} {gender.Is()} {text[6..]}";
+		}
+
 		var texts = new List<string>();
 		foreach (var liquid in GroupLiquidsForLongDescription())
 		{
-			switch (SaturationLevelForLiquid(liquid.Volume, coating, absorb))
+			var description = SaturationLevelForLiquid(liquid.Volume, coating, absorb) switch
 			{
-				case ItemSaturationLevel.Damp:
-					texts.Add(colour ? liquid.Liquid.DampDescription.Colour(liquid.Liquid.DisplayColour) : liquid.Liquid.DampDescription);
-					break;
-				case ItemSaturationLevel.Wet:
-					texts.Add(colour ? liquid.Liquid.WetDescription.Colour(liquid.Liquid.DisplayColour) : liquid.Liquid.WetDescription);
-					break;
-				case ItemSaturationLevel.Soaked:
-				case ItemSaturationLevel.Saturated:
-					texts.Add(colour ? liquid.Liquid.DrenchedDescription.Colour(liquid.Liquid.DisplayColour) : liquid.Liquid.DrenchedDescription);
-					break;
+				ItemSaturationLevel.Damp => liquid.Liquid.DampDescription,
+				ItemSaturationLevel.Wet => liquid.Liquid.WetDescription,
+				ItemSaturationLevel.Soaked or ItemSaturationLevel.Saturated => liquid.Liquid.DrenchedDescription,
+				_ => null
+			};
+			if (!string.IsNullOrWhiteSpace(description))
+			{
+				var text = Describe(description);
+				texts.Add(colour ? text.Colour(liquid.Liquid.DisplayColour) : text);
 			}
 		}
 
@@ -455,6 +473,7 @@ public sealed class SurfaceLiquidState : ISurfaceLiquidState
 			var text = string.IsNullOrWhiteSpace(x.Material.ResidueDesc)
 				? $"It is stained with {x.Material.MaterialDescription.ToLowerInvariant()}."
 				: string.Format(x.Material.ResidueDesc, "some ");
+			text = Describe(text);
 			return colour && x.Material.ResidueColour is not null ? text.Colour(x.Material.ResidueColour) : text;
 		}));
 

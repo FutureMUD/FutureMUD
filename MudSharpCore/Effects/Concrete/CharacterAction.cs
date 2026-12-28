@@ -5,6 +5,7 @@ namespace MudSharp.Effects.Concrete;
 public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffect
 {
     public virtual string CancelEmoteString { get; init; }
+    protected string CancellationClause => CancelEmoteString?.TrimEnd().TrimEnd('.');
     public virtual string WhyCannotMoveEmoteString { get; init; }
     public Action<IPerceivable> OnStopAction { get; set; }
     public ICharacter CharacterOwner { get; init; }
@@ -164,7 +165,7 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because #0 are|is no longer there."));
+                $"{CancellationClause} because #0 are|is no longer there."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -173,7 +174,7 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because #0 are|is no longer there."));
+                $"{CancellationClause} because #0 are|is no longer there."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -181,7 +182,7 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
     protected virtual void TargetDied(IPerceivable perceivable)
     {
         CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote($"{CancelEmoteString} because #0 have|has died."));
+            GetCancelEmote($"{CancellationClause} because #0 have|has died."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -190,7 +191,7 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because #0 are|is no longer there."));
+                $"{CancellationClause} because #0 are|is no longer there."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -207,7 +208,7 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because #0 have|has been engaged in melee!"));
+                $"{CancellationClause} because #0 have|has been engaged in melee!"));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -216,7 +217,7 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
     {
         CharacterOwner.OutputHandler.Handle(
             GetCancelEmote(
-                $"{CancelEmoteString} because #0 are|is now {CharacterOwner.State.Describe()}."));
+                $"{CancellationClause} because #0 are|is now {CharacterOwner.State.Describe().ToLowerInvariant()}."));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }

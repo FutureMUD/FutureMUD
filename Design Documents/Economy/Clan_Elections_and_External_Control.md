@@ -132,7 +132,7 @@ Changing tenure cancels a scheduled, unstarted primary election and checks vacan
 
 ### Persistence and presentation
 
-`Appointments` stores the optional confirming-office foreign key, `CanDirectlyAppoint` (default false), and `CanResign` (default true). `Elections.IsConfirmed` persists approvals, while the election stage records pending/vetoed outcomes. A pending result survives restart without installing anyone. Startup loads all clan offices and external-control reservations before resuming elections, so load order cannot bypass confirmation or start ballots for reserved seats. The migration and blank bootstrap snapshot carry compatible defaults for existing worlds.
+`Appointments` stores the optional confirming-office foreign key, `CanDirectlyAppoint` (default false), and `CanResign` (default true). `Elections.IsConfirmed` persists approvals, while the election stage records pending/vetoed outcomes. A pending result survives restart without installing anyone. Startup resumes elections after all clan offices, external-control reservations, municipal charters and NPCs have loaded. Overdue ballots can then check living councillors and caretaker nominations, honour confirmation rules and exclude reserved seats. The migration and blank bootstrap snapshot carry compatible defaults for existing worlds.
 
 Template copying retains resignation, tenure and discretionary-appointment settings. An authority inside the source template is rebound to the cloned office; references to offices in other clans retain their identity. Clan overview, appointment detail, election lists/history, personal clan output, score and login reminders expose the relevant policy or pending state.
 

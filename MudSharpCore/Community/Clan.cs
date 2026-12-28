@@ -18,7 +18,7 @@ using System.Diagnostics;
 
 namespace MudSharp.Community;
 
-public partial class Clan : SaveableItem, IClan
+public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
 {
     private static IFutureProg CanCreateClanProg;
     private static IFutureProg OnCreateClanProg;
@@ -640,6 +640,20 @@ public partial class Clan : SaveableItem, IClan
             return;
         }
 
+		// An overdue ballot can immediately check the council charter and living members.
+		if (Gameworld.SaveManager.MudBootingMode)
+		{
+			Gameworld.RegisterPostCharacterLoadFinalisable(this);
+			return;
+		}
+
+		LoadElectionRecords();
+	}
+
+	void IPostCharacterLoadFinalisable.FinaliseLoading() => LoadElectionRecords();
+
+	private void LoadElectionRecords()
+	{
         using (new FMDB())
         {
             foreach (var appointment in Appointments)

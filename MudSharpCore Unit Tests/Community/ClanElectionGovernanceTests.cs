@@ -11,6 +11,7 @@ using MudSharp.Character.Name;
 using MudSharp.Community;
 using MudSharp.Framework;
 using MudSharp.Economy;
+using MudSharp.Economy.Civil;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
 using MudSharp.PerceptionEngine;
@@ -203,6 +204,51 @@ public partial class ClanElectionGovernanceTests
 		Assert.AreEqual(next.Id, f.Office.Elections.Single(x => !x.IsFinalised).Id);
 		Assert.AreEqual(2, f.Database.Context.Elections.Count());
 		Assert.AreEqual(!vacancy, f.Winner.Object.Appointments.Contains(f.Office));
+	}
+
+	[TestMethod]
+	public void LoadElections_DuringBootChecksOverdueChairBallotAfterCharterAndMembersAreAvailable()
+	{
+		using var f = new Fixture();
+		var pending = new List<IPostCharacterLoadFinalisable>();
+		Mock.Get(f.World.Object.SaveManager).SetupGet(x => x.MudBootingMode).Returns(true);
+		f.World.Setup(x => x.RegisterPostCharacterLoadFinalisable(It.IsAny<IPostCharacterLoadFinalisable>()))
+			.Callback<IPostCharacterLoadFinalisable>(pending.Add);
+		f.Database.Context.Elections.Add(new MudSharp.Models.Election
+		{
+			Id = 10,
+			AppointmentId = f.Office.Id,
+			IsByElection = true,
+			NumberOfAppointments = 1,
+			ElectionStage = (int)ElectionStage.Nomination,
+			NominationStartDate = (f.Now - TimeSpan.FromDays(2)).GetDateTimeString(),
+			VotingStartDate = (f.Now - TimeSpan.FromDays(1)).GetDateTimeString(),
+			VotingEndDate = (f.Now + TimeSpan.FromDays(1)).GetDateTimeString(),
+			ResultsInEffectDate = (f.Now + TimeSpan.FromDays(1)).GetDateTimeString()
+		});
+		f.Database.Context.SaveChanges();
+
+		f.Clan.LoadElections();
+		Assert.IsEmpty(f.Office.Elections);
+
+		var council = new MunicipalCouncilPolicy
+		{
+			ChairId = f.Office.Id, SeatId = 701, CouncillorRankId = 561, ContinuingNpcIds = [10, 11, f.Winner.Object.MemberId]
+		};
+		MunicipalService.SaveCharter(f.World.Object, new Municipality { ZoneId = 2, CivicClanId = f.Clan.Id, Council = council });
+		f.Player.SetupGet(x => x.Id).Returns(f.Winner.Object.MemberId);
+		f.Player.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		f.Player.SetupGet(x => x.ClanMemberships).Returns([f.Winner.Object]);
+		f.Winner.SetupGet(x => x.Rank).Returns(Mock.Of<IRank>(x => x.Id == council.CouncillorRankId));
+		f.Winner.SetupGet(x => x.MemberCharacter).Returns(f.Player.Object);
+		f.Winner.Object.Appointments.Add(Mock.Of<IAppointment>(x => x.Id == council.SeatId));
+		pending.Single().FinaliseLoading();
+
+		var ballot = f.Office.Elections.Single();
+		Assert.AreEqual(10L, ballot.Id);
+		Assert.IsFalse(ballot.IsFinalised);
+		Assert.AreEqual(ElectionStage.Voting, ballot.ElectionStage);
+		Assert.AreSame(f.Winner.Object, ballot.Nominees.Single());
 	}
 
 	[TestMethod]

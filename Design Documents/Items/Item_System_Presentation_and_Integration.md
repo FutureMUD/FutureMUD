@@ -114,6 +114,9 @@ Decoration ordering matters:
 When adding a decorator component, choose a priority deliberately so its output composes cleanly with existing decorators.
 
 ## Containment, Inventory, and Location
+### Equipment on characters
+Looking at an animal shows its visible equipment, including saddles, bridles and collars. If no equipment is visible, the look omits the empty inventory sentence. This uses the same body lineage as `isanimal(character)`. Other characters retain their usual empty inventory description.
+
 ### Items are not only "in a room"
 Items may be:
 - directly in a cell

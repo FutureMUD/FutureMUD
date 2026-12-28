@@ -38,10 +38,10 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
 
     public CleaningWounds(ICharacter owner, ICharacter target, WoundSeverity severity, bool useItems) : base(owner, target)
     {
-        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is cleaning $1's wounds.";
-        CancelEmoteString = "@ $0|stop|stops cleaning $1's wounds.";
-        LDescAddendum = "cleaning $1's wounds";
-        ActionDescription = "cleaning $1's wounds";
+        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is cleaning $1=0's wounds.";
+        CancelEmoteString = "@ $0|stop|stops cleaning $1=0's wounds.";
+        LDescAddendum = "cleaning $1=0's wounds";
+        ActionDescription = "cleaning $1=0's wounds";
         _blocks.Add("general");
         _blocks.Add("movement");
         UseItems = useItems;
@@ -201,7 +201,7 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
         if (!wounds.Any())
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                "@ have|has finished cleaning all of $1's visible wounds.", CharacterOwner, CharacterOwner,
+                "@ have|has finished cleaning all of $1=0's visible wounds.", CharacterOwner, CharacterOwner,
                 TargetCharacter)));
             FinishTreatment();
             return;
@@ -227,7 +227,7 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
 
         if (treatmentItem == null && wounds.All(x => x.CanBeTreated(TreatmentType.Clean) == Difficulty.Impossible))
         {
-            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote("@ stop|stops cleaning $1's wounds.",
+            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote("@ stop|stops cleaning $1=0's wounds.",
                 CharacterOwner, CharacterOwner, TargetCharacter)));
             CharacterOwner.Send((CharacterInstanceIdentityComparer.SamePhysicalInstance(CharacterOwner, TargetCharacter)
                 ? "You require antiseptics to clean your wounds any further."
@@ -256,7 +256,7 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
         if (canContinue)
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                "@ continue|continues to clean $1's wounds.", CharacterOwner, CharacterOwner,
+                "@ continue|continues to clean $1=0's wounds.", CharacterOwner, CharacterOwner,
                 TargetCharacter)));
             CharacterOwner.Reschedule(this, TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression)));
             return;
@@ -264,7 +264,7 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
 
         if (reason == PeekCanCleanReason.AntisepticWoundsNoTreatment)
         {
-            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote("@ stop|stops cleaning $1's wounds.",
+            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote("@ stop|stops cleaning $1=0's wounds.",
                 CharacterOwner, CharacterOwner, TargetCharacter)));
             CharacterOwner.Send((CharacterInstanceIdentityComparer.SamePhysicalInstance(CharacterOwner, TargetCharacter)
                 ? "You require antiseptics to clean your wounds any further."
@@ -274,7 +274,7 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
         }
 
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-            "@ have|has finished cleaning all of $1's visible wounds.", CharacterOwner, CharacterOwner,
+            "@ have|has finished cleaning all of $1=0's visible wounds.", CharacterOwner, CharacterOwner,
             TargetCharacter)));
         FinishTreatment();
     }

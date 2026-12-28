@@ -43,6 +43,8 @@ Senior Admins use `introtemplate list`, `show <name>`, `new <name>`, `edit <name
 
 A **hint** gives an active player a short prompt when a Boolean(character) filter matches. A new hint starts disabled by its always-false filter, at priority zero, with repeats off. The engine checks about once a real minute. It waits at least fifteen real minutes from the character's first eligible hint check or the last hint shown, picks the highest eligible priority, and chooses randomly among ties. Nonrepeatable hints are remembered per character. A high-priority repeating hint that stays eligible can crowd out everything below it. Players can toggle hints with `set hints`.
 
+The optional **New Player Hints** package in Kickstart is offered only when there are no hints installed. It starts with finding help, looking around, moving, talking and handling items. Later hints introduce skills, roleplay, work, travel and optional services. Each stock hint runs once per character, starting at priority 10000 and counting down. To put a local hint ahead of the stock sequence, give it a higher priority and a filter that matches only where it is useful. Rerunning Kickstart leaves existing hints alone.
+
 Use `newplayerhint new` to write the text, `newplayerhint set filter <prog>` to choose the audience, `newplayerhint set priority <number>` to order it, and `newplayerhint set repeat` to toggle repetition. Use `newplayerhint list` and `newplayerhint show <id>` to review the set. The filter defines the audience, so scope location-specific advice to that location. A quick shopper may finish before the first hint is due.
 
 A **helpfile** is available when the player asks. Give important instructions a short, discoverable topic, a useful tagline, and search keywords. `hedit prog` can restrict the whole topic and `hedit extra add <topic> <prog>` can add audience-specific paragraphs. Keep the basic exit instructions visible to everyone. Put the exact help command in the room description. For help authoring and physical/remote boards, see the [boards and helpfiles builder guide](Boards_and_Helpfiles_Builder_Guide.md).
@@ -119,7 +121,7 @@ hedit new outfitting GettingStarted Equipment Choosing your first supplies
 
 In the helpfile editor enter: “Use COUNT to check your allowance and LIST at the counter to see what you can afford. BUY COAT buys a coat. Check INVENTORY before leaving. When you have what you need, stand at the outfitting counter and type COMMENCE. You keep any coins you have left.” Then use `hedit keywords outfitting outfitting supplies shopping commence`. The player can now type `help outfitting` immediately or revisit it later.
 
-For players who linger, create **AtReedbankCounter(ch character) → Boolean** with the following body. Create a hint with `newplayerhint new`, enter “Finished shopping? Type COMMENCE at the counter. HELP OUTFITTING lists the buying commands.” Then enter `newplayerhint set filter AtReedbankCounter` and `newplayerhint set priority 10`. Leave repeats off.
+For players who linger, create **AtReedbankCounter(ch character) → Boolean** with the following body. Create a hint with `newplayerhint new`, enter “Finished shopping? Type COMMENCE at the counter. HELP OUTFITTING lists the buying commands.” Then enter `newplayerhint set filter AtReedbankCounter` and `newplayerhint set priority 10001`. Leave repeats off.
 
 ```futureprog
 return not(isnull(@ch.location)) and @ch.location == locationbyuniquename("reedbank_outfitter")

@@ -101,7 +101,8 @@ For `DescriptionType.Full`, the runtime flow is:
 3. run `SubstituteWrittenLanguage`
 4. run `ParseCharacteristics`
 5. append every applicable `IDescriptionAdditionEffect`
-6. normalise spacing, sentence-case, and wrapping
+6. adapt an opening `It is ` in surface liquid and residue descriptions to the apparent gender seen by the viewer, or `You are ` for self-inspection. Other openings and item descriptions retain their authored wording.
+7. normalise spacing, sentence-case, and wrapping
 
 This order differs slightly from short descriptions: full descriptions run written-language substitution before characteristic parsing.
 

@@ -134,6 +134,8 @@ That distinction matters for groups. A grouped perceivable can be plural even wh
 
 Notes:
 
+- The first index names the target to display. The second is the comparison. With the actor in slot 0 and the patient in slot 1, use `@ bind|binds $1=0's wounds.` Self-treatment reads “You bind your own wounds.” An observer sees “A man binds his wounds.” A different patient sees “A man binds your wounds.”
+- Use an ordinary subject or subject pronoun for a separate clause such as `because #0 are|is now unconscious`. Keep the state lowercase and put the full stop after the reason.
 - `$0=1` produces reflexive-style output such as `yourself` or the target's reflexive pronoun when the two references are the same entity.
 - `$0=1's` produces reflexive possessive output such as `your own`.
 - The null-perceivable token reparses its chosen branch as a nested emote, so the branch text can itself contain normal emote tokens.

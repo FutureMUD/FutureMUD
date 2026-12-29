@@ -13,6 +13,8 @@ namespace MudSharp.Database
     {
         protected static void OnModelCreatingOne(ModelBuilder modelBuilder)
         {
+            ConfigureCommercialContracts(modelBuilder);
+
             modelBuilder.Entity<Accent>(entity =>
             {
                 entity.HasIndex(e => e.LanguageId)

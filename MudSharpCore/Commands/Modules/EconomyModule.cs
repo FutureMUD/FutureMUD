@@ -3636,6 +3636,16 @@ Additionally, you can use the following shop admin subcommands:
                     actor.OutputHandler.Send("Settle outstanding lending business before deleting this shop.");
                     return;
                 }
+                if (MudSharp.Economy.Commerce.CommercialBoard.HasRecords(shop))
+                {
+                    actor.OutputHandler.Send("This shop is named in commercial contracts or purchase receipts that must be preserved.");
+                    return;
+                }
+                if (MudSharp.Economy.Advances.AdvanceDesk.HasRecords(shop))
+                {
+                    actor.OutputHandler.Send("This shop holds advance accounts or supplier counterfoils that must be preserved.");
+                    return;
+                }
                 actor.OutputHandler.Send($"You delete the shop {shop.Name.TitleCase().Colour(Telnet.Cyan)}.");
                 shop.Delete();
                 actor.Location.Shop = null;

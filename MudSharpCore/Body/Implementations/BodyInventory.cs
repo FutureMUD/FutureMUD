@@ -2179,6 +2179,7 @@ public partial class Body
     public bool CanPut(IGameItem item, IGameItem container, ICharacter? containerOwner, int quantity,
         bool allowLesserAmounts)
     {
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, quantity)) return false;
         var manipulation = Actor.CanReachItem(container, requireInventoryPermission: false);
         if (!manipulation.Truth)
         {
@@ -2205,7 +2206,7 @@ public partial class Body
             (container.Location?.CanGetAccess(container, Actor) ?? true) &&
             tcontainer != null &&
             (tcontainer.CanPut(item.PeekSplit(quantity)) ||
-             (allowLesserAmounts && tcontainer.WhyCannotPut(item.PeekSplit(quantity)) ==
+             (allowLesserAmounts && !Economy.Commerce.CommercialBoard.InCustody(item) && tcontainer.WhyCannotPut(item.PeekSplit(quantity)) ==
                  WhyCannotPutReason.ContainerFullButCouldAcceptLesserQuantity)) && item.Permits(ItemInteractionRestriction.Put) &&
             container.GetItemType<IWearable>()?.CurrentProfile?.RequireContainerIsEmpty != true &&
             !item.PreventsMovement();
@@ -2214,6 +2215,7 @@ public partial class Body
     public string WhyCannotPut(IGameItem item, IGameItem container, ICharacter? containerOwner, int quantity,
         bool allowLesserAmounts)
     {
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, quantity)) return Economy.Commerce.CommercialBoard.KeepLot;
         var manipulation = Actor.CanReachItem(container, requireInventoryPermission: false);
         if (!manipulation.Truth)
         {
@@ -2549,10 +2551,12 @@ public partial class Body
 
     #endregion
 
-    public bool CanDrop(IGameItem item, int quantity) => item.Permits(ItemInteractionRestriction.Drop);
+    public bool CanDrop(IGameItem item, int quantity) =>
+        !Economy.Commerce.CommercialBoard.SplitsLot(item, quantity) && item.Permits(ItemInteractionRestriction.Drop);
 
     public string WhyCannotDrop(IGameItem item, int quantity)
     {
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, quantity)) return Economy.Commerce.CommercialBoard.KeepLot;
         return "You cannot drop " + item.HowSeen(this);
     }
 
@@ -2652,6 +2656,7 @@ public partial class Body
 
     public bool CanGive(IGameItem item, IBody target, int quantity = 0)
     {
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, quantity)) return false;
         if (!Actor.ColocatedWith(target.Actor))
         {
             return false;
@@ -2667,6 +2672,7 @@ public partial class Body
 
     public string WhyCannotGive(IGameItem item, IBody target, int quantity = 0)
     {
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, quantity)) return Economy.Commerce.CommercialBoard.KeepLot;
         if (!Actor.ColocatedWith(target.Actor))
         {
             return "They are too far away for you to give anything to them.";
@@ -2793,6 +2799,7 @@ public partial class Body
 
     public bool CanGive(IGameItem item, ICorpse target, int quantity = 0)
     {
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, quantity)) return false;
 		if (target.Body is null)
 		{
 			return false;
@@ -2815,6 +2822,7 @@ public partial class Body
 
     public string WhyCannotGive(IGameItem item, ICorpse target, int quantity = 0)
     {
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, quantity)) return Economy.Commerce.CommercialBoard.KeepLot;
 		if (target.Body is null)
 		{
 			return "You cannot give anything to these remains because their original body can no longer be identified.";
@@ -4830,6 +4838,7 @@ public partial class Body
     public bool CanGetByWeight(IGameItem item, double weight, ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
     {
         return double.IsFinite(weight) && weight > 0.0 &&
+               !Economy.Commerce.CommercialBoard.SplitsLot(item, weight) &&
                CanGet(item, 0, ignoreFlags | ItemCanGetIgnore.IgnoreWeight) &&
                CanGet(item.PeekSplitByWeight(weight), 0, ignoreFlags);
     }
@@ -4838,6 +4847,7 @@ public partial class Body
         ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
     {
         return double.IsFinite(weight) && weight > 0.0 &&
+               !Economy.Commerce.CommercialBoard.SplitsLot(item, weight) &&
                CanGet(item, container, 0, ignoreFlags | ItemCanGetIgnore.IgnoreWeight) &&
                CanGet(item.PeekSplitByWeight(weight), 0,
                    container.InInventoryOf == this ? ignoreFlags | ItemCanGetIgnore.IgnoreWeight : ignoreFlags);
@@ -4847,6 +4857,7 @@ public partial class Body
         ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
     {
         if (!double.IsFinite(weight) || weight <= 0.0) return "You must specify a finite positive weight.";
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, weight)) return Economy.Commerce.CommercialBoard.KeepLot;
         return !CanGet(item, 0, ignoreFlags | ItemCanGetIgnore.IgnoreWeight)
             ? WhyCannotGet(item, 0, ignoreFlags | ItemCanGetIgnore.IgnoreWeight)
             : WhyCannotGet(item.PeekSplitByWeight(weight), 0, ignoreFlags);
@@ -4856,6 +4867,7 @@ public partial class Body
         ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
     {
         if (!double.IsFinite(weight) || weight <= 0.0) return "You must specify a finite positive weight.";
+        if (Economy.Commerce.CommercialBoard.SplitsLot(item, weight)) return Economy.Commerce.CommercialBoard.KeepLot;
         return !CanGet(item, container, 0, ignoreFlags | ItemCanGetIgnore.IgnoreWeight)
             ? WhyCannotGet(item, container, 0, ignoreFlags | ItemCanGetIgnore.IgnoreWeight)
             : WhyCannotGet(item.PeekSplitByWeight(weight), 0,

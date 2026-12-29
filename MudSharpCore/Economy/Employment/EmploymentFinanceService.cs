@@ -2477,13 +2477,32 @@ internal static class EmploymentFinanceService
 		return true;
 	}
 
-	private static IReadOnlyCollection<FinanceReservation> ActiveReservations(EmploymentTaskContext context)
+	internal static bool CanFundSupply(IShop shop, Guid taskId, decimal payment)
+	{
+		var reserved = ActiveReservations(shop)
+			.Where(x => x.CurrencyId == shop.Currency.Id && x.TaskId != taskId)
+			.Sum(x => x.Amount);
+		return VirtualCashLedger.Balance(shop, shop.Currency) >= payment + reserved;
+	}
+
+	internal static decimal ReservedForTasks(IEmploymentHost host, ICurrency currency) =>
+		ActiveReservations(host).Where(x => x.CurrencyId == currency.Id).Sum(x => x.Amount);
+
+	private static IReadOnlyCollection<FinanceReservation> ActiveReservations(EmploymentTaskContext context) =>
+		ActiveReservations(context.Employer);
+
+	private static IReadOnlyCollection<FinanceReservation> ActiveReservations(IEmploymentHost employer)
 	{
 		var active = new List<FinanceReservation>();
-		foreach (var task in context.Employer.TaskBoard.ActiveTasks.Where(x =>
+		foreach (var task in employer.TaskBoard.ActiveTasks.Where(x =>
 			         x.Status is EmploymentTaskStatus.Pending or EmploymentTaskStatus.Assigned or
 				         EmploymentTaskStatus.InProgress or EmploymentTaskStatus.Blocked))
 		{
+			if (PublicSupply.Held(task) && task.Provenance.PublicSupply is { CommissionId: null } offer)
+			{
+				active.Add(new FinanceReservation("reserve", task.Id, task.Id, offer.CurrencyId, offer.Payment, "public supply"));
+			}
+
 			for (var i = 0; i < task.StepOperationalStates.Count; i++)
 			{
 				if (i >= task.StepStates.Count || task.StepStates[i] != EmploymentActionStepStatus.Completed)

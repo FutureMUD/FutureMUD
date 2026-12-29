@@ -32,7 +32,7 @@ internal static class ShopCraftRetry
 
 	internal const string InvalidPlan = "For spoilage retries use one low retail stock check, an input check, an optional station, one craft and a transfer to the same shop. Allow one active task and keep unbounded payments off.";
 
-	private static bool Needs(IEmploymentTaskCondition condition, IMerchandise line) =>
+	internal static bool Needs(IEmploymentTaskCondition condition, IMerchandise line) =>
 		condition is StockThresholdCondition { BelowThreshold: true, Threshold: > 0 } check &&
 		check.StockKey.StartsWith("merch:", StringComparison.OrdinalIgnoreCase) &&
 		(long.TryParse(check.StockKey[6..], out var id) ? id == line.Id : check.StockKey[6..].EqualTo(line.Name));
@@ -109,6 +109,14 @@ internal static class ShopCraftRetry
 			? "A payment, recovery or custody hold requires review before another craft attempt."
 			: null;
 
+	// A reserve order can travel while the workshop uses the stock already on hand.
+	// The craft's own input conditions and competing-batch checks still apply.
+	internal static bool ReplenishesReserve(IManagerGoal supply, IManagerGoal maker) =>
+		supply.Configuration.Conditions?.OfType<CommodityThresholdCondition>().Any(low =>
+			low.BelowThreshold && maker.Configuration.Conditions?.OfType<CommodityThresholdCondition>().Any(input =>
+				!input.BelowThreshold && low.CommodityKey.EqualTo(input.CommodityKey) &&
+				low.ThresholdWeight > input.ThresholdWeight) == true) == true;
+
 	// The same blank sheet might qualify for two different recipes. Do not reserve it twice
 	// or send a worker back from the supplier while their approved order is in progress.
 	internal static string? ProductionHold(IManagerGoal maker, IReadOnlyCollection<IManagerGoal> goals,
@@ -140,7 +148,7 @@ internal static class ShopCraftRetry
 			if (other?.Configuration.Conditions is not { } rules) continue;
 
 			if (other.GoalType == ManagerGoalType.MaintainCraftMaterialSupply &&
-			    rules.Any(x => Needs(x, line)))
+			    rules.Any(x => Needs(x, line)) && !ReplenishesReserve(other, maker))
 			{
 				return $"Waiting for material order #{id} to finish before making {line.Name}.";
 			}
@@ -180,6 +188,19 @@ internal static class ShopCraftRetry
 	internal static string? SupplyHold(IManagerGoal supply, IEnumerable<IManagerGoal> goals)
 	{
 		if (supply.Configuration.Conditions is not { } rules) return null;
+		// Recipes can share a bin. Never send a second buyer while a public lot
+		// for that same input is outstanding, including the worker's return journey.
+		foreach (var task in supply.Employer.TaskBoard.ActiveTasks)
+		{
+			if (!Unfinished(task) || task.SourceGoalId is not { } id || id == supply.Id ||
+			    goals.FirstOrDefault(x => x.Id == id) is not { GoalType: ManagerGoalType.MaintainCraftMaterialSupply } other ||
+			    (supply.Policy.RiskLimits.PublicSupplyFee is null && task.Provenance?.PublicSupply is null)) continue;
+			if (rules.Any(x => x is CommodityThresholdCondition { BelowThreshold: true } commodity &&
+				    other.Configuration.Conditions?.OfType<CommodityThresholdCondition>()
+					    .Any(y => y.BelowThreshold && y.CommodityKey.EqualTo(commodity.CommodityKey)) == true))
+				return $"An outstanding order for the same workshop material is already covered by goal #{id}.";
+		}
+
 		foreach (var maker in goals)
 		{
 			if (maker.GoalType != ManagerGoalType.MaintainCraftedMerchandiseStock ||
@@ -194,7 +215,8 @@ internal static class ShopCraftRetry
 				return $"Material orders are on hold. Review production goal #{maker.Id}.";
 			}
 
-			if (maker.Employer.TaskBoard.ActiveTasks.Any(task => task.SourceGoalId == maker.Id && Unfinished(task)))
+			if (!ReplenishesReserve(supply, maker) &&
+			    maker.Employer.TaskBoard.ActiveTasks.Any(task => task.SourceGoalId == maker.Id && Unfinished(task)))
 			{
 				return $"Material orders are on hold until production goal #{maker.Id} settles its current batch.";
 			}

@@ -2939,6 +2939,8 @@ namespace MudSharp.Database
                     .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_LendingProducts_EconomicZones");
             });
 
+            SetupCommercialAdvances(modelBuilder);
+
             modelBuilder.Entity<LendingContract>(entity =>
             {
                 entity.ToTable("LendingContracts");

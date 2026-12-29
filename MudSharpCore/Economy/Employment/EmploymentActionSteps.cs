@@ -2680,6 +2680,13 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 		return TryPrepareTransfer(context, actor, out _, out _, out reason);
 	}
 
+	internal bool MatchesPurchaseProfile(IManagerGoal goal) =>
+		goal.Configuration.Conditions?.OfType<ShopStockPurchaseCondition>().ToArray() is [var order] &&
+		TargetShop.Id == SourceShop.Id && order.MatchesLine(TargetMerchandise) &&
+		(order.IngredientRoomId is { } room
+			? Destination.Id == room && (TargetShop as IPermanentShop)?.StockroomRoom?.Id == room && !TargetMerchandise.WillSell
+			: TargetMerchandise.WillSell);
+
 	internal bool CheckDestination(out IShopStall? stall, out string reason)
 	{
 		stall = null;
@@ -2733,11 +2740,7 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 		if (context is EmploymentTaskContext { CurrentTask.SourceGoalId: { } goalId } &&
 		    SourceShop.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == goalId) is
 			    { GoalType: ManagerGoalType.MaintainPurchasedMerchandiseStock } goal &&
-		    (goal.Configuration.Conditions?.OfType<ShopStockPurchaseCondition>().ToArray() is not [var order] ||
-		     TargetShop.Id != SourceShop.Id || !order.MatchesLine(TargetMerchandise) ||
-		     (order.IngredientRoomId is { } room
-			     ? Destination.Id != room || (TargetShop as IPermanentShop)?.StockroomRoom?.Id != room || TargetMerchandise.WillSell
-			     : !TargetMerchandise.WillSell)))
+		    !MatchesPurchaseProfile(goal))
 		{
 			reason = "The paid order no longer matches the approved merchandise and destination. Check the goods before retrying delivery.";
 			return false;

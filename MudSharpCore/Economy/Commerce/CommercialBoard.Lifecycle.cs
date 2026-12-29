@@ -233,7 +233,10 @@ internal sealed partial class CommercialBoard
 		if (b.Terminal || b.Standing || b.AgentId == null ||
 		    !Manager(actor, b.Terms) && !(b.AgentId == Identity(actor) && b.AdvanceId.HasValue && !b.Terms.Review && !b.AtRisk))
 			throw new CommercialRefusal("The principal must review the unsettled account.");
-		if (b.Delivered + 1e-7 >= b.Terms.Quantity && b.Items.Length == 0)
+		var writeOff = b.AdvanceId.HasValue && b.Status is CommercialStatus.Disputed or CommercialStatus.Recovery &&
+		               !string.IsNullOrWhiteSpace(reason) && Manager(actor, b.Terms) &&
+		               ReviewAdvance(b) == AdvanceReview.UnmatchedRestitution;
+		if (!writeOff && b.Delivered + 1e-7 >= b.Terms.Quantity && b.Items.Length == 0)
 		{
 			var now = Clock(b.Terms).Now;
 			Post(actor, p => p.Save(Resolve(b, actor, now), "Approved", "Account reconciled.", now));

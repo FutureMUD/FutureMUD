@@ -699,6 +699,21 @@ public class SeederRepeatabilityHelperTests
 
 	[TestMethod]
 	[DoNotParallelize]
+	public void LawSeeder_FinancialChargesRequireDeliberateAccusation()
+	{
+		using var context = BuildContext();
+		AddLawSeederPrerequisites(context);
+		SeedLawSeeder(context);
+		foreach (var type in new[] { CrimeTypes.Embezzlement, CrimeTypes.TaxEvasion })
+		{
+			var laws = context.Laws.Where(x => x.CrimeType == (int)type).ToList();
+			Assert.IsTrue(laws.Count > 0 && laws.All(x => !x.CanBeAppliedAutomatically));
+		}
+		Assert.IsTrue(context.Laws.Any(x => x.CrimeType == (int)CrimeTypes.Theft && x.CanBeAppliedAutomatically));
+	}
+
+	[TestMethod]
+	[DoNotParallelize]
 	public void LawSeeder_TieredApplicability_DoesNotPromoteCriminalMembershipToSocialRank()
 	{
 		using var context = BuildContext();

@@ -10,6 +10,7 @@ using Moq;
 using MudSharp.Body;
 using MudSharp.Character;
 using MudSharp.Construction;
+using MudSharp.Economy.Civil;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
@@ -30,6 +31,31 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class CrimeReportingAndHandoverTests
 {
+	[TestMethod]
+	public void EnrolledFinancialLaw_WitnessedReportCannotCreateOrReviveAnUnlinkedCharge()
+	{
+		var f = new Fixture();
+		var authority = f.NativeAuthority();
+		var policy = new DocumentaryPolicy(2, authority.Id, 11, 12, 101, 102) { AdvanceShops = [10] };
+		var law = new Mock<ILaw>();
+		law.SetupGet(x => x.Id).Returns(policy.AdvanceLaw);
+		law.SetupGet(x => x.Authority).Returns(authority);
+		law.SetupGet(x => x.Gameworld).Returns(f.World.Object);
+		law.SetupGet(x => x.CrimeType).Returns(CrimeTypes.Embezzlement);
+		law.Setup(x => x.IsCrime(f.Target.Object, null, null, "report")).Returns(true);
+		Set(authority, "_laws", new List<ILaw> { law.Object });
+		Assert.IsFalse(DocumentaryRegistry.Manages(law.Object));
+		CivilRegistry.For(f.World.Object).Put(2, DocumentaryRegistry.OfficeKind, DocumentaryRegistry.OfficeKey, policy);
+		Assert.IsTrue(DocumentaryRegistry.Manages(law.Object));
+		Assert.IsNull(authority.ReportWitnessedCrime(law.Object, f.Target.Object, f.Receiver.Object, null, null, "report"));
+		var old = new Crime(f.Target.Object, null, [f.Receiver.Object], law.Object);
+		Set(authority, "_staleCrimes", new HashSet<ICrime> { old });
+		authority.ReportCrime(old, f.Receiver.Object, true, 1.0);
+		Assert.IsFalse(old.WitnessMemories.Single().ReportDelivered);
+		Assert.IsFalse(old.IsKnownCrime);
+		Assert.IsFalse(authority.KnownCrimes.Any());
+	}
+
 	[TestMethod]
 	public void ExplicitWitnessReport_RecordsNonautomaticLawBeforeCallbacksWithoutRevealingIdentity()
 	{

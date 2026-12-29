@@ -4,6 +4,7 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Body.Traits;
 using MudSharp.Database;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Lending;
@@ -35,7 +36,7 @@ internal sealed partial class AdvanceDesk(ICharacter actor, IShop? local)
 		if (verb is "draw" or "issue") return Offer(verb, args);
 		if (!long.TryParse(args.PopSpeech(), out var id) || id <= 0)
 			return "Specify the advance number. See HELP ADVANCE.";
-		if (verb is "collect" or "return") return Cash(verb, id, args);
+		if (verb is "collect" or "return" or "repay") return Cash(verb, id, args);
 
 		using (new FMDB())
 		{
@@ -169,7 +170,9 @@ internal sealed partial class AdvanceDesk(ICharacter actor, IShop? local)
 			var book = new AdvanceBook { Employee = worker.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName),
 				Purpose = purpose, Amount = amount, Author = standing ? 0 : _id,
 				Due = (now + MudTimeSpan.FromDays(days)).GetDateTimeString() };
-			book.Journal.Add(new(_id, now.GetDateTimeString(), standing ? "Standing request" : "Offer", purpose));
+			var offer = standing ? "Standing request" : "Offer";
+			book.Journal.Add(new(_id, now.GetDateTimeString(), offer, purpose,
+				Act: DocumentaryRegistry.Capture(actor, now.GetDateTimeString(), offer, shop)));
 			book.Save(row);
 			db.Add(row);
 			db.SaveChanges();
@@ -186,6 +189,7 @@ internal sealed partial class AdvanceDesk(ICharacter actor, IShop? local)
 	{
 		if (local is not IPermanentShop shop) return "Visit the issuing shop.";
 		var collect = verb == "collect";
+		var restitution = verb == "repay";
 		var value = 0M;
 		if (!collect && !Price(shop, args.PopSpeech(), out value) || !args.IsFinished)
 			return "Use ADVANCE COLLECT <id> or ADVANCE RETURN <id> \"<amount>\".";
@@ -195,7 +199,7 @@ internal sealed partial class AdvanceDesk(ICharacter actor, IShop? local)
 			using var handle = new FMDB();
 			var db = FMDB.Context;
 			var row = db.CommercialAdvances.SingleOrDefault(x => x.Id == id && x.ShopId == shop.Id &&
-				x.EmployeeId == _id && !x.Closed && x.CurrencyId == shop.Currency.Id);
+				x.EmployeeId == _id && (!x.Closed || restitution) && x.CurrencyId == shop.Currency.Id);
 			if (row is null) return new(Unavailable);
 			var book = AdvanceBook.Load(row);
 			var now = Clock(shop);
@@ -217,14 +221,24 @@ internal sealed partial class AdvanceDesk(ICharacter actor, IShop? local)
 				if (VirtualCashLedger.Balance(shop, currency) - EmploymentFinanceService.ReservedForTasks(shop, currency) < value)
 					return new("The shop lacks unreserved working funds. Collect later or cancel the offer.");
 				if (!VirtualCashLedger.Debit(shop, currency, value, actor, actor, "CommercialAdvance", reference,
-					    null, now, out var reason)) return new(reason);
+					    null, now, out var reason, referenceText: $"advance/{id}")) return new(reason);
 				LoanService.PrepareCashPayment(actor, currency, coins, "Your advance is on the ground at the counter.");
 				book.State = "Open";
 				book.FirstSale = (db.ShopTransactionRecords.Max(x => (long?)x.Id) ?? 0) + 1;
 			}
 			else
 			{
-				if (!book.CanReturn(value)) return new("Return only the unpaid portion of an open or queried advance.");
+				var order = DocumentaryRegistry.FinalOrder(actor.Gameworld, shop.EconomicZone.Id, id);
+				if (order is not null && (order.Currency != currency.Id || order.Shop != shop.Id ||
+				    value > order.Due(book.Amount, book.Returned)))
+					return new("That would exceed the outstanding court order.");
+				if (restitution)
+				{
+					if (DocumentaryRegistry.Policy(actor.Gameworld, shop.EconomicZone.Id)?.Accepts("advance", shop.Id) != true &&
+					    order is null || !book.CanRepay(value, order is not null))
+						return new("Repay only a collected, outstanding sum after acceptance or judgment. Use ADVANCE RETURN for an open account.");
+				}
+				else if (!book.CanReturn(value)) return new("Return only the unpaid portion of an open or queried advance.");
 				if (!LoanService.CanTender(actor, currency, value)) return new("You cannot tender that much in accessible coin.");
 				var available = actor.Body.ExternalItems.RecursiveGetItems<ICurrencyPile>(true).ToList();
 				var selected = currency.FindCurrency(available, value);
@@ -234,11 +248,14 @@ internal sealed partial class AdvanceDesk(ICharacter actor, IShop? local)
 				var change = currency.FindCoinsForAmount(tender - value, out var exact);
 				if (tender > value && !exact) return new("You cannot make exact change.");
 				LoanService.ApplyCashTender(actor, currency, available, selected, change);
-				VirtualCashLedger.Credit(shop, currency, value, actor, actor, "AdvanceReturn", reference, now);
+				VirtualCashLedger.Credit(shop, currency, value, actor, actor,
+					restitution ? "AdvanceRestitution" : "AdvanceReturn", reference, now, referenceText: $"advance/{id}");
 				book.Returned += value;
+				if (order is not null && order.Due(book.Amount, book.Returned) == 0M) book.State = "Restored";
 			}
-			var action = collect ? "Collected" : "Returned";
-			book.Journal.Add(new(_id, now.GetDateTimeString(), action, value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+			var action = collect ? "Collected" : restitution ? "Restitution" : "Returned";
+			book.Journal.Add(new(_id, now.GetDateTimeString(), action, value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+				Act: DocumentaryRegistry.Capture(actor, now.GetDateTimeString(), action, shop)));
 			book.Save(row);
 			return new($"{action} {Money(shop, value)} on advance #{id}.", row.Revision);
 		}

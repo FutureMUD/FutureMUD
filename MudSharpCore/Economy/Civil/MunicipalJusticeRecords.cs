@@ -81,6 +81,7 @@ internal sealed record MunicipalJusticeCase
 	public long? PresentationRepresentativeId { get; init; }
 	public bool? Guilty { get; init; }
 	public MunicipalJusticeSentence? Sentence { get; init; }
+	public RestitutionOrder? Restitution { get; init; }
 	public string? Reasons { get; init; }
 	public string? VerdictDate { get; init; }
 	public string? AppealReason { get; init; }

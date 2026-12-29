@@ -1910,6 +1910,10 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
         var subcommand = ss.PopSpeech();
         switch (subcommand.ToLowerInvariant())
         {
+            case "return":
+            case "returns":
+                DeclarationCommand(actor, ss, false);
+                return;
             case "reprice":
                 ShopReprice(actor, ss);
                 return;
@@ -2065,6 +2069,7 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
     }
 
     private const string ShopPlayerHelp = @"You can use the following options with the shop command:
+	#3shop returns#0 - lists sales tax declarations. See #3shop return help#0 for filing and review.
 
 	#3shop payaccount <account> <amount>#0 - pays off a line of credit account
 	#3shop paytax <amount>|all#0 - pays owing taxes out of all sources of available cash
@@ -2078,6 +2083,7 @@ Shop managers and proprietors standing at their shop can use #3shop help#0 to se
 Use #3shop tasks actions#0 and #3shop tasks conditions#0 for the full task action and condition catalogues when you have access.";
 
     private const string ShopHelpPlayers = @"You can use the following options with the shop command:
+	#3shop returns#0 - lists sales tax declarations. See #3shop return help#0 for filing and review.
 
 	#3shop payaccount <account> <amount>#0 - pays off a line of credit account
 	#3shop paytax <amount>|all#0 - pays owing taxes out of all sources of available cash
@@ -2161,6 +2167,7 @@ Use #3shop tasks actions#0 and #3shop tasks conditions#0 for the full action and
 	#3shop set market none#0 - clears the market pricing";
 
     private const string ShopHelpAdmins = @"You can use the following options with the shop command:
+	#3shop returns#0 - lists sales tax declarations. See #3shop return help#0 for filing and review.
 
 	#3shop payaccount <account> <amount>#0 - pays off a line of credit account
 	#3shop paytax <amount>|all#0 - pays owing taxes out of all sources of available cash
@@ -2368,6 +2375,11 @@ Additionally, you can use the following shop admin subcommands:
         if (MudSharp.Economy.Lending.LoanService.NeedsServicing(shop.EconomicZone, shop))
         {
             actor.OutputHandler.Send("Settle this shop's outstanding lending business before changing its economic zone.");
+            return;
+        }
+        if (shop.EconomicZone is MudSharp.Economy.EconomicZone current && current.HasReturnHistory(shop.Id))
+        {
+            actor.OutputHandler.Send("This shop has sales tax records in its current zone.");
             return;
         }
         actor.OutputHandler.Send($"You move the {shop.Name.TitleCase().ColourName()} shop from the {shop.EconomicZone.Name.ColourValue()} economic zone to the {zone.Name.ColourValue()} economic zone.");
@@ -2655,6 +2667,13 @@ Additionally, you can use the following shop admin subcommands:
         if (amount <= 0.0M)
         {
             actor.OutputHandler.Send("This shop does not owe any money in taxes.");
+            return;
+        }
+
+        if (shop.EconomicZone is MudSharp.Economy.EconomicZone zone && zone.HasReturnHistory(shop.Id) &&
+            amount > zone.OutstandingTaxesForShop(shop))
+        {
+            actor.OutputHandler.Send("You can only remit assessed taxes. Use SHOP PAYTAX ALL.");
             return;
         }
 
@@ -3634,6 +3653,11 @@ Additionally, you can use the following shop admin subcommands:
                 if (MudSharp.Economy.Lending.LoanService.NeedsServicing(shop.EconomicZone, shop))
                 {
                     actor.OutputHandler.Send("Settle outstanding lending business before deleting this shop.");
+                    return;
+                }
+                if (shop.EconomicZone is MudSharp.Economy.EconomicZone current && current.HasReturnHistory(shop.Id))
+                {
+                    actor.OutputHandler.Send("Preserve this shop's tax declarations and inspection records.");
                     return;
                 }
                 if (MudSharp.Economy.Commerce.CommercialBoard.HasRecords(shop))

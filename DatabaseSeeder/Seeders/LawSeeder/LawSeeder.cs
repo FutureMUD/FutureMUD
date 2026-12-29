@@ -1927,7 +1927,8 @@ return true",
                     CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
-                            Automatic = true,
+                            // An accounting discrepancy must never create an automatic financial charge.
+                            Automatic = crime is not (CrimeTypes.Embezzlement or CrimeTypes.TaxEvasion),
                             CanBeArrested = true,
                             CanBeOfferedBail = true,
                             BondLength = MudTimeSpan.FromMonths(6),

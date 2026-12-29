@@ -2,6 +2,7 @@
 
 using MudSharp.Character;
 using MudSharp.Construction;
+using MudSharp.Economy.Civil;
 using MudSharp.Events;
 using MudSharp.GameItems;
 using MudSharp.NPC.AI;
@@ -20,10 +21,12 @@ public partial class LegalAuthority
 			!CharacterInstanceIdentityComparer.SamePhysicalInstanceOrBody(witness, criminal) &&
 			witness.CanSee(criminal, PerceiveIgnoreFlags.None);
 		if (RuntimeSideEffectContext.IsCrimeCreationSuppressed || criminal.IsAdministrator() ||
+			DocumentaryRegistry.Manages(law) ||
 			!ReferenceEquals(law.Authority, this) || !Laws.Any(x => ReferenceEquals(x, law)) ||
 			!ValidScene() || !EnforcementZones.Contains(location.Zone) ||
 			!law.IsCrime(criminal, victim!, item!, context) || !ValidScene() ||
-			!Laws.Any(x => ReferenceEquals(x, law)) || !EnforcementZones.Contains(location.Zone)) return null;
+			!Laws.Any(x => ReferenceEquals(x, law)) || !EnforcementZones.Contains(location.Zone) ||
+			DocumentaryRegistry.Manages(law)) return null;
 		var identity = CharacterInstanceIdentityComparer.IdentityId(criminal);
 		if (ShouldSuppressAutomaticRepeatCrime(law,
 			_knownCrimesLookup[identity].Concat(_unknownCrimesLookup[identity]),

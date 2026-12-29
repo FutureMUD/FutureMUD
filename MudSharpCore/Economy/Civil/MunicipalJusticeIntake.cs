@@ -21,11 +21,13 @@ internal sealed record MunicipalJusticeComplaint
 	public string State { get; init; } = "Received";
 	public long? ReviewedBy { get; init; }
 	public string ReviewNote { get; init; } = "";
+	public DocumentaryPapers Papers { get; init; } = new();
+	public RestitutionOrder? Restitution { get; init; }
 }
 
 internal static partial class MunicipalService
 {
-	private const string JusticeComplaintKind = "MunicipalJusticeComplaint";
+	private const string JusticeComplaintKind = DocumentaryRegistry.ComplaintKind;
 
 	private static ICharacter? JusticeIntakeReceiver(ICharacter actor, Municipality office)
 	{
@@ -50,6 +52,7 @@ internal static partial class MunicipalService
 		crime = actor.Gameworld.Crimes.Get(id);
 		var identity = JusticeIdentity(actor);
 		return crime is not null && crime.LegalAuthority.Id == office.Justice!.AuthorityId &&
+		       (!DocumentaryRegistry.Manages(crime.Law) || crime.LegalAuthority.KnownCrimes.Contains(crime)) &&
 		       !crime.HasBeenFinalised && crime.CriminalId != identity && crime.CanWitnessRecall(identity);
 	}
 
@@ -68,7 +71,8 @@ internal static partial class MunicipalService
 			return;
 		}
 		var crime = world.Crimes.Get(crimeId);
-		if (crime is null || crime.HasBeenFinalised || crime.LegalAuthority.Id != office.Justice!.AuthorityId)
+		if (crime is null || crime.HasBeenFinalised || crime.LegalAuthority.Id != office.Justice!.AuthorityId ||
+		    DocumentaryRegistry.Manages(crime.Law) && !crime.LegalAuthority.KnownCrimes.Contains(crime))
 		{
 			SaveJusticeComplaint(world, office, receipt with
 			{
@@ -132,6 +136,7 @@ internal static partial class MunicipalService
 		if (action == "incidents")
 		{
 			var incidents = world.Crimes.Where(x => x.LegalAuthority.Id == office.Justice!.AuthorityId &&
+				(!DocumentaryRegistry.Manages(x.Law) || x.LegalAuthority.KnownCrimes.Contains(x)) &&
 				x.Id > 0 && !x.HasBeenFinalised && x.CriminalId != id && x.CanWitnessRecall(id))
 				.OrderByDescending(x => x.RealTimeOfCrime).Select(x => $"#{x.Id} {x.Name}").ToArray();
 			actor.OutputHandler.Send(incidents.Length == 0 ? "You recall no incidents to report." :

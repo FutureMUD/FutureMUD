@@ -19,6 +19,7 @@ internal static partial class MunicipalService
 #3municipal justice complaints#0 and #3municipal justice receipt <number>#0 show your receipts.
 #3municipal justice supplement <receipt> <incident id>#0 links a request for details to a witnessed incident.
 #3municipal justice supplement <receipt> details <text>#0 adds further particulars.
+#3municipal justice attach <receipt> <source> <record>#0 and #3municipal justice charge <receipt> <exhibit> <person> <law> <grounds>#0 handle documentary matters. See #3help casefile#0.
 
 #3municipal justice docket [crime id]#0 lists cases or shows a case you may inspect.
 #3municipal justice answer <crime id> admit|acknowledge|dispute#0 records your own answer.
@@ -80,6 +81,11 @@ Findings remain provisional during the appeal period. Custody is reviewed separa
 		if (policy is not { Valid: true }) { actor.OutputHandler.Send("This court has no active docket."); return; }
 		var world = actor.Gameworld;
 		var action = args.IsFinished ? "docket" : args.PopSpeech().ToLowerInvariant();
+		if (action is "attach" or "charge" or "challenge" or "order" or "settle" or "decline" or "refer" or "restitution")
+		{
+			MudSharp.Commands.Modules.EconomyModule.ProcessCasefile(actor, action, args, office.ZoneId);
+			return;
+		}
 		if (action is "incidents" or "report" or "complaint" or "complaints" or "receipt" or "supplement")
 		{
 			JusticeIntakeCommand(actor, office, action, args);
@@ -110,7 +116,8 @@ Findings remain provisional during the appeal period. Custody is reviewed separa
 		var witness = crime.WitnessMemories.Any(x => x.Kind == CrimeWitnessSourceKind.Character && x.SourceId == actorId);
 		if (!(action switch
 		    {
-			    "docket" or "appeal" => party || judge,
+			    "docket" => party || judge || DocumentaryRepresentative(actor, crime),
+			    "appeal" => party || judge,
 			    "answer" => actorId == crime.CriminalId,
 			    "testify" => witness,
 			    "claim" or "reasons" or "release" or "review" => judge,
@@ -135,6 +142,7 @@ Findings remain provisional during the appeal period. Custody is reviewed separa
 				if (!allowed || !JusticeDesk(office, actor)) break;
 				actor.OutputHandler.Send($"Case #{crime.Id} {crime.Name} {item.State}\n" +
 					$"Answer {item.Answer ?? "not filed"}\n" +
+					(DocumentaryRegistry.Charge(crime) is { } linked ? $"See CASEFILE SHOW {linked.Receipt} for documents.\n" : "") +
 					string.Join("\n", item.Testimony.Select(x => $"Witness #{x.WitnessId} {(x.Supports ? "supports" : "disputes")} the charge: {x.Statement}")) +
 					"\n" + string.Join("\n", item.History));
 				return;
@@ -176,6 +184,7 @@ Findings remain provisional during the appeal period. Custody is reviewed separa
 				var defendant = JusticeDefendant(world, office, crime.CriminalId);
 				var now = Seconds(world, office);
 				var claimed = item.State == "Claimed" && item.ClaimUntil > now;
+				if (DocumentaryRegistry.ManualOnly(crime) && !DocumentaryRegistry.HumanJudge(actor)) break;
 				var qualified = defendant is not null && JusticeQualified(world, office, actor, crime, defendant, false);
 				if (!MunicipalJusticeRules.CanClaim(item.State is "Open" or "Claimed", qualified, false,
 					    JusticePresent(actor, policy.CourtRoomId) && defendant is not null, false, claimed)) break;
@@ -183,7 +192,7 @@ Findings remain provisional during the appeal period. Custody is reviewed separa
 				if (authority is null || defendant is null || !JusticeEscort(world, office, defendant, authority)) break;
 				item = AppendJustice(item with { State = "Claimed", ClaimantId = actorId, ClaimUntil = checked(now + policy.ClaimSeconds),
 					OfferedTo = actorId, OfferUntil = 0, DisconnectedAt = null,
-					Reasons = null }, $"Judge #{actorId} claimed the hearing");
+					Reasons = null, Restitution = null }, $"Judge #{actorId} claimed the hearing");
 				SaveJusticeCase(world, office, item);
 				actor.OutputHandler.Send("The case is yours for this sitting. Record reasons before using convict or acquit.");
 				return;
@@ -224,6 +233,7 @@ Findings remain provisional during the appeal period. Custody is reviewed separa
 				var reason = args.SafeRemainingArgument;
 				var defendant = JusticeDefendant(world, office, crime.CriminalId) ?? crime.Criminal;
 				if (item.State != "Appealed" || JusticeDatePassed(world, office, item.ReviewDate) ||
+				    DocumentaryRegistry.ManualOnly(crime) && !DocumentaryRegistry.HumanJudge(actor) ||
 				    item.JudgeId == actorId || defendant is null ||
 				    item.PresenterId == actorId || item.AdvocateId == actorId ||
 				    !JusticePresent(actor, policy.CourtRoomId) || !JusticeQualified(world, office, actor, crime, defendant, false) ||

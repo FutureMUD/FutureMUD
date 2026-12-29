@@ -1,5 +1,19 @@
 # FutureMUD Economy System: Seeder State and Gaps
 
+## Documentary justice
+
+The Economy package adds **Financial Complaints** only when the topic is missing. The [Law package](../Seeding/Seeders/LawSeeder.md) creates manual embezzlement and tax evasion offences. Existing courts and shops keep their configuration. There are no new installer questions or default enrolments. Builders [select the authority, businesses, laws and deadlines](../Builder%20Guides/Justice_System_Builder_Guide.md#enable-financial-complaints). The register uses the existing civil records and structured commercial journals.
+
+## Sales tax declarations
+
+The `SalesTaxDeclarations` migration adds optional checkout evidence and zone settings plus the `SalesTaxReturns` table. The refreshed installer snapshot includes the migration. Existing shops retain immediate accrual until enrolled. No offices, appointments, tax rates or exemptions are assumed by the engine.
+
+Both skill packages seed improving variable-trait Commercial Examination and Commercial Falsification checks. The Economy package adds missing checks when the standard skill template is present and adds the Sales Tax Returns help topic without replacing builder edits. Select the local skill at the [revenue office](Economy_System_Workflows_and_Integration.md#filing-and-reviewing-sales-tax-returns). The same checks support commercial advances. An upgraded world without the checks keeps a skill-based fallback until configured. No new installer questions or replay selections are required.
+
+## Commercial advances
+
+The Economy package adds the **Commercial Advances** player help topic if absent and preserves edited topics on rerun. The blank snapshot includes the commercial advance migration. No shop is enrolled or funded by default. Choose an existing skill, a funded permanent shop and an appropriate limit using the [employee purchase workflow](Economy_System_Workflows_and_Integration.md#employee-purchase-advances). Existing worlds can apply the migration and configure shops independently of package installation.
+
 ## Existing-world accounting coverage
 
 Sales tax limits live in the existing tax definition XML. Older VAT and flat rules load with all three limits off. New shop sales use the currency's change coins without a migration or seeder rerun. Existing transactions, unpaid balances and past remittances retain their original precision. Reconcile them against the original payments before making any historical adjustment.

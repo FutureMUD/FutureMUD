@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229043401_CommercialCommissionsAndAgreements";
+    public override string LastMigrationId => "20261229032021_SalesTaxDeclarations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -10660,6 +10660,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .UseCollation("utf8_general_ci");
 
                 MySqlPropertyBuilderExtensions.HasCharSet(referenceTime, "utf8");
+
+                var salesTaxOffice = b.Property<string>("SalesTaxOffice")
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(salesTaxOffice, "utf8mb4");
 
                 b.Property<decimal>("TotalRevenueHeld")
                     .ValueGeneratedOnAdd()
@@ -23674,6 +23679,53 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("MudSharp.Models.SalesTaxReturn", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<decimal>("Assessment")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                var definition = b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(definition, "utf8mb4");
+
+                b.Property<long>("EconomicZoneId")
+                    .HasColumnType("bigint");
+
+                b.Property<bool>("Filed")
+                    .HasColumnType("tinyint(1)");
+
+                b.Property<long>("FinancialPeriodId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.Property<long>("ShopId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EconomicZoneId", "Filed");
+
+                b.HasIndex("EconomicZoneId", "ShopId", "FinancialPeriodId")
+                    .IsUnique();
+
+                b.ToTable("SalesTaxReturns");
+            });
+
         modelBuilder.Entity("MudSharp.Models.Script", b =>
             {
                 var id = b.Property<long>("Id")
@@ -24494,6 +24546,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("RealDateTime")
                     .HasColumnType("datetime");
+
+                var salesTaxEvidence = b.Property<string>("SalesTaxEvidence")
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(salesTaxEvidence, "utf8mb4");
 
                 b.Property<long>("ShopId")
                     .HasColumnType("bigint(20)");

@@ -42,8 +42,14 @@ internal static partial class MunicipalService
 		    item.ClaimUntil <= Seconds(world, office) || string.IsNullOrWhiteSpace(item.Reasons) ||
 		    !ReferenceEquals(defendant, JusticeDefendant(world, office, crime.CriminalId)) ||
 		    crime.CriminalId != JusticeIdentity(defendant) || !ReferenceEquals(crime.LegalAuthority, authority) ||
-		    sentence?.Execution == true || sentence?.BelowMinimumOverride is not (null or PunishmentKind.None) ||
-		    !JusticeCanStage(world, office, crime, defendant, item, actor, false, guilty) ||
+		    sentence?.Execution == true || sentence?.BelowMinimumOverride is not (null or PunishmentKind.None))
+			return false;
+		if (guilty && DocumentaryRegistry.ManualOnly(crime) && !JusticeIndependentEvidence(crime, item))
+		{
+			message = "The bench needs independent corroboration even after an admission. Review the exhibits with CASEFILE SHOW.";
+			return false;
+		}
+		if (!JusticeCanStage(world, office, crime, defendant, item, actor, false, guilty) ||
 		    !JusticeSupport(world, office, crime, defendant, item, actor, out var presenter, out var advocate) ||
 		    presenter is null || advocate is null) return false;
 		StageJustice(world, office, crime, item, actor, guilty, sentence, presenter, advocate);

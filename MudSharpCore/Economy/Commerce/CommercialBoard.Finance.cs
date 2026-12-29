@@ -199,8 +199,18 @@ internal sealed partial class CommercialBoard
 		if (b.Status == CommercialStatus.Completed || b.AgentId == null ||
 		    b.Items.Length != 0 || b.Delivered + 1e-7 < t.Quantity)
 			throw new CommercialRefusal("Complete the physical handover before settlement.");
-		if (b.AdvanceId is { } advance && !Reconciled(b, advance))
-			throw new CommercialRefusal("Have the matching advance and receipt reviewed and accepted first.");
+		if (b.AdvanceId.HasValue)
+		{
+			switch (ReviewAdvance(b))
+			{
+				case AdvanceReview.Pending:
+					throw new CommercialRefusal("Have the matching advance and receipt reviewed and accepted first.");
+				case AdvanceReview.UnmatchedRestitution:
+					throw new CommercialRefusal("The court settlement does not cover this receipt. The principal can dispute the account and settle the loss with a reason.");
+				case AdvanceReview.Restored when actor is null || !Manager(actor, t):
+					throw new CommercialRefusal("The principal must review the purchase after court restitution.");
+			}
+		}
 		if (t.Work == CommercialWork.Sale)
 		{
 			if (t.Review) b = ReleaseEarned(b);
@@ -243,16 +253,28 @@ internal sealed partial class CommercialBoard
 		return completed;
 	}
 
-	private static bool Reconciled(CommercialBook b, long advance)
+	internal enum AdvanceReview { Pending, Accepted, Restored, UnmatchedRestitution }
+
+	internal static AdvanceReview ReviewAdvance(CommercialBook b)
 	{
 		using var context = new FMDB();
 		var db = FMDB.Context;
-		if (db.CommercialAdvances.AsNoTracking().SingleOrDefault(x => x.Id == advance && x.Closed &&
-			    x.ShopId == b.Terms.PrincipalId && x.EmployeeId == b.AgentId && x.CurrencyId == b.Terms.CurrencyId) is not { } row)
-			return false;
+		if (b.AdvanceId is not long advance || db.CommercialAdvances.AsNoTracking().SingleOrDefault(x =>
+			    x.Id == advance && x.Closed && x.ShopId == b.Terms.PrincipalId &&
+			    x.EmployeeId == b.AgentId && x.CurrencyId == b.Terms.CurrencyId) is not { } row)
+			return AdvanceReview.Pending;
+
 		var book = AdvanceBook.Load(row);
-		return book.State == "Accepted" && book.Lines.Any(x => x.Sale == b.ReceiptId && !x.Removed && x.Amount == b.Expense) &&
-		       db.CommercialCounterfoils.Any(x => x.AdvanceId == advance && x.SaleId == b.ReceiptId &&
-		                                             x.Amount == b.Expense && x.SupplierId == b.Terms.SupplierId);
+		var matches = db.CommercialCounterfoils.Any(x => x.AdvanceId == advance && x.SaleId == b.ReceiptId &&
+			x.Amount == b.Expense && x.SupplierId == b.Terms.SupplierId);
+		// A paid order closes the advance without rewriting a possibly false statement.
+		// The original supplier record and the amount left for expenses must cover this lot.
+		if (book.State == "Restored")
+			return matches && book.Amount - book.Returned >= b.Expense
+				? AdvanceReview.Restored : AdvanceReview.UnmatchedRestitution;
+
+		return matches && book.State == "Accepted" &&
+		       book.Lines.Any(x => x.Sale == b.ReceiptId && !x.Removed && x.Amount == b.Expense)
+			? AdvanceReview.Accepted : AdvanceReview.Pending;
 	}
 }

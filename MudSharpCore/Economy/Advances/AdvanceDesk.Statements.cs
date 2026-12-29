@@ -1,4 +1,5 @@
 #nullable enable
+using MudSharp.Economy.Civil;
 
 using Microsoft.EntityFrameworkCore;
 using MudSharp.Database;
@@ -20,7 +21,8 @@ internal sealed partial class AdvanceDesk
 			!db.CommercialCounterfoils.Any(y => y.SaleId == x.Id) &&
 			!db.CommercialReceipts.Any(y => y.SaleId == x.Id && !db.CommercialContracts.Any(c => c.Id == y.ContractId && c.AdvanceId == row.Id)));
 
-	private string Goods(ShopTransactionRecord sale) =>
+	internal string Goods(ShopTransactionRecord sale) =>
+		sale.SalesTaxEvidence is not null ? Returns.CheckoutEvidence.Freeze(sale).Goods :
 		actor.Gameworld.Shops.Get(sale.ShopId)?.Merchandises.FirstOrDefault(x => x.Id == sale.MerchandiseId)
 			?.ListDescription ?? "Goods";
 
@@ -45,9 +47,12 @@ internal sealed partial class AdvanceDesk
 			x.AdvanceId == row.Id && x.SaleId == sale && x.SupplierId == local.Id);
 		if (foil is null) return "The supplier cannot locate this counterfoil.";
 		var note = $"Sale #{sale} · {foil.Description} · {Money(local, foil.Amount)}. {AdvanceBook.Compare(line, foil)}";
-		if (!book.Journal.Any(x => x.Actor == _id && x.Action == "Verified" && x.Line == index && x.Version == line))
+		if (!book.Journal.Skip(book.Journal.FindLastIndex(x => x.Action == "Submitted") + 1)
+			.Any(x => x.Actor == _id && x.Action == "Verified" && x.Line == index && x.Version == line))
 		{
-			book.Journal.Add(new(_id, Clock(local).GetDateTimeString(), "Verified", note, line, index));
+			var date = Clock(local).GetDateTimeString();
+			book.Journal.Add(new(_id, date, "Verified", note, line, index,
+				Act: DocumentaryRegistry.Capture(actor, date, "Supplier comparison", actor.Gameworld.Shops.Get(row.ShopId))));
 			book.Save(row);
 			db.SaveChanges();
 		}
@@ -77,8 +82,14 @@ internal sealed partial class AdvanceDesk
 			if (!line.Removed || line.Concealment == 0)
 				sb.AppendLine($"{i + 1}. {Detail(shop, line)}");
 		}
-		sb.AppendLine($"Returned {Money(shop, book.Returned)} · " +
-			(book.Difference < 0 ? $"overstated by {Money(shop, -book.Difference)}" : $"to explain {Money(shop, book.Difference)}"));
+		sb.AppendLine($"Returned {Money(shop, book.Returned)}" +
+			(book.Closed ? "" : book.Difference < 0 ? $" · overstated by {Money(shop, -book.Difference)}" : $" · to explain {Money(shop, book.Difference)}"));
+		if (DocumentaryRegistry.FinalOrder(actor.Gameworld, shop.EconomicZone.Id, row.Id) is { } order)
+		{
+			var outstanding = order.Due(book.Amount, book.Returned);
+			sb.AppendLine(outstanding == 0 ? "Restitution paid in full." :
+				$"Outstanding restitution {Money(shop, outstanding)} · use ADVANCE REPAY.");
+		}
 		if (book.Journal.LastOrDefault(x => x.Action == "Query") is { } query)
 			sb.AppendLine($"Last query — {query.Note}");
 		return sb.ToString();
@@ -103,7 +114,7 @@ internal sealed partial class AdvanceDesk
 		var date = Clock(shop).GetDateTimeString();
 		(bool, string) Record(string action, string note, string reply)
 		{
-			book.Journal.Add(new(_id, date, action, note));
+			book.Journal.Add(new(_id, date, action, note, Act: DocumentaryRegistry.Capture(actor, date, action, shop)));
 			return (true, reply);
 		}
 
@@ -122,9 +133,13 @@ internal sealed partial class AdvanceDesk
 			else book.Auditor = CharacterInstanceIdentityComparer.IdentityId(who);
 			return Record("Reviewer changed", name, "Updated the designated reviewer.");
 		}
-		if (verb == "audit" && reviewer && (book.Reviewing || book.Closed))
+		if (verb == "audit" && reviewer && (book.Reviewing || book.State == "Accepted"))
 		{
-			var skill = Skill(row.AuditTraitId);
+			var previous = book.Journal
+				.Skip(book.Journal.FindLastIndex(x => x.Action == "Submitted") + 1)
+				.LastOrDefault(x => x.Action == "Examination" && x.Actor == _id);
+			if (previous is not null) return (false, previous.Note);
+			var skill = CommercialChecks.Strength(actor, row.AuditTraitId, false);
 			var observations = book.Examine(skill).ToList();
 			for (var i = 0; i < book.Lines.Count; i++)
 			{
@@ -155,7 +170,11 @@ internal sealed partial class AdvanceDesk
 		{
 			if (!book.Submit()) return (false, "The account must balance before submission.");
 			for (var i = 0; i < book.Lines.Count; i++)
-				if (!book.Lines[i].Removed) book.Journal.Add(new(_id, date, "Statement", "", book.Lines[i], i + 1));
+			{
+				var submittedLine = book.Lines[i];
+				// Preserve membership for later comparison, even for a slip removed before submission.
+				book.Journal.Add(new(_id, date, "Statement", "", submittedLine, i + 1, Private: submittedLine.Removed));
+			}
 			return Record("Submitted", "", "Submitted for independent review.");
 		}
 		if (book.Lines.Count >= 50 && verb is "receipt" or "expense") return (false, "Fifty entries already recorded.");
@@ -181,7 +200,8 @@ internal sealed partial class AdvanceDesk
 			var old = index < book.Lines.Count ? book.Lines[index] : null;
 			if (verb is "alter" or "conceal" && (Skill(row.AuditTraitId) <= 0 || !shop.IsEmployee(actor)))
 				return (false, "Reworking the books requires current employment and training in accounts.");
-			int Difficulty() => Math.Clamp((int)(Skill(row.AuditTraitId) / 2) + Random.Shared.Next(1, 41), 1, 95);
+			int Difficulty() => book.Journal.FirstOrDefault(x => x.Line == index + 1 && x.Actor == _id &&
+				x.Version?.Concealment > 0)?.Version?.Concealment ?? CommercialChecks.Strength(actor, row.AuditTraitId, true);
 			if (verb is "void" or "conceal")
 			{
 				if (old is null || old.Removed) return (false, "That entry is already withdrawn.");
@@ -214,7 +234,8 @@ internal sealed partial class AdvanceDesk
 		}
 		if (index == book.Lines.Count) book.Lines.Add(line);
 		else book.Lines[index] = line;
-		book.Journal.Add(new(_id, date, verb, "", line, index + 1, true));
+		book.Journal.Add(new(_id, date, verb, "", line, index + 1, true,
+			DocumentaryRegistry.Capture(actor, date, "Bookkeeping", shop)));
 		return (true, $"Recorded line {index + 1}. Check ADVANCE SHOW {row.Id} before submitting.");
 	}
 }

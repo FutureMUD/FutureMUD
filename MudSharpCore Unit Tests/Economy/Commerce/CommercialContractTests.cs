@@ -1,8 +1,15 @@
 using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using MudSharp.Character;
+using MudSharp.Economy;
+using MudSharp.Economy.Advances;
 using MudSharp.Economy.Commerce;
 using MudSharp.Economy.Employment;
+using MudSharp.Economy.Lending;
+using MudSharp.Framework;
+using MudSharp.Framework.Save;
 
 #nullable enable
 
@@ -20,6 +27,59 @@ public class CommercialContractTests
 		SpendingLimit = 200, Fee = 10, Share = 0.25M, MaximumFee = 30, Benchmark = 200, TotalLimit = 210,
 		DurationDays = 8, IntervalDays = 2, PeriodDays = 4, PeriodQuantity = 2000, PeriodBudget = 420
 	};
+
+	[TestMethod]
+	public void AdvanceReview_PaidRestitutionUsesOriginalReceiptAndCourtAllowance()
+	{
+		using var scope = new InMemoryDatabaseTestScope();
+		var db = scope.Context;
+		var purchase = new CommercialBook
+		{
+			Terms = Agency with { Funding = CommercialFunding.Advance, ByWeight = false, Share = 0M, MaximumFee = 10M },
+			Status = CommercialStatus.AwaitingReview, Escrow = 10M,
+			AgentId = 3, AdvanceId = 4, ReceiptId = 5, Expense = 34M, Delivered = Agency.Quantity
+		};
+		var row = new MudSharp.Models.CommercialAdvanceRecord { Id = 4, EmployeeId = 3, CurrencyId = 2, ShopId = 1 };
+		var book = new AdvanceBook
+		{
+			State = "Accepted", Amount = 48M, Returned = 8M, Lines = [new Expense(40M, "claimed", 5, 8)]
+		};
+		book.Save(row);
+		db.CommercialAdvances.Add(row);
+		db.CommercialCounterfoils.Add(new MudSharp.Models.CommercialCounterfoil
+		{
+			AdvanceId = 4, SaleId = 5, SupplierId = 8, Amount = 34M, Description = "supplier"
+		});
+		db.SaveChanges();
+		Assert.AreEqual(CommercialBoard.AdvanceReview.Pending, CommercialBoard.ReviewAdvance(purchase));
+
+		book.State = "Restored";
+		book.Returned = 14M;
+		book.Save(row);
+		db.SaveChanges();
+		Assert.AreEqual(CommercialBoard.AdvanceReview.Restored, CommercialBoard.ReviewAdvance(purchase));
+		var world = EconomicZoneTests.CreateGameworld(Mock.Of<ISaveManager>(), out _, out _, out _).Object;
+		var principal = Mock.Of<ICharacter>(x => x.Id == 12 && x.Gameworld == world);
+		var shop = Mock.Of<IShop>(x => x.Id == 1 && x.IsManager(principal));
+		((All<IShop>)world.Shops).Add(shop);
+		var board = CommercialBoard.For(world);
+		Assert.Throws<CommercialRefusal>(() => board.Resolve(purchase, null, 100));
+		var result = LoanService.GuardedTransaction(world, () => board.Resolve(purchase, principal, 100));
+		Assert.AreEqual(CommercialStatus.Completed, result.Status);
+		Assert.AreEqual(0M, result.Escrow);
+		Assert.AreEqual(10M, result.AgentDue);
+		Assert.AreEqual(10M, result.PaidFee);
+		Assert.Throws<CommercialRefusal>(() => board.Resolve(result, principal, 100));
+
+
+		Assert.AreEqual(CommercialBoard.AdvanceReview.Pending, CommercialBoard.ReviewAdvance(purchase with { AgentId = 9 }));
+		Assert.AreEqual(CommercialBoard.AdvanceReview.UnmatchedRestitution,
+			CommercialBoard.ReviewAdvance(purchase with { ReceiptId = 10 }));
+		book.Returned = 15M;
+		book.Save(row);
+		db.SaveChanges();
+		Assert.AreEqual(CommercialBoard.AdvanceReview.UnmatchedRestitution, CommercialBoard.ReviewAdvance(purchase));
+	}
 
 	[TestMethod]
 	[DataRow(200, 10)]

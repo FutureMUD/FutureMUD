@@ -1,4 +1,4 @@
-﻿using JetBrains.Annotations;
+using JetBrains.Annotations;
 using MudSharp.Character.Name;
 using MudSharp.Construction;
 using MudSharp.Database;
@@ -28,6 +28,10 @@ public abstract partial class Shop : SaveableItem, IShop
 {
     public static void DoAutopayShopTaxes(IFuturemud gameworld)
     {
+        foreach (var zone in gameworld.EconomicZones.OfType<EconomicZone>())
+        {
+            zone.CheckReturnDeadlines();
+        }
         foreach (IShop shop in gameworld.Shops)
         {
             if (!shop.AutoPayTaxes)
@@ -1285,7 +1289,7 @@ public abstract partial class Shop : SaveableItem, IShop
             CashBalance += price - takings.Sum(x => x.Key.Value * x.Value);
         }
         ExpectedCashBalance += price;
-        AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise), shopper, true);
+        AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise, (calculation as ShopPriceCalculation)?.SaleTerms.Taxable), shopper, true);
         EconomicZone.ReportSalesTaxCollected(this, tax);
 
 		RecalculateStockedItems(merchandise, removed);
@@ -1530,7 +1534,7 @@ public abstract partial class Shop : SaveableItem, IShop
 			method.TakePayment(price);
 		}
 		var receipt = new TransactionRecord(ShopTransactionType.Sale, Currency, this,
-			actor.Location.DateTime(), actor, pretax, tax, merchandise);
+			actor.Location.DateTime(), actor, pretax, tax, merchandise, quote.SaleTerms.Taxable);
 		AddTransaction(receipt);
 		if (method is Commerce.CommercialBoard.PurchasePayment payment) payment.Sale = receipt;
 		EconomicZone.ReportSalesTaxCollected(this, tax);

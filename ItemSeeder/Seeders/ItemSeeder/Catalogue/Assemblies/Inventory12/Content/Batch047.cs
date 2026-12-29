@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_sports_recreation_music_0225_compact_club", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_sports_recreation_music_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "cf18871356e585ced1dae1c7b71a9491e7106b668cde89ae43d8ae0d2ca14570"),
 		new("item", "industrialised_telecom_media_photography_0065_workshop_tripod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8d9555a947ccf5cc205df655696913b465923c8e328a6c51bcc61609c030c75c"),
 		new("item", "industrialised_telecom_media_photography_0112_economy_telephone", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "59709a9f32fb146f91ec50cb451ce5e815693c2e10c44e0453c2ca972f282314"),
 		new("item", "industrialised_telecom_media_photography_0127_lined_recorder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e25e007aaa2df88e89804a38e1784fdf8e821f0cef8c9694c0eb0818679a8b90"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "industrialised_tools_repair_machinery_0336_institutional_grinder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c2638dd7b690cd5600bbd123b491a1556549b24a554f7a9bab68ba7847ea5cc"),
 		new("item", "industrialised_tools_repair_machinery_0340_weatherproof_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "4c6ecec0aeb54a5277636cc00615c6772a86759fc995a71adadc2b629730c2a5"),
 		new("item", "industrialised_tools_repair_machinery_0368_precision_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d99f16501214ea742874e5a26fd1793693a22932bc980c9bb1a3fc47405b25fb"),
-		new("item", "industrialised_tools_repair_machinery_0389_lined_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b6ab6971791bad304a0731cba360f45941947fa3bbee072150cd2d5ed789edf"),
 	];
 }

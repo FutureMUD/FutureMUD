@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch023() =>
 	[
+		new("craft", "Residual Stock/prepare pulse-flour noodle bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_medieval_pulse_flour_noodle_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "ab977a3e8c1f5fe03d32901ffef3a51d3c8580f36e67f1c4d92a8e84d550879b"),
 		new("craft", "Residual Stock/prepare refectory food tray", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_refectory_food_tray"], ItemSeederOwnershipPolicy.StockAggregate, "d1cafa018dbb562a1bfc00fae9b937201bb44fe376c90c9fd919f1f26abb6942"),
 		new("craft", "Residual Stock/prepare reliquary icon case", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_eastern_christian_reliquary_icon_case"], ItemSeederOwnershipPolicy.StockAggregate, "4734d337dca4bc2bc485ffafb3d43a639bb60f1736ca618458149cd1618bfe87"),
 		new("craft", "Residual Stock/prepare ring chandelier", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_ring_chandelier"], ItemSeederOwnershipPolicy.StockAggregate, "f18d71e1995ce88317b4ba8dc0d95beb02f2ef7703970ad60af968c9430f2cdb"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Residual Stock/prepare weights lockbox", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_trade_weights_lockbox"], ItemSeederOwnershipPolicy.StockAggregate, "9ae25af08cddff89a349cf85d15cedccedd492b30e43e0ad22296754a68e142a"),
 		new("craft", "Residual Stock/prepare white wool pallium band", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_latin_archbishop_pallium"], ItemSeederOwnershipPolicy.StockAggregate, "28999085dbb4ca95b6dbbe918e7e4af55247f379b8560d3873bcce4d3386c406"),
 		new("craft", "Residual Stock/prepare whiteware wine cup", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_whiteware_wine_cup"], ItemSeederOwnershipPolicy.StockAggregate, "c31f4e6b50d9ca2ecba966184cb603a6e5d675d8b07261922955f769aae8b571"),
-		new("craft", "Residual Stock/prepare wide table dish", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_wide_table_dish"], ItemSeederOwnershipPolicy.StockAggregate, "64554396948297416b8dbb316a090774185bb38119c05f0fcd5100f3e2751732"),
 	];
 }

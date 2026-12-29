@@ -1,7 +1,7 @@
 {
   "manifestVersion": "2",
-  "sourceFingerprint": "da8edbc72c9276f1045cb143709424ec1944d296fee0cd4463d91d98a64f3e12",
-  "generatedAtUtc": "2026-12-21T23:36:09.0450685Z",
+  "sourceFingerprint": "6d01982f07d26a8e465417fe4b0d2a47ceae5f4bc10696bf6f715d22aa5d4a93",
+  "generatedAtUtc": "2026-12-29T06:30:13.4380636Z",
   "entries": [
     {
       "entityType": "commodity-spoilage",
@@ -13218,7 +13218,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "08bd7aeb18006e5e909f94ad62c025e9b184f8e7c12a92cc1c37e7c090fe32c9"
+      "fingerprint": "a7d177fe79a9825a2d0acf9033561b9a4fe163e1afc743c5e7cd34892a9ad903"
     },
     {
       "entityType": "item",
@@ -13262,7 +13262,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2b77f9dde9e10129d9ce25e3fa2af3006cde0cfb3be5baf8ef175d551f00d7bc"
+      "fingerprint": "c812e284e89464144925520efd72da4e51e93ff452de326aaa315b65fea9aa66"
     },
     {
       "entityType": "item",
@@ -144306,6 +144306,23 @@
     },
     {
       "entityType": "craft",
+      "stableKey": "Pottery/fire an updraft kiln",
+      "module": "crafts",
+      "eraAdmissions": [
+        "antiquity",
+        "earlymodern",
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [
+        "item:historic_lit_updraft_kiln",
+        "item:historic_updraft_kiln"
+      ],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "14fd764c60401de606155f92d31508a24087b8f8074b323a80d91cf3cb2e637f"
+    },
+    {
+      "entityType": "craft",
       "stableKey": "Pottery/form earthenware tool blank stock",
       "module": "crafts",
       "eraAdmissions": [
@@ -266796,7 +266813,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f5fa926019732809075802aa9bc2de91431d22ab090640fb41acae376cc2735d"
+      "fingerprint": "145eaae7426b146cd99ca4b958237d2902aa8e77dfcb2463ea68a86a1de6d363"
     },
     {
       "entityType": "item",
@@ -286211,7 +286228,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dffa79cc593b8588f39e2f63f0d81e68da8e3211707f0f872e3474c59154fd4e"
+      "fingerprint": "bf578f437e1b193d9c0f42174630e6a56c9b673a83c48df9c93493d788097e05"
     },
     {
       "entityType": "item",
@@ -286222,7 +286239,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e9746477addcd82c5512f98f6e0bb0aaa10f657ef45815a78fa07fb08bb78c87"
+      "fingerprint": "a325b13f7d49c89d5b38ea38ab4c796393df10a95a9814a0e3a3670d00516094"
     },
     {
       "entityType": "item",
@@ -286233,7 +286250,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6525553aec598dbc7dcb603929f867e2b25022bd8e9a80760ceb492a805de6f2"
+      "fingerprint": "2e998d889b6af701439fe5655eabb3637f215940f6f42353b2fc04d7be82df65"
     },
     {
       "entityType": "item",
@@ -287333,7 +287350,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4bb51655c2bd1e317cd01412a349bc44be44d7e47d04470c596b6fd9536613fc"
+      "fingerprint": "bd8eabecadbc0afa9cf844960d9a019e63d8185f3c06b7fb2142d7aa779bf30f"
     },
     {
       "entityType": "item",
@@ -287344,7 +287361,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "998ec6f1a116814d3d3551752d72908ed5f7fa3988d751388fca66df6e2bda3c"
+      "fingerprint": "8f85f196bc31bce37b822a7550309031689a0773899ca179dc29be82c5f8c1ef"
     },
     {
       "entityType": "item",
@@ -287355,7 +287372,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5c1fc21225005ce5f8b5ad0ab9cceddf74653d1ccfc8440949544ddbd8c1f2d2"
+      "fingerprint": "61e262daf3a19028b21c5264acb49247914bcd842ded7c015bb0843f327a8add"
     },
     {
       "entityType": "item",
@@ -293079,17 +293096,6 @@
     },
     {
       "entityType": "item",
-      "stableKey": "earlymodern_military_tool_cranequin",
-      "module": "earlymodern",
-      "eraAdmissions": [
-        "earlymodern"
-      ],
-      "dependencies": [],
-      "ownershipPolicy": "stockAggregate",
-      "fingerprint": "db47002533ee3e738a34e0239f7089f94f056bf1263e53d17b93465cf0dffc1b"
-    },
-    {
-      "entityType": "item",
       "stableKey": "earlymodern_military_tool_goats_foot",
       "module": "earlymodern",
       "eraAdmissions": [
@@ -293120,17 +293126,6 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "4db9ecbc363c228641991964e8afa69e7ebc1c0b7b06a8538b83cffda749fade"
-    },
-    {
-      "entityType": "item",
-      "stableKey": "earlymodern_military_tool_windlass",
-      "module": "earlymodern",
-      "eraAdmissions": [
-        "earlymodern"
-      ],
-      "dependencies": [],
-      "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a2d1380105584436cbc76ed65d03970ae185cebbd8012c839e62b2c75227e1a6"
     },
     {
       "entityType": "item",
@@ -327601,7 +327596,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c9b5aa829ab08428e83c1fdec87615a07c10e8d37444083169da00335d5418c9"
+      "fingerprint": "9ea87e85f0263ebea082261c91c52cc49540f8d2cfac451d6f90c3a298fa5d3b"
     },
     {
       "entityType": "item",
@@ -329900,7 +329895,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "984fdc42489bc6ef21ea60e4710ddc21220e0eecac9d92e20b4faa8d47be987e"
+      "fingerprint": "57c920a69b36c670411dfaa484da61565fcd5924c49238e43dd80f0de43796e3"
     },
     {
       "entityType": "item",
@@ -331264,7 +331259,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8da0a7b86d96a74ed271d34e56c12de732e433c70501dd92400192eede51307d"
+      "fingerprint": "e1b661d7d36973b6cedcb6a10ee2d0816a49167db5d6457e3258fc2dd10a6a6b"
     },
     {
       "entityType": "item",
@@ -515286,6 +515281,19 @@
     },
     {
       "entityType": "component",
+      "stableKey": "Dice_Pair_d6",
+      "module": "shared-preindustrial",
+      "eraAdmissions": [
+        "earlymodern",
+        "medieval",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "6f44bb228cf1f948151eaad1cc8403b497dca45ccb791de9069346fe53663f2b"
+    },
+    {
+      "entityType": "component",
       "stableKey": "PreIndustrial_Brazier",
       "module": "shared-preindustrial",
       "eraAdmissions": [
@@ -540968,6 +540976,30 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "dc156111411b5a632a4a08dbd4c8740d3e53fd206b1e5ab4b47e0e950db90b19"
+    },
+    {
+      "entityType": "item",
+      "stableKey": "earlymodern_military_tool_cranequin",
+      "module": "shared-preindustrial",
+      "eraAdmissions": [
+        "earlymodern",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "2e55b9c1df12fa5089fcb51888a85551c34e0df8fc121d8ab6c51b08ccc1f417"
+    },
+    {
+      "entityType": "item",
+      "stableKey": "earlymodern_military_tool_windlass",
+      "module": "shared-preindustrial",
+      "eraAdmissions": [
+        "earlymodern",
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "78830dd44051fac61c82a3b092ff28528ac2331d9b47e08aca009711da7242ae"
     },
     {
       "entityType": "item",
@@ -574091,7 +574123,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "591adee91b845189d9437559ccc38852bd44f0e2e35a5aed7e968cb51195c0b0"
+      "fingerprint": "448933f71c838592c38fbff5a930a30e4fa747f1214023dc58368cd55de9b81d"
     },
     {
       "entityType": "item",

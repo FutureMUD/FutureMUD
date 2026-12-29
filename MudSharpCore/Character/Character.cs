@@ -1682,7 +1682,9 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                 ? PermissionLevel.Guide
                 : PermissionLevel.Player;
 
-        _clanMemberships.AddRange(Gameworld.Clans.SelectMany(x => x.Memberships.Where(y => y.MemberId == Id)));
+		_clanMemberships.AddRange(Gameworld.Clans
+			.SelectMany(x => x.Memberships)
+			.Where(x => x.MemberId == Id && !x.IsArchivedMembership));
 
         Location = Gameworld.Rooms.Get(character.Location) ?? Gameworld.Rooms.First();
         _dubs = character.Dubs.Select(x => (IDub)new Dub(x, this, Gameworld)).ToList();
@@ -3401,7 +3403,10 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public void AddMembership(IClanMembership membership)
     {
-        _clanMemberships.Add(membership);
+		if (!membership.IsArchivedMembership && !_clanMemberships.Contains(membership))
+		{
+			_clanMemberships.Add(membership);
+		}
     }
 
     public void RemoveMembership(IClanMembership membership)

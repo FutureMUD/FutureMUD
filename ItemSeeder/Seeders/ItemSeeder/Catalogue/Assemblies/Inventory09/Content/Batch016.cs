@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch016() =>
 	[
+		new("craft", "Leathermaking/make leather dispatch satchel", "crafts", ["antiquity"], ["item:antiquity_leather_dispatch_satchel"], ItemSeederOwnershipPolicy.StockAggregate, "f46c12c18949f74630e4c39a37497ec499265dc7702eb2daba92399710bb0a48"),
 		new("craft", "Leatherworking/assemble a leather axe belt loop", "crafts", ["antiquity"], ["item:antiquity_accessory_germanic_axe_belt_loop"], ItemSeederOwnershipPolicy.StockAggregate, "8cf83af299965e2d143f950cd32dd50add0df23e6479c37e982365671f87d259"),
 		new("craft", "Leatherworking/assemble a pilum carrying sleeve", "crafts", ["antiquity"], ["item:antiquity_accessory_roman_pilum_carrying_sleeve"], ItemSeederOwnershipPolicy.StockAggregate, "6965620fedde5c5ddbd2683798b6581e05deaa755f7d38fca3b9bab38ce32424"),
 		new("craft", "Leatherworking/assemble a plain leather belt", "crafts", ["antiquity"], ["item:antiquity_plain_leather_belt"], ItemSeederOwnershipPolicy.StockAggregate, "ed15248ede3458ec765470371fe580d694d517c23879a0aed048892b7682a6ff"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Locksmithing/forge reed pewter ring bow key", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_door_ring_key_80"], ItemSeederOwnershipPolicy.StockAggregate, "4fc16abc8f4f76cf7fbb4ead97bfade1eae5de4e115aa6db23518a6ca039b5c1"),
 		new("craft", "Locksmithing/forge reed wrought iron master warded lock pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_mea_master_warded_lock_326"], ItemSeederOwnershipPolicy.StockAggregate, "5886d5031d05ff5f2bbaf73e7e463964a93a7c68c3e49625130ee88d31518a7b"),
 		new("craft", "Locksmithing/forge rosette bronze master warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_msea_master_warded_lock_417"], ItemSeederOwnershipPolicy.StockAggregate, "1630046def89a213dab5a973d883fa9f4126e773f9b4fbae670527205114c9fb"),
-		new("craft", "Locksmithing/forge rosette bronze warded key", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_mug_warded_key_247"], ItemSeederOwnershipPolicy.StockAggregate, "96d537267f6421df92eb38f1bdf1b51209db83d5e1db3d3574d39286f07bce12"),
 	];
 }

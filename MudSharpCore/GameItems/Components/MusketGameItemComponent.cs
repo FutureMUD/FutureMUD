@@ -25,6 +25,7 @@ public class MusketGameItemComponent : GameItemComponent, IJammableWeapon, IBelt
     IConditionDegradingComponent
 {
     protected MusketGameItemComponentProto _prototype;
+	private static readonly FirearmFireMode SingleShot = new(FirearmFireModeType.Single, 1, 0.0, 0.0, 0.0);
     public override IGameItemComponentProto Prototype => _prototype;
     public bool ConditionDegradesOnUse => _prototype.ConditionMaintenance.ConditionDegradesOnUse;
     public int ItemQualityStages => _prototype.ConditionMaintenance.QualityPenaltyStages(Parent);
@@ -86,12 +87,13 @@ public class MusketGameItemComponent : GameItemComponent, IJammableWeapon, IBelt
         PrimaryWieldedLocation = Gameworld.BodypartPrototypes.Get(long.Parse(root.Element("Wielded")?.Value ?? "0")) as IWield;
         foreach (XElement element in root.Element("Magazine")?.Elements("Item") ?? [])
         {
-            IGameItem item = Gameworld.TryGetItem(long.Parse(element.Value), true);
+            var item = RestoreOwnedChild(element);
             if (item is null)
             {
                 continue;
             }
 
+            item.LoadTimeSetContainedIn(Parent);
             _magazineContents.Add(item);
         }
 
@@ -123,16 +125,10 @@ public class MusketGameItemComponent : GameItemComponent, IJammableWeapon, IBelt
             connectedItem.GetItemType<IBeltable>().ConnectedTo = this;
         }
 
-		_matchCord = Gameworld.TryGetItem(long.Parse(root.Element("MatchCord")?.Value ?? "0"), true);
-		if (_matchCord is not null)
-		{
-			_matchCord.ContainedIn = Parent;
-		}
-		_ignitionStone = Gameworld.TryGetItem(long.Parse(root.Element("IgnitionStone")?.Value ?? "0"), true);
-		if (_ignitionStone is not null)
-		{
-			_ignitionStone.ContainedIn = Parent;
-		}
+		_matchCord = RestoreOwnedChildSlot(root, "MatchCord");
+		_matchCord?.LoadTimeSetContainedIn(Parent);
+		_ignitionStone = RestoreOwnedChildSlot(root, "IgnitionStone");
+		_ignitionStone?.LoadTimeSetContainedIn(Parent);
 		if (_matchCord is null)
 		{
 			MatchLit = false;
@@ -169,11 +165,12 @@ public class MusketGameItemComponent : GameItemComponent, IJammableWeapon, IBelt
             new XElement("Sights", _sights?.Parent.Id ?? 0),
             new XElement("Ramrod", _ramrod?.Parent.Id ?? 0),
 			new XElement("CleaningRod", _cleaningRod?.Parent.Id ?? 0),
-			new XElement("MatchCord", _matchCord?.Id ?? 0),
-			new XElement("IgnitionStone", _ignitionStone?.Id ?? 0),
+			SaveOwnedChildSlot("MatchCord", _matchCord?.Id),
+			SaveOwnedChildSlot("IgnitionStone", _ignitionStone?.Id),
             new XElement("Magazine",
                 from item in _magazineContents
-                select new XElement("Item", item.Id)
+                select new XElement("Item", item.Id),
+                AmbiguousLegacyChildClaims("Item")
             )
         ).ToString();
     }
@@ -254,16 +251,27 @@ public class MusketGameItemComponent : GameItemComponent, IJammableWeapon, IBelt
                     sb.AppendLine($"It has been cleaned but not yet loaded with any shot or powder.");
                     break;
                 case 2:
-                    sb.AppendLine($"It has been loaded with powder but requires a musket ball to be ready to shoot.");
+					sb.AppendLine(IsBlankLoad
+						? "The blank charge still needs wadding."
+						: "The powder is in place. The load still needs a ball and wadding.");
                     break;
                 case 3:
-                    sb.AppendLine($"It has been loaded with shot but requires tamping before it is ready to shoot.");
+					sb.AppendLine("The charge still needs tamping.");
                     break;
                 case 4:
-                    sb.AppendLine($"It is fully loaded.");
+					sb.AppendLine(IsBlankLoad ? "It is fully loaded with a blank charge." : "It is fully loaded.");
                     break;
             }
-            sb.AppendLine($"The firing hammer {(IsReadied ? "is" : "is not")} in a position to fire.");
+			if (_prototype.IgnitionFamily == MusketIgnitionFamily.Matchlock)
+			{
+				sb.AppendLine(_matchCord is null
+					? "There is no match cord fitted."
+					: $"The match cord is {(MatchLit ? "lit" : "unlit")} and the lock is {(IsReadied ? "ready" : "unready")}.");
+			}
+			else
+			{
+				sb.AppendLine($"The firing hammer {(IsReadied ? "is" : "is not")} in a position to fire.");
+			}
             if (IsJammed)
             {
                 sb.AppendLine($"It is jammed and needs to be unjammed before being used.");
@@ -465,10 +473,17 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 			.First(x => x.OriginalReference?.ToString() == "ramrod")
 			.PrimaryTarget;
 		var restoreToolAttachment = IsAttachedToThisWeapon(plannedTool);
-		IEnumerable<InventoryPlanActionResult> results = plan.ExecuteWholePlan();
-        IGameItem ramrod = results.FirstOrDefault(x => x.OriginalReference?.ToString() == "ramrod").PrimaryTarget;
+		var results = plan.ExecuteWholePlan();
+		var ramrod = results.FirstOrDefault(x => x.OriginalReference?.ToString() == "ramrod")?.PrimaryTarget;
+		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor) || ramrod is null ||
+		    !actor.Body.HeldOrWieldedItems.Contains(ramrod))
+		{
+			plan.FinalisePlanWithExemptions([Parent]);
+			return false;
+		}
+
 		var effect = new UnjammingGun(actor, this, ramrod,
-			plan.AssociatedEffects.FirstOrDefault(x => x.TargetItem == ramrod).DesiredState)
+			plan.AssociatedEffects.FirstOrDefault(x => x.TargetItem == ramrod)?.DesiredState ?? DesiredItemState.Held)
 		{
 			OnStopAction = _ =>
 			{
@@ -622,7 +637,7 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 
                 return false;
             case 2:
-				return ShotBundleFeasibility(loader, mode == LoadMode.Blank) == InventoryPlanFeasibility.Feasible;
+				return ShotBundleFeasibility(loader, IsBlankLoad) == InventoryPlanFeasibility.Feasible;
             case 3:
 				return CreateBoundPlan(loader, _prototype.LoadTemplateLoadRamrod).PlanIsFeasible() == InventoryPlanFeasibility.Feasible;
             default:
@@ -708,13 +723,13 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
                         throw new ArgumentOutOfRangeException();
                 }
             case 2:
-				switch (ShotBundleFeasibility(loader, mode == LoadMode.Blank))
+				switch (ShotBundleFeasibility(loader, IsBlankLoad))
                 {
                     case InventoryPlanFeasibility.NotFeasibleNotEnoughHands:
                     case InventoryPlanFeasibility.NotFeasibleNotEnoughWielders:
                         return $"You don't have enough {loader.Body.WielderDescriptionPlural} to carry out that action.";
                     case InventoryPlanFeasibility.NotFeasibleMissingItems:
-						return mode == LoadMode.Blank
+						return IsBlankLoad
 							? "You don't have tagged musket wadding for the blank charge."
 							: "You need both a compatible musket ball and tagged musket wadding.";
                     default:
@@ -754,19 +769,7 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
         void AddEffect()
         {
 			if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(loader)) return;
-            ICheck check = Gameworld.GetCheck(CheckType.LoadMusket);
-            Difficulty difficulty = Difficulty.Normal;
-            if (loader.Combat is not null)
-            {
-                difficulty = difficulty.StageUp(2);
-            }
-
-            if (loader.IsEngagedInMelee)
-            {
-                difficulty = difficulty.StageUp(2);
-            }
-
-            CheckOutcome result = check.Check(loader, difficulty, Parent, this);
+			var (result, _) = FirearmOperation.Check(loader, this, CheckType.LoadMusket);
 			if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(loader)) return;
             loader.AddEffect(new LoadingMusket(loader, this, mode), TimeSpan.FromSeconds(
                 LoadStage switch
@@ -856,33 +859,8 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
                 AddEffect();
                 return;
             case 2:
-				plan = CreateBoundPlan(loader,
-					mode == LoadMode.Blank ? _prototype.LoadTemplateLoadWad : _prototype.LoadTemplateLoadBall);
-				results = plan.ScoutAllTargets().ToList();
-				var wadSource = results.First(x => x.OriginalReference?.ToString() == "wad").PrimaryTarget;
-				IGameItem ballSource = mode == LoadMode.Blank
-					? null
-					: results.First(x => x.OriginalReference?.ToString() == "ball").PrimaryTarget;
-				var (loadingBundle, wad, ball) = CreateLoadingBundle(loader, wadSource, ballSource);
-				plan = CreateLoadingBundlePlan(loader, loadingBundle);
-				results = plan.ExecuteWholePlan();
-        if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(loader)) return;
-				var bundleContents = loadingBundle.GetItemType<IContainer>();
-				wad = bundleContents.Take(loader, wad, 0);
-				if (!ContainLoadedItem(wad)) return;
-				if (ball is not null)
-				{
-					ball = bundleContents.Take(loader, ball, 0);
-					if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(loader)) return;
-					if (!ContainLoadedItem(ball)) return;
-				}
-				var shotPerceivable = (IPerceivable)ball ?? new DummyPerceivable("the blank charge");
-				loader.OutputHandler.Handle(new EmoteOutput(new Emote(_prototype.LoadEmoteBall, loader, loader,
-					Parent, shotPerceivable, wad), flags: OutputFlags.InnerWrap));
-				plan.FinalisePlanWithExemptions([Parent]);
-                LoadStage = 3;
-                Changed = true;
-                AddEffect();
+				if (!LoadShotBundle(loader)) return;
+				AddEffect();
                 return;
             case 3:
                 if (mode.In(LoadMode.Tap, LoadMode.TapNoClean))
@@ -965,33 +943,94 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 			: InventoryPlanFeasibility.NotFeasibleMissingItems;
 	}
 
-	private (IGameItem Bundle, IGameItem Wad, IGameItem Ball) CreateLoadingBundle(ICharacter loader,
-		IGameItem wadSource, IGameItem ballSource)
+	private bool LoadShotBundle(ICharacter loader)
 	{
+		var sources = CreateBoundPlan(loader,
+			IsBlankLoad ? _prototype.LoadTemplateLoadWad : _prototype.LoadTemplateLoadBall).ScoutAllTargets().ToList();
+		var wadSource = sources.FirstOrDefault(x => x.OriginalReference?.ToString() == "wad")?.PrimaryTarget;
+		var ballSource = IsBlankLoad ? null : sources.FirstOrDefault(x => x.OriginalReference?.ToString() == "ball")?.PrimaryTarget;
+		if (wadSource is null || (!IsBlankLoad && ballSource is null) || ReferenceEquals(wadSource, ballSource))
+		{
+			return false;
+		}
+
+		var floor = ComponentUnloadCompletion.PrepareFloorDestination(loader, loader);
+		if (floor is null) return false;
 		var wad = ExtractOnePhysicalItem(wadSource);
-		IGameItem ball = ballSource is null ? null : ExtractOnePhysicalItem(ballSource);
-		var bundle = PileGameItemComponentProto.CreateNewBundle(ball is null ? [wad] : [ball, wad]);
-		Gameworld.Add(bundle);
-		bundle.RoomLayer = loader.RoomLayer;
-		bundle.InsertAtSource(loader, true);
-		return (bundle, wad, ball);
+		if (wad is null) return false;
+		IGameItem ball = null;
+		try
+		{
+			if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(loader)) return false;
+			ball = ballSource is null ? null : ExtractOnePhysicalItem(ballSource);
+			if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(loader) ||
+			    !ComponentItemTransfer.IsDetached(wad) || (ballSource is not null && ball is null)) return false;
+
+			var bundle = PileGameItemComponentProto.CreateNewBundle(ball is null ? [wad] : [ball, wad]);
+			Gameworld.Add(bundle);
+			bundle.RoomLayer = loader.RoomLayer;
+			bundle.InsertAtSource(loader, true);
+			var plan = CreateLoadingBundlePlan(loader, bundle);
+			try
+			{
+				var results = plan.ExecuteWholePlan();
+				if (!results.Any(x => ReferenceEquals(x.PrimaryTarget, bundle) && x.ActionState == DesiredItemState.Held) ||
+				    !UnpackLoadingBundle(loader, bundle, wad, ball)) return false;
+				if (!ContainLoadedItem(wad)) return false;
+				if (ball is not null && !ContainLoadedItem(ball))
+				{
+					// An interrupted handoff leaves an unloadable residue. Never add a second wad on retry.
+					LoadStage = 0;
+					Changed = true;
+					return false;
+				}
+
+				LoadStage = 3;
+				Changed = true;
+				var shot = (IPerceivable)ball ?? new DummyPerceivable("the blank charge");
+				loader.OutputHandler.Handle(new EmoteOutput(new Emote(_prototype.LoadEmoteBall, loader, loader,
+					Parent, shot, wad), flags: OutputFlags.InnerWrap));
+				return true;
+			}
+			finally
+			{
+				plan.FinalisePlanWithExemptions([Parent, bundle]);
+				if (ComponentItemTransfer.IsDetached(bundle)) floor(bundle);
+			}
+		}
+		finally
+		{
+			if (ComponentItemTransfer.IsDetached(wad)) floor(wad);
+			if (ball is not null && ComponentItemTransfer.IsDetached(ball)) floor(ball);
+		}
+	}
+
+	internal static bool UnpackLoadingBundle(ICharacter loader, IGameItem bundle, IGameItem wad, IGameItem ball)
+	{
+		// Taking one child makes a normal pile swap its last item into the free hand.
+		// Detach and dissolve the exact handoff bundle instead, including a one-wad blank.
+		var pile = bundle.GetItemType<PileGameItemComponent>();
+		bool Intact() => pile is not null && pile.Contents.Count() == (ball is null ? 1 : 2) &&
+			pile.Contents.Any(x => ReferenceEquals(x, wad)) && ComponentUnloadCompletion.OwnedBy(wad, bundle) &&
+			(ball is null || (pile.Contents.Any(x => ReferenceEquals(x, ball)) && ComponentUnloadCompletion.OwnedBy(ball, bundle)));
+		if (!Intact() || !loader.Body.HeldOrWieldedItems.Any(x => ReferenceEquals(x, bundle)) ||
+		    !ReferenceEquals(TakeOnePhysicalItem(loader, bundle), bundle)) return false;
+		if (!Intact()) return false;
+		pile.DissolveUnissuedBundle();
+		return ComponentItemTransfer.IsDetached(wad) && (ball is null || ComponentItemTransfer.IsDetached(ball));
 	}
 
 	private static IGameItem ExtractOnePhysicalItem(IGameItem source)
 	{
-		var stack = source.GetItemType<IStackable>();
-		if (stack is not null && stack.Quantity > 1)
+		if (source.GetItemType<IStackable>() is { Quantity: > 1 })
 		{
-			var split = stack.Split(1);
-			split.Login();
-			split.HandleEvent(EventType.ItemFinishedLoading, split);
-			return split;
+			return ComponentItemTransfer.SplitOne(source);
 		}
 
-		source.ContainedIn?.Take(source);
-		source.InInventoryOf?.Take(source);
-		source.Location?.Extract(source);
-		return source;
+		if (source.ContainedIn is { } container) container.Take(source);
+		else if (source.InInventoryOf is { } holder) holder.Take(source);
+		else if (source.Location is not null) source.Get(null);
+		return ComponentItemTransfer.IsDetached(source) ? source : null;
 	}
 
 	private IInventoryPlan CreateLoadingBundlePlan(ICharacter loader, IGameItem bundle)
@@ -1010,8 +1049,11 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 
 	private IInventoryPlan CreateBoundPlan(ICharacter actor, IInventoryPlanTemplate template)
 	{
+		// Free the supporting hand of a two-handed gun before fetching its cord, tools or ammunition.
 		return new InventoryPlanTemplate(Gameworld, template.Phases.Select(phase =>
-			new InventoryPlanPhaseTemplate(phase.PhaseNumber, phase.Actions.Select(CreateBoundAction)))).CreatePlan(actor);
+			new InventoryPlanPhaseTemplate(phase.PhaseNumber, phase.Actions
+				.OrderByDescending(action => action.OriginalReference?.ToString() == "musket")
+				.Select(CreateBoundAction)))).CreatePlan(actor);
 	}
 
 	private IInventoryPlanAction CreateBoundAction(IInventoryPlanAction action)
@@ -1175,6 +1217,10 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 				if (_matchCord is null)
 				{
 					InstallMatchCord(readier);
+					if (_matchCord is null || !MudSharp.NPC.AI.CommandExecutionScope.TryContinue(readier))
+					{
+						return false;
+					}
 				}
 				MatchLit = true;
 				break;
@@ -1468,11 +1514,10 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
     private double EvaluateFaultChance(ITraitExpression expression, ICharacter actor, IMusketCartridge cartridge,
         bool wadUsed)
     {
-        var weather = actor.Location.CurrentWeather(actor);
         return expression.EvaluateWith(actor, WeaponType.FireTrait, TraitBonusContext.MusketMisfire,
             ("operate", actor.TraitValue(WeaponType.OperateTrait)),
             ("skipclean", NeedsCleaning ? 1.0 : 0.0),
-            ("precipitation", weather?.Precipitation.PrecipitationIntensityForGunpowder() ?? 0.0),
+            ("precipitation", BlackPowderWeaponEnvironment.PrecipitationIntensity(actor)),
             ("gunquality", (int)Parent.Quality),
             ("cartridgeused", _magazineContents.Count == 1 && cartridge is not null ? 1.0 : 0.0),
             ("cartridgequality", _magazineContents.Count == 1 && cartridge is not null
@@ -1483,6 +1528,9 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
             ("wetpowder", _magazineContents.Any(x => x.SurfaceLiquidState.IsWet) ? 1.0 : 0.0),
             ("taploaded", TapLoaded ? 1.0 : 0.0));
     }
+
+	internal static Outcome ShotProjectileOutcome(Outcome shotOutcome, int projectileIndex, double spreadPenalty) =>
+		FirearmMath.ProjectileOutcome(shotOutcome, SingleShot, 0, projectileIndex, spreadPenalty, 1.0);
 
     /// <inheritdoc />
     public void Fire(ICharacter actor, IPerceiver target, Outcome shotOutcome, Outcome coverOutcome, OpposedOutcome defenseOutcome, IBodypart bodypart, IEmoteOutput defenseEmote, IPerceiver originalTarget)
@@ -1806,8 +1854,7 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 					}
 					projectile.Login();
 					if (!Continue() || !ComponentItemTransfer.IsDetached(source) || !completion.IsUnclaimed) return;
-					var projectileOutcome = FirearmMath.ProjectileOutcome(shotOutcome, null, 0, projectileIndex,
-						spreadPenalty, 1.0);
+					var projectileOutcome = ShotProjectileOutcome(shotOutcome, projectileIndex, spreadPenalty);
 					var projectileBodypart = projectileIndex == 0 ? bodypart :
 						(target as IHaveABody)?.Body?.RandomBodyPartGeometry(Orientation.Centre, Alignment.Front, Facing.Front) ?? bodypart;
 					if (!Continue() || !ComponentItemTransfer.IsDetached(source) || !completion.IsUnclaimed) return;
@@ -1904,23 +1951,44 @@ It is classified as {WeaponType.Classification.Describe().Colour(Telnet.Green)}.
 		using var orderedComponentExecution = MudSharp.NPC.AI.CommandExecutionScope.EnterBodyOperation(actor);
 		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
 
+		InstallMatchCord(actor, CreateBoundPlan(actor, _prototype.MatchCordTemplate));
+	}
 
-		var plan = CreateBoundPlan(actor, _prototype.MatchCordTemplate);
+	internal void InstallMatchCord(ICharacter actor, IInventoryPlan plan)
+	{
 		if (plan.PlanIsFeasible() != InventoryPlanFeasibility.Feasible)
 		{
 			return;
 		}
-		var results = plan.ExecuteWholePlan();
-		var source = results.First(x => x.OriginalReference?.ToString() == "matchcord").PrimaryTarget;
-		if (!MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
-		var installed = TakeOnePhysicalItem(actor, source);
-		var previousCord = _matchCord;
-		if (!ComponentItemTransfer.ContainPrepared(installed, Parent, () => ReferenceEquals(_matchCord, previousCord),
-			() => { _matchCord = installed; Changed = true; },
-			() => { if (ReferenceEquals(_matchCord, installed)) { _matchCord = null; Changed = true; } })) return;
-		actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ fit|fits $1 into the match holder of $0 and light|lights its exposed end.",
-			actor, Parent, installed)));
-		plan.FinalisePlanWithExemptions([installed, Parent]);
+		var floor = ComponentUnloadCompletion.PrepareFloorDestination(actor, actor);
+		if (floor is null) return;
+		IGameItem installed = null;
+		try
+		{
+			var result = plan.ExecuteWholePlan().FirstOrDefault(x => x.OriginalReference?.ToString() == "matchcord");
+			if (result?.ActionState != DesiredItemState.Held ||
+			    !MudSharp.NPC.AI.CommandExecutionScope.TryContinue(actor)) return;
+			installed = TakeOnePhysicalItem(actor, result.PrimaryTarget);
+			if (installed is null) return;
+			if (!ComponentItemTransfer.ContainPrepared(installed, Parent, () => _matchCord is null,
+				() => { _matchCord = installed; Changed = true; },
+				() => { if (ReferenceEquals(_matchCord, installed)) { _matchCord = null; Changed = true; } })) return;
+			actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ fit|fits $1 into the match holder of $0 and light|lights its exposed end.",
+				actor, Parent, installed)));
+		}
+		finally
+		{
+			try
+			{
+				if (installed is null) plan.FinalisePlan();
+				else plan.FinalisePlanWithExemptions([installed]);
+			}
+			finally
+			{
+				// Splitting can trigger a callback that invalidates the lock before adoption.
+				if (ComponentItemTransfer.IsDetached(installed)) floor(installed);
+			}
+		}
 	}
 
     #endregion

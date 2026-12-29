@@ -10204,8 +10204,8 @@ Note: There may be additional properties that can be edited depending on the typ
                 job.Changed = true;
             }
 
-            DecimalCounter<ICurrency> jobOwed = job.BackpayOwed;
-            if (jobOwed.Any())
+			var jobOwed = job.BackpayOwed.Where(x => x.Value > 0M).ToList();
+			if (jobOwed.Count > 0)
             {
                 string employer = job.Listing.Employer is ICharacter ch
                     ? ch.PersonalName.GetName(NameStyle.FullName).ColourCharacter()

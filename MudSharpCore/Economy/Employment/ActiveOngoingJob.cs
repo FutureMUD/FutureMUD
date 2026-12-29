@@ -3,6 +3,8 @@ using MudSharp.Character.Name;
 using MudSharp.Community;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Payment;
+using MudSharp.Events;
 using MudSharp.Models;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Date;
@@ -20,8 +22,8 @@ public class ActiveOngoingJob : ActiveJobBase
     }
 
     public ActiveOngoingJob(IJobListing listing, ICharacter character, MudDateTime commenced, MudDateTime? ending,
-        bool alreadyHadClanPosition, IActiveProject? activeProject) : base(listing, character, commenced, ending,
-        alreadyHadClanPosition, activeProject)
+		bool alreadyHadClanPosition, IActiveProject? activeProject, bool alreadyHadClanAppointment = false)
+		: base(listing, character, commenced, ending, alreadyHadClanPosition, activeProject, alreadyHadClanAppointment)
     {
     }
 
@@ -32,8 +34,29 @@ public class ActiveOngoingJob : ActiveJobBase
         dbitem.CurrentPerformance = CurrentPerformance;
     }
 
-    public override void BeginJob()
-    {
+	public override bool TryAddBackpay(decimal amount)
+	{
+		if (IsJobComplete || Listing.IsArchived || Listing is not IOngoingJobListing { PayCurrency: { } currency } ||
+		    JobDueToEnd is not null && JobDueToEnd <= Listing.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime ||
+		    !CashPayment.CanAddCashPayment(currency, BackpayOwed.GetValueOrDefault(currency), amount,
+			    RevenueEarned.GetValueOrDefault(currency)))
+		{
+			return false;
+		}
+
+		BackpayOwed[currency] += amount;
+		Changed = true;
+		return true;
+	}
+
+	public override void BeginJob()
+	{
+		RecordJobStart();
+		Character.HandleEvent(EventType.CharacterStartedJob, Character, Listing.Id, Id);
+	}
+
+	private void RecordJobStart()
+	{
         if (!Character.IsPlayerCharacter || Character.IsGuest)
         {
             return;
@@ -200,13 +223,12 @@ public class ActiveOngoingJob : ActiveJobBase
 
     protected override void EndEmployment()
     {
-        base.EndEmployment();
-        if (Listing.PersonalProject is not null)
-        {
-            IPersonalProject? active =
-                Character.PersonalProjects.FirstOrDefault(x => x.ProjectDefinition == Listing.PersonalProject);
-            active?.Cancel(Character);
-        }
+		var assignment = ActiveProject as IPersonalProject;
+		base.EndEmployment();
+		if (assignment is not null && Character.PersonalProjects.Contains(assignment))
+		{
+			assignment.Cancel(Character);
+		}
     }
 
     public override DecimalCounter<ICurrency> DailyPay()

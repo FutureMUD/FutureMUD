@@ -58,18 +58,26 @@ internal class ClanInviteFunction : BuiltInFunction
             return StatementResult.Error;
         }
 
-        IClanMembership existing = character.ClanMemberships.FirstOrDefault(x => x.Clan == clan);
-        if (existing is not null)
-        {
-            Result = new BooleanVariable(false);
-            return StatementResult.Normal;
-        }
+		var identityId = CharacterInstanceIdentityComparer.IdentityId(character);
+		var existing = clan.Memberships.FirstOrDefault(x => x.MemberId == identityId);
+		if (existing is not null)
+		{
+			var rejoin = existing.IsArchivedMembership;
+			if (rejoin)
+			{
+				ClanMembership.Reactivate(existing, character, rank, rank.Paygrades.FirstOrDefault(),
+					manager is null ? null : CharacterInstanceIdentityComparer.IdentityId(manager));
+			}
+
+			Result = new BooleanVariable(rejoin);
+			return StatementResult.Normal;
+		}
 
         using (new FMDB())
         {
             Models.ClanMembership dbitem = new()
             {
-                CharacterId = CharacterInstanceIdentityComparer.IdentityId(character),
+				CharacterId = identityId,
                 ClanId = clan.Id,
                 RankId = rank.Id,
                 PaygradeId = rank.Paygrades.Any() ? rank.Paygrades.First().Id : (long?)null,

@@ -63,7 +63,7 @@ public partial class ItemSeeder
 			InstallCatalogueItem(spec);
 		}
 
-		SeedEarlyModernCrossbowSpanningTools();
+		SeedCrossbowSpanningTools("earlymodern");
 	}
 
 	private void SeedEarlyModernBlackPowderSupportItems()
@@ -75,30 +75,26 @@ public partial class ItemSeeder
 		}
 	}
 
-	private void SeedEarlyModernCrossbowSpanningTools()
+	private static IEnumerable<CatalogueItemDefinition> CrossbowSpanningToolsForEra(string era)
 	{
-		foreach (var (reference, noun, shortDescription, fullDescription, weight, cost, material, toolTag,
-		         destroyableComponent) in
-		         new[]
-		         {
-			         ("earlymodern_military_tool_cranequin", "cranequin", "a steel cranequin",
-				         "This compact rack-and-pinion cranequin hooks over a crossbow stock and turns through a geared handle to draw an exceptionally heavy prod.",
-				         2900.0, 190.0m, "mild steel", "Cranequin", "Destroyable_HeavyMetal"),
-			         ("earlymodern_military_tool_goats_foot", "lever", "an iron goat's-foot lever",
-				         "This hinged iron goat's-foot lever braces against a crossbow stock and uses its hooked jaws to draw the string with one strong motion.",
-				         1450.0, 80.0m, "wrought iron", "Goat's Foot", "Destroyable_HeavyMetal"),
-			         ("earlymodern_military_tool_spanning_lever", "lever", "a wooden spanning lever",
-				         "This stout wooden spanning lever has an iron hook and reinforced fulcrum, sized to draw a crossbow by controlled leverage.",
-				         1800.0, 48.0m, "oak", "Lever", "Destroyable_WoodenHeavy"),
-			         ("earlymodern_military_tool_spanning_hook", "hook", "an iron spanning hook",
-				         "This belt-mounted iron spanning hook catches a crossbow string while the user straightens against the stock to draw it.",
-				         620.0, 32.0m, "wrought iron", "Spanning Hook", "Destroyable_HeavyMetal"),
-			         ("earlymodern_military_tool_windlass", "windlass", "a crossbow windlass",
-				         "This twin-crank windlass uses cords, hooks, and geared drums to span a powerful crossbow steadily and with little wasted effort.",
-				         3400.0, 150.0m, "wrought iron", "Windlass", "Destroyable_HeavyMetal")
-		         })
+		string[] keys =
+		[
+			"earlymodern_military_tool_cranequin",
+			"earlymodern_military_tool_goats_foot",
+			"earlymodern_military_tool_spanning_lever",
+			"earlymodern_military_tool_spanning_hook",
+			"earlymodern_military_tool_windlass"
+		];
+		return keys.Select(key => CompiledAuthoredItemCatalogue.Get(key))
+			.Where(item => item.Metadata.EraAdmissions.Contains(era, StringComparer.OrdinalIgnoreCase));
+	}
+
+	private void SeedCrossbowSpanningTools(string era)
+	{
+		foreach (var tool in CrossbowSpanningToolsForEra(era))
 		{
-			InstallCatalogueItem(CompiledAuthoredItemCatalogue.Get(reference, "SeedEarlyModernCrossbowSpanningTools"));
+			using var module = UseManifestModule(tool.Metadata.Module, tool.Metadata.EraAdmissions.ToArray());
+			InstallCatalogueItem(tool);
 		}
 	}
 

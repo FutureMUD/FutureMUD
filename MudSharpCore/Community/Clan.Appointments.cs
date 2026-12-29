@@ -1,5 +1,6 @@
 using MudSharp.Accounts;
 using MudSharp.Economy.Civil;
+using MudSharp.Economy;
 
 #nullable enable
 
@@ -7,6 +8,14 @@ namespace MudSharp.Community;
 
 public partial class Clan
 {
+	internal static IEnumerable<IActiveJob> JobsGrantingAppointment(IEnumerable<IActiveJob> jobs,
+		IClanMembership member, IAppointment appointment)
+	{
+		return jobs.Where(x => !x.IsJobComplete && !x.AlreadyHadClanAppointment &&
+		                       x.Listing.ClanMembership == member.Clan && x.Listing.ClanAppointment == appointment &&
+		                       CharacterInstanceIdentityComparer.IdentityId(x.Character) == member.MemberId);
+	}
+
 	public void Recall(ICharacter actor, StringStack command)
 	{
 		if (MunicipalService.ManagedClan(Gameworld, Id))
@@ -47,8 +56,7 @@ public partial class Clan
 			actor.OutputHandler.Send("That appointment must have a recall voting prog and a positive voting period configured first.");
 			return;
 		}
-		if (Gameworld.ActiveJobs.Any(x => !x.IsJobComplete && x.Character.Id == target.MemberId &&
-			x.Listing.ClanMembership == this && x.Listing.ClanAppointment == appointment))
+		if (JobsGrantingAppointment(Gameworld.ActiveJobs, target, appointment).Any())
 		{
 			actor.OutputHandler.Send("That person holds the appointment through employment and cannot be recalled from it.");
 			return;
@@ -147,9 +155,7 @@ public partial class Clan
 			return;
 		}
 
-		if (Gameworld.ActiveJobs.Any(x => !x.IsJobComplete &&
-			CharacterInstanceIdentityComparer.SameIdentity(x.Character, actor) &&
-			x.Listing.ClanMembership == this && x.Listing.ClanAppointment == appointment))
+		if (JobsGrantingAppointment(Gameworld.ActiveJobs, membership, appointment).Any())
 		{
 			actor.OutputHandler.Send("You hold that appointment through employment. Leave the job before resigning the appointment.");
 			return;

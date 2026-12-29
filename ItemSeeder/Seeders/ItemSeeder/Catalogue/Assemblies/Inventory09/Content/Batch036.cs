@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_melee_tachi_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9f5f0c4beffb23e523cd22e44a443ee8e39f6a6762d583367712576e91f06395"),
 		new("item", "earlymodern_military_melee_tachi_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdaa055f64eb9c725a7ebfacd6e3fe1549cce3dc83b8ec5f73f6ac5c9a056c67"),
 		new("item", "earlymodern_military_melee_tanto_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d766982d8b7bbcb485e4e3b7fde5be54d88743336635ce8f5045b32b6e760537"),
 		new("item", "earlymodern_military_melee_tomahawk_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "95f8f3cd4c5c39c3c6442d17de3477fc638ba2d9b77822b87de4d121b4e8d474"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_spanishcolonial_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4f8781748a503c254444c9131951ec96e424474c4b6af845094d305ac49996e2"),
 		new("item", "earlymodern_spanishcolonial_noble_regalia", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7493a58f2c1c48bd80fc591edd4bdb96251901ddbcff3f99edfd6503501da133"),
 		new("item", "earlymodern_steppe_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f463785d079ac7c1f2cdd45bd9ee750761009edda3b20fdb1fdbc0a631151ea2"),
-		new("item", "earlymodern_steppe_noble_regalia", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a932a586b6df166335559c9540b41881e18eea9b05029ad09f0a538a18a61149"),
 	];
 }

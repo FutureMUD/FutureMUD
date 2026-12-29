@@ -36,6 +36,12 @@ Use `ItemManipulationGuard.CanManipulate` in actorful feasibility, diagnostic an
 
 A null actor retains system/load/morph operations. Raw transfer and signal primitives remain available to those operations. Telekinesis supplies an internal actor-specific eligibility scope and revalidates on execution; body inventory requirements still apply. Neural control of internal implants installed in the actor remains non-manual; external endpoints are not exempt. Configured zero-hand instruments, scans of the actor's configured biometric part, projectile resolution and breath-operated blowgun firing use their own capability rules. See [the audit ledger](Physical_Manipulation_Audit.md).
 
+## Single dice and sets
+
+Use the `dice` component for both loose dice and inseparable sets. For a pair of ordinary dice use `template d6` followed by `count 2`. The template replaces the faces and resets their weights. It accepts d4 through d100 and leaves the count alone. The optional `DicePerItem` attribute on `Definition` defaults to 1 and accepts 1 through 100. A stack of three pairs therefore rolls six dice. Use separate items when players should be able to pass one die around.
+
+The face numbers in builder commands start at 1. `face 6 weight 150%` gives that face one and a half times the weight of a face at 100%. The older `face weight 6 150%` order also works. Weights must be finite and non-negative, with a positive finite total. Swapping faces moves their weights with them. Removing a face renumbers the remaining weights and cannot remove the last possible result. The saved weight keys start at 0.
+
 ## Oral consumption emotes
 
 Pill prototypes accept `emote <text|default>` to customise their oral-consumption echo. The emote receives `$0` as the consumed item, `$1` as its optional container and `$2` as its optional table. Missing or empty `ConsumptionEmote` XML retains the normal swallowing echo. Drug dosing, `OnSwallowProg`, consumption events and item deletion retain their native order. This permits oral medicines such as drinkable antidote vials without a parallel consumption system. The `swallowitem(character,item)` prog helper performs native swallowing with character-state, general action-blocking, access and anatomy checks.

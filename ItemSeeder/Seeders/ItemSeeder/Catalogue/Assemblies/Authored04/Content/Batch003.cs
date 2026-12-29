@@ -66,7 +66,7 @@ public static partial class Authored04Stock
 
 	public static CatalogueItemDefinition EarlymodernMilitaryToolCranequin() => new()
 	{
-		Metadata = new("earlymodern_military_tool_cranequin", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.EarlyModern.MilitaryFirearmsUniformsNaval.cs:105", []),
+		Metadata = new("earlymodern_military_tool_cranequin", "shared-preindustrial", ["renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.EarlyModern.MilitaryFirearmsUniformsNaval.cs:105", []),
 		Noun = "cranequin",
 		ShortDescription = "a steel cranequin",
 		LongDescription = null,
@@ -78,7 +78,7 @@ public static partial class Authored04Stock
 		Skinnable = false,
 		HiddenFromPlayers = false,
 		Material = "mild steel",
-		Tags = ["Era / Early Modern Era", "Functions / Military Equipment", "Market / Professional Tools / Standard Tools", "Functions / Military Equipment / Crossbow Spanning Tools / Cranequin"],
+		Tags = ["Era / Renaissance Era", "Era / Early Modern Era", "Functions / Military Equipment", "Market / Professional Tools / Standard Tools", "Functions / Military Equipment / Crossbow Spanning Tools / Cranequin"],
 		Components = ["Holdable", "Destroyable_HeavyMetal"],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -162,7 +162,7 @@ public static partial class Authored04Stock
 
 	public static CatalogueItemDefinition EarlymodernMilitaryToolWindlass() => new()
 	{
-		Metadata = new("earlymodern_military_tool_windlass", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.EarlyModern.MilitaryFirearmsUniformsNaval.cs:105", []),
+		Metadata = new("earlymodern_military_tool_windlass", "shared-preindustrial", ["renaissance", "earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.EarlyModern.MilitaryFirearmsUniformsNaval.cs:105", []),
 		Noun = "windlass",
 		ShortDescription = "a crossbow windlass",
 		LongDescription = null,
@@ -174,7 +174,7 @@ public static partial class Authored04Stock
 		Skinnable = false,
 		HiddenFromPlayers = false,
 		Material = "wrought iron",
-		Tags = ["Era / Early Modern Era", "Functions / Military Equipment", "Market / Professional Tools / Standard Tools", "Functions / Military Equipment / Crossbow Spanning Tools / Windlass"],
+		Tags = ["Era / Renaissance Era", "Era / Early Modern Era", "Functions / Military Equipment", "Market / Professional Tools / Standard Tools", "Functions / Military Equipment / Crossbow Spanning Tools / Windlass"],
 		Components = ["Holdable", "Destroyable_HeavyMetal"],
 		MorphToStableReference = null,
 		MorphEmote = null,

@@ -391,7 +391,7 @@ public partial class CombatSeeder
 			context.SaveChanges();
 		}
 
-		RangedWeaponTypes EnsureRanged(string name, string componentName, string componentType, string donorName,
+		RangedWeaponTypes EnsureRanged(string name, string componentName, string? componentType, string donorName,
 			Action<RangedWeaponTypes>? configure = null, string? meleeDonorName = null)
 		{
 			var donor = context.RangedWeaponTypes.FirstOrDefault(x => x.Name == donorName) ??
@@ -432,6 +432,11 @@ public partial class CombatSeeder
 			ranged.AlwaysRequiresTwoHandsToWield = donor.AlwaysRequiresTwoHandsToWield;
 			configure?.Invoke(ranged);
 			context.SaveChanges();
+
+			if (componentType is null)
+			{
+				return ranged;
+			}
 
 			var meleeElement = meleeDonorName is null
 				? string.Empty
@@ -623,6 +628,11 @@ public partial class CombatSeeder
 		}
 
 
+		var firearms = context.GameItemComponentProtos
+			.Include(x => x.EditableItem)
+			.Where(x => x.Type == "Musket" && x.EditableItem.RevisionStatus == 4)
+			.ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
+
 		if (questionAnswers.TryGetValue("installmuskets", out var installMuskets) &&
 			installMuskets.EqualToAny("yes", "y"))
 		{
@@ -642,14 +652,7 @@ public partial class CombatSeeder
 					throw new InvalidOperationException(
 						$"Cannot seed MusketPaperCartridge_{boreName}: the base cartridge component has no BulletBore value."),
 					System.Globalization.CultureInfo.InvariantCulture);
-				var musketDefinition = context.GameItemComponentProtos
-					.Where(x => x.Type == "Musket")
-					.AsEnumerable()
-					.Select(x => XElement.Parse(x.Definition))
-					.FirstOrDefault(x =>
-						double.TryParse(x.Element("BarrelBore")?.Value, System.Globalization.NumberStyles.Float,
-							System.Globalization.CultureInfo.InvariantCulture, out var musketBore) &&
-						Math.Abs(musketBore - bore) < 0.000001) ??
+				var musketDefinition = FindBoreDonor(firearms, bore) ??
 					throw new InvalidOperationException(
 						$"Cannot seed MusketPaperCartridge_{boreName}: no Musket component has a matching BarrelBore value.");
 				var powderMass = double.Parse(
@@ -693,9 +696,11 @@ public partial class CombatSeeder
 		{
 		XElement CloneDefinition(GameItemComponentProto component) => XElement.Parse(component.Definition);
 		void SetElement(XElement definition, string name, object value) => definition.SetElementValue(name, value);
-		var musketDonor = context.GameItemComponentProtos
-			.FirstOrDefault(x => x.Type == "Musket" && x.EditableItem.RevisionStatus == 4) ??
-			throw new InvalidOperationException("Cannot seed Early Modern muskets because no Musket donor component exists. Run Combat with installmuskets enabled first.");
+		var longGun = context.RangedWeaponTypes.Single(x => x.Name == "Flintlock Musket");
+		var pistol = context.RangedWeaponTypes.Single(x => x.Name == "Flintlock Pistol");
+		var maceId = context.WeaponTypes.Single(x => x.Name == "Mace").Id;
+		added += RepairStockFlintlockLinks(firearms, longGun.Id, pistol.Id, maceId);
+		var matchlocks = EnsureIgnitionSkill(context, "Matchlocks", FirearmAttribute(context));
 		var cartridgeDonor = context.GameItemComponentProtos
 			.FirstOrDefault(x => x.Type == "MusketCartridge" && x.EditableItem.RevisionStatus == 4) ??
 			throw new InvalidOperationException("Cannot seed Early Modern cartridge profiles because no MusketCartridge donor component exists.");
@@ -781,8 +786,27 @@ public partial class CombatSeeder
 		};
 		foreach (var profile in musketProfiles)
 		{
-			var ranged = EnsureRanged(profile.Name.Replace('_', ' '), profile.Name, "Musket", "Flintlock Musket", x =>
+			var isPistol = profile.Name.StartsWith("Pistol_", StringComparison.Ordinal);
+			var isMatchlock = profile.Ignition == "Matchlock";
+			var donor = isPistol ? pistol : longGun;
+			var name = profile.Name.Replace('_', ' ');
+			var ranged = context.RangedWeaponTypes.SingleOrDefault(x => x.Name == name);
+			var definition = FindBoreDonor(firearms, profile.Bore) ??
+			                 throw new InvalidOperationException($"Cannot seed {profile.Name}. No early firearm matches its bore.");
+			var stock = firearms.GetValueOrDefault(profile.Name);
+			if (ranged is not null && stock is not null && IsGeneratedFirearm(stock))
 			{
+				added += RepairStockFirearmProfile(stock, ranged, definition, longGun, isPistol ? pistol : null,
+					isMatchlock ? matchlocks.Id : null, profile.Rifled);
+			}
+
+			ranged ??= EnsureRanged(name, profile.Name, null, donor.Name, x =>
+			{
+				if (isMatchlock)
+				{
+					x.OperateTraitId = matchlocks.Id;
+				}
+
 				if (profile.Rifled)
 				{
 					x.DefaultRangeInRooms += 2;
@@ -793,12 +817,21 @@ public partial class CombatSeeder
 					x.StaminaToFire *= 0.75;
 				}
 			});
-			var definition = CloneDefinition(musketDonor);
+			if (stock is not null)
+			{
+				continue;
+			}
+
 			SetElement(definition, "RangedWeaponType", ranged.Id);
 			SetElement(definition, "BarrelBore", profile.Bore.ToString(System.Globalization.CultureInfo.InvariantCulture));
 			SetElement(definition, "Ignition", profile.Ignition);
 			SetElement(definition, "Rifled", profile.Rifled);
 			SetElement(definition, "RequiresRest", profile.Rested);
+			if (isMatchlock)
+			{
+				SetElement(definition, "LoadEmoteCartridge", MatchlockCartridgeEmote);
+			}
+
 			SetElement(definition, "LoadEmotePowder",
 				"@ pour|pours a small priming charge into the pan of $1, close|closes the pan cover, rest|rests the gun butt-first on the ground, and pour|pours $2 down the barrel.");
 			SetElement(definition, "ReadyEmote", profile.Ignition switch

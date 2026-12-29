@@ -22,6 +22,8 @@ Artillery is deliberately visible and targetable as a local-cell object, not as 
 
 Black-powder loading echoes name the physical tool or consumable used at that stage. Inserted powder, wads, ammunition, primers, match cord, ignition stones, and fuses participate in containment, weight, buoyancy, persistence, deletion, and unloading even when they are not separately listed in a room description. Environmental failure messages distinguish submersion, heavy precipitation, and an atmosphere that cannot sustain a match; vacuum suppresses propagated gunshot and artillery audio.
 
+Inspecting a matchlock shows whether its cord is fitted and lit and whether the lock is ready. Use `unjam [<weapon>]` to work on a held weapon with the matching tool. Omitting the target selects the first jammed weapon in hand. A failed attempt repeats until the user stops, loses the tool or clears the jam. Combat and melee each raise the difficulty.
+
 Firing into the air is a completed ranged action: musket and artillery paths consume their real physical load, return to an empty/unreadied state, and clear any out-of-combat aiming effect rather than leaving a character aiming an empty weapon.
 
 ## Scope
@@ -105,6 +107,12 @@ Mechanical trap parts remain ordinary items with ordinary authored descriptions 
 Explosive trigger components decorate their parent item rather than replacing its authored descriptions. Armed countdown and pin-pull triggers add a conspicuous armed marker to the short description and report the localised remaining duration in the full description. Clock triggers report their exact target through the authored calendar, clock, and timezone. Signal and radio triggers report their armed state without exposing hidden controller logic to an ordinary look. `evaluate` presents the stable authored trigger facts, including permitted delay range, clock basis, signal threshold/activation mode/power requirement, fixed pin delay, and whether disarming is possible.
 
 The commands that change this state accept optional parenthesised player emotes and emit an explicit action echo. New trigger profiles let builders author that echo. `pullpin` must always communicate that its countdown is irreversible; `disarm` must fail clearly when the trigger profile forbids it.
+
+### Dice
+
+`look` shows the face labels and identifies a set containing multiple dice. `roll` draws one independent result for each die in each held item, including stacks and the contents of a bundle. The command takes the count before moving the items so that a stack already on the table cannot add results.
+
+Only a major success on `EvaluateDiceFairnessCheck` adds a fairness assessment to `evaluate`. It compares each label's chance with its chance on the same die with equal face weights. Repeated labels count together, so a die with two blanks can be fair. Multiplying every weight by the same positive factor leaves the assessment unchanged. The assessment names both favoured and disfavoured labels. An inconclusive check leaves the usual item information intact.
 
 ### Decoration ordering
 Decoration ordering matters:

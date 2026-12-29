@@ -26,6 +26,39 @@ namespace MudSharp_Unit_Tests;
 public class FleeMoveTests
 {
 	[TestMethod]
+	[DataRow(true, false, CheckType.FleeMovementUnmountedCheck)]
+	[DataRow(true, true, CheckType.FleeMovementMountedCheck)]
+	[DataRow(false, false, CheckType.PursuitMovementUnmountedCheck)]
+	[DataRow(false, true, CheckType.PursuitMovementMountedCheck)]
+	public void ApplyMovementSpeedCheck_StockFormulaRewardsSuccessWithLessTime(
+		bool fleeing, bool mounted, CheckType expectedCheck)
+	{
+		var f = new Fixture();
+		if (mounted)
+		{
+			f.Actor.SetupGet(x => x.RidingMount).Returns(Mock.Of<ICharacter>());
+		}
+
+		const string key = "CombatMovementSpeedExpression";
+		f.World.Setup(x => x.GetStaticConfiguration(key)).Returns(DefaultStaticSettings.DefaultStaticConfigurations[key]);
+		var check = new Mock<ICheck>();
+		check.SetupGet(x => x.Type).Returns(expectedCheck);
+		f.World.Setup(x => x.GetCheck(expectedCheck)).Returns(check.Object);
+		double Duration(Outcome outcome)
+		{
+			check.SetReturnsDefault(CheckOutcome.SimpleOutcome(expectedCheck, outcome));
+			return f.Actor.Object.ApplyMovementSpeedCheck(1000.0, fleeing);
+		}
+
+		Assert.AreEqual(700.0, Duration(Outcome.MajorPass), 0.001);
+		Assert.AreEqual(900.0, Duration(Outcome.MinorPass), 0.001);
+		Assert.AreEqual(1100.0, Duration(Outcome.MinorFail), 0.001);
+		Assert.AreEqual(1300.0, Duration(Outcome.MajorFail), 0.001);
+		f.World.Setup(x => x.GetStaticConfiguration(key)).Returns("baseSpeed + 7");
+		Assert.AreEqual(1007.0, Duration(Outcome.Pass));
+	}
+
+	[TestMethod]
 	public void Flee_AtRangeWithoutAnExit_DoesNotSucceedAndReportsTheBlockerOnce()
 	{
 		var f = new Fixture();

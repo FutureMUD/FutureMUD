@@ -147,6 +147,14 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
                 Models.ActiveProject dbitem = FMDB.Context.ActiveProjects.Find(Id);
                 if (dbitem != null)
                 {
+					if (this is IPersonalProject)
+					{
+						foreach (var job in FMDB.Context.ActiveJobs.Where(x => x.ActiveProjectId == Id))
+						{
+							job.ActiveProjectId = null;
+						}
+					}
+
                     FMDB.Context.ActiveProjects.Remove(dbitem);
                     FMDB.Context.SaveChanges();
                 }

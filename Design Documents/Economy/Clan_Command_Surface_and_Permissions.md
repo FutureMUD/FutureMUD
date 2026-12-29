@@ -177,6 +177,8 @@ Payroll history requires `CanViewTreasury`. It records nonzero payday accruals, 
 
 `wagebill <clan>` shows an approved household payroll, protected funds, arrears and the projected shortfall to active members with `CanViewTreasury` and to administrators. Personal balances, receipts and amendments require the administrator-only `wagegroup` command. Financial amendments require senior administrator authority. See [NPC wage setup](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages).
 
+The `payday` command includes positive balances for the actor's former service and for current members who have no recurring grade. Neither case advertises a future salary. A former member can collect at the ordinary counter without regaining membership or authority. The paymaster callback runs after a successful payment, once for each paid clan. A supplement it awards remains due for a later collection. A rejected or unfunded claim never fires the callback for that clan.
+
 ### Clan hall cells
 
 `clan hall <clan>`
@@ -243,6 +245,8 @@ That is intentional for now. The priority of this pass was:
 `clan election confirm|veto <id>` routes the decision to the election's owning clan. Only an active holder of the configured confirming appointment (which may belong to another clan), or an administrator, can decide the whole result. External confirmation visibility is restricted to the offices that actor oversees. This does not grant ordinary clan privileges or electoral participation.
 
 `clan resign <clan> <appointment>` routes to the clan and enforces the appointment's resignation flag and employment restriction, then uses the shared dismissal/vacancy path. `clan appoint` and `clan dismiss` also accept the configured confirmation authority across clans when discretionary appointment is enabled. Builder settings, indefinite tenure and the pending/veto lifecycle are detailed in [Clan Elections and External Control](Clan_Elections_and_External_Control.md).
+
+Only a current job that supplied the appointment blocks ordinary resignation, dismissal and recall. A pre-existing office, a new elected term and a separate appointment after dismissal retain their own rules. Ending a job releases its grants once the last supporting job ends. It preserves a membership needed by an independently held office.
 
 Local `clan dismiss` cannot remove an externally appointed holder; an authorised liege must use `clan vassal dismiss`. Non-administrators cannot dismiss themselves through either route: use `clan resign`, which enforces `CanResign` and employment restrictions. Administrators retain their dismissal override.
 

@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_food_aztec_filled_turkey_tamales", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c23c834fdfcf9034f09f2922ff9c8606d8da85f609eadfca9a5511a0c4c1c95"),
 		new("item", "renaissance_food_french_cotignac_quince_box", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c2c7867181032ad44d4b94ad5ab83e05a6a942f0c5c97b6ef86853747a359070"),
 		new("item", "renaissance_food_iberian_escabeche_game_bird", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "830eb4830e7587a5da71f610a3c89321d411aa4fb03cf8a7d1da63860660dfa3"),
 		new("item", "renaissance_food_iberian_escabeche_shellfish", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de1fc3b9fe039334278e1af8053d9a5cdc3dffdf27afb0b1af9e07847433dd0d"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_furniture_msea_drawer_nightstand_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "930a91e039f8168302ea4269294a9cd30d2b621f90eadcec0dbb683cb82a982d"),
 		new("item", "renaissance_furniture_msea_folding_display_stand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb08004535d1a60f6db9784a1cca3eb606b605a11803b4af823c4a12a779252c"),
 		new("item", "renaissance_furniture_msea_hanging_cabinet_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7b73cfe7996c2a4e99bbbb0d8d252d531bcf702bd440864be5e97da05163971"),
-		new("item", "renaissance_furniture_msea_harness_stand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "19cd6e2e8fbb44af700cfa25e39315684db8f1694f6a209870e403392970b94d"),
 	];
 }

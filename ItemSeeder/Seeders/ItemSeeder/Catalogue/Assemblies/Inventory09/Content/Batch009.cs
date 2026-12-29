@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch009() =>
 	[
+		new("craft", "Clothing, footwear and uniforms/make institutional cotton apron for domestic wear [craft_industrialised_clothing_footwear_uniforms_0107_institutional_apron]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0107_institutional_apron"], ItemSeederOwnershipPolicy.StockAggregate, "931e0cd175316d07bb7b58fb0087c443ac99caaaa35c4bfb785bde3b9fe28509"),
 		new("craft", "Clothing, footwear and uniforms/make institutional leather vest for domestic wear [craft_industrialised_clothing_footwear_uniforms_0118_institutional_vest]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0118_institutional_vest"], ItemSeederOwnershipPolicy.StockAggregate, "b335fa61fbc6136fb279e4a81e285623564d6b6cb1f8cac4b5586f1e7d0cf063"),
 		new("craft", "Clothing, footwear and uniforms/make lined leather coat for domestic wear [craft_industrialised_clothing_footwear_uniforms_0194_lined_coat]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0194_lined_coat"], ItemSeederOwnershipPolicy.StockAggregate, "4f383ac0a69a96123ddef04e6ddede28a0eb368b9ef5968e79697a2154ff8d9a"),
 		new("craft", "Clothing, footwear and uniforms/make precision linen scarf for domestic wear [craft_industrialised_clothing_footwear_uniforms_0160_precision_scarf]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0160_precision_scarf"], ItemSeederOwnershipPolicy.StockAggregate, "f78c9aa742e635229dd722a5b204f90c38c475f68a21720a0ce7c46d0c5022b0"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Farming/sort flax stalks for retting", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b9662e1249bc223ccf6992d682f2f6f8ef973c4bfbd139f81a41dc5296eada9"),
 		new("craft", "Food and drink/prepare Maya pit-cooked turkey packet", "crafts", ["renaissance"], ["item:renaissance_food_maya_achiote_turkey_pit_packet"], ItemSeederOwnershipPolicy.StockAggregate, "6355f82b714533c56ace3fd05fd65d1ca2abec9449739156afaa7295cff67d6e"),
 		new("craft", "Food and drink/prepare Ming Buddhist mock goose", "crafts", ["renaissance"], ["item:renaissance_food_ming_buddhist_mock_goose"], ItemSeederOwnershipPolicy.StockAggregate, "ab23274c234d96d7299c07d9a28263ce09a70bf782c1410790f6aa6a1333f0e7"),
-		new("craft", "Food and drink/prepare Renaissance fruit Stollen", "crafts", ["renaissance"], ["item:renaissance_food_german_fruit_stollen_loaf"], ItemSeederOwnershipPolicy.StockAggregate, "ad9b57aa2f767fe6a8049b0e4f8435fadf23317386d3a9a692aac70bda1ecf24"),
 	];
 }

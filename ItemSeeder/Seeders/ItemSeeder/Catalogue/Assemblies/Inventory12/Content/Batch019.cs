@@ -26,6 +26,7 @@ public static partial class Inventory12Stock
 		new("craft", "Parchmentmaking/make nested parchment quire", "crafts", ["antiquity"], ["item:antiquity_parchment_quire"], ItemSeederOwnershipPolicy.StockAggregate, "459205ff7261f3579066dc5c51a962fbb65372205e4683ef45c915ccbd001a2a"),
 		new("craft", "Pottery/bisque fire ceramic vessel blank", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1acd5f492832d4b1e949b99fcd97c030125143f9f173d23c71ee86c060887764"),
 		new("craft", "Pottery/bisque fire tile vessel blank", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d542b029dcc68a1dab384ce99e4265dc07a591220e180fa8eb5f22ebe1d327a"),
+		new("craft", "Pottery/fire an updraft kiln", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:historic_lit_updraft_kiln", "item:historic_updraft_kiln"], ItemSeederOwnershipPolicy.StockAggregate, "14fd764c60401de606155f92d31508a24087b8f8074b323a80d91cf3cb2e637f"),
 		new("craft", "Pottery/form fired clay tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c417050d76e9b87b944d2a37ad01fbf7e9a18201f8c9235c04650e560f49536f"),
 		new("craft", "Pottery/form glazed ceramic tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "65b889eaf025741775ad6b8a260a7f791c0aa82951c9515eca95629dd15b694e"),
 		new("craft", "Pottery/make black two-handled kantharos", "crafts", ["antiquity"], ["item:antiquity_tableware_etruscan_bucchero_kantharos"], ItemSeederOwnershipPolicy.StockAggregate, "77c3215f152f3f17bdbfbe860eb13fd3a535a33654f528071606008ab9e0e11e"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("craft", "Pre-Industrial Foodmaking/make EarlyModern Intermediate intermediate honey catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db73b7bf822167ffbe4582be2058136e14541251e160fc473b9f815e41cc7cc8"),
 		new("craft", "Pre-Industrial Foodmaking/make EarlyModern Prepared egg egg catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20a56c34fc4c0771628d83cf2a73a8e8492fa306b6692eb2dba720d7a20f0315"),
 		new("craft", "Pre-Industrial Foodmaking/make EarlyModern Prepared shellfish fish catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f21f0d10cae8982cbfe689504fea014113919052972823d3d8ff55a8a9fa770"),
-		new("craft", "Pre-Industrial Foodmaking/make Medieval Intermediate intermediate fish catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f20ea77ca005c2d1896011e12f04a184a6a277f759f1d42a9819d3f9bb43d750"),
 	];
 }

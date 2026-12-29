@@ -9351,6 +9351,8 @@ The syntax is:
             dice.Add(targetDice);
         }
 
+        // A stack can merge on landing. Roll only the dice actually held at the start.
+        var results = RollDice(dice);
         actor.Body.Take(target);
         if (surfaceTarget != null)
         {
@@ -9362,15 +9364,24 @@ The syntax is:
             target.InsertAtSource(actor, true);
         }
 
-        List<string> results = new();
-        foreach (IDice die in dice)
+        actor.OutputHandler.Handle($"The results come up as {results.Select(x => x.ColourValue()).ListToString()}.");
+    }
+
+    internal static List<string> RollDice(IEnumerable<IDice> dice)
+    {
+        var results = new List<string>();
+        foreach (var die in dice)
         {
-            for (int i = 0; i < die.Parent.Quantity; i++)
+            var quantity = die.Parent.Quantity;
+            for (var i = 0; i < quantity; i++)
             {
-                results.Add(die.Roll());
+                for (var j = 0; j < die.DicePerItem; j++)
+                {
+                    results.Add(die.Roll());
+                }
             }
         }
 
-        actor.OutputHandler.Handle($"The results come up as {results.Select(x => x.ColourValue()).ListToString()}.");
+        return results;
     }
 }

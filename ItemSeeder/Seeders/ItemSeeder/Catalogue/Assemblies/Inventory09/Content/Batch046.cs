@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_religious_institutional_0035_heavy_duty_screen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_religious_institutional_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "38ae3f86ee5b699531c3fdfde3b2d2200e2e83808dbc438d03f566efbeb9489b"),
 		new("item", "industrialised_religious_institutional_0063_workshop_kneeler", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "55b343b48b3c74c64cd063180536a03ac851d443cbfe3833364b20abf41c7709"),
 		new("item", "industrialised_science_education_0002_plain_specimen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f9db92acd243846b38876d55e8b6b88646930844df7f7b3741c3a6e9fc68dd6"),
 		new("item", "industrialised_science_education_0013_reinforced_slide", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c11b683bfef5dc9b84ff32c9891c1556e231186eb42a4b4445b4cd1fbf791587"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_tools_repair_machinery_0053_folding_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b76c4d9539f8ca4034e469160fa01d5719c6931310f80dffa3dd4582d171eef"),
 		new("item", "industrialised_tools_repair_machinery_0105_weatherproof_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "a71ac79de1f5d3910b6b010eaee0a6591c9e3e56cc3a511cd711434a7c425b5c"),
 		new("item", "industrialised_tools_repair_machinery_0121_precision_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3aa2b182793be0c229cb7152fc34b3d744efba23d418b560c9766b4b65f2afe5"),
-		new("item", "industrialised_tools_repair_machinery_0176_stackable_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "880b130a59543fd20c7aba6327d3b9a690d4b6285d102585e049444de9478b56"),
 	];
 }

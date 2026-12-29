@@ -357,6 +357,23 @@ Practical note:
 - names must fit 200 characters and audit reasons 1000, with oversized direct inputs rejected before any debit or period rollover; generated bank withdrawal descriptions are truncated at whole Unicode text-element boundaries to fit 255 characters, while the clan record keeps the full audit reason
 - `clan payroll` shows the 50 newest matching entries. Totals include older entries. Adjustments affect the accrued total and collections appear as positive payments. Zero-paying grades still apply the backpay cap without generating a payday entry. Employment and job records are separate.
 
+### Pay for a completed shift
+
+Check `job preview` as a recruit. A clan salary follows the clan's calendar. Check its rate, date and pay office separately from the listing's own payment terms. `jobs` labels the two amounts when both apply.
+
+For a job offered by invitation, check the invitation in a read-only eligibility prog. `jobs` can evaluate that prog even if the player never applies. Check the listing ID in a `CharacterStartedJob` hook on the employee and clear the invitation there. Declining an application or losing the vacancy then leaves the invitation intact. Use the active job ID if the hook needs to distinguish a later rehire.
+
+If a player signs during character creation, show the duties, pay and membership before they confirm. Put the corresponding start in a job finding room. In its commencement prog, verify that choice and call `startjob(@worker, 42)` once for listing 42. Check the result before issuing property or announcing employment. On failure explain how to check the offer with the clerk. A general login hook could rehire someone who resigned. Keep ordinary offers on the `job apply` and acceptance path.
+
+Use a [finite personal project](../Builder%20Guides/Projects_System_Builder_Workflows.md#pay-for-each-completed-shift) for optional duties. Put the ordinary wage in one place. A job that grants a paid clan rank can set its own regular pay to zero. Choose one debtor for each supplement.
+
+| Debtor | How to credit the worker | Funding and collection |
+| --- | --- | --- |
+| Clan | `addclanbackpay(worker, clan, currency, amount)` | `payday` uses the clan treasury and configured float at an administration room. Include the required paymaster at every advertised counter. |
+| Job listing | `addjobbackpay(worker, listingId, amount)` | The listing settles from its own funds and compatible bank account. Reserve may be partial. Use `job payday` for the funded portion. |
+
+A successful award records the debt. Collection is a separate event. If the same shift also drives a performance formula or an award from the other ledger, the character can earn two payments.
+
 ### Markets, Categories, Influences, Populations, and Shoppers
 The market system becomes useful when the world wants more than fixed shop pricing.
 

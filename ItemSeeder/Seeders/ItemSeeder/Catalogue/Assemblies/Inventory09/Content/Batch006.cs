@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch006() =>
 	[
+		new("craft", "Blacksmithing/make broad bronze lanx", "crafts", ["antiquity"], ["item:antiquity_tableware_italic_lanx_platter"], ItemSeederOwnershipPolicy.StockAggregate, "a659f6dcb423d2d2291f5df03fc660efae0f90abcea5ca2538539550584a446f"),
 		new("craft", "Blacksmithing/make bronze hoop earrings", "crafts", ["antiquity"], ["item:jewellery_bronze_hoop_earrings"], ItemSeederOwnershipPolicy.StockAggregate, "5306b40914d31c29d2c8dfdbfba08c12e9165d1306df763b7fc43b54e68be7ad"),
 		new("craft", "Blacksmithing/make bronze incense censer", "crafts", ["antiquity"], ["item:antiquity_bronze_incense_censer"], ItemSeederOwnershipPolicy.StockAggregate, "21d569ff93845c321c2cf6ebbb12a58887c70a63aa9e75709cdbcc9937f72ac6"),
 		new("craft", "Blacksmithing/make bronze leather awl punch", "crafts", ["antiquity"], ["item:antiquity_leather_awl_punch"], ItemSeederOwnershipPolicy.StockAggregate, "e42f6548004a38dd087bfd8a95203828ddcfd625cd7038c9694a0691c7fe18fa"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Carpentry and joinery/build fitted brassweight trader's box", "crafts", ["renaissance"], ["item:renaissance_trade_west_african_court_brassweight_box"], ItemSeederOwnershipPolicy.StockAggregate, "6f4711ccc5d249cb1caf6079813f8196b13b32408d790b2ea26cd733236ab07f"),
 		new("craft", "Carpentry and joinery/build fixed tankard-washing vat", "crafts", ["renaissance"], ["item:renaissance_furniture_tavern_inn_tankard_washing_vat"], ItemSeederOwnershipPolicy.StockAggregate, "cd54be99faffa862ec0efcda940298413c6c177afa7ce28e122f15b2b3cd7669"),
 		new("craft", "Carpentry and joinery/build flower-head cedar secure door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_plh_secure_door_137"], ItemSeederOwnershipPolicy.StockAggregate, "e75430596eff29db14d0dce4bae842349885967c15cee10218e155a1ff938e6e"),
-		new("craft", "Carpentry and joinery/build flower-head oak lockable door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_kongo_lockable_door_459"], ItemSeederOwnershipPolicy.StockAggregate, "8c3dc6eb6d7ab74e56047db1d82a1195808ffae81a2e7890453f63401b999136"),
 	];
 }

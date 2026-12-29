@@ -181,6 +181,16 @@ public class EventTypeMetadataTests
 				ProgVariableTypes.Number]);
 	}
 
+	[TestMethod]
+	public void CharacterStartedJob_ExposesEmployeeThenListingAndHireIds()
+	{
+		Assert.AreEqual(168, (int)EventType.CharacterStartedJob);
+		AssertEventMetadata(EventType.CharacterStartedJob,
+			["character", "number", "number"],
+			["employee", "listingid", "jobid"],
+			[ProgVariableTypes.Character, ProgVariableTypes.Number, ProgVariableTypes.Number]);
+	}
+
     private static void AssertEventMetadata(EventType eventType, string[] parameterTypes, string[] parameterNames,
         ProgVariableTypes[] progTypes)
     {

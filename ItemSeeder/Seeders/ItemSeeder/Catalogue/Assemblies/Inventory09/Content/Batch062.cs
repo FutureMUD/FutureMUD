@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_jewellery_eon_circlet_163", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f4a3f28753ba373917c57dc80ea45839ded72196d124341ebc737a4541e224e"),
 		new("item", "renaissance_jewellery_eon_hairpin_162", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1dcbd3cc37655f3c6f91b4d7d6d755805089a9a7401c086be3706edffd339147"),
 		new("item", "renaissance_jewellery_iba_devotional_medal_52", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "77a624abb3262234dded4e4455f83ed32aa4d4e89fdc224bdeba5ac7e4db98b2"),
 		new("item", "renaissance_jewellery_ind_armlet_547", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b92bc23af0043396eede8c46d51283c42806b0d526dca78f1b1d7ae7f9f0db75"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_medical_public_pump_key", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f969055a51d51022b1354a95b0e9f5eb6a10ba2890acbefa5a142436569cab19"),
 		new("item", "renaissance_medical_suture_needle", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d60ca9b8aa8ea1429ddf86a607467b1214e05fc45828c187b34d94afb8565eb9"),
 		new("item", "renaissance_medical_weapon_salve_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "acea60fdc719fbc91356c2cdecc1c55db5bd6e5c7388e7e8dcbf4286cca35e38"),
-		new("item", "renaissance_military_barbute_open", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a0bc935951a0627a66120af6b33c4fb2fd44a5a6d7d64bad576fbf48b5521828"),
 	];
 }

@@ -132,7 +132,8 @@ public static class DefaultStaticSettings
             { "RangeCountingMode", "pythagoreanround"},
             { "PlayersCanJunk", "true" },
             { "FleeMoveBaseDelay", "1.0"},
-            { "CombatMovementSpeedExpression", "baseSpeed * (1 + (0.1 * degree))" },
+            // Movement speed is a duration. A better check must shorten the crossing time.
+            { "CombatMovementSpeedExpression", "baseSpeed * (1 - (0.1 * degree))" },
 			{ "DualWieldDoubleAttacksEnabled", "false" },
 			{ "DualWieldDoubleAttackWeightMultiplier", "0.25" },
 			{ "DualWieldDoubleAttackRecoveryMultiplier", "1.5" },

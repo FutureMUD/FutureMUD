@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch025() =>
 	[
+		new("craft", "Textile and leather work/tailor $colour broad-sleeved formal robe", "crafts", ["renaissance"], ["item:renaissance_japanese_broadsleeve_formalrobe"], ItemSeederOwnershipPolicy.StockAggregate, "c861d1e4eb3eb048329b764d076e980623987af3209f8eed35aef46959d501a6"),
 		new("craft", "Textile and leather work/tailor $colour fine full dress apron", "crafts", ["renaissance"], ["item:renaissance_western_dress_apron"], ItemSeederOwnershipPolicy.StockAggregate, "4eb4cc862b89961ad4abcab77a3c28b3c67b223b7cf0cfcb1059c88b72b924d6"),
 		new("craft", "Textile and leather work/tailor $colour loose full long kaftan", "crafts", ["renaissance"], ["item:renaissance_ottoman_loose_kaftan"], ItemSeederOwnershipPolicy.StockAggregate, "a5b08bd0e8142740cae3e30d57f607251e34759c9c7c913e6365e3d9d401a22b"),
 		new("craft", "Textile and leather work/tailor $colour paired lower-leg wraps", "crafts", ["renaissance"], ["item:renaissance_shared_clothing_leg_wraps"], ItemSeederOwnershipPolicy.StockAggregate, "2327105f678c02260a729eee920ab002309ca55b1d5d2025b56379fb5ab1c4d1"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Weapons, police and military/make plain cotton baton for domestic security [craft_industrialised_weapons_police_military_0003_plain_baton]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0003_plain_baton"], ItemSeederOwnershipPolicy.StockAggregate, "a8918e74773877edfb488bf45c09bd9acf473a06407b6b3cd5e7d5d212f19cdf"),
 		new("craft", "Weapons, police and military/make portable leather helmet for domestic security [craft_industrialised_weapons_police_military_0058_portable_helmet]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0058_portable_helmet"], ItemSeederOwnershipPolicy.StockAggregate, "822c72fd9a1d7d9d5c0e10cdfa66e008feb0d2ba87433feef01b11d2407267eb"),
 		new("craft", "Weapons, police and military/make weatherproof mild steel pouch for domestic security [craft_industrialised_weapons_police_military_0089_weatherproof_pouch]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0089_weatherproof_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "a7c537a43635b73a25fcfeeefd753486cd3d04f6c1d22193caeed2f3ae5766e0"),
-		new("craft", "Weapons, police and military/make workshop mild steel pouch for domestic security [craft_industrialised_weapons_police_military_0069_workshop_pouch]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0069_workshop_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "98caa5b229af59f36815e407c48fd17785df18ee117a4435308bef57e6deaa3e"),
 	];
 }

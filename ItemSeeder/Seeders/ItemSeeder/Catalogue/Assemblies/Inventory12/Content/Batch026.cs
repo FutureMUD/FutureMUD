@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("craft", "Tools, repair and machinery/make institutional cast iron vise for domestic maintenance [craft_industrialised_tools_repair_machinery_0090_institutional_vise]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0090_institutional_vise"], ItemSeederOwnershipPolicy.StockAggregate, "9dad9c5658d511280ac47d13b35a0cbe58b2d729a87b8272e3aced6e18864fda"),
 		new("craft", "Tools, repair and machinery/make plain cast iron gauge for domestic maintenance [craft_industrialised_tools_repair_machinery_0010_plain_gauge]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0010_plain_gauge"], ItemSeederOwnershipPolicy.StockAggregate, "0c4fda6f6a1b42cb38f2eef50eb158b924f28799e5a38a6dec87be6e202f4f7c"),
 		new("craft", "Tools, repair and machinery/make plain oak plane for domestic maintenance [craft_industrialised_tools_repair_machinery_0007_plain_plane]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0007_plain_plane"], ItemSeederOwnershipPolicy.StockAggregate, "190d416246a0d3552343be9c5abe652fa8484dec3c03b9a926625144897bd951"),
 		new("craft", "Tools, repair and machinery/make portable oak plane for domestic maintenance [craft_industrialised_tools_repair_machinery_0067_portable_plane]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0067_portable_plane"], ItemSeederOwnershipPolicy.StockAggregate, "79e2920a8db9f0bbe845c862e47b9f08400cdbde8a672604273d7d67b052f1cc"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("craft", "Writing and Administration/make merchant roster board", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_merchant_roster_board"], ItemSeederOwnershipPolicy.StockAggregate, "7d58d32ffd1be3da0edd5736d158a18a4e8eef4d20281cca3e89ddfa167bca90"),
 		new("craft", "Writing and Administration/make monastic rule codex", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_monastic_rule_codex"], ItemSeederOwnershipPolicy.StockAggregate, "af0e0e0d30a98f03ee884f7dfc2b97b6da6749df6771f6494f210bdea96bd2bd"),
 		new("craft", "Writing and Administration/make narrow archive tray", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_narrow_archive_tray"], ItemSeederOwnershipPolicy.StockAggregate, "b525529438d8176e6dd5a0d3265cd971fd3ed5b9e89fe1fdc9c42f8c41253eac"),
-		new("craft", "Writing and Administration/make red pigment ink cake", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_red_ink_cake"], ItemSeederOwnershipPolicy.StockAggregate, "b8a92891f36bf71c65f0aa27b074c53c9fead7276062c5393e2b97eae96d6df4"),
 	];
 }

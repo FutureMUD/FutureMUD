@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch008() =>
 	[
+		new("craft", "Carpentry and joinery/build star teak secure door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_secure_door_74"], ItemSeederOwnershipPolicy.StockAggregate, "0f4c53357195a927869c16f839cca1e88abb76a3e90faf1a4f6462de40fba0b9"),
 		new("craft", "Carpentry and joinery/build star-pierced cedar map drawers", "crafts", ["renaissance"], ["item:renaissance_furniture_iba_map_drawers_03"], ItemSeederOwnershipPolicy.StockAggregate, "7d46305044810ac046b574395db2295bc567bf7f525db4b3a0639bc5ee0f9b43"),
 		new("craft", "Carpentry and joinery/build sunburst bamboo screen door", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_nba_screen_90"], ItemSeederOwnershipPolicy.StockAggregate, "7a9f9317bc21e2cb1ddfcd833fc36a8e6d7f4fc2a5af3ae29f4bf7c159d67b49"),
 		new("craft", "Carpentry and joinery/build sunburst brass barred barrier", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_barrier_40"], ItemSeederOwnershipPolicy.StockAggregate, "50dd26153326da7297d17660fea278fd8daf55544477e27632715f39529a38c4"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Clothing, footwear and uniforms/make economy leather vest for domestic wear [craft_industrialised_clothing_footwear_uniforms_0178_economy_vest]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0178_economy_vest"], ItemSeederOwnershipPolicy.StockAggregate, "111f4eecfdb10dd02b67913ab82855269460902adad5dca92d4aeec599999812"),
 		new("craft", "Clothing, footwear and uniforms/make folding leather dress for domestic wear [craft_industrialised_clothing_footwear_uniforms_0066_folding_dress]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0066_folding_dress"], ItemSeederOwnershipPolicy.StockAggregate, "4c495c44ec84d885f7db0c5fc6810bdc2056311221e74eeceba42a8ffa9ca088"),
 		new("craft", "Clothing, footwear and uniforms/make folding wool vest for domestic wear [craft_industrialised_clothing_footwear_uniforms_0073_folding_vest]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0073_folding_vest"], ItemSeederOwnershipPolicy.StockAggregate, "293ea43a10e157525f75941ae972c5985b723c662e33a2d0e45682acf4813610"),
-		new("craft", "Clothing, footwear and uniforms/make institutional cotton apron for domestic wear [craft_industrialised_clothing_footwear_uniforms_0107_institutional_apron]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0107_institutional_apron"], ItemSeederOwnershipPolicy.StockAggregate, "931e0cd175316d07bb7b58fb0087c443ac99caaaa35c4bfb785bde3b9fe28509"),
 	];
 }

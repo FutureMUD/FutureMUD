@@ -19,14 +19,21 @@ namespace MudSharp.Economy
         ICharacter Character { get; }
         MudDateTime JobCommenced { get; }
         MudDateTime? JobDueToEnd { get; }
-        MudDateTime? JobEnded { get; }
+        MudDateTime? JobEnded { get; set; }
+		/// <summary>Start of the claim period when the employer funded a debt after the job ended.</summary>
+		MudDateTime? FinalPayAvailable { get; set; }
         bool IsJobComplete { get; }
-        bool AlreadyHadClanPosition { get; }
+		/// <summary>True if this membership is held independently of the character's jobs.</summary>
+		bool AlreadyHadClanPosition { get; }
+		/// <summary>True if the listed appointment is held independently of the character's jobs.</summary>
+		bool AlreadyHadClanAppointment { get; }
         double FullTimeEquivalentRatio { get; }
         double CurrentPerformance { get; set; }
         DecimalCounter<ICurrency> BackpayOwed { get; }
         DecimalCounter<ICurrency> RevenueEarned { get; }
         IActiveProject? ActiveProject { get; }
+		/// <summary>Record additional wages owed in the listing's pay currency for an active engagement.</summary>
+		bool TryAddBackpay(decimal amount);
         void QuitJob();
         void FireFromJob();
         void FinishFixedTerm();

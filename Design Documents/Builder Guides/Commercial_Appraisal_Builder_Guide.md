@@ -36,6 +36,7 @@ Existing games can configure the same static settings directly. Keep `AppraisalE
 | `auction preview 1` or `appraise lot 1` | Preview or deliberately assess an item lot at its auction house. Property keeps its own preview. |
 | `list buying` | Current offers and demand. A notice identifies shops with quality-sensitive lines. |
 | `sell roll disclosed linen` | Tell the shop the item is an imitation. The optional profile follows `disclosed`. Ordinary payment options still apply. |
+| `commission sell 23 roll disclosed` | Declare the finish on an entrusted item. The price at its actual grade must still meet the commission minimum. |
 | `appraise stock roll` | Inspect stock owned by the local shop as a manager, proprietor or on-duty employee. |
 | `inspect seal letter`, `compare seal letter with stamp`, `inspect calibration scales` | Examine an impression, compare marks or assess an instrument at capacity. A match only establishes consistency of marks. |
 

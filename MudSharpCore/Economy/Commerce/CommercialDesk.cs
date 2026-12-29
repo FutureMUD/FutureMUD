@@ -195,15 +195,32 @@ internal sealed partial class CommercialDesk(ICharacter actor, bool standing)
 	private ICharacter Other(StringStack args) => actor.TargetActor(args.PopSpeech()) ??
 		throw new CommercialRefusal("Choose someone present here.");
 
+	private static IGameItem HeldItem(ICharacter holder, string target)
+	{
+		var item = long.TryParse(target.TrimStart('#'), out var id)
+			? holder.Body.HeldItems.FirstOrDefault(x => x.Id == id) : holder.TargetHeldItem(target);
+		return item ?? throw new CommercialRefusal("Name a held item or use its item number.");
+	}
+
+	internal static (IGameItem Item, bool Disclosed) ReadConsignmentSale(ICharacter seller, StringStack args)
+	{
+		if (args.IsFinished) throw new CommercialRefusal("Specify the held item to sell.");
+		var item = HeldItem(seller, args.PopSpeech());
+		if (args.IsFinished) return (item, false);
+		if (!seller.Gameworld.GetStaticBool("AppraisalEnabled"))
+			throw new CommercialRefusal("Specify one held item to sell.");
+		if (!args.PopSpeech().EqualTo("disclosed") || !args.IsFinished)
+			throw new CommercialRefusal("Use COMMISSION SELL <id> <item> [disclosed].");
+		return (item, true);
+	}
+
 	private IGameItem[] Held(StringStack args)
 	{
 		var items = new List<IGameItem>();
 		while (!args.IsFinished)
 		{
-			var target = args.PopSpeech();
-			var item = long.TryParse(target.TrimStart('#'), out var id)
-				? actor.Body.HeldItems.FirstOrDefault(x => x.Id == id) : actor.TargetHeldItem(target);
-			if (item == null || items.Contains(item)) throw new CommercialRefusal("Name distinct held items or use their item numbers.");
+			var item = HeldItem(actor, args.PopSpeech());
+			if (items.Contains(item)) throw new CommercialRefusal("Name distinct held items or use their item numbers.");
 			items.Add(item);
 		}
 		if (items.Count == 0) throw new CommercialRefusal("Specify the held item or items.");
@@ -259,6 +276,12 @@ internal sealed partial class CommercialDesk(ICharacter actor, bool standing)
 				"fund" => _board.Replenish(actor, b, Money(b.Terms, args)),
 				_ => "See HELP AGREEMENT for the available actions."
 			};
+		if (action == "sell")
+		{
+			var (item, disclosed) = ReadConsignmentSale(actor, args);
+			return _board.Sell(actor, b, item, disclosed);
+		}
+
 		return action switch
 		{
 			"buy" when args.IsFinished => _board.Buy(actor, b),
@@ -269,7 +292,6 @@ internal sealed partial class CommercialDesk(ICharacter actor, bool standing)
 			"collect" => _board.Collect(actor, b),
 			"deliver" => _board.Deliver(actor, b, Held(args)),
 			"return" => _board.Return(actor, b, Held(args)),
-			"sell" => _board.Sell(actor, b, Held(args).First()),
 			"bid" => _board.OfferSale(actor, b, Other(args), Money(b.Terms, args), Held(args)),
 			"propose" => _board.Introduce(actor, b, Other(args), Money(b.Terms, args)),
 			"agree" => _board.Agree(actor, b),

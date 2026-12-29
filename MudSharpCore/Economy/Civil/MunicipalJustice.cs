@@ -88,6 +88,8 @@ internal static partial class MunicipalService
 	private static bool JusticeInterested(ICharacter officer, ICrime crime)
 	{
 		var world = officer.Gameworld;
+		if (DocumentaryRegistry.File(crime) is { } file && DocumentaryRegistry.Interested(officer, file))
+			return true;
 		var id = JusticeIdentity(officer);
 		if (crime.ThirdParty is IGameItem { OwnershipReference: { FrameworkItemType: "Character" } owner } &&
 		    owner.Id == id) return true;
@@ -282,6 +284,7 @@ internal static partial class MunicipalService
 		 crime.AdditionalInformation?.StartsWith("automatic=private-property-entry;", StringComparison.OrdinalIgnoreCase) == true);
 
 	private static bool JusticeIndependentEvidence(ICrime crime, MunicipalJusticeCase item) =>
+		DocumentaryRegistry.Supported(crime) ||
 		item.Testimony.Any(x => x.Supports && x.WitnessId != crime.CriminalId) ||
 		crime.WitnessMemories.Any(x => x.ReportDelivered &&
 			(x.Kind == CrimeWitnessSourceKind.Character && x.SourceId != crime.CriminalId && x.IdentityKnown && x.Reliability >= 0.8 ||
@@ -291,13 +294,15 @@ internal static partial class MunicipalService
 		MunicipalJusticeCase item, ICharacter judge, bool reserve, bool guilty)
 	{
 		if (crime.HasBeenFinalised || item.State != "Claimed" && item.State != "Open" ||
+		    DocumentaryRegistry.ManualOnly(crime) && !DocumentaryRegistry.HumanJudge(judge) ||
 		    !JusticeQualified(world, office, judge, crime, defendant, reserve) ||
 		    !JusticePresent(judge, office.Justice!.CourtRoomId) ||
 		    !JusticePresent(defendant, office.Justice.CourtRoomId) ||
 		    defendant.AffectedBy<OnBail>(crime.LegalAuthority) ||
 		    !JusticeSupport(world, office, crime, defendant, item, judge, out _, out _)) return false;
 		if (guilty && (JusticeNeedsSignorial(office.Justice, crime) && item.SignorialReviewerId is null ||
-		               item.Answer != "admit" && !JusticeIndependentEvidence(crime, item))) return false;
+		               (item.Answer != "admit" || DocumentaryRegistry.ManualOnly(crime)) &&
+		               !JusticeIndependentEvidence(crime, item))) return false;
 		return true;
 	}
 

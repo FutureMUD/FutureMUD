@@ -22,6 +22,7 @@ Account for cash entrusted to an employee. Use the issuing shop for changes. Quo
 #3advance alter <id> <line> "<amount>" <details>#0 falsifies a slip copy.
 #3advance conceal <id> <line>#0 conceals a line. Reworking records can leave traces.
 #3advance return <id> "<amount>"#0 returns actual coins. Leaving employment does not cancel a debt.
+#3advance repay <id> "<amount>"#0 makes restitution after acceptance or a final order. See #3help casefile#0 for complaints.
 #3advance submit <id>#0 submits a balanced statement. A query reopens it for correction.
 #3advance assign <id> <employee|none>#0 lets management appoint or remove a reviewer.
 #3advance audit <id>#0 examines a submitted account. Use #3advance verify <id> <line>#0 at the supplier to compare the counterfoil.

@@ -1,4 +1,4 @@
-﻿using Castle.Components.DictionaryAdapter;
+using Castle.Components.DictionaryAdapter;
 using MoreLinq.Extensions;
 using MudSharp.Community;
 using MudSharp.Construction;
@@ -204,6 +204,7 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
         Gameworld = gameworld;
         _id = zone.Id;
         _name = zone.Name;
+        RevenueOffice = Returns.SalesTaxOffice.Read(zone.SalesTaxOffice);
         Currency = Gameworld.Currencies.Get(zone.CurrencyId);
         _controllingClanId = zone.ControllingClanId;
         _estateAuctionHouseId = zone.EstateAuctionHouseId;
@@ -364,6 +365,7 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
 
     private void ReferenceCalendarOnDaysUpdated()
     {
+        CheckReturnDeadlines();
         Lending.LoanService.DailyUpdate(this);
         foreach (IBank bank in Gameworld.Banks.Where(x => x.EconomicZone == this))
         {
@@ -449,6 +451,7 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
     public override void Save()
     {
         Models.EconomicZone dbitem = FMDB.Context.EconomicZones.Find(Id);
+        dbitem.SalesTaxOffice = RevenueOffice?.Save();
         dbitem.CurrentFinancialPeriodId = CurrentFinancialPeriod?.Id;
         dbitem.ZoneForTimePurposesId = ZoneForTimePurposes.Id;
         dbitem.IntervalModifier = FinancialPeriodInterval.Modifier;
@@ -677,6 +680,7 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
         Changed = true;
 
         decimal salesTaxForgiven = Math.Min(amount, Math.Max(0.0M, _shopsOutstandingSalesTaxes[shop.Id]));
+        RevenueOffice?.Discharge(shop.Id, salesTaxForgiven, _shopsOutstandingSalesTaxes[shop.Id], Returns.SettlementSource.Forgiveness);
         _shopsOutstandingSalesTaxes[shop.Id] -= salesTaxForgiven;
         amount -= salesTaxForgiven;
         decimal profitTaxForgiven = Math.Min(amount, Math.Max(0.0M, _shopsOutstandingProfitTaxes[shop.Id]));
@@ -697,6 +701,7 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
             FinancialPeriodReferenceCalendar.CurrentDateTime, shop);
         shop.AddTransaction(new TransactionRecord(ShopTransactionType.TaxPayment, Currency, shop,
             ZoneForTimePurposes.DateTime(), null, amount, 0.0M, null));
+        RevenueOffice?.Discharge(shop.Id, Math.Min(amount, _shopsOutstandingSalesTaxes[shop.Id]), _shopsOutstandingSalesTaxes[shop.Id]);
         if (_shopsOutstandingSalesTaxes[shop.Id] >= amount)
         {
             _shopsOutstandingSalesTaxes[shop.Id] -= amount;
@@ -723,18 +728,31 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
 
     public void ReportSalesTaxCollected(IShop shop, decimal amount)
     {
+		if (UsesSalesTaxReturns(shop.Id)) return;
+		var refund = amount < 0M && HasReturnHistory(shop.Id);
 		if (Lending.LoanService.GuardingSettlement)
 		{
+			var previous = RevenueOffice;
+			if (refund) RevenueOffice = previous.Copy();
 			var credit = _shopsTaxesInCredit[shop.Id];
 			var outstanding = _shopsOutstandingSalesTaxes[shop.Id];
 			Lending.LoanService.OnRollback(() =>
 			{
 				_shopsTaxesInCredit[shop.Id] = credit;
 				_shopsOutstandingSalesTaxes[shop.Id] = outstanding;
+				if (refund) RevenueOffice = previous;
 				Changed = true;
 			});
 		}
-        Changed = true;
+		Changed = true;
+		if (refund)
+		{
+			var revised = RevenueOffice.OffsetCredit(shop.Id, _shopsOutstandingSalesTaxes[shop.Id],
+				_shopsTaxesInCredit[shop.Id] - amount);
+			_shopsOutstandingSalesTaxes[shop.Id] = revised.Sales;
+			_shopsTaxesInCredit[shop.Id] = revised.Credit;
+			return;
+		}
         if (_shopsTaxesInCredit[shop.Id] > 0.0M)
         {
             if (_shopsTaxesInCredit[shop.Id] > amount)
@@ -1310,6 +1328,12 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
         sb.AppendLine($"Profit Tax Owed: {Currency.Describe(_shopsOutstandingProfitTaxes[shop.Id], CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         sb.AppendLine($"Sales Tax Owed: {Currency.Describe(_shopsOutstandingSalesTaxes[shop.Id], CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}");
         sb.AppendLine();
+        if (HasReturnHistory(shop.Id) && !actor.IsAdministrator() && !shop.IsManager(actor))
+        {
+            sb.AppendLine("See HELP REVENUE for filed returns and review authority.");
+            actor.OutputHandler.Send(sb.ToString());
+            return true;
+        }
         sb.AppendLine("Financial Period Results:");
         sb.AppendLine();
         sb.AppendLine(StringUtilities.GetTextTable(
@@ -1368,6 +1392,11 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
             return false;
         }
 
+        if (HasReturnHistory(shop.Id) && !actor.IsAdministrator())
+        {
+            actor.OutputHandler.Send("Use REVENUE ASSESS to record an adjustment to a declaration.");
+            return false;
+        }
         decimal outstanding = OutstandingTaxesForShop(shop);
         if (command.SafeRemainingArgument.EqualTo("all"))
         {
@@ -1430,6 +1459,11 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
             DescriptionString = "Changing the calendar for an economic zone",
             AcceptAction = text =>
             {
+                if (RevenueOffice?.Shops.Count > 0)
+                {
+                    actor.OutputHandler.Send("This calendar is required for existing sales tax returns.");
+                    return;
+                }
                 if (Lending.LoanService.NeedsServicing(this))
                 {
                     actor.OutputHandler.Send("Outstanding loans still use this calendar for their payment dates.");
@@ -1538,6 +1572,11 @@ public partial class EconomicZone : SaveableItem, IEconomicZone
 
     private bool BuildingCommandCurrency(ICharacter actor, StringStack command)
     {
+        if (RevenueOffice?.Shops.Count > 0)
+        {
+            actor.OutputHandler.Send("This zone has returns recorded in its existing currency.");
+            return false;
+        }
         if (Lending.LoanService.NeedsServicing(this))
         {
             actor.OutputHandler.Send("Settle outstanding lending business before changing the zone currency.");

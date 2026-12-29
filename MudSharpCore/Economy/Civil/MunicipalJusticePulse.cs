@@ -188,6 +188,7 @@ internal static partial class MunicipalService
 	}
 
 	private static bool JusticeHasStrongEvent(IFuturemud world, Municipality office, ICrime crime, MunicipalJusticeCase item) =>
+		!DocumentaryRegistry.ManualOnly(crime) &&
 		MunicipalJusticeRules.CanDutyConvict(item.Answer == "admit",
 			item.Answer == "dispute" || item.Testimony.Any(x => !x.Supports),
 			office.Justice!.AutomaticVerdictLawIds.Contains(crime.Law.Id),
@@ -203,7 +204,8 @@ internal static partial class MunicipalService
 				Sentence = null }, "Review deadline passed. Interim restraints lifted; finding withdrawn."));
 			return;
 		}
-		if (Seconds(world, office) < item.ReviewNpcAfter) return;
+		// A computer cannot determine intent from an account, or reweigh a judge's reasons on appeal.
+		if (DocumentaryRegistry.ManualOnly(crime) || Seconds(world, office) < item.ReviewNpcAfter) return;
 		var reserve = item.JudgeId == JusticeIdentityOrZero(AtPost(world, office, "ReserveJudge"))
 			? AtPost(world, office, "Judge") : AtPost(world, office, "ReserveJudge");
 		if (reserve is null || JusticeIdentity(reserve) == item.JudgeId ||

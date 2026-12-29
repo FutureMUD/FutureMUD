@@ -1,4 +1,4 @@
-﻿using JetBrains.Annotations;
+using JetBrains.Annotations;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
 using MudSharp.Framework.Save;
@@ -9,6 +9,8 @@ namespace MudSharp.Economy.Shops;
 
 public class TransactionRecord : LateInitialisingItem, ITransactionRecord
 {
+    private readonly string _salesTaxEvidence;
+
     public override string FrameworkItemType => "TransactionRecord";
 
     public override void Save()
@@ -17,6 +19,7 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
         dbitem.MudDateTime = MudDateTime.GetDateTimeString();
         dbitem.RealDateTime = RealDateTime;
         dbitem.Tax = Tax;
+        dbitem.SalesTaxEvidence = _salesTaxEvidence;
         dbitem.PretaxValue = PretaxValue;
         dbitem.ThirdPartyId = ThirdPartyId;
         dbitem.ShopId = Shop.Id;
@@ -36,6 +39,7 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
         dbitem.RealDateTime = RealDateTime;
         dbitem.PretaxValue = PretaxValue;
         dbitem.Tax = Tax;
+        dbitem.SalesTaxEvidence = _salesTaxEvidence;
         dbitem.ThirdPartyId = ThirdPartyId;
         dbitem.ShopId = Shop.Id;
         dbitem.TransactionType = (int)TransactionType;
@@ -49,7 +53,7 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
     }
 
     public TransactionRecord(ShopTransactionType type, ICurrency currency, IShop shop, MudDateTime mudtime,
-        ICharacter thirdparty, decimal pretaxvalue, decimal tax, IMerchandise merchandise)
+        ICharacter thirdparty, decimal pretaxvalue, decimal tax, IMerchandise merchandise, bool? taxable = null)
     {
         Gameworld = shop.Gameworld;
         Gameworld.SaveManager.AddInitialisation(this);
@@ -63,6 +67,10 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
         PretaxValue = pretaxvalue;
         Tax = tax;
         Merchandise = merchandise;
+        if (type is ShopTransactionType.Sale or ShopTransactionType.Refund && EconomicZone.UsesSalesTaxReturns(shop.Id))
+        {
+            _salesTaxEvidence = Returns.CheckoutEvidence.Capture(merchandise?.ListDescription, tax, taxable);
+        }
     }
 
     public TransactionRecord(Models.ShopTransactionRecord record, IShop shop, IFuturemud gameworld)
@@ -79,6 +87,7 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
         ThirdPartyId = record.ThirdPartyId;
         PretaxValue = record.PretaxValue;
         Tax = record.Tax;
+        _salesTaxEvidence = record.SalesTaxEvidence;
         Merchandise = shop.Merchandises.Get(record.MerchandiseId ?? 0L);
     }
 

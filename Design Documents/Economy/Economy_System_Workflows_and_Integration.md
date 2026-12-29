@@ -2,6 +2,38 @@
 
 `builderrefs banktype <id|name>` reports loaded accounts using an account type; `builderrefs prog <id|name>` includes concrete bank account closing progs among its stated providers. These partial reports do not enable account-type deletion or replace account/transaction lifecycle checks. Bank/property/auction helper `capabilities` now reports actual supported operations, and helper lists accept page/limit/count/sort/CSV output options. See the [shared builder guide](../Builder%20Guides/Generic_Editable_Item_Builder_Workflows.md).
 
+## Filing and reviewing sales tax returns
+
+Use independent player characters to test the controls. Staff have broader access.
+
+1. At the public filing counter an administrator uses `revenue setup <zone> <skill> 7 14 6` to set the accounting skill, filing window in game days, payment deadline in game days and review period in calendar months. The payment deadline is an arrears marker. An assessed amount is immediately payable, including by enabled autopay.
+2. At each office, use `revenue post <zone> <appointment> <role>`. Choose an appointment of the zone's controlling clan. Use `register` to read filings, `audit` to examine, query and inspect with consent, `inspect` to inspect without consent and compare buyer evidence, `assess` to decide ordinary assessments or `senior` for all duties. Roles are checked at the office, except during visits. Use `none` to remove a post.
+3. Use `revenue enrol <zone> <shop> standard` or `senior` for a permanent business using the zone currency. Senior review restricts decisions on that firm's returns. Check `revenue policy <zone>`. Use `off` to suspend participation. Already accrued sales still go through close.
+4. At the counter the proprietor can `shop return grant <employee> books|sign|both|none`. Delegation depends on the active contract. A signatory can `shop return mode next` to take personal responsibility for the upcoming close, `manual` for continuing control, or `standing` for automatic honest filing. The default is standing. A missed personal filing is assessed automatically from the original books.
+5. Use `shop returns` and `shop return show <id>`. Compare `shop return books <id> [page]` with `shop return schedule <id> [page] [version]`. Use `prepare`, then `sign` at the business. A current signatory uses `shop return file <id>` at the filing room. A grant to keep the books alone cannot bind the business. A manager can pay with `shop paytax all`. Before the deadline a new prepared and signed version can correct a filing that has not already been decided.
+6. The draft permits an `allowance` for an additional amount of duty claimed back. Give a reason. Use `remove` for a mistaken claim. A trained bookkeeper may `omit` a sale, `classify` a taxed sale as exempt or rework a supporting `copy`. A copy alone does not change duty. Use `restore` to recover the original sale. None of these actions edits a sale or issues a real refund.
+7. At the civic office use `revenue returns`, `overdue`, `show`, `history`, `schedule` and `examine`. A desk examiner can `revenue request <id> books`. The business may `shop return disclose <id> yes` or withdraw consent with `no`. Use `revenue inspect <id>` at the seller and `revenue compare <id> <sale>` at a purchasing business with an independent commercial advance counterfoil.
+8. Use `revenue query <id> <reason>` to request a revision. Use `revenue accept <id> <reason>` for the latest submission or `revenue assess <id> "<total duty>" <reason>` to make an explicit decision. Give the full revised amount, including `0` to waive it. After inspection, `books` uses the recorded figure. An increase above the filed sum needs an inspection of that version. Officials cannot decide their own business. The review deadline ends ordinary amendments and reassessments. It does not forgive unpaid taxes.
+
+See `shop return help` and `help revenue` for the command lists.
+
+## Employee purchase advances
+
+1. At the permanent shop the proprietor or administrator uses `advance setup "<limit>" <skill> manual` or `standing`. Choose an exact coin amount. Standing authorises all current shop employees to `advance draw <purpose>` for the full limit for seven game days. A manager can instead `advance issue <employee> "<amount>" <days> <purpose>` for 1–90 days. The employee uses `advance collect <id>`. An uncollected offer can be cancelled. `advance off` stops new payouts.
+2. After shopping, use `advance purchases <id>`. At the employer attach a sale with `advance receipt <id> <sale>` or declare an unsupported expense with `advance expense <id> "<amount>" <details>`. Deliver the goods separately. Use `advance show <id>`, `advance return <id> "<amount>"` and `advance submit <id>`. Leaving employment or passing the due date does not clear the balance.
+3. Use `amend` to correct a declaration, `void` to withdraw it visibly, and `restore` to recover the supplier version. `alter` changes the presented slip and amount. `conceal` suppresses an entry. Neither erases the journal. See `help advance` for argument order.
+4. Management may `advance assign <id> <employee>` for independent review. Examine with `advance audit <id>` at the employer and `advance verify <id> <line>` at the supplier. Management uses `advance query <id> <reason>` for corrections or `advance accept <id> <reason>` for final settlement. No one decides their own statement. Retain the number for `advance history <id>` after closure.
+
+## Reporting a disputed account
+
+Use the [court setup guide](../Builder%20Guides/Justice_System_Builder_Guide.md#enable-financial-complaints) first. Keep the complaint receipt, the advance or return number and any eventual crime number separate.
+
+1. Report a concern at the desk with `casefile complaint <statement>`. At a municipal counter the usual clerk takes the complaint. Use `casefile refer <receipt>` to refer an oral complaint or attach a record to begin an investigation.
+2. For an advance, use `casefile attach <receipt> advance <id> [version]`. A manager or authorised auditor can attach `till <id>` to document payment. After checking a slip at its supplier, attach `verification <id> <line> [version]`. A borrower can provide their own statement even after dismissal.
+3. At the appropriate revenue post, an independent examiner, assessor, inspector or senior officer can `revenue refer <id> <grounds>`. This forwards a personal filing and its recorded findings. Standing and default assessments cannot be referred this way. A registered reader has no referral power. Use `casefile attach <receipt> return <id> [version] [sale]`, `assessment <id> [version]`, `inspection <id> [version]` or `comparison <id> <sale> [version]` for additional exhibits you are authorised to provide.
+4. Use `casefile list` and `casefile show <receipt> [exhibit]`. A complainant may `casefile settle <receipt> <reason>` before charge. An independent investigator may `casefile decline <receipt> <reason>`. The record retains the decision. Pay separately with `advance return <id> "<sum>"` on an open advance or `advance repay <id> "<sum>"` after acceptance or a final order.
+5. After charge the defence can inspect exhibits, `casefile challenge <receipt> <exhibit> <explanation>` and attach contrary records while evidence remains open. Use the normal court process to answer, appoint counsel and appeal. Reassess duty with the revenue commands whether the court convicts or acquits.
+
 ## Money flows and settlement records
 
 If a loan diagnostic names a missing zone, currency or lender, check the stored contract against that record before retrying the operation. A missing reference does not authorise a replacement lender or a currency conversion.

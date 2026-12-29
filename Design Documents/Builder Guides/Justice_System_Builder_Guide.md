@@ -151,6 +151,19 @@ The first command supplies no item. The second shows the laws that apply with th
 
 For a prohibited-goods law, bind a Boolean prog with Character offender, Character victim and Item item parameters. Refuse a null item before calling `IsTagged(@item, <tag-id>)`. Replace the placeholder with the ID of the court's own tag. Descendant tags also match. Use a dedicated prototype for a prohibited edition or batch. Check a normal item, a restricted item and an item from another authority before enabling the hook. A shop preview can have a different item ID from the purchased article.
 
+## Enable financial complaints
+
+Use this optional workflow when your setting has [employee advances or filed sales tax returns](../Economy/Economy_System_Workflows_and_Integration.md#reporting-a-disputed-account). Configure a court, an accessible complaints desk within the jurisdiction, officers who can accuse, and an independent bench that can convict. With municipal hearings, use the existing authority, zone, courtroom and intake room. Each office needs a distinct authority and desks.
+
+1. Choose manual laws of types `Embezzlement` and `TaxEvasion`. Run `casefile setup <zone> <authority> <intake room> <advance law> <return law>`. Use zero for an unused law. While a subject has participating shops, its selected law is reserved for documented charges across that authority. Give unrelated conduct a separate law if necessary.
+2. Use `casefile enrol <zone> <shop> advance|return|both|none` for each permanent shop. This sets both permissions on that shop. It neither funds the business nor activates tax filing or advances. Check with `casefile policy <zone>`.
+3. Use `casefile limits <zone> <years> <months>` to replace the default two game years for advances and six game months for returns. Use `casefile related <zone> <law>` to toggle an additional eligible fraud, assistance or public integrity offence.
+4. Test with separate characters. An officer can read a referred complaint at the desk without access to the books. For a specific record, a magistrate uses `casefile order <receipt> <officer> <shop> advance|till|inspection <id> <version> <days> <grounds>` with the officer present in court. Use zero for the latest version or a till extract. The named officer uses `casefile produce <zone> <receipt> <order>` at the business within 1–30 game days.
+5. An authorised officer uses `casefile charge <receipt> <exhibit> <person or recorded ID> <law> <grounds>`. Use a visible target or an identity recorded on the papers. For an advance, cite the account. For tax evasion, cite a personally lodged return and identify the responsible preparer, signatory or filer. No role establishes intent. The subject can use `casefile show <receipt> [exhibit]` and `casefile challenge <receipt> <exhibit> <grounds>`.
+6. For embezzlement, use `casefile restitution <receipt> "<permitted expenses>" <reason>`. Enter zero if no expenditure was legitimate. A municipal judge proposes the order during the claimed hearing, then records reasons and rules on the charge. A native-only judge records it after conviction. Payment is a separate act. For example, on an advance of 48 with 34 allowed and 8 already returned, the most recoverable is 6. A payment of 2 before judgment reduces it to 4.
+
+See [documentary proceedings](../Economy/Law_System_Runtime.md#documentary-proceedings) for the limitations, proof rules and appeal behaviour.
+
 ## Staff a patrol and report the case
 
 Give a loaded militia NPC **Enforcer** AI and put them on duty. Use an eligible character matching the Watch filter. Run the final command from a staff character who can see the NPC.

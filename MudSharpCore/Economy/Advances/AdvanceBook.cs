@@ -10,7 +10,8 @@ internal sealed record Expense(decimal Amount, string Details, long? Sale = null
 	string? Receipt = null, decimal? Face = null, int Concealment = 0, bool Removed = false);
 
 internal sealed record BookEntry(long Actor, string Date, string Action, string Note,
-	Expense? Version = null, int Line = 0, bool Private = false);
+	Expense? Version = null, int Line = 0, bool Private = false,
+	MudSharp.RPG.Law.DocumentaryAct? Act = null);
 
 internal sealed class AdvanceBook
 {
@@ -31,7 +32,7 @@ internal sealed class AdvanceBook
 
 	internal bool Editable => State is "Open" or "Queried";
 	internal bool Reviewing => State is "Submitted" or "Queried";
-	internal bool Closed => State is "Accepted" or "Cancelled";
+	internal bool Closed => State is "Accepted" or "Cancelled" or "Restored";
 	internal static AdvanceBook Load(CommercialAdvanceRecord row) =>
 		JsonSerializer.Deserialize<AdvanceBook>(row.Definition) ?? throw new InvalidOperationException("Unreadable advance.");
 
@@ -43,6 +44,9 @@ internal sealed class AdvanceBook
 	}
 
 	internal bool CanReturn(decimal amount) => Editable && amount > 0 && amount <= Amount - Returned;
+
+	internal bool CanRepay(decimal amount, bool ordered) =>
+		(State == "Accepted" || ordered && (Editable || Reviewing)) && amount > 0M && amount <= Amount - Returned;
 
 	internal bool Submit()
 	{

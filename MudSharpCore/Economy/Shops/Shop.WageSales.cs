@@ -8,7 +8,7 @@ using MudSharp.Framework.Save;
 
 namespace MudSharp.Economy.Shops;
 
-internal sealed record WageQuote(IMerchandise Line, GameItem Item, decimal Price, decimal Tax);
+internal sealed record WageQuote(IMerchandise Line, GameItem Item, decimal Price, decimal Tax, bool? Taxable);
 
 public abstract partial class Shop
 {
@@ -36,7 +36,7 @@ public abstract partial class Shop
 		if (quote is not { UnavailableReason: null, TotalPrice: > 0M } || quote.TotalPrice > limit ||
 		    quote.IncludedTax < 0 || quote.TotalPrice != quote.TotalPretaxPrice + quote.IncludedTax) return null;
 		reason = "";
-		return new WageQuote(merch, item, quote.TotalPrice, quote.IncludedTax);
+		return new WageQuote(merch, item, quote.TotalPrice, quote.IncludedTax, (quote as ShopPriceCalculation)?.SaleTerms.Taxable);
 	}
 
 	// This path has a real customer. Book the exchange against their character,
@@ -45,7 +45,7 @@ public abstract partial class Shop
 	{
 		if (!LoanService.GuardingSettlement ||
 		    HouseholdQuote(line, limit, out _) != quote) throw new InvalidOperationException("The wage quote changed.");
-		var (merch, item, price, tax) = quote;
+		var (merch, item, price, tax, taxable) = quote;
 		var purchases = new List<(IGameItem Item, IGameItem Container)>();
 		var removed = 1;
 		if (line.Weight is { } weight && item.GetItemType<ICommodity>() is { } pile && pile.Weight > weight)
@@ -72,7 +72,7 @@ public abstract partial class Shop
 
 		LoanService.Credit(this, price, "Wage shopper receipt");
 		var sale = new TransactionRecord(ShopTransactionType.Sale, Currency, this,
-			CurrentLocations.First().DateTime(), owner, price - tax, tax, merch);
+			CurrentLocations.First().DateTime(), owner, price - tax, tax, merch, taxable);
 		LoanService.OnRollback(() => { _transactionRecords.Remove(sale); Gameworld.SaveManager.Abort(sale); });
 		AddTransaction(sale);
 		EconomicZone.ReportSalesTaxCollected(this, tax);

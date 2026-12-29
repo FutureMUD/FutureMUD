@@ -532,6 +532,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
     {
         if (MunicipalService.ControlsJustice(Gameworld, this)) return;
         List<ICrime> crimes = KnownCrimesForIndividual(criminal).ToList();
+        if (crimes.Any(DocumentaryRegistry.ManualOnly)) return;
         PunishmentResult result = new();
         foreach (ICrime crime in crimes)
         {
@@ -824,7 +825,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         List<ICrime> crimes = new();
         foreach (ILaw law in _lawLookup[crime])
         {
-            if (!law.CanBeAppliedAutomatically)
+            if (!law.CanBeAppliedAutomatically || DocumentaryRegistry.Manages(law))
             {
                 continue;
             }
@@ -947,7 +948,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
         foreach (ILaw law in _lawLookup[crime])
         {
-            if (!law.CanBeAppliedAutomatically)
+            if (!law.CanBeAppliedAutomatically || DocumentaryRegistry.Manages(law))
             {
                 continue;
             }
@@ -1019,7 +1020,8 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
     public void ReportCrime(ICrime crime, ICharacter witness, bool identityKnown, double reliability)
     {
-		if (_resolvedCrimes.Contains(crime) || crime.HasBeenFinalised) return;
+		if (_resolvedCrimes.Contains(crime) || crime.HasBeenFinalised ||
+		    DocumentaryRegistry.Manages(crime.Law) && !_knownCrimes.Contains(crime)) return;
 		if (witness is not null && crime.WitnessMemories.Any(x => x.Kind == CrimeWitnessSourceKind.Character &&
 		    x.SourceId == CharacterInstanceIdentityComparer.IdentityId(witness) && !x.CanRecall(RuntimeClock.UtcNow))) return;
 		ReportCrimeCore(crime, witness, identityKnown, reliability);
@@ -1038,6 +1040,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
 	public void ReportVirtualCrime(ICrime crime, CrimeWitnessMemory source)
 	{
+		if (DocumentaryRegistry.Manages(crime.Law) && !_knownCrimes.Contains(crime)) return;
 		if (source.Kind != CrimeWitnessSourceKind.Virtual || !crime.WitnessMemories.Contains(source) ||
 		    source.ReportDelivered || !source.CanRecall(RuntimeClock.UtcNow) || crime.HasBeenFinalised) return;
 		ReportCrimeCore(crime, null, source.IdentityKnown, source.Reliability);

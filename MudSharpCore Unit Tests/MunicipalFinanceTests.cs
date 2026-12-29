@@ -20,7 +20,7 @@ namespace MudSharp_Unit_Tests;
 [DoNotParallelize]
 public class MunicipalFinanceTests
 {
-	private static (IFuturemud World, MudDateTime Start) CalendarFixture()
+	internal static (IFuturemud World, MudDateTime Start) CalendarFixture()
 	{
 		var world = new Mock<IFuturemud>();
 		world.SetupGet(x => x.SaveManager).Returns(Mock.Of<MudSharp.Framework.Save.ISaveManager>());

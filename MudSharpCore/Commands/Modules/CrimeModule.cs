@@ -427,6 +427,11 @@ The syntax for this command is as follows:
             return;
         }
 
+        if (DocumentaryRegistry.Manages(crime.Law))
+        {
+            actor.OutputHandler.Send("Report this account at the complaints desk. See HELP CASEFILE.");
+            return;
+        }
         ILegalAuthority authority = crime.LegalAuthority;
         if (actor.Location != authority.PrisonLocation &&
             actor.Location.CharactersInImmediateVicinity(actor)
@@ -602,7 +607,7 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
         if (list)
         {
             var possible = legal.Laws.ToList()
-                .Where(x => CanLayCharge(x, role, admin, actor, who, victim, item))
+                .Where(x => !DocumentaryRegistry.Manages(x) && CanLayCharge(x, role, admin, actor, who, victim, item))
                 .Select(x => $"#{x.Id.ToString("F0", actor)} {x.Name}")
                 .ToList();
             actor.OutputHandler.Send(possible.Count == 0
@@ -611,6 +616,11 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
             return;
         }
 
+        if (DocumentaryRegistry.Manages(law))
+        {
+            actor.OutputHandler.Send("Bring financial charges through the complaints desk. See HELP CASEFILE.");
+            return;
+        }
         if (!CanLayCharge(law, role, admin, actor, who, victim, item) ||
             !legal.Laws.Contains(law) || !legal.EnforcementZones.Contains(actor.Location.Zone) ||
             !CommandExecutionScope.TryContinue())
@@ -1361,6 +1371,11 @@ You can combine these options when the law allows them:
             actor.OutputHandler.Send(message);
             return;
         }
+        if (!DocumentaryRegistry.NativeDecision(actor, targetCrime, true, out var refusal))
+        {
+            actor.OutputHandler.Send(refusal);
+            return;
+        }
         actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ convict|convicts $1=0 of $2 and sentence|sentences &1 to $3", actor,
             actor,
             target,
@@ -1520,6 +1535,11 @@ There are the following syntaxes for this command:
 
     internal static void RecordAcquittal(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, ICrime targetCrime)
     {
+        if (!DocumentaryRegistry.NativeDecision(actor, targetCrime, false, out var refusal))
+        {
+            actor.OutputHandler.Send(refusal);
+            return;
+        }
         if (MunicipalService.ControlsJustice(actor.Gameworld, jurisdiction))
         {
             MunicipalService.StageManualJustice(actor, target, jurisdiction, targetCrime, false, null, out var message);
@@ -2002,6 +2022,11 @@ The syntax for this command is simply #3requesttrial#0.", AutoHelp.HelpArg)]
             }
 
             List<ICrime> crimes = jurisdiction.KnownCrimesForIndividual(actor).ToList();
+            if (crimes.Any(DocumentaryRegistry.ManualOnly))
+            {
+                errors.Add("a documentary charge requires a magistrate to hear your case in person");
+                continue;
+            }
             actor.RemoveAllEffects<AwaitingSentencing>(x => x.LegalAuthority == jurisdiction, true);
             actor.OutputHandler.Handle(new EmoteOutput(
                 new Emote(actor.Gameworld.GetStaticString("RequestTrialEmoteOrigin"), actor, actor),
@@ -3218,6 +3243,11 @@ The syntax is as follows:
         List<ICrime> crimes = jurisdiction.KnownCrimesForIndividual(target)
                                           .OrderBy(x => x.RealTimeOfCrime)
                                           .ToList();
+        if (crimes.Any(DocumentaryRegistry.ManualOnly) && !DocumentaryRegistry.HumanJudge(actor))
+        {
+            refusal = "A documentary charge requires a magistrate to preside in person.";
+            return false;
+        }
         if (!crimes.Any())
         {
             refusal = $"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} has no known unfinalised crimes in the {jurisdiction.Name.ColourName()} jurisdiction.";

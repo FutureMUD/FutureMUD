@@ -2940,6 +2940,7 @@ namespace MudSharp.Database
             });
 
             SetupCommercialAdvances(modelBuilder);
+            SetupSalesTaxReturns(modelBuilder);
 
             modelBuilder.Entity<LendingContract>(entity =>
             {

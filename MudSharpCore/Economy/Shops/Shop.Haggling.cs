@@ -69,19 +69,27 @@ public abstract partial class Shop
 
 	/// <summary>Deals apply first. The safe buyback ceiling considers even other customers' and volume discounts.</summary>
 	private decimal ApplyHagglePrice(ICharacter? customer, IMerchandise merchandise,
-		ShopDealApplicability direction, decimal dealAdjustedPrice)
+		ShopDealApplicability direction, decimal dealAdjustedPrice, bool guardQualityPremium)
 	{
-		if (!HaggleService.Enabled(this) || Haggling.ExcludedMerchandise.Contains(merchandise.Id)) return dealAdjustedPrice;
+		if (!HaggleService.Enabled(this) || Haggling.ExcludedMerchandise.Contains(merchandise.Id))
+			return guardQualityPremium ? LimitBuybackPrice(merchandise, dealAdjustedPrice, false) : dealAdjustedPrice;
 		var price = Math.Max(1M, dealAdjustedPrice * (1M + HaggleService.Adjustment(customer, this, merchandise, direction)));
-		if (direction != ShopDealApplicability.Buy) return price;
+		return direction == ShopDealApplicability.Buy ? LimitBuybackPrice(merchandise, price, true) : price;
+	}
+
+	private decimal LimitBuybackPrice(IMerchandise merchandise, decimal price, bool negotiable)
+	{
 		var saleDeals = Deals.Where(x => !x.IsExpired && x.Applicability.HasFlag(ShopDealApplicability.Sell) && x.AppliesToMerchandise(merchandise)).ToList();
 		var lowestDeals = saleDeals.Where(x => x.IsCumulative).Sum(x => Math.Min(0M, x.PriceAdjustmentPercentage)) +
 			saleDeals.Where(x => !x.IsCumulative).Select(x => Math.Min(0M, x.PriceAdjustmentPercentage)).DefaultIfEmpty(0M).Min();
-		var lowestResale = Math.Max(1M, merchandise.EffectivePrice * Math.Max(0M, 1M + lowestDeals) * (1M - Haggling.SaleDiscount));
+		// A non-negotiable commodity may be worth a fraction of one base unit per pricing weight.
+		var lowestResale = merchandise.EffectivePrice * Math.Max(0M, 1M + lowestDeals);
+		if (negotiable) lowestResale = Math.Max(1M, lowestResale * (1M - Haggling.SaleDiscount));
 		// Integer merchandise totals truncate. Bound against that actual attainable pretax unit, too.
 		if (merchandise.MerchandiseType != MerchandiseType.Commodity) lowestResale = Math.Truncate(lowestResale);
 		var spread = Math.Clamp(Gameworld.GetStaticDecimal("HaggleMinimumSpread"), 0.000001M, 0.99M);
 		var ceiling = lowestResale * (1M - spread);
-		return ceiling < 1M ? 0M : Math.Min(price, ceiling);
+		return ceiling < 1M && (negotiable || merchandise.MerchandiseType != MerchandiseType.Commodity)
+			? 0M : Math.Max(0M, Math.Min(price, ceiling));
 	}
 }

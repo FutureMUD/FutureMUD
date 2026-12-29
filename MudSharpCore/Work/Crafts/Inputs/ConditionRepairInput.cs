@@ -202,7 +202,7 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
         CompleteInput(item, data);
     }
 
-    public void CompleteInput(IPerceivable item, ICraftInputData data)
+    public void CompleteInput(IPerceivable item, ICraftInputData data, ICharacter actor = null)
     {
 		if (data is EquipmentRepairData equipment)
 		{

@@ -40,6 +40,8 @@ The missing-reference diagnostics for existing loans require no migration or res
 
 System currency pile prototypes can optionally seed a fixed positive, exactly representable starting amount through paired `DefaultCurrency` and `DefaultAmount` definition attributes. This supports authored worldfile cash containers without changing generic pile creation or persisted item reloads; it is prototype configuration, not a builder editing surface.
 
+Both skill installers supply the separate commercial appraisal check. The optional [Commercial Appraisal](../Builder%20Guides/Commercial_Appraisal_Builder_Guide.md) package enables it for players, reuses an existing skill or creates one, and adds a disabled paper example where stock materials are present. A world must supply its own commodity references, profession and tool associations, shop purchasing rules, discovery handler and character teaching or starting grants. Appraisal does not change a lender's collateral policy.
+
 Haggle is generic runtime support with opt-in static defaults. SkillPackageSeeder creates the dedicated improving `HaggleCheck` using a variable trait; operators or later content seeders select `HaggleTraitId`. No setting-specific Haggle trait, shopkeeper, retail shop, merchandise exclusions or employee grants are installed automatically. Shop configuration is nullable XML in a dedicated column, preserving existing shop behaviour until whole-game enablement. The accompanying code-first migration and refreshed installer blank snapshot must ship together.
 
 This document explains:

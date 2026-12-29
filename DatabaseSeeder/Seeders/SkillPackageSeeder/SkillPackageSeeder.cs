@@ -830,6 +830,11 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
                     AddCheck(check, new TraitExpression { Expression = "variable" },
                         templates["Skill Check No Improvement"].Id, Difficulty.Automatic);
                     continue;
+				case CheckType.CommercialAppraisalCheck:
+					if (!context.Checks.Any(x => x.Type == (int)check))
+						AddCheck(check, new TraitExpression { Expression = CommercialAppraisalDefaults.Formula },
+							templates["Skill Check"].Id, Difficulty.Impossible);
+					continue;
 				case CheckType.CommercialExamination:
 				case CheckType.CommercialFalsification:
 				case CheckType.HaggleCheck:

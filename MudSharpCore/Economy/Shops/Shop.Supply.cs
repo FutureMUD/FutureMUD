@@ -24,8 +24,8 @@ public abstract partial class Shop
 	}
 
 	internal (bool Truth, string Reason) CheckConsignment(ICharacter seller, IGameItem item, IMerchandise line,
-		out (decimal Price, decimal Tax, decimal Pretax) quote) =>
-		CheckSale(seller, line, null, item, out quote, consignment: true);
+		out (decimal Price, decimal Tax, decimal Pretax) quote, out bool informed) =>
+		CheckSale(seller, line, null, item, out quote, out informed, consignment: true);
 
 	internal void RecordSupply(ICharacter seller, IGameItem item, decimal payment, IMerchandise? line,
 		decimal tax = 0M)

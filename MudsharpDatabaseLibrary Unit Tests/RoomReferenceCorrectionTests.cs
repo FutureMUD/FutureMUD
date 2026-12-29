@@ -347,6 +347,17 @@ public class RoomReferenceCorrectionTests
 	}
 
 	[TestMethod]
+	[DataRow("AppraisalJudgement", "<Assessment Sample='goods/9000/1/3/0/2' Outcome='5' Skew='0.4' Until='2026-12-28T11:00:00Z'/>")]
+	[DataRow("FalseQuality", "<Claim Creator='9000' Skin='9000'><Purchase Shop='9000' Seller='9000' /></Claim>")]
+	[DataRow("RecognisedQuality", "<Impression>00000000-9000-9000-9000-000000000000</Impression>")]
+	public void CommercialEffects_ContainNoRoomReferences(string factory, string payload)
+	{
+		var xml = $"<Effects><Effect><Type>{factory}</Type>{payload}</Effect></Effects>";
+		var source = factory == "FalseQuality" ? "GameItems #1.EffectData" : "Characters #1.EffectData";
+		Assert.AreSame(xml, RoomReferenceXml.Rewrite(xml, false, Map(), source));
+	}
+
+	[TestMethod]
 	[DataRow("HaggleShopNegotiationState")]
 	[DataRow("HaggleShopPriceEffect")]
 	public void HaggleEffects_StableShopIdsAndNarrative_AreNotRoomReferences(string factory)

@@ -11,6 +11,7 @@ using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Civil;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Appraisal;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
@@ -599,10 +600,16 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         }
     }
 
+	private IGameItemSkin? Presentation(IPerceiver voyeur, PerceiveIgnoreFlags flags) =>
+		(flags.HasFlag(PerceiveIgnoreFlags.TrueDescription)
+			? null
+			: EffectsOfType<IFalseQuality>().FirstOrDefault()?.PresentationFor(voyeur)) ?? Skin;
+
     private string LongDescription(IPerceiver voyeur, bool proper, bool colour, PerceiveIgnoreFlags flags)
     {
         var ignorePosition = flags.HasFlag(PerceiveIgnoreFlags.IgnorePositionInformationForLongDesc);
-        var custom = Skin is { } skin ? skin.LongDescription :
+        var appearance = Presentation(voyeur, flags);
+        var custom = appearance is { } skin ? skin.LongDescription :
             Prototype.OverridesLongDescription ? Prototype.LongDescription : null;
         if (custom != null && PositionTarget == null && PositionEmote == null)
         {
@@ -617,7 +624,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
                 custom.Fullstop()).FluentProper(proper).FluentColourIncludingReset(Prototype.CustomColour ?? Telnet.Green, colour);
         }
 
-        var name = Skin?.Name ?? Name;
+        var name = appearance?.Name ?? Name;
         var ldesc = HowSeen(voyeur, true, DescriptionType.Short, colour, flags);
         if (ignorePosition)
         {
@@ -636,8 +643,10 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
             return (colour ? "something".ColourIncludingReset(Telnet.Green) : "something").FluentProper(proper);
         }
 
-        string description = OverrideSdesc ?? Skin?.ShortDescription ?? Prototype.ShortDescription;
-        if (OverrideSdesc is null && Skin?.ShortDescription is null && voyeur is ICharacter ch)
+        var appearance = Presentation(voyeur, flags);
+        string description = (appearance != Skin ? appearance?.ShortDescription : null) ?? OverrideSdesc ??
+			appearance?.ShortDescription ?? Prototype.ShortDescription;
+        if (OverrideSdesc is null && appearance?.ShortDescription is null && voyeur is ICharacter ch)
         {
             (FutureProg.IFutureProg Prog, string ShortDescription, string FullDescription, string FullDescriptionAddendum) descValue = Prototype.ExtraDescriptions.Where(x => !string.IsNullOrEmpty(x.ShortDescription))
                                      .FirstOrDefault(x => x.Prog.Execute<bool?>(ch) == true);
@@ -690,6 +699,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
             GameItemProtoRevision = Prototype.RevisionNumber,
             MaterialId = 0,
             Quality = (int)_quality,
+            SkinId = _skinId,
             Size = (int)Size,
             PositionId = (int)PositionUndefined.Instance.Id,
             PositionModifier = (int)PositionModifier.None,
@@ -752,11 +762,13 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
             return "You cannot make out anything about it.";
         }
 
-        string description = OverrideDesc ?? Skin?.FullDescription ?? Prototype.FullDescription;
+        var appearance = Presentation(voyeur, flags);
+        string description = (appearance != Skin ? appearance?.FullDescription : null) ?? OverrideDesc ??
+			appearance?.FullDescription ?? Prototype.FullDescription;
 
         if (voyeur is ICharacter ch)
         {
-            if (OverrideDesc is null && Skin?.FullDescription is null)
+            if (OverrideDesc is null && appearance?.FullDescription is null)
             {
                 var descValue = Prototype.ExtraDescriptions
                     .Where(x => !string.IsNullOrEmpty(x.FullDescription))
@@ -871,8 +883,10 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     private string DisplayContents(IPerceiver voyeur, bool colour, PerceiveIgnoreFlags flags)
     {
-        string description = OverrideDesc ?? Skin?.FullDescription ?? Prototype.FullDescription;
-        if (OverrideDesc is null && Skin?.FullDescription is null && voyeur is ICharacter ch)
+        var appearance = Presentation(voyeur, flags);
+        string description = (appearance != Skin ? appearance?.FullDescription : null) ?? OverrideDesc ??
+			appearance?.FullDescription ?? Prototype.FullDescription;
+        if (OverrideDesc is null && appearance?.FullDescription is null && voyeur is ICharacter ch)
         {
             (FutureProg.IFutureProg Prog, string ShortDescription, string FullDescription, string FullDescriptionAddendum) descValue = Prototype.ExtraDescriptions.Where(x => !string.IsNullOrEmpty(x.FullDescription))
                                      .FirstOrDefault(x => x.Prog.Execute<bool?>(ch) == true);
@@ -1217,6 +1231,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         Register(new IgnorantItemOutputHandler(this));
         Prototype = rhs.Prototype;
         _quality = rhs._quality;
+        _skinId = rhs._skinId;
         _overrideMaterial = rhs._overrideMaterial;
         _overrideSdesc = rhs._overrideSdesc;
         _overrideDesc = rhs._overrideDesc;
@@ -1327,6 +1342,11 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
                 CachedMorphTime = Prototype.MorphTimeSpan;
             }
         }
+
+		if (temporary && rhs.EffectsOfType<FalseQuality>().FirstOrDefault() is { } claim)
+		{
+			AddEffect(new FalseQuality(claim, this));
+		}
 
         if (!temporary)
         {
@@ -2565,7 +2585,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
             sb.AppendLine($"{Skin.EditHeader().Colour(Telnet.Cyan)} skin applied.");
         }
 
-        sb.AppendLine($"Its quality is {Quality.Describe().ColourValue()}.");
+        sb.AppendLine($"Its quality is {this.ApparentQuality(actor).Describe().ColourValue()}.");
         sb.AppendLine($"It weighs {actor.Gameworld.UnitManager.Describe(Weight, UnitType.Mass, actor).ColourValue()}.");
         sb.AppendLine($"It is {Size.Describe().Colour(Telnet.Green)} in size.");
         sb.AppendLine($"It is made primarily out of {Material?.MaterialDescription.Colour(Telnet.Green) ?? "an unknown material".Colour(Telnet.Red)}.");
@@ -2603,7 +2623,11 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         }
 
         sb.AppendLine($"It is {percentage.ToString("P0", actor).Colour(colour)} damaged.");
-        if (actor.Currency is not null)
+		if (Gameworld.GetStaticBool("AppraisalEnabled"))
+		{
+			CommercialAppraisal.AppendEvaluation(sb, actor, this);
+		}
+        else if (actor.Currency is not null)
         {
             ITraitDefinition td = actor.Gameworld.Traits.Get(actor.Gameworld.GetStaticLong("AppraiseCommandSkill"));
             if (actor.IsAdministrator() ||
@@ -3157,6 +3181,13 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
             newItem.CopyOwnerFrom(this);
             newItem.OverrideSdesc = OverrideSdesc;
             newItem.OverrideDesc = OverrideDesc;
+			newItem.Quality = RawQuality;
+			newItem.Skin = Skin;
+			newItem.Condition = Condition;
+			if (EffectsOfType<FalseQuality>().FirstOrDefault() is { } claim)
+			{
+				newItem.AddEffect(new FalseQuality(claim, newItem));
+			}
             newItem.GetItemType<ICommodity>().CopySpoilageFrom(commodity);
             commodity.Weight -= weight;
             newItem.Drop(location);

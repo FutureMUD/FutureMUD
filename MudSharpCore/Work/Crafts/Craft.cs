@@ -1581,6 +1581,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                 if (produced is ICraftProductDataWithItems items)
                 {
                     ItemOwnershipService.AssignOwner(items.Products, character);
+					if (product.Value is SimpleProduct simple) simple.ApplyFinish(character, items.Products);
                 }
             }
         }
@@ -1597,6 +1598,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                 if (produced is ICraftProductDataWithItems items)
                 {
                     ItemOwnershipService.AssignOwner(items.Products, character);
+					if (product.Value is SimpleProduct simple) simple.ApplyFinish(character, items.Products);
                 }
             }
         }

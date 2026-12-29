@@ -53,6 +53,7 @@ public abstract partial class Shop
 		}
 
 		var offers = new List<string[]>();
+		var qualitySensitive = false;
 		foreach (var line in Merchandises.Where(x => x.WillBuy).OrderBy(x => x.Name))
 		{
 			if (!string.IsNullOrWhiteSpace(keyword) &&
@@ -71,6 +72,8 @@ public abstract partial class Shop
 				? PriceAndTaxForMerchandiseWeight(actor, line, PricingWeightFor(line), ShopDealApplicability.Buy).TotalPrice
 				: GetPriceCalculation(actor, line, 1, ShopDealApplicability.Buy).TotalPrice;
 			var remaining = RemainingPurchaseCapacity(this, line);
+			if (Gameworld.GetStaticBool("AppraisalEnabled") && Appraisal.AppraisalRules.For(Gameworld).Purchasing(Id, line.Id) is not null)
+				qualitySensitive = true;
 			offers.Add([
 				line.Name,
 				line.ListDescription.ColourObject(),
@@ -96,6 +99,8 @@ public abstract partial class Shop
 		result.AppendLine(StringUtilities.GetTextTable(offers, ["Profile", "Item", "Unit offer", "Min condition", "Wanted"],
 			actor.LineFormatLength, truncatableColumnIndex: 1, colour: Telnet.Yellow, unicodeTable: actor.Account.UseUnicode));
 		result.AppendLine($"Hold the goods and use {"sell <item> [<profile>]".ColourCommand()}. The shop buys whole stacks.");
+		if (qualitySensitive)
+			result.AppendLine("Some offers depend on workmanship. Use " + "sell <item> disclosed [<profile>]".ColourCommand() + " to declare an imitation.");
 		result.Append("The offer for one unit can change with quantity and current deals. Payment depends on available funds.");
 		actor.OutputHandler.Send(result.ToString(), false);
 	}

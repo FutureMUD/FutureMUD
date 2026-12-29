@@ -445,7 +445,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 			{
 				if (input is not ICraftInputOnSuccessfulCompletion completion || _completedInputs.Contains(input.Id)) continue;
 				if (!CanRelease()) return (false, false);
-				completion.CompleteInput(value.Input, value.Data);
+				completion.CompleteInput(value.Input, value.Data, actor);
 				_completedInputs.Add(input.Id);
 			}
 		}

@@ -246,7 +246,8 @@ namespace MudSharp.RPG.Checks
 		MountControlCheck = 243,
 		PoisonResistanceCheck = 244,
 		CommercialExamination = 245,
-		CommercialFalsification = 246
+		CommercialFalsification = 246,
+		CommercialAppraisalCheck = 247
     }
 
     public enum FailIfTraitMissingType

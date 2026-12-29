@@ -232,6 +232,12 @@ The current stock seeder path now covers two useful starting points:
 - `EconomySeeder` for a template economic zone shell, one market, market categories derived from `UsefulSeeder` market tags, seeded weighted combination-category examples for setting-agnostic family baskets, stock influence templates, broader era-specific populations including priestly and monastic households, and matching `SimpleShopper` records
 
 ## Minimum Viable Economy Setup
+### Examining and representing goods
+
+Follow the [commercial appraisal guide](../Builder%20Guides/Commercial_Appraisal_Builder_Guide.md) to configure the skill and reference rates, add a finish to a craft or require a particular grade on an incoming merchandise line. `appraise merchandise` uses current purchasable stock. `appraise lot` uses the local auction house's active items. Neither alters settlement or creates a bid.
+
+Customers can declare an imitation with `sell <item> disclosed [<profile>]`. For later inspection use `appraise stock <item>` under the purchasing shop's employment permissions. Bind `AppraisalDiscoveryProg` only to an idempotent receiver that accepts the sale reference, original seller, shop, item, represented grade, actual grade and seller knowledge. A disclosed sale is ineligible. Evidence of a discrepancy alone does not establish criminal responsibility.
+
 ### Enabling and authoring Haggle
 
 Set `HaggleTraitId` to a real skill, then opt in with `HagglingEnabled`. The dedicated `HaggleCheck` is seeded for new worlds and automatically created with a `variable` formula for existing worlds. Armageddon or another content package can bind its own trait without an engine dependency on that package. `HaggleDefaultDifficulty=Normal`, `HaggleActionDurationSeconds=20`, `HaggleWindowDurationHours=6`, `HaggleNegotiationScope=Shared`, and `HaggleMinimumSpread=0.05` are game-wide configuration. Only the global duration controls expiry.

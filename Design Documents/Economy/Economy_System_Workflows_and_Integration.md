@@ -859,3 +859,15 @@ An unresolved failure appears on the statement, when the failure reason changes 
 ## Municipal warrants and receipts
 
 Use [the council roll](../Builder%20Guides/Municipal_Council_Builder_Guide.md) to decide which exact transfer is authorised. After the vote closes, the treasury checks the approving motion, the current pay period, the unspent allocation or reserve, and the receipt. Both the appointed custodian on duty and authorised players use the same financial checks. An expired resolution cannot shadow a later one with the same terms. See [municipal finance](Municipal_Finance_Runtime.md) for the order, payroll and tax flows.
+
+## Public purchase requests
+
+Use [workshop logistics](Employment_Workshop_Logistics.md#public-first-refusal) for authoring. An independent supplier claims a local order, obtains the goods at their own expense and returns to the buyer. Ordinary customer prices, negotiation and taxes still govern sourcing. The advertised payment stays fixed while the claim is valid. No purchase advance, salary, reimbursement or delivery deposit is generated. Use `list buying` and `sell` for ordinary finished goods buybacks.
+
+## Commercial work and ongoing supply
+
+See [commercial contracts](../Builder%20Guides/Commercial_Contracts_Builder_Guide.md) for worked examples. `orders` shows available local procurement, `orders commissions` lists published one-off work, and `orders agreements` lists standing policies. A personal supply claim transfers a matching lot for the agreed payment. An account-funded agency purchase uses the principal's reserved funds at a named supplier and pays a separate fee. A commissioned transaction does not create a salaried job.
+
+A standing shop policy intercepts matching requirements only. A preferred opportunity passes to the public when its window expires or all eligible preferred contractors become unavailable. Only then can the public window expire into the existing employee plan. An explicitly scheduled institution creates a bounded commitment of its own. Delivery can place goods in a room, consume them, recognise an abstract reserve or split physical goods from consumption. A recorded completion can invoke a game-specific FutureProg after commit.
+
+Use the commission journal and related shop sale, advance or employment reference when reconciling an interruption. An expired claim with paid goods does not issue another purchase. A worker holding commissioned goods can still deliver or return them for review. A failed or missing handover must be resolved separately from a cash advance. Only a recorded loss releases the hold on a missing paid lot.

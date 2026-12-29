@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
+using MudSharp.Economy.Commerce;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using MudSharp.GameItems;
@@ -50,6 +52,10 @@ public static class DefaultStaticSettings
 			{ "DirectionSenseMinimumSightDifficulty", "VeryHard" },
 			{ "DirectionSenseMaximumObscuringWeatherLightMultiplier", "0.3" },
 			{ "HagglingEnabled", "false" },
+			{ "CommercialContractsEnabled", "false" },
+			{ "CommercialTemplates", JsonSerializer.Serialize(CommercialTemplate.Defaults) },
+			{ "PublicSupplyFirstMinutes", "60" },
+			{ "PublicSupplyClaimMinutes", "120" },
 			{ "LoansEnabled", "false" },
 			{ "HaggleNegotiationScope", "Shared" },
 			{ "HaggleWindowDurationHours", "6" },

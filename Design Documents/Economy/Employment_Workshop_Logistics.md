@@ -74,3 +74,23 @@ Test refusal of an excessive quote, a crash after handoff, partial repair, faile
 4. Extend transport to animals only where the world can provide handlers and care.
 
 These are independent builder choices. A small shop can continue to rely on player deliveries and walking trips indefinitely.
+
+## Public first refusal
+
+A permanent shop can offer an approved purchase to independent players before dispatching a worker. Use `shop goals draft risk public <fee>` on a materials or purchased-stock draft. The fee is a maximum margin per lot in the shop currency. Set it to `off` to keep future work with employees. Leave urgent or bespoke runs on employee service.
+
+For material supply use the standard authorise, reserve, purchase, release and direct workshop delivery plan. Check both the shortage of finished goods and the absence of the required input. For purchased stock use the native supplier rule and a destination line with walk-in buying disabled. Counted public restocks default to one article at a time. With commercial contracting enabled, a configured count batch permits several articles on one order. Weighed orders use the shortfall up to the configured batch. Avoid automatic reordering on the receiving line.
+
+A positive supplier quote plus the fee must fit the approved ceiling. The fee shrinks to fit. No margin, no exact cash settlement or insufficient working funds means no public offer. Fund the employment ledger separately from counter cash. Check the till sweep can move receipts back to working funds before stock runs out.
+
+The player supplies one owned lot at the shopfront. Delivery uses the actual item and moves it to the workshop or onto sale stock. A claimed workshop input protects one place in the corresponding finished goods buyback limit. Shared commodity bins defer competing material goals. Staff resume the same task after release or timeout, with an outstanding-need check before spending. A public sale is final, and an independent supplier bears the cost of any goods they keep.
+
+Before committing funds, check that the supplier has a complete, undamaged lot. If a paid delivery stops, inspect the receiving counter, the goal's merchandise and its original storage location. A stockroom assigned to a different business or an input line changed to retail stock needs review before the handover can proceed. Restore the agreed destination or reconcile the original commission before ordering again.
+
+### Bulk procurement
+
+For `buystock` and `buyinputs` use `below <target> batch <lot> reorder <threshold> from <supplier> max <amount>`. A batch can be a count or weight. The reorder point must leave room for the entire batch. For example, a target of 15 kg with a 5 kg lot and 10 kg reorder point waits until stock is at or below 10 kg and orders 5 kg. Omitting the point keeps the original shortfall behaviour. Check storage, transport, available hands and working capital for the whole trip. Existing task plans keep their original amounts.
+
+For workshop input plans, set the trigger on the stored material and the actual batch weight on the purchase step. Keep the maker's minimum at the amount consumed by one craft. A maker with sufficient inputs can continue while someone replenishes the reserve. Shared bins still have one incoming purchase at a time. The approval, purchase and reserve ceilings must cover the larger lot and any fee.
+
+See [commercial contracts](../Builder%20Guides/Commercial_Contracts_Builder_Guide.md) for account funding, standing priority and the rules after the buyer has paid.

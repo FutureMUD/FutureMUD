@@ -70,7 +70,7 @@ internal static partial class LoanService
 				return false;
 			}
 
-			if (item.Owner != actor)
+			if (item.Owner != actor || Commerce.CommercialBoard.Encumbered(item))
 			{
 				error = "The item must be registered as yours before you pledge it.";
 				return false;
@@ -178,7 +178,7 @@ internal static partial class LoanService
 		if (terms.Kind == "Pawn")
 		{
 			var item = actor.Gameworld.TryGetItem(terms.AssetId);
-			if (item is null || !actor.Body.HeldItems.Contains(item) || item.Owner != actor)
+			if (item is null || !actor.Body.HeldItems.Contains(item) || item.Owner != actor || Commerce.CommercialBoard.Encumbered(item))
 			{
 				error = "You must still hold and own the pledged item.";
 				return false;

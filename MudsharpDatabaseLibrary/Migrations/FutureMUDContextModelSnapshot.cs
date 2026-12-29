@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227094659_CivilServiceRegisters";
+    public override string LastMigrationId => "20261229043401_CommercialCommissionsAndAgreements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -8130,6 +8130,303 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("FK_CombatMessages_WeaponAttacks_WeaponAttacks_idx");
 
                 b.ToTable("CombatMessages_WeaponAttacks");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialAdvancePolicy", b =>
+            {
+                b.Property<long>("ShopId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("AuditTraitId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                b.Property<decimal>("Limit")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<bool>("Standing")
+                    .HasColumnType("tinyint(1)");
+
+                b.HasKey("ShopId");
+
+                b.ToTable("CommercialAdvancePolicies");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialAdvanceRecord", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long>("AuditTraitId")
+                    .HasColumnType("bigint");
+
+                b.Property<bool>("Closed")
+                    .HasColumnType("tinyint(1)");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                var definition = b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(definition, "utf8mb4");
+
+                b.Property<long>("EmployeeId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.Property<long>("ShopId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EmployeeId", "Closed");
+
+                b.HasIndex("ShopId", "Closed");
+
+                b.ToTable("CommercialAdvances");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialCargoRecord", b =>
+            {
+                b.Property<long>("ItemId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("ContractId")
+                    .HasColumnType("bigint");
+
+                b.Property<double>("Quantity")
+                    .HasColumnType("double");
+
+                b.HasKey("ItemId");
+
+                b.HasIndex("ContractId");
+
+                b.ToTable("CommercialCargo");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialContractRecord", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long?>("AdvanceId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("AgentId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("AgreementId")
+                    .HasColumnType("bigint");
+
+                b.Property<bool>("Closed")
+                    .HasColumnType("tinyint(1)");
+
+                var definition = b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(definition, "utf8mb4");
+
+                b.Property<long>("PrincipalId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("PrincipalType")
+                    .HasColumnType("int");
+
+                var reference = b.Property<string>("Reference")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("varchar(128)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(reference, "ascii");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.Property<bool>("Standing")
+                    .HasColumnType("tinyint(1)");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AdvanceId")
+                    .IsUnique();
+
+                b.HasIndex("AgreementId");
+
+                b.HasIndex("Reference")
+                    .IsUnique();
+
+                b.HasIndex("AgentId", "Closed");
+
+                b.HasIndex("Closed", "Standing");
+
+                b.HasIndex("PrincipalType", "PrincipalId", "Closed");
+
+                b.ToTable("CommercialContracts");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialCounterfoil", b =>
+            {
+                b.Property<long>("SaleId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("AdvanceId")
+                    .HasColumnType("bigint");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                var description = b.Property<string>("Description")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(description, "utf8mb4");
+
+                b.Property<long>("SupplierId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("SaleId");
+
+                b.HasIndex("AdvanceId");
+
+                b.ToTable("CommercialCounterfoils");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialJournalRecord", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long>("ActorId")
+                    .HasColumnType("bigint");
+
+                b.Property<decimal>("Balance")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                var commitKey = b.Property<string>("CommitKey")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(commitKey, "ascii");
+
+                b.Property<long>("ContractId")
+                    .HasColumnType("bigint");
+
+                var detail = b.Property<string>("Detail")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(detail, "utf8mb4");
+
+                var @event = b.Property<string>("Event")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("varchar(50)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(@event, "ascii");
+
+                b.Property<long>("GameSeconds")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("Revision")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CommitKey")
+                    .IsUnique();
+
+                b.HasIndex("ContractId", "Revision")
+                    .IsUnique();
+
+                b.ToTable("CommercialJournal");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialReceiptRecord", b =>
+            {
+                b.Property<long>("SaleId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("ContractId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                var items = b.Property<string>("Items")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(items, "ascii");
+
+                b.Property<long>("SupplierId")
+                    .HasColumnType("bigint");
+
+                b.Property<decimal>("Total")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.HasKey("SaleId");
+
+                b.HasIndex("ContractId");
+
+                b.ToTable("CommercialReceipts");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialRelationshipRecord", b =>
+            {
+                b.Property<int>("PrincipalType")
+                    .HasColumnType("int");
+
+                b.Property<long>("PrincipalId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                var definition = b.Property<string>("Definition")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(definition, "utf8mb4");
+
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
+
+                b.HasKey("PrincipalType", "PrincipalId", "CharacterId", "CurrencyId");
+
+                b.ToTable("CommercialRelationships");
             });
 
         modelBuilder.Entity("MudSharp.Models.CommoditySpoilageRule", b =>
@@ -32876,6 +33173,42 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("CombatMessage");
 
                 b.Navigation("WeaponAttack");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialCargoRecord", b =>
+            {
+                b.HasOne("MudSharp.Models.CommercialContractRecord", null)
+                    .WithMany()
+                    .HasForeignKey("ContractId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialCounterfoil", b =>
+            {
+                b.HasOne("MudSharp.Models.CommercialAdvanceRecord", null)
+                    .WithMany()
+                    .HasForeignKey("AdvanceId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialJournalRecord", b =>
+            {
+                b.HasOne("MudSharp.Models.CommercialContractRecord", null)
+                    .WithMany()
+                    .HasForeignKey("ContractId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MudSharp.Models.CommercialReceiptRecord", b =>
+            {
+                b.HasOne("MudSharp.Models.CommercialContractRecord", null)
+                    .WithMany()
+                    .HasForeignKey("ContractId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("MudSharp.Models.CommoditySpoilageRule", b =>

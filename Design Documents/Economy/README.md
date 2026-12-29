@@ -20,6 +20,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Markets, impacts and shoppers builder guide](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md)
 - [Building the justice system](../Builder%20Guides/Justice_System_Builder_Guide.md)
 - [Shops, currencies and banking builder guide](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md)
+- [Commercial commissions, standing agreements and institutional demand](../Builder%20Guides/Commercial_Contracts_Builder_Guide.md)
 - [Loans, mortgages and pawnbroking builder guide](../Builder%20Guides/Lending_Builder_Guide.md)
 - [Hotels, restaurants and stables builder guide](../Builder%20Guides/Hospitality_Builder_Guide.md)
 - [Employment hosts builder guide](../Builder%20Guides/Employment_Hosts_Builder_Guide.md)

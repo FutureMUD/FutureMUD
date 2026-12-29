@@ -3621,6 +3621,10 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		{
 			IdempotencyKey = string.IsNullOrWhiteSpace(idempotencyKey) ? string.Empty : idempotencyKey.Trim()
 		};
+		if (task.SourceGoalId is not null)
+		{
+			PublicSupply.TryOpen(task);
+		}
 		Lending.LoanService.PublishOnCommit(() => PublishTask(task));
 		_persistence?.SaveActiveTask(task);
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCreated, authorisedBy,
@@ -3645,6 +3649,11 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		if (task.Status is EmploymentTaskStatus.Completed or EmploymentTaskStatus.Cancelled or EmploymentTaskStatus.Failed)
 		{
 			return false;
+		}
+
+		if (concrete.Provenance.PublicSupply?.CommissionId.HasValue == true)
+		{
+			return false; // Resolve the commissioned funds and custody before releasing the worker plan.
 		}
 
 		reason = string.IsNullOrWhiteSpace(reason) ? "Cancelled by a manager." : reason.Trim();
@@ -3797,7 +3806,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 			return false;
 		}
 
-		if (!concrete.CanResume(out _))
+		if (PublicSupply.Held(concrete) || !concrete.CanResume(out _))
 		{
 			return false;
 		}
@@ -5008,6 +5017,12 @@ public sealed class EmploymentTaskDispatcher
 			return false;
 		}
 
+		if (PublicSupply.Held(concrete))
+		{
+			reason = "Independent suppliers have first refusal on this order.";
+			return false;
+		}
+
 		if (!concrete.CanResume(out reason)) return false;
 
 		var rejectionReasons = new List<string>();
@@ -5090,6 +5105,18 @@ public sealed class EmploymentTaskDispatcher
 		{
 			context.Employer.DebugEmployment($"Could not advance task {task.Name}: unsupported active task implementation.");
 			return EmploymentActionStepResult.Failed("Unsupported active task implementation.");
+		}
+
+		if (PublicSupply.Held(task))
+		{
+			return EmploymentActionStepResult.Blocked("Independent suppliers have first refusal on this order.");
+		}
+
+		if (concrete.NextStepIndex is >= 0 and <= 2 && concrete.CanResume(out _) && !PublicSupply.Needed(concrete))
+		{
+			const string stale = "The buyer no longer needs the advertised supply.";
+			concrete.Employer.TaskBoard.CancelActiveTask(concrete, null, stale);
+			return EmploymentActionStepResult.Blocked(stale);
 		}
 
 		if (!concrete.CanResume(out var recoveryReason))
@@ -5847,7 +5874,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 			? $"No task created. {reason}"
 			: $"Goal is satisfied: {reason}";
 
-	private static bool GoalConditionsSatisfied(IManagerGoal goal, IEmploymentTaskContext context, DateTimeOffset now,
+	internal static bool GoalConditionsSatisfied(IManagerGoal goal, IEmploymentTaskContext context, DateTimeOffset now,
 		out string reason)
 	{
 		var conditions = goal.Configuration.Conditions?.ToList() ?? [];

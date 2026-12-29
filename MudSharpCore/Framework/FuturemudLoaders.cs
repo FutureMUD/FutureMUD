@@ -573,8 +573,14 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             }, ScheduleType.System, TimeSpan.FromMinutes(60),
             "Market Population Heartbeats"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, Economy.Shops.Shop.DoAutopayShopTaxes, ScheduleType.System, TimeSpan.FromMinutes(60), "Shop Autopay Taxes"));
+        Economy.Commerce.CommercialBoard.Load(this);
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this,
-            fm => EmploymentOperationsDispatcher.For(fm).Tick(), ScheduleType.System, TimeSpan.FromMinutes(1),
+            fm =>
+            {
+                if (Economy.Commerce.CommercialBoard.Enabled(fm))
+                    Economy.Commerce.CommercialBoard.For(fm).Tick();
+                EmploymentOperationsDispatcher.For(fm).Tick();
+            }, ScheduleType.System, TimeSpan.FromMinutes(1),
             "Employment Scheduled Rule Evaluation"));
         Chargen.SetupChargen(this);
 		MudSharp.Form.Material.EnvironmentalExposureService.For(this).Refresh();

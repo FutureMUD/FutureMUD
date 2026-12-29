@@ -2747,6 +2747,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     {
         if (ReferenceEquals(this, otherItem)) return false;
 		if (SpellCreationOrigin?.IsTemporary == true || otherItem.SpellCreationOrigin?.IsTemporary == true) return false;
+		if (Economy.Commerce.CommercialBoard.InCustody(this) || Economy.Commerce.CommercialBoard.InCustody(otherItem)) return false;
 		if (Economy.Lending.LoanService.IsRetainedPawn(this) || Economy.Lending.LoanService.IsRetainedPawn(otherItem)) return false;
         if (Deleted || Destroyed || otherItem.Deleted || otherItem.Destroyed ||
 			GetItemType<IStackable>() is { Quantity: <= 0 } || otherItem.GetItemType<IStackable>() is { Quantity: <= 0 })
@@ -2798,6 +2799,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public void Merge(IGameItem otherItem)
     {
+		if (Economy.Commerce.CommercialBoard.InCustody(this) || Economy.Commerce.CommercialBoard.InCustody(otherItem))
+			throw new InvalidOperationException("Entrusted lots must retain their identity.");
 		SpellOwnedItemValuePolicy.RequireOrdinaryValue(this, "merging");
 		SpellOwnedItemValuePolicy.RequireOrdinaryValue(otherItem, "merging");
 		ForeignCustodyTransferContext.EnsureItem(this, destructive: true);
@@ -3136,6 +3139,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public IGameItem DropByWeight(IRoom location, double weight)
     {
+		if (Economy.Commerce.CommercialBoard.SplitsLot(this, weight))
+			throw new InvalidOperationException(Economy.Commerce.CommercialBoard.KeepLot);
 		if (!DropsWholeByWeight(weight)) SpellOwnedItemValuePolicy.RequireOrdinaryValue(this, "splitting");
 		ForeignCustodyTransferContext.EnsureItem(this, destructive: !DropsWholeByWeight(weight));
         if (DropsWholeByWeight(weight))
@@ -3165,6 +3170,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public IGameItem GetByWeight(IBody getter, double weight)
     {
+		if (Economy.Commerce.CommercialBoard.SplitsLot(this, weight))
+			throw new InvalidOperationException(Economy.Commerce.CommercialBoard.KeepLot);
 		if (!DropsWholeByWeight(weight)) SpellOwnedItemValuePolicy.RequireOrdinaryValue(this, "splitting");
 		ForeignCustodyTransferContext.EnsureItem(this, destructive: !DropsWholeByWeight(weight));
         if (DropsWholeByWeight(weight))

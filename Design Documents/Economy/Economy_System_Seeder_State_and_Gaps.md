@@ -474,3 +474,13 @@ Economic transaction search requires the participant lookup indexes and nullable
 ## Optional municipal authority
 
 Municipalities require local choices about jurisdiction, clans, office holders, court procedure, on-duty substitutes, public desks, bank accounts and prices. The [municipal authority guide](../Builder%20Guides/Municipal_Authority_Builder_Guide.md) describes the setup. Existing worlds retain their ordinary payroll unless configured. A game that uses background taxation must choose a turnover estimate and a rate. The municipal service only exempts its explicit in-kind roster from cash accrual. Other NPC wage spending remains a separate design decision.
+
+## Optional public supply
+
+Core static configuration seeds `PublicSupplyFirstMinutes` (60) and `PublicSupplyClaimMinutes` (120) in game minutes, preserving existing values. Zero in either disables new offers. Existing windows keep their stored deadlines. Shops remain employee-only until a builder opts in on an eligible manager goal. World-specific prices, cash transfers, demand, recipients and reserves belong to the game configuration.
+
+## Optional commercial contracting
+
+The core static configuration includes `CommercialContractsEnabled` (false) and `CommercialTemplates`. The eleven starter templates cover purchases, reimbursement, delivery, sale, brokerage, independent supply, preferred supply, purchasing agency, consignment, scheduled supply and carriage. Existing values survive reruns. Templates create no commitments. The blank snapshot includes the contracts, journal, cargo, receipts and relationship tables and their indexes.
+
+World builders supply the shops, eligible authorities, rates, inventory thresholds, lots, locations, coinage, funds and schedules. Use the [commercial contracts guide](../Builder%20Guides/Commercial_Contracts_Builder_Guide.md) to enable and exercise the feature. A virtual payer requires an explicitly authorised clan schedule. The seeder does not simulate end consumers, open an unlimited exchange or authorise automatic warehouse withdrawals.

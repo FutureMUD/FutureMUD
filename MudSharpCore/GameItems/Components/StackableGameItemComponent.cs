@@ -115,6 +115,7 @@ public class StackableGameItemComponent : GameItemComponent, IStackable
 
     public ItemGetResponse CanGet(int quantity)
     {
+        if (!DropsWhole(quantity) && Economy.Commerce.CommercialBoard.InCustody(Parent)) return ItemGetResponse.NoGetEffect;
         return DropsWhole(quantity) ? ItemGetResponse.CanGet : ItemGetResponse.CanGetStack;
     }
 
@@ -141,6 +142,8 @@ public class StackableGameItemComponent : GameItemComponent, IStackable
 	private GameItem SplitCore(int quantity, Func<bool> factsUnchanged = null, Action<GameItem> capture = null)
 	{
 		var source = (GameItem)Parent;
+		if (Economy.Commerce.CommercialBoard.InCustody(source))
+			throw new InvalidOperationException(Economy.Commerce.CommercialBoard.KeepLot);
 		ForeignCustodyTransferContext.EnsureItem(source, destructive: true);
 		source.SettleStackSurface();
 		var originalQuantity = Quantity;

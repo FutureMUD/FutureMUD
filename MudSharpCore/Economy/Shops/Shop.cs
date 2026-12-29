@@ -503,6 +503,11 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void AddToStock(ICharacter actor, IGameItem item, IMerchandise merch)
     {
+		if (ReservedStock(item))
+		{
+			actor?.OutputHandler.Send("Goods held in custody cannot be added to stock.");
+			return;
+		}
         if (EmploymentEquipmentRegister.ContainsRegistered(item))
         {
             actor?.OutputHandler.Send("Release the registered equipment before adding it to stock.");
@@ -636,9 +641,12 @@ public abstract partial class Shop : SaveableItem, IShop
         IGameItem item) => CheckSale(actor, merchandise, method, item, out _);
 
     private (bool Truth, string Reason) CheckSale(ICharacter actor, IMerchandise merchandise, IPaymentMethod method,
-        IGameItem item, out (decimal Price, decimal Tax, decimal Pretax) calculation)
+        IGameItem item, out (decimal Price, decimal Tax, decimal Pretax) calculation, bool consignment = false)
     {
         calculation = default;
+        if (item.IsInProtectedCustody) return (false, "the goods are in sealed custody");
+        if (!consignment && Commerce.CommercialBoard.Encumbered(item))
+            return (false, "entrusted goods can only be sold through their commission");
         if (EmploymentEquipmentRegister.ContainsRegistered(item)) return (false, "the goods include registered equipment");
         if (SpellOwnedItemValuePolicy.ContainsTemporaryValue(item)) return (false, SpellOwnedItemValuePolicy.Refusal);
         if (merchandise is not { WillBuy: true } || !_merchandises.Contains(merchandise) ||
@@ -814,6 +822,7 @@ public abstract partial class Shop : SaveableItem, IShop
     private List<IGameItem> SelectPurchaseStock(ICharacter actor, IMerchandise merchandise, string extraArguments)
     {
         return StockedItems(merchandise)
+			.Where(x => !ReservedStock(x))
             .Where(x => !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x))
             .Where(x => !EmploymentEquipmentRegister.ContainsRegistered(x))
             .Where(x => string.IsNullOrEmpty(extraArguments) || x.HasKeywords(extraArguments.Split('.'), actor, true))
@@ -958,6 +967,7 @@ public abstract partial class Shop : SaveableItem, IShop
         IPaymentMethod method, IEnumerable<IGameItem> exactStockItems)
     {
         List<IGameItem> exactItems = exactStockItems.Distinct().ToList();
+		if (exactItems.Any(ReservedStock)) return (false, "the goods are held in custody");
 		if (exactItems.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (exactItems.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
         if (!merchandise.WillSell)
@@ -1016,11 +1026,8 @@ public abstract partial class Shop : SaveableItem, IShop
                                  ?.ToString() ?? "of an unknown reason");
         }
 
-        var candidateStock = (exactStockItems?.Any() == true
-                ? exactStockItems.Distinct()
-                : StockedItems(merchandise))
-            .Where(x => x.GetItemType<ICommodity>() is { } commodity && merchandise.IsMerchandiseForCommodity(commodity))
-            .ToList();
+        var candidateStock = SelectCommodityStock(merchandise, exactStockItems).ToList();
+		if (candidateStock.Any(ReservedStock)) return (false, "the goods are held in custody");
 		if (candidateStock.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (candidateStock.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
         var stockedIds = StockedItems(merchandise).Select(x => x.Id).ToHashSet();
@@ -1153,7 +1160,7 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper shopper = null)
     {
-        if (!merchandise.WillSell || quantity <= 0 || item.IsInProtectedCustody) return;
+        if (!merchandise.WillSell || quantity <= 0 || ReservedStock(item)) return;
         var calculation = VirtualSaleQuote(merchandise, item, quantity);
         if (calculation is not { UnavailableReason: null }) return;
         SettleVirtualShopper(merchandise, item, quantity, shopper, calculation);
@@ -1162,7 +1169,7 @@ public abstract partial class Shop : SaveableItem, IShop
 	// Preview and checkout must count the same saleable units. Items in a
 	// customer's hands and equipment cannot satisfy a protected reserve.
     private static bool EligibleVirtualStockItem(IGameItem item, IMerchandise merchandise) =>
-        !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null && !item.IsInProtectedCustody &&
+        !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null && !ReservedStock(item) &&
         (merchandise.MerchandiseType == MerchandiseType.Commodity) == (item.GetItemType<ICommodity>() is not null) &&
         !EmploymentEquipmentRegister.ContainsRegistered(item);
 
@@ -1309,11 +1316,7 @@ public abstract partial class Shop : SaveableItem, IShop
     public IEnumerable<IGameItem> BuyCommodityWeight(ICharacter actor, IMerchandise merchandise, double weight,
         IPaymentMethod method, IEnumerable<IGameItem> exactStockItems)
     {
-        var stockedItems = (exactStockItems?.Any() == true
-                ? exactStockItems.Distinct()
-                : StockedItems(merchandise))
-            .Where(x => x.GetItemType<ICommodity>() is { } commodity && merchandise.IsMerchandiseForCommodity(commodity))
-            .ToList();
+        var stockedItems = SelectCommodityStock(merchandise, exactStockItems).ToList();
         return BuyCommodityWeightFromStockedItems(actor, merchandise, weight, method, stockedItems);
     }
 
@@ -1329,7 +1332,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		internal IGameItem Container { get; } = source.ContainedIn;
 		internal long SourceId => source.Id;
 
-		private bool Unchanged() => !source.Deleted && !source.Destroyed &&
+		private bool Unchanged() => !source.Deleted && !source.Destroyed && !ReservedStock(source) &&
 			ReferenceEquals(ComponentItemTransfer.DirectLocationOf(source), _room) &&
 			ReferenceEquals(source.InInventoryOf, _holder) && ReferenceEquals(source.ContainedIn, Container) &&
 			source.OwnershipReference == _owner && source.Quantity == _units &&
@@ -1363,9 +1366,10 @@ public abstract partial class Shop : SaveableItem, IShop
 		}
 	}
 
-    internal static bool DeliverPurchasedItems(ICharacter actor, IEnumerable<IGameItem> items, IPaymentMethod method)
+    internal static bool DeliverPurchasedItems(ICharacter actor, IEnumerable<IGameItem> items, IPaymentMethod method,
+        bool preserveIdentity = false)
     {
-        var separate = method is IShopCheckoutPayment { PreservePurchasedItemIdentity: true };
+        var separate = preserveIdentity || method is IShopCheckoutPayment { PreservePurchasedItemIdentity: true };
         var allHeld = true;
         foreach (var item in items)
         {
@@ -1525,11 +1529,15 @@ public abstract partial class Shop : SaveableItem, IShop
 
 			method.TakePayment(price);
 		}
-		AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this,
-			actor.Location.DateTime(), actor, pretax, tax, merchandise));
+		var receipt = new TransactionRecord(ShopTransactionType.Sale, Currency, this,
+			actor.Location.DateTime(), actor, pretax, tax, merchandise);
+		AddTransaction(receipt);
+		if (method is Commerce.CommercialBoard.PurchasePayment payment) payment.Sale = receipt;
 		EconomicZone.ReportSalesTaxCollected(this, tax);
 
-		var held = DeliverPurchasedItems(actor, boughtItems, method);
+		var witnessed = Commerce.CommercialBoard.Witness(actor, merchandise, method, boughtItems);
+		var held = DeliverPurchasedItems(actor, boughtItems, method, witnessed is not null ||
+			Commerce.CommercialBoard.SeparateSupplyLot(actor, merchandise, boughtItems));
 		if (boughtItems.Count > 0)
 		{
 			actor.OutputHandler.Handle(new EmoteOutput(new Emote("$0 bought $1 from the store for $2.", actor, actor,
@@ -1565,6 +1573,7 @@ public abstract partial class Shop : SaveableItem, IShop
 			if (exact) return [];
 		}
 
+		if (witnessed is not null) Commerce.CommercialBoard.Witnessed(actor, witnessed, receipt, boughtItems);
 		return boughtItems;
 	}
 

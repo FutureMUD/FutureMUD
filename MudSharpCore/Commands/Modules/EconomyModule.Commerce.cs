@@ -64,7 +64,7 @@ Quote prices and names containing spaces. Amounts use the agreed currency. Choos
 	#3commission lodge <id> <items>#0 - deposit existing goods at pickup before issuing a sale or delivery
 	#3commission collect <id>#0 - pick up an entrusted item
 	#3commission deliver|return <id> <held items>#0 - hand over the actual goods
-	#3commission sell <id> <item>#0 - sell on consignment to a shop
+	#3commission sell <id> <item> [disclosed]#0 - sell to a shop, optionally declaring an imitation when appraisal is enabled
 	#3commission bid <id> <buyer> <price> <items>#0 - offer a private sale
 	#3commission propose <id> <supplier> <price>#0 - introduce a supplier on a brokerage commission
 	#3commission agree <id>#0 - pay for a private sale or undertake a brokered delivery

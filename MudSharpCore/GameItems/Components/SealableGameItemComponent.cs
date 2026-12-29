@@ -2,6 +2,7 @@
 
 using MudSharp.Events;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Economy.Appraisal;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.GameItems.Components;
@@ -183,8 +184,7 @@ public class SealableGameItemComponent : GameItemComponent, ISealable
 				: $"{Parent.HowSeen(actor, true)} is not sealed.";
 		}
 
-		var passed = actor.IsAdministrator() ||
-		             actor.Gameworld.GetCheck(CheckType.AppraiseItemCheck).Check(actor, InspectionDifficulty, Parent).IsPass();
+		var passed = CommercialAppraisal.PhysicalInspection(actor, Parent, InspectionDifficulty, "seal");
 		if (!passed)
 		{
 			return _isSealed
@@ -227,7 +227,18 @@ public class SealableGameItemComponent : GameItemComponent, ISealable
 			sb.AppendLine($"Seal Medium: {CurrentSeal.SealMedium.ColourValue()}");
 		}
 
-		sb.AppendLine($"Forgery Difficulty: {CurrentSeal.ForgeryDifficulty.DescribeColoured()}");
+		if (actor.IsAdministrator() || !Gameworld.GetStaticBool("AppraisalEnabled"))
+			sb.AppendLine($"Forgery Difficulty: {CurrentSeal.ForgeryDifficulty.DescribeColoured()}");
+		else
+		{
+			sb.AppendLine(CurrentSeal.ForgeryDifficulty switch
+			{
+				< Difficulty.Normal => "The impression is simple, with little fine detail.",
+				> Difficulty.Hard => "The impression has intricate details that would be difficult to reproduce.",
+				_ => "The impression has several distinct features you can compare with another seal."
+			});
+			sb.AppendLine("An impression alone cannot establish the truth of the contents.");
+		}
 		return sb.ToString();
 	}
 
@@ -280,7 +291,10 @@ public class SealableGameItemComponent : GameItemComponent, ISealable
 	{
 		if (type == DescriptionType.Evaluate && voyeur is ICharacter ch)
 		{
-			return InspectSeal(ch);
+			return Gameworld.GetStaticBool("AppraisalEnabled") && !ch.IsAdministrator()
+				? CurrentSeal is null ? (_hasSealResidue ? "There is broken seal residue." : "It is not sealed.")
+					: $"Use {"inspect seal <item>".ColourCommand()} to examine the impression."
+				: InspectSeal(ch);
 		}
 
 		if (type != DescriptionType.Full)

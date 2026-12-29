@@ -14,6 +14,7 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Economy;
+using MudSharp.Economy.Appraisal;
 using MudSharp.Economy.Auctions;
 using MudSharp.Economy.Analytics;
 using MudSharp.Economy.Banking;
@@ -521,24 +522,102 @@ The syntax is:
         character.OutputHandler.Send(sb.ToString());
     }
 
-    [PlayerCommand("Appraise", "appraise")]
-    [RequiredCharacterState(CharacterState.Conscious)]
-    [NoCombatCommand]
-    [HelpInfo("appraise",
-        @"The appraise command is used to quickly judge the value of an item, or a container full of items. There are a few different ways that you can use this command:
+	private static void AppraiseGoods(ICharacter actor, StringStack ss)
+	{
+		if (!CommercialAppraisal.CanAssess(actor))
+		{
+			actor.OutputHandler.Send("You lack the training to estimate ordinary value.");
+			return;
+		}
+
+		if (ss.IsFinished)
+		{
+			actor.OutputHandler.Send(CommercialAppraisal.Describe(actor,
+				actor.Body.ExternalItems.Concat(actor.Location.GameItemsInImmediateVicinity(actor)), false));
+			return;
+		}
+
+		switch (ss.PeekSpeech().ToLowerInvariant())
+		{
+			case "merchandise":
+				ss.PopSpeech();
+				PreviewGoods(actor, ss, true);
+				return;
+			case "lot":
+				ss.PopSpeech();
+				var house = actor.Gameworld.AuctionHouses.FirstOrDefault(x => x.AuctionHouseRoom == actor.Location);
+				if (house is null || ss.IsFinished || ResolveAuctionLot(actor, house, ss.SafeRemainingArgument)?.Asset is not IGameItem lot)
+				{
+					actor.OutputHandler.Send("There is no such item currently being auctioned here.");
+					return;
+				}
+
+				actor.OutputHandler.Send(CommercialAppraisal.Describe(actor, [lot], true, true));
+				return;
+			case "stock":
+				ss.PopSpeech();
+				if (!DoShopCommandFindShop(actor, out var shop)) return;
+				if (!CommercialDiscovery.Represents(actor, shop))
+				{
+					actor.OutputHandler.Send("You must be a manager, proprietor or on-duty employee to inspect the stock.");
+					return;
+				}
+
+				var stock = ss.IsFinished ? null : shop.AllStockedItems.Where(x => x.IsOwnedBy(shop))
+					.GetFromItemListByKeyword(ss.SafeRemainingArgument, actor);
+				if (stock is null)
+				{
+					actor.OutputHandler.Send("Which item in stock do you wish to examine?");
+					return;
+				}
+
+				actor.OutputHandler.Send(CommercialAppraisal.Describe(actor, [stock], true, true));
+				return;
+		}
+
+		var target = actor.TargetItem(ss.SafeRemainingArgument);
+		actor.OutputHandler.Send(target is null ? "There is nothing like that here for you to appraise." :
+			CommercialAppraisal.Describe(actor, [target], true));
+	}
+
+	private const string AppraiseHelp = @"Use this command to estimate the ordinary worth of visible goods.
 
 	#3appraise#0 - appraises the value of all items you are carrying and that are present in the room
-	#3appraise <thing>#0 - appraises the value of a thing and its contents (if a container)",
-        AutoHelp.HelpArg)]
+	#3appraise <thing>#0 - examines one item and estimates its visible contents
+
+With commercial appraisal enabled, you can also use
+	#3appraise merchandise [<quantity>|<weight>] <thing>#0 - inspect goods available for purchase
+	#3appraise lot <number>#0 - examine an item at the local auction house
+	#3appraise stock <thing>#0 - inspect your employer's stock on duty
+
+Only examining one item closely can train your skill or uncover disguised workmanship. A buyer may offer different terms.";
+
+	[PlayerCommand("Appraise", "appraise")]
+	[RequiredCharacterState(CharacterState.Conscious)]
+	[NoCombatCommand]
+	[HelpInfo("appraise", AppraiseHelp, AutoHelp.HelpArg, AppraiseHelp + @"
+	#3appraise settings#0 - show the configuration, rule counts and discovery handler status")]
     protected static void Appraise(ICharacter actor, string command)
     {
+		StringStack ss = new(command.RemoveFirstWord());
+		if (actor.IsAdministrator() && ss.SafeRemainingArgument.EqualTo("settings"))
+		{
+			actor.OutputHandler.Send(AppraisalRules.For(actor.Gameworld).Describe(actor));
+			return;
+		}
+
         if (actor.Currency is null)
         {
             actor.OutputHandler.Send("You must first set a currency to use before you can use this command.");
             return;
         }
 
-        StringStack ss = new(command.RemoveFirstWord());
+		if (actor.Gameworld.GetStaticBool("AppraisalEnabled"))
+		{
+			AppraiseGoods(actor, ss);
+			return;
+		}
+
         ITraitDefinition td = actor.Gameworld.Traits.Get(actor.Gameworld.GetStaticLong("AppraiseCommandSkill"));
         if (!actor.IsAdministrator() &&
             actor.Gameworld.GetStaticBool("AppraiseCommandRequiresSkill") &&
@@ -1407,9 +1486,11 @@ The syntax is as follows:
 	#3preview <thing>#0 - previews buying a specified item
 	#3preview <quantity> <thing>#0 - previews buying the specified quantity of the thing
 	#3preview <weight> <commodity>#0 - quotes the total price for that weight, including tax", AutoHelp.HelpArgOrNoArg)]
-    protected static void Preview(ICharacter actor, string command)
-    {
-        StringStack ss = new(command.RemoveFirstWord());
+    protected static void Preview(ICharacter actor, string command) =>
+		PreviewGoods(actor, new StringStack(command.RemoveFirstWord()), false);
+
+	private static void PreviewGoods(ICharacter actor, StringStack ss, bool deliberate)
+	{
         if (!DoShopCommandFindShop(actor, out IShop shop))
         {
             return;
@@ -1435,8 +1516,11 @@ The syntax is as follows:
 
             var mass = actor.Gameworld.UnitManager.DescribeExact(weight, Framework.Units.UnitType.Mass, actor);
             var total = shop.PriceForMerchandiseWeight(actor, merch, weight);
-            actor.OutputHandler.Send(
-                $"The price for {mass.ColourValue()} of {merch.ListDescription.ColourObject()} would be {shop.Currency.Describe(total, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}.");
+			var quote = new StringBuilder();
+			quote.AppendLine($"The price for {mass.ColourValue()} of {merch.ListDescription.ColourObject()} would be {shop.Currency.Describe(total, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}.");
+			if (actor.Gameworld.GetStaticBool("AppraisalEnabled") && actor.Currency is not null && CommercialAppraisal.CanAssess(actor))
+				CommercialAppraisal.AppendWeighedGoods(quote, actor, shop.StockedItems(merch), merch, weight, deliberate);
+			actor.OutputHandler.Send(quote.ToString());
             return;
         }
 
@@ -1483,7 +1567,18 @@ The syntax is as follows:
             sb.AppendLine($"\t{item.HowSeen(actor)}");
         }
 
-        if (quantity <= 1)
+		if (items.Count == 0)
+		{
+			actor.OutputHandler.Send("There is no sample available to examine.");
+			return;
+		}
+
+		if (deliberate || quantity > 1 && actor.Currency is not null && actor.Gameworld.GetStaticBool("AppraisalEnabled") &&
+		    CommercialAppraisal.CanAssess(actor))
+		{
+			sb.AppendLine(CommercialAppraisal.Describe(actor, items, deliberate && items.Count == 1, true));
+		}
+		else if (quantity <= 1)
         {
             IGameItem item = items[0];
             sb.AppendLine();
@@ -1495,7 +1590,7 @@ The syntax is as follows:
             {
                 sb.AppendLine();
                 sb.AppendLine("It also contains the following items:\n");
-                foreach (IGameItem content in container.Contents)
+                foreach (IGameItem content in container.Contents.Where(x => actor.CanSee(x)))
                 {
                     sb.AppendLine($"\t{content.HowSeen(actor)}");
                 }
@@ -1766,6 +1861,7 @@ The syntax for this command is as follows:
 	#3sell <held item> [<profile>] credit <account>#0 - credit your shop account
 	#3sell <held item> [<profile>] with <card>#0 - receive a bank payment where available
 
+With commercial appraisal, use #3sell <held item> disclosed [<profile>]#0 to declare an imitation before the buyer inspects it.
 Use the profile name from #3list buying#0 when several offers match. Quote names containing spaces.", AutoHelp.HelpArgOrNoArg)]
     protected static void Sell(ICharacter actor, string command)
     {
@@ -1793,6 +1889,9 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
             actor.OutputHandler.Send($"You cannot sell that because {SpellOwnedItemValuePolicy.Refusal}.");
             return;
         }
+
+		var disclosed = !ss.IsFinished && actor.Gameworld.GetStaticBool("AppraisalEnabled") && ss.PeekSpeech().EqualTo("disclosed");
+		if (disclosed) ss.PopSpeech();
 
         var profile = !ss.IsFinished && ss.PeekSpeech().ToLowerInvariant() is not
             ("credit" or "account" or "cred" or "with" or "card" or "keycard")
@@ -1894,6 +1993,13 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
                 $"That action would be a crime.\n{CrimeExtensions.StandardDisableIllegalFlagText}");
             return;
         }
+
+		if (disclosed)
+		{
+			if (shop is MudSharp.Economy.Shops.Shop buyer) buyer.Sell(actor, merch, payment, item, true);
+			else actor.OutputHandler.Send("This buyer cannot accept a declaration of workmanship.");
+			return;
+		}
 
         shop.Sell(actor, merch, payment, item);
     }
@@ -7361,6 +7467,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
         {
             sb.AppendLine(gameItem.HowSeen(actor, type: DescriptionType.Full,
                 flags: PerceiveIgnoreFlags.IgnoreLoadThings | PerceiveIgnoreFlags.IgnoreCanSee));
+			if (actor.Gameworld.GetStaticBool("AppraisalEnabled"))
+				CommercialAppraisal.AppendEvaluation(sb, actor, gameItem);
         }
         else if (item.Asset is IProperty property)
         {

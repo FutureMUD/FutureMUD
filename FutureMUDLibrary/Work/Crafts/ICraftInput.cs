@@ -34,6 +34,6 @@ namespace MudSharp.Work.Crafts
     /// </summary>
     public interface ICraftInputOnSuccessfulCompletion
     {
-        void CompleteInput(IPerceivable item, ICraftInputData data);
+        void CompleteInput(IPerceivable item, ICraftInputData data, ICharacter actor = null);
     }
 }

@@ -179,6 +179,7 @@ internal static class DebugSeederReplayProfiles
 				("seedsignedlanguages", "no"),
 				("seedheritage", "yes")),
 			Step<StockMeritsSeeder>(),
+			Step<AppraisalSeeder>(),
 			Step<AnimalSeeder>(
 				("model", "full"),
 				("random", "static"),

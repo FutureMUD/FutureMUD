@@ -96,7 +96,7 @@ internal sealed partial class CommercialBoard
 		return "You pay the agreed price and receive the goods.";
 	}
 
-	internal string Sell(ICharacter actor, CommercialBook b, IGameItem item)
+	internal string Sell(ICharacter actor, CommercialBook b, IGameItem item, bool disclosed)
 	{
 		var amount = SaleQuantity(b, actor, [item]);
 		if (actor.Location.Shop is not Shop buyer || buyer is not IPermanentShop store ||
@@ -105,7 +105,7 @@ internal sealed partial class CommercialBoard
 			throw new CommercialRefusal("Visit an independent shop buying in the agreed currency.");
 		var line = buyer.Merchandises.FirstOrDefault(x => x.WillBuy && x.IsMerchandiseFor(item, true));
 		if (line == null) return "That shop has no purchase offer for these goods.";
-		var can = buyer.CheckConsignment(actor, item, line, out var price);
+		var can = buyer.CheckConsignment(actor, item, line, disclosed, out var price, out var informed);
 		if (!can.Truth) return $"This shop will not buy because {can.Reason}.";
 		RequireProceeds(b, amount, price.Price);
 		if (!EmploymentFinanceService.CanFundSupply(buyer, Guid.Empty, price.Price) ||
@@ -118,7 +118,7 @@ internal sealed partial class CommercialBoard
 				throw new CommercialRefusal(reason);
 			Move(actor, item, buyer, store.StockroomRoom ?? actor.Location);
 			if (!Matches(b.Terms, [item], amount)) throw new CommercialRefusal("The lot changed during handover.");
-			buyer.RecordSupply(actor, item, price.Pretax, line, price.Tax);
+			buyer.RecordConsignment(actor, item, line, price, informed);
 			return RecordSale(p, b, actor, [item], amount, price.Price, $"Shop #{buyer.Id}");
 		});
 		return $"You sell the entrusted goods to {buyer.Name.ColourName()} for " +

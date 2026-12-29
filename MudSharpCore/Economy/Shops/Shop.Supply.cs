@@ -24,8 +24,18 @@ public abstract partial class Shop
 	}
 
 	internal (bool Truth, string Reason) CheckConsignment(ICharacter seller, IGameItem item, IMerchandise line,
-		out (decimal Price, decimal Tax, decimal Pretax) quote) =>
-		CheckSale(seller, line, null, item, out quote, consignment: true);
+		bool disclosed, out (decimal Price, decimal Tax, decimal Pretax) quote, out bool informed) =>
+		CheckSale(seller, line, null, item, out quote, out informed, disclosed, consignment: true);
+
+	internal void RecordConsignment(ICharacter seller, IGameItem item, IMerchandise line,
+		(decimal Price, decimal Tax, decimal Pretax) quote, bool informed)
+	{
+		RecordSupply(seller, item, quote.Pretax, line, quote.Tax);
+		if (Gameworld.GetStaticBool("AppraisalEnabled") && item.EffectsOfType<FalseQuality>().FirstOrDefault() is { } claim)
+		{
+			LoanService.AfterCommit(() => claim.RecordPurchase(seller, this, informed));
+		}
+	}
 
 	internal void RecordSupply(ICharacter seller, IGameItem item, decimal payment, IMerchandise? line,
 		decimal tax = 0M)

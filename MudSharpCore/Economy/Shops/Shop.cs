@@ -2,6 +2,7 @@ using JetBrains.Annotations;
 using MudSharp.Character.Name;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Economy.Appraisal;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Payment;
@@ -642,12 +643,14 @@ public abstract partial class Shop : SaveableItem, IShop
         IGameItem item);
 
     public (bool Truth, string Reason) CanSell(ICharacter actor, IMerchandise merchandise, IPaymentMethod method,
-        IGameItem item) => CheckSale(actor, merchandise, method, item, out _);
+        IGameItem item) => CheckSale(actor, merchandise, method, item, out _, out _);
 
     private (bool Truth, string Reason) CheckSale(ICharacter actor, IMerchandise merchandise, IPaymentMethod method,
-        IGameItem item, out (decimal Price, decimal Tax, decimal Pretax) calculation, bool consignment = false)
+        IGameItem item, out (decimal Price, decimal Tax, decimal Pretax) calculation,
+        out bool informed, bool disclosed = false, bool consignment = false)
     {
         calculation = default;
+        informed = disclosed;
         if (item.IsInProtectedCustody) return (false, "the goods are in sealed custody");
         if (!consignment && Commerce.CommercialBoard.Encumbered(item))
             return (false, "entrusted goods can only be sold through their commission");
@@ -683,7 +686,21 @@ public abstract partial class Shop : SaveableItem, IShop
                                  ?.ToString() ?? "of an unknown reason");
         }
 
-        calculation = BuybackPriceForItem(actor, merchandise, item);
+		var adjustment = 1m;
+		if (Gameworld.GetStaticBool("AppraisalEnabled"))
+		{
+			var rules = AppraisalRules.For(Gameworld);
+			if (rules.Error is not null) return (false, "the shop cannot verify its purchase terms");
+			if (rules.Purchasing(Id, merchandise.Id) is { } rule)
+			{
+				var offer = CommercialDiscovery.InspectOffer(item, Id, rule, disclosed);
+				if (!offer.Accepted) return (false, "the goods do not pass the buyer's inspection");
+				adjustment = offer.Multiplier;
+				informed = offer.Informed;
+			}
+		}
+
+        calculation = BuybackPriceForItem(actor, merchandise, item, adjustment);
         decimal price = calculation.Price;
         if (price <= 0M)
         {
@@ -773,8 +790,11 @@ public abstract partial class Shop : SaveableItem, IShop
     }
 
     public void Sell(ICharacter actor, IMerchandise merchandise, IPaymentMethod method, IGameItem item)
+		=> Sell(actor, merchandise, method, item, false);
+
+	internal void Sell(ICharacter actor, IMerchandise merchandise, IPaymentMethod method, IGameItem item, bool disclosed)
     {
-        var result = CheckSale(actor, merchandise, method, item, out var calculation);
+        var result = CheckSale(actor, merchandise, method, item, out var calculation, out var informed, disclosed);
         if (!result.Truth)
         {
             SpellOwnedItemValuePolicy.RequireOrdinaryValue(item, "selling");
@@ -801,6 +821,8 @@ public abstract partial class Shop : SaveableItem, IShop
         item.Location?.Extract(item);
         SortItemToStorePhysicalLocation(item, merchandise, null);
         if (method is not BankPayment) method.GivePayment(price);
+		if (Gameworld.GetStaticBool("AppraisalEnabled"))
+			item.EffectsOfType<FalseQuality>().FirstOrDefault()?.RecordPurchase(actor, this, informed);
         CrimeExtensions.CheckPossibleCrimeAllAuthorities(actor, CrimeTypes.SellingContraband, null, item, "");
     }
 
@@ -1887,14 +1909,16 @@ public abstract partial class Shop : SaveableItem, IShop
 		return exactMatch;
 	}
 
-	private (decimal Price, decimal Tax, decimal Pretax) BuybackPriceForItem(ICharacter actor, IMerchandise merchandise, IGameItem item)
+	private (decimal Price, decimal Tax, decimal Pretax) BuybackPriceForItem(ICharacter actor, IMerchandise merchandise, IGameItem item, decimal adjustment)
 	{
 		if (merchandise.MerchandiseType == MerchandiseType.Commodity && item.GetItemType<ICommodity>() is { } commodity)
 		{
-			var quote = PriceAndTaxForMerchandiseWeight(actor, merchandise, commodity.Weight, ShopDealApplicability.Buy);
+			var units = commodity.Weight / PricingWeightFor(merchandise);
+			var quote = QuoteMerchandise(actor, merchandise, Math.Max(1, (int)Math.Ceiling(units)), actor,
+				ShopDealApplicability.Buy, null, units.ToAccountingDecimal(), adjustment);
 			return (quote.TotalPrice, quote.IncludedTax, quote.TotalPretaxPrice);
 		}
-		var calculation = GetPriceCalculation(actor, merchandise, item.Quantity, ShopDealApplicability.Buy);
+		var calculation = QuoteMerchandise(actor, merchandise, item.Quantity, actor, ShopDealApplicability.Buy, null, null, adjustment);
 		return (calculation.TotalPrice, calculation.IncludedTax, calculation.TotalPretaxPrice);
 	}
 

@@ -215,6 +215,20 @@ public static class SeederMetadataRegistry
                 UpdateSummary: "Live arena configuration such as room links, finances, schedules, ratings, and events is preserved.",
                 DependencySeederTypes: [typeof(EconomySeeder)]
             ),
+			nameof(AppraisalSeeder) => new SeederMetadata(
+				SeederRepeatabilityMode.OneShot,
+				SeederUpdateCapability.None,
+				[
+					Requirement("Install a skill package with the ordinary appraisal check and a trainable skill.", AppraisalSeeder.HasSkills),
+					Requirement("Install the Core AlwaysTrue and AlwaysFalse progs.", context =>
+						context.FutureProgs.Any(x => x.FunctionName == "AlwaysTrue") &&
+						context.FutureProgs.Any(x => x.FunctionName == "AlwaysFalse"))
+				],
+				RerunSummary: "Commercial Appraisal is enabled once. Subsequent changes belong to the builder.",
+				OwnershipSummary: "Binds an existing skill or creates one and optionally installs a disabled paper example. No shop policies or skill grants.",
+				DependencySeederTypes: [typeof(CoreDataSeeder)],
+				OrderAfterSeederTypes: [typeof(SkillPackageSeeder), typeof(SkillSeeder), typeof(UsefulSeeder)]
+			),
             nameof(UsefulSeeder) => new SeederMetadata(
                 SeederRepeatabilityMode.Idempotent,
                 SeederUpdateCapability.InstallMissing,

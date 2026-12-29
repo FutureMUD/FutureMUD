@@ -79,6 +79,12 @@ Pawn appraisals convert item condition to 15 significant decimal digits before a
 
 The generic currency pile prototype remains an empty, system-created pile. A system-only currency pile prototype may instead store both `DefaultCurrency` (currency ID) and `DefaultAmount` (invariant-culture decimal) in its component definition. These values are validated on load, including exact positive coin representation. Only newly created instances receive the configured coins; loading persisted coin XML and copying an existing item retain their existing contents. Explicit currency pile creation and previews use only their supplied coin counts.
 
+### Commercial appraisal and false quality
+
+[Commercial appraisal](../Builder%20Guides/Commercial_Appraisal_Builder_Guide.md) is opt-in. Commercial check 247 values the selected quantity or weight using a global reference, apparent grade, condition and the observer's currency. The older physical check remains available for seal impressions and calibration. A quick evaluation reuses a remembered assessment. Only deliberate inspection rolls for fresh information. Visible contents count once, with unknown prices omitted from totals.
+
+The saved `AppraisalJudgement` holds a sample, outcome, bias and UTC expiry. A persistent `FalseQuality` effect holds the impression identity, apparent grade, difficulty, creator, time, optional skin revisions and purchase evidence. `RecognisedQuality` records a character's discovery of that impression. These records contain no room references. Functional item quality and ordinary skins continue to govern performance. A configured buyer may adjust its buyback by perceived workmanship before deal and haggling adjustments. An authorised inspector's later discovery of an undisclosed overstatement can invoke a sale-specific callback. Acknowledgement and duplicate suppression use the original purchase reference.
+
 ### Optional active haggling
 
 Haggling is a whole-game opt-in (`HagglingEnabled=false`). Shops can opt out independently. `HaggleTraitId` selects a builder/seeder-owned skill; `HaggleCheck` uses its `variable` trait expression with the normal improving Skill Check template. Enabling haggling does not create or grant a skill and requires no NPC shopkeeper.

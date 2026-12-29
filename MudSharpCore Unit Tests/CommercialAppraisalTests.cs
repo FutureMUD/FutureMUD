@@ -112,6 +112,29 @@ public class CommercialAppraisalTests
 		Assert.AreSame(claim, _itemEffects.OfType<FalseQuality>().Single());
 	}
 
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void PlayingCards_ReservedPackPreventsFinishChangesUntilReleased(bool nested)
+	{
+		var deck = nested ? new Mock<IGameItem>() : _item;
+		var pack = new Mock<IPlayingCardPack>();
+		deck.Setup(x => x.GetItemType<IPlayingCardPack>()).Returns(pack.Object);
+		if (nested) _item.SetupGet(x => x.DeepItems).Returns([_item.Object, deck.Object]);
+
+		pack.SetupGet(x => x.InPlay).Returns(true);
+		Assert.IsFalse(FalseQuality.Apply(_item.Object, _maker, ItemQuality.VeryGood, Difficulty.Hard));
+		Assert.IsEmpty(_itemEffects);
+
+		pack.SetupGet(x => x.InPlay).Returns(false);
+		var claim = Dress();
+		pack.SetupGet(x => x.InPlay).Returns(true);
+		Assert.IsFalse(FalseQuality.CanChangeFinish(_item.Object));
+		Assert.AreSame(claim, _itemEffects.OfType<FalseQuality>().Single());
+		pack.SetupGet(x => x.InPlay).Returns(false);
+		Assert.IsTrue(FalseQuality.CanChangeFinish(_item.Object));
+	}
+
 	private FalseQuality Dress()
 	{
 		Assert.IsTrue(FalseQuality.Apply(_item.Object, _maker, ItemQuality.VeryGood, Difficulty.Hard));

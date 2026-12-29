@@ -1,3 +1,9 @@
+---
+slug: commercial-appraisal
+category: Economy
+summary: Configure appraisal skills, price estimates, counterfeit finishes, shop inspections and reports of undisclosed sales.
+---
+
 # Commercial appraisal and false quality
 
 Commercial appraisal lets people judge ordinary worth and sometimes see through a deceptive finish. It is optional. A public asking price, the current bid and a lender's assessment all remain independent of an examiner's opinion.

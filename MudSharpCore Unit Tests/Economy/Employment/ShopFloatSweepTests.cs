@@ -9,6 +9,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
 using MudSharp.Commands.Helpers;
+using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
@@ -17,11 +18,61 @@ using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
+using MudSharp.GameItems.Interfaces;
 
 namespace MudSharp_Unit_Tests.Economy.Employment;
 
 public partial class UnifiedEmploymentDispatchTests
 {
+	[TestMethod]
+	public void FloatSweep_MarketStallOnlyReleasesDirectShopTakingsWhileLinkedAndTrading()
+	{
+		var money = Mock.Of<ICurrency>(x => x.Id == 1);
+		var shop = new Mock<ITransientShop>();
+		var stall = new Mock<IShopStall>();
+		var counter = new Mock<IGameItem>();
+		counter.SetupGet(x => x.Location).Returns(Mock.Of<IRoom>());
+		shop.SetupGet(x => x.Currency).Returns(money);
+		shop.SetupGet(x => x.IsTrading).Returns(true);
+		shop.SetupGet(x => x.CurrentStall).Returns(stall.Object);
+		stall.SetupGet(x => x.Parent).Returns(counter.Object);
+		stall.SetupGet(x => x.Shop).Returns(shop.Object);
+		stall.SetupGet(x => x.IsTrading).Returns(true);
+
+		IGameItem Pile(long id, bool owned, bool held, IGameItem parent)
+		{
+			var item = new Mock<IGameItem>();
+			var pile = new Mock<ICurrencyPile>();
+			item.SetupGet(x => x.Id).Returns(id);
+			item.SetupGet(x => x.ContainedIn).Returns(parent);
+			item.SetupGet(x => x.IsInProtectedCustody).Returns(held);
+			item.Setup(x => x.IsOwnedBy(shop.Object)).Returns(owned);
+			item.Setup(x => x.GetItemType<ICurrencyPile>()).Returns(pile.Object);
+			pile.SetupGet(x => x.Currency).Returns(money);
+			pile.SetupGet(x => x.TotalValue).Returns(80M);
+			pile.SetupGet(x => x.Parent).Returns(item.Object);
+			return item.Object;
+		}
+
+		var takings = Pile(1, true, false, counter.Object);
+		stall.SetupGet(x => x.Contents).Returns([takings, takings, Pile(2, false, false, counter.Object),
+			Pile(3, true, true, counter.Object), Pile(4, true, false, Mock.Of<IGameItem>())]);
+		var rule = new ShopFloatSweep(1, 20, 40, 50, null);
+		Assert.IsTrue(rule.TryInspect(shop.Object, out var balance, out var amount, out _));
+		Assert.AreEqual(80M, balance);
+		Assert.AreEqual(50M, amount);
+		Assert.IsFalse(EmploymentFinanceService.CanAdjustShopFloat(new EmploymentTaskContext(shop.Object),
+			new MoneyAmount(money, 1), true, null, out _));
+
+		stall.SetupGet(x => x.IsTrading).Returns(false);
+		Assert.IsFalse(rule.TryInspect(shop.Object, out _, out _, out var waiting));
+		Assert.IsFalse(ShopFloatSweep.IsConfigurationBlocker(waiting));
+		stall.SetupGet(x => x.IsTrading).Returns(true);
+		stall.SetupGet(x => x.Shop).Returns(Mock.Of<ITransientShop>());
+		Assert.IsFalse(rule.TryInspect(shop.Object, out _, out amount, out _));
+		Assert.AreEqual(0M, amount);
+	}
+
 	private sealed class SweepCounter
 	{
 		internal readonly Mock<ICurrency> Money = Currency();

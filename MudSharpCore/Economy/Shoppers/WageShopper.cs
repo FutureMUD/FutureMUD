@@ -9,7 +9,7 @@ using MudSharp.TimeAndDate.Intervals;
 
 namespace MudSharp.Economy.Shoppers;
 
-internal sealed class WageShopper : ShopperBase, IWageShopper
+internal sealed partial class WageShopper : ShopperBase, IWageShopper
 {
 	public static void RegisterLoaders() => RegisterLoader("wage",
 		(game, row) => new WageShopper(row, game),
@@ -29,6 +29,7 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 		Population = other.Population;
 		Gap = other.Gap;
 		Staple = other.Staple;
+		Choices = other.Choices;
 		DoDatabaseInsert("wage");
 		SetupListener();
 	}
@@ -62,7 +63,9 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 		Line is not { } line ? null : new XElement("Line",
 			new XAttribute("shop", line.ShopId), new XAttribute("merchandise", line.MerchandiseId),
 			new XAttribute("reserve", line.Reserve), new XAttribute("essential", line.Essential),
-			line.Weight is { } w ? new XAttribute("weight", w) : null));
+			line.Weight is { } w ? new XAttribute("weight", w) : null),
+		Choices.Count == 0 ? null : WriteChoices("Choices", Choices),
+		DraftChoices is null ? null : WriteChoices("DraftChoices", DraftChoices));
 
 	protected override void LoadFromDefinition(XElement root)
 	{
@@ -81,6 +84,7 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 			if (root.Element("Line") is { } line)
 				Line = new PopulationShopperLine((long)line.Attribute("shop")!, (long)line.Attribute("merchandise")!,
 					(int)line.Attribute("reserve")!, (bool)line.Attribute("essential")!, (double?)line.Attribute("weight"));
+			Choices = ReadChoices(root, "Choices") ?? Array.Empty<WageShoppingChoice>();
 			_armed = (bool?)root.Attribute("armed") == true && (PopulationShopperId > 0) == IsPaired &&
 			         Line != null && Limit > 0 && Roll is >= 0M and < 1M && Gap >= 0;
 		}
@@ -88,6 +92,18 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 		{
 			_armed = false;
 			Line = null;
+			return;
+		}
+
+		try
+		{
+			DraftChoices = ReadChoices(root, "DraftChoices");
+		}
+		catch (Exception error) when (error is FormatException or OverflowException or ArgumentException)
+		{
+			// A corrupt proposal must never disable the approved schedule. Its
+			// missing snapshot will also invalidate any pending approval.
+			DraftChoices = null;
 		}
 	}
 
@@ -97,7 +113,7 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 		    Gameworld.MarketPopulations.Get(Population)?.Market is not { } market || market.EconomicZone != EconomicZone ||
 		    Gameworld.Shops.Get(Line.ShopId) is not { } shop || shop.EconomicZone != EconomicZone ||
 		    shop.MarketForPricingPurposes != market || !shop.Merchandises.Any(x => x.Id == Line.MerchandiseId && x.WillSell) ||
-		    Limit <= 0 || Gap < 0 || Line.Reserve < 0) return false;
+		    Limit <= 0 || Gap < 0 || Line.Reserve < 0 || ChoiceIssue(Choices, false) != null) return false;
 		if (PopulationShopperId == 0) return !IsPaired;
 		var source = Partner;
 		return source is { CanPair: true } && source.EconomicZone == EconomicZone && source.SingleLine == Line &&
@@ -135,6 +151,7 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 		}
 
 		Slot = "";
+		if (!active) ReplaceDraft(null);
 		_armed = active;
 		Changed = true;
 	}
@@ -192,10 +209,16 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 			#3group <id>#0 - select a draft wage group
 			#3pair <population shopper id>#0 - share alternate visits to a single retail line
 			#3line <population id> <shop id> <merch id> essential|discretionary <reserve> <price cap>#0 - standalone purchase
-			#3gap <days>#0 - minimum interval between personal purchases of this line
+			#3gap <days>#0 - personal interval for the original single-line policy
+			#3choice add <shop> <merch> <reserve> <personal days> <group days> <cap>#0 - add an alternative
+			#3choice set <position> <reserve> <personal days> <group days> <cap>#0 - change wage terms
+			#3choice move <from> <to>#0, #3choice remove <position>#0 - reorder or remove an alternative
+			#3choice reset#0 - propose the original single line and budget
+			#3choice discard#0 - discard unapproved changes to a live schedule
 			#3staple#0 - prioritise this essential over ordinary household goods
 			#3preview#0 - check price and stock without buying
 		Use wagegroup to approve the roster, commission both schedules, pause or restore them.
+		Live edits stay in a draft until #3wagegroup <id> choices approve confirm <reason>#0.
 		""";
 
 	protected override string ShowSubtype(ICharacter actor)
@@ -203,7 +226,8 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 		var display = Line is null ? "No retail line" :
 			$"Shop #{Line.ShopId.ToStringN0(actor)}, line #{Line.MerchandiseId.ToStringN0(actor)}, leave {Line.Reserve.ToStringN0(actor)}, limit {EconomicZone.Currency.Describe(Limit, CurrencyDescriptionPatternType.ShortDecimal)}";
 		return $"Wage group #{WageGroupId.ToStringN0(actor)}, original buyer #{PopulationShopperId.ToStringN0(actor)}, armed {_armed.ToColouredString()}, paired {IsPaired.ToColouredString()}\n" +
-		       $"{display}. Personal interval {Gap.ToStringN0(actor)} game days. Staple {Staple.ToColouredString()}.";
+		       $"{display}. Personal interval {Gap.ToStringN0(actor)} game days. Staple {Staple.ToColouredString()}." +
+		       (Choices.Count == 0 && DraftChoices is null ? "" : $"\n{WageService.PreviewLine(this, Gameworld, actor)}");
 	}
 
 	public override bool BuildingCommand(ICharacter actor, StringStack command)
@@ -212,10 +236,11 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 		var option = command.PopForSwitch();
 		if (option == "preview")
 		{
-			actor.OutputHandler.Send(WageService.PreviewLine(this, Gameworld));
+			actor.OutputHandler.Send(WageService.PreviewLine(this, Gameworld, actor));
 			return true;
 		}
-		if (_armed || IsPaired || Group is { } current && !WageService.Editable(current))
+		if (option == "choice") return EditChoices(actor, command);
+		if (_armed || IsPaired || Group is { ShoppingReview: not null } || Group is { } current && !WageService.Editable(current))
 			return Error("Restore the original schedules and reopen the group before editing.");
 		switch (option)
 		{
@@ -233,6 +258,7 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 				    Gameworld.Shoppers.OfType<IWageShopper>().Any(x => x.Id != Id && x.PopulationShopperId == id && x.WageGroupId > 0))
 					return Error("Choose an unpaired, recurring single-unit daily population shopper in this zone.");
 				PopulationShopperId = id;
+				Choices = Array.Empty<WageShoppingChoice>();
 				Population = source.PopulationId;
 				Line = source.SingleLine;
 				Limit = source.Budget;
@@ -254,6 +280,7 @@ internal sealed class WageShopper : ShopperBase, IWageShopper
 				    merch is not { WillSell: true, MerchandiseType: MerchandiseType.Item or MerchandiseType.Commodity })
 					return Error("Choose a valid local retail line, priority, reserve and positive price cap.");
 				Population = population;
+				Choices = Array.Empty<WageShoppingChoice>();
 				PopulationShopperId = 0;
 				Limit = cap;
 				Staple = false;

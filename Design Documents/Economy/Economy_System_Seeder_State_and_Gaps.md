@@ -253,6 +253,7 @@ Feasible seed content:
 - sample populations representing commoners, merchants, martial households, priestly households, monastic households, literate middling households in later eras, and elites across multiple historical eras
 - reusable `SimpleShopper` templates seeded as live stock shoppers with scale-adjusted budgets
 - `WageShopper` uses local named salaries and shop lines. It is disabled by default. Configure opted-in monthly rolls, floors, optional income ceilings and shop schedules through [the wage group workflow](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages). No new schema, starting cash, default roster or implicit wage schedule is required
+- Existing single-line wage shoppers keep their original payment and purchase rules. [Choice lists](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#give-a-wage-visit-alternatives), spending limits, stock reserves and repeat intervals are local settings. They use the existing shopper and civil records and need no seeder rerun.
 - the optional `PopulationShopper` is configured after installation against actual local shops and merchandise. Seeding populations does not enable these buyers or change existing simple shoppers into population shoppers. Adding a commodity line captures its pricing weight. Shops also opt into spoilage retries separately on each suitable production goal. Existing goals default to zero retries.
 
 Why they are seed-friendly now:

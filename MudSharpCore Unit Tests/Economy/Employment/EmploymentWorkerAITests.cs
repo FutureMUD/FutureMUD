@@ -1285,7 +1285,7 @@ public class EmploymentWorkerAITests
 		world.SetupGet(x => x.NPCs).Returns(npcs);
 	}
 
-	private static EmploymentWorkerAI LoadAI(IFuturemud gameworld, string? xml = null)
+	internal static EmploymentWorkerAI LoadAI(IFuturemud gameworld, string? xml = null)
 	{
 		var model = new MudSharp.Models.ArtificialIntelligence
 		{

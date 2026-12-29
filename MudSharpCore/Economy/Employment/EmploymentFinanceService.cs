@@ -6,6 +6,7 @@ using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Lending;
 using MudSharp.Economy.Property;
+using MudSharp.Economy.Shops;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Prototypes;
@@ -401,15 +402,17 @@ internal static class EmploymentFinanceService
 		reason = string.Empty;
 		return true;
 	}
-	public static bool CanPurchase(EmploymentTaskContext context, IEmploymentActionStep step, out string reason)
+	public static bool CanPurchase(EmploymentTaskContext context, IEmploymentActionStep step, out string reason,
+		out bool aboveMaximum)
 	{
+		aboveMaximum = false;
 		if (step is not PurchaseActionStep purchase || !purchase.IsExecutablePurchase)
 		{
 			reason = string.Empty;
 			return true;
 		}
 
-		if (!TryResolvePurchaseTarget(context, null, purchase, out var target, out reason))
+		if (!TryResolvePurchaseTarget(context, null, purchase, out var target, out reason, out aboveMaximum))
 		{
 			return false;
 		}
@@ -448,7 +451,7 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
-		if (!TryResolvePurchaseTarget(context, actor, purchase, out var target, out reason))
+		if (!TryResolvePurchaseTarget(context, actor, purchase, out var target, out reason, out _))
 		{
 			return false;
 		}
@@ -693,16 +696,14 @@ internal static class EmploymentFinanceService
 		return TryPlanShopFloat(context, amount, fillRegister, registerSelector, out _, out _, out reason);
 	}
 
-	internal static List<ICurrencyPile> TillCoins(IPermanentShop shop, IEnumerable<IGameItem> tills) =>
-		tills.RecursiveGetItems<ICurrencyPile>()
-			.Where(x => x.Currency == shop.Currency && !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x.Parent))
-			.DistinctBy(x => x.Parent.Id)
-			.ToList();
+	internal static bool CanSweepShopFloat(EmploymentTaskContext context, MoneyAmount amount, ShopFloatSweep sweep,
+		out string reason) =>
+		TryPlanShopFloat(context, amount, false, null, out _, out _, out reason, sweep);
 
-	internal static bool MaySweep(IPermanentShop shop, ICharacter actor, ShopFloatSweep rule) =>
+	internal static bool MaySweep(IShop shop, ICharacter actor, ShopFloatSweep rule) =>
 		actor.IsAdministrator() || shop.IsProprietor(actor) || shop.HasAuthority(actor, rule.RequiredAuthority.Authorities);
 
-	internal static bool TryManualSweep(IPermanentShop shop, ICharacter actor, ShopFloatSweep rule, bool preview,
+	internal static bool TryManualSweep(IShop shop, ICharacter actor, ShopFloatSweep rule, bool preview,
 		out decimal balance, out decimal moved, out string reason)
 	{
 		balance = moved = 0M;
@@ -718,7 +719,7 @@ internal static class EmploymentFinanceService
 		var context = new EmploymentTaskContext(shop);
 		var amount = new MoneyAmount(shop.Currency, excess);
 		if (preview
-			    ? !TryPlanShopFloat(context, amount, false, null, out _, out _, out reason, manual: true)
+			    ? !CanSweepShopFloat(context, amount, rule, out reason)
 			    : !SettleShopFloat(context, actor, amount, false, null, rule, out reason, out _))
 		{
 			return false;
@@ -730,17 +731,18 @@ internal static class EmploymentFinanceService
 
 	private static bool TryPlanShopFloat(EmploymentTaskContext context, MoneyAmount amount, bool fillRegister,
 		EmploymentItemSelector? registerSelector, out Dictionary<ICurrencyPile, Dictionary<ICoin, int>> payment,
-		out Dictionary<ICoin, int> change, out string reason, bool manual = false)
+		out Dictionary<ICoin, int> change, out string reason, ShopFloatSweep? sweep = null)
 	{
 		payment = [];
 		change = [];
-		if (context.Employer is not IPermanentShop shop)
+		if (context.Employer is not IShop shop ||
+		    shop is not IPermanentShop && (shop is not ITransientShop || sweep is null || fillRegister || registerSelector != null))
 		{
-			reason = $"{context.Employer.EmploymentHostName} is not a permanent shop with cash registers.";
+			reason = "Use a permanent shop for register adjustments or an approved sweep for a trading stall.";
 			return false;
 		}
 
-		if (amount.Amount <= 0 || context.CurrentTask is null && (!manual || fillRegister))
+		if (amount.Amount <= 0 || context.CurrentTask is null && (sweep is null || fillRegister))
 		{
 			reason = "Adjusting a register requires an active task and a positive amount.";
 			return false;
@@ -751,7 +753,7 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
-		var tills = shop.TillItems
+		var tills = ShopCashSources.Registers(shop)
 			.Where(x => registerSelector is null || ItemThresholdCondition.MatchesSelector(context, x, registerSelector))
 			.ToList();
 		if (registerSelector is not null && tills.Count == 0)
@@ -767,7 +769,7 @@ internal static class EmploymentFinanceService
 
 		// A skim moves existing coins into working capital. Reserving the same
 		// amount of working capital first would strand a shop with an empty ledger.
-		var piles = TillCoins(shop, tills);
+		var piles = ShopCashSources.Coins(shop, tills);
 		var balance = piles.Sum(x => x.TotalValue);
 		if (balance < amount.Amount)
 		{
@@ -823,7 +825,7 @@ internal static class EmploymentFinanceService
 			sweep is null ? "employment cash float skim" : $"Till transfer to {sweep.Destination}");
 		if (!fillRegister) reference += $" ({Guid.NewGuid():D})";
 		var ledgerText = $"{(fillRegister ? "Filled" : "Skimmed")} shop register float: {reference}.";
-		if (fillRegister || context.Employer is not IPermanentShop shop || shop.Gameworld?.SaveManager is null)
+		if (fillRegister || context.Employer is not IShop shop || shop.Gameworld?.SaveManager is null)
 		{
 			return SettleFloatCore(context, actor, amount, fillRegister, registerSelector, sweep,
 				correlation, reference, ledgerText, out reason, out operationalState);
@@ -865,12 +867,12 @@ internal static class EmploymentFinanceService
 	{
 		operationalState = EmploymentActionStepOperationalState.Empty;
 		if (!TryPlanShopFloat(context, amount, fillRegister, registerSelector, out var payment, out var change, out reason,
-			    manual: sweep is not null && context.CurrentTask is null))
+			    sweep))
 		{
 			return false;
 		}
 
-		var shop = (IPermanentShop)context.Employer;
+		var shop = (IShop)context.Employer;
 		string? consumptionPayload = null;
 		if (fillRegister && !TryBuildReservationConsumption(context, amount, out consumptionPayload, out reason))
 		{
@@ -1726,7 +1728,7 @@ internal static class EmploymentFinanceService
 			return false;
 		}
 
-		if (!TryResolvePurchaseTarget(context, null, purchase, out var target, out reason, stockLine, equipment))
+		if (!TryResolvePurchaseTarget(context, null, purchase, out var target, out reason, out _, stockLine, equipment))
 		{
 			return false;
 		}
@@ -1742,9 +1744,10 @@ internal static class EmploymentFinanceService
 		return true;
 	}
 	private static bool TryResolvePurchaseTarget(EmploymentTaskContext context, ICharacter? actor,
-		PurchaseActionStep purchase, out PurchaseTarget target, out string reason, IMerchandise? stockLine = null,
-		EquipmentRequirement? equipment = null)
+		PurchaseActionStep purchase, out PurchaseTarget target, out string reason, out bool aboveMaximum,
+		IMerchandise? stockLine = null, EquipmentRequirement? equipment = null)
 	{
+		aboveMaximum = false;
 		target = null!;
 		var gameworld = (context.Employer as IHaveFuturemud)?.Gameworld ?? actor?.Gameworld;
 		if (gameworld is null)
@@ -1807,6 +1810,7 @@ internal static class EmploymentFinanceService
 
 			if (purchase.MaximumAmount is not null && purchase.MaximumAmount.Amount < target.Price)
 			{
+				aboveMaximum = true;
 				reason =
 					$"The purchase costs {target.Shop.Currency.Describe(target.Price, CurrencyDescriptionPatternType.ShortDecimal)}, above the maximum of {purchase.MaximumAmount.Currency.Describe(purchase.MaximumAmount.Amount, CurrencyDescriptionPatternType.ShortDecimal)}.";
 				return false;

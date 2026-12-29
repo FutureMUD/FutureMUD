@@ -617,7 +617,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		IEmploymentTaskCondition condition;
 		if (draft.GoalType == ManagerGoalType.SweepExcessFloat)
 		{
-			if (host is not IPermanentShop shop || draft.Conditions.Count != 0 || !input.PopSpeech().EqualTo("sweep"))
+			if (host is not IShop shop || draft.Conditions.Count != 0 || !input.PopSpeech().EqualTo("sweep"))
 			{
 				message = "Specify one sweep condition for this shop.";
 				return false;
@@ -1181,9 +1181,9 @@ internal sealed class EmploymentManagerGoalAuthoringService
 	private static bool TryValidateGoalTypeForHost(IEmploymentHost host, EmploymentManagerGoalDefinition definition,
 		out string message)
 	{
-		if (definition.GoalType == ManagerGoalType.SweepExcessFloat && host is not IPermanentShop)
+		if (definition.GoalType == ManagerGoalType.SweepExcessFloat && host is not (IPermanentShop or ITransientShop))
 		{
-			message = "A standing sweep requires a permanent shop with registered tills.";
+			message = "A standing sweep requires registered tills or a trading market stall.";
 			return false;
 		}
 

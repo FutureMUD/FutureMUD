@@ -122,11 +122,21 @@ internal static partial class WageService
 	internal static void Tick(IFuturemud world)
 	{
 		if (LoanService.GuardingSettlement) return;
-		foreach (var group in Groups(world).Where(x => x.Collecting))
+		foreach (var current in Groups(world).Where(x => x.Collecting))
 		{
+			var group = current;
 			try
 			{
 				var now = Zone(world, group).FinancialPeriodReferenceCalendar.CurrentDateTime;
+				try
+				{
+					group = ReviewChoices(world, group, now);
+				}
+				catch (Exception error)
+				{
+					ExceptionReporter.WriteFallback(null, ExceptionReporter.Format(error, $"Wage shopping review #{group.Id} deferred", false));
+				}
+
 				foreach (var desk in group.Desks)
 				{
 					var book = Book(world, group, desk.ClanId);

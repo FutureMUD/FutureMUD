@@ -969,7 +969,7 @@ public abstract class PathingAIBase : ArtificialIntelligenceBase
 		ch.RemoveEffect(path);
 	}
 
-	private void RemoveOwnedPathingEffects(ICharacter ch)
+	protected void RemoveOwnedPathingEffects(ICharacter ch)
 	{
 		RemoveOwnedDoorFoci(ch);
 		ch.RemoveAllEffects<FollowingPath>(Owns);

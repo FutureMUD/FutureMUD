@@ -274,19 +274,15 @@ public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
 	protected virtual void ProcessPays(object[] arguments)
 	{
 		var due = _nextPay;
-		try
+		WageService.Payroll(Gameworld, this, accrue =>
 		{
-			WageService.Payroll(Gameworld, this, accrue =>
-			{
-				if (accrue) AccrueMembers();
-				_nextPay = new MudDateTime(PayInterval.GetNextDateExclusive(Calendar, due.Date), due.Time, due.TimeZone);
-				Changed = true;
-			}, () => { _nextPay = due; Changed = true; });
-		}
-		finally
-		{
-			_paydayListener = CreatePaydayListener();
-		}
+			if (accrue) AccrueMembers();
+			_nextPay = new MudDateTime(PayInterval.GetNextDateExclusive(Calendar, due.Date), due.Time, due.TimeZone);
+			Changed = true;
+		}, () => { _nextPay = due; Changed = true; });
+
+		// Registering a rolled-back, still-due date would retry synchronously.
+		SchedulePayday();
 	}
 
 	private void AccrueMembers()
@@ -458,7 +454,7 @@ public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
         {
             _payInterval = value;
             _paydayListener?.CancelListener();
-            _paydayListener = CreatePaydayListener();
+            SchedulePayday();
             Changed = true;
         }
     }
@@ -472,7 +468,7 @@ public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
         {
             _nextPay = value;
             _paydayListener?.CancelListener();
-            _paydayListener = CreatePaydayListener();
+            SchedulePayday();
             Changed = true;
         }
     }
@@ -637,8 +633,20 @@ public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
 #if DEBUG
         ConsoleUtilities.WriteLine($"...Clan #6{FullName}#0...Setting up listener [#2{sw.ElapsedMilliseconds}ms#0]");
 #endif
-        _paydayListener = CreatePaydayListener();
+		// The boot loader registers these after the civil registry and tracks are ready.
+		if (Gameworld.SaveManager?.MudBootingMode != true)
+		{
+			EnsurePaydayListener();
+		}
     }
+
+	internal void EnsurePaydayListener()
+	{
+		if (_paydayListener is null)
+		{
+			SchedulePayday();
+		}
+	}
 
     public void LoadElections()
     {
@@ -672,10 +680,16 @@ public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
         }
     }
 
-    private ITemporalListener CreatePaydayListener()
-    {
-        return PayInterval.CreateListenerFromInterval(Calendar, NextPay.Date, NextPay.Time, NextPay.TimeZone, ProcessPays, new object[] { }, $"Clan Payday Listener for {FullName.ColourName()}");
-    }
+	private void SchedulePayday()
+	{
+		var listener = PayInterval.CreateListenerFromInterval(Calendar, NextPay.Date, NextPay.Time, NextPay.TimeZone,
+			ProcessPays, [], $"Clan Payday Listener for {FullName.ColourName()}");
+		// Immediate callbacks return null after ProcessPays installs the next listener.
+		if (listener is not null)
+		{
+			_paydayListener = listener;
+		}
+	}
 
     public void Disband(ICharacter disbander)
     {

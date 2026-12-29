@@ -88,8 +88,7 @@ internal static partial class WageService
 			                        x.ClanId == source.ClanId && x.OfficeId == id)))
 				return $"Member #{source.CharacterId} has other pay on this roll. Resolve the combined debt first.";
 		}
-		var invalid = Shoppers(world, group).FirstOrDefault(x => !ValidPair(world, group, x));
-		return invalid is null ? null : $"Check wage shopper #{invalid.Id} and its schedule.";
+		return CheckChoices(world, group);
 	}
 
 	// A bonus shares the native member/currency balance with wages. A clerk may
@@ -113,12 +112,15 @@ internal static partial class WageService
 		{
 			if (Group(world, next.Id) != old)
 				throw new InvalidOperationException("The wage group changed. Recheck its preview.");
-			if (restore || old is { Status: WageStatus.Active } && next.Status != WageStatus.Active)
+			// Stopping before the first payday returns the group to editable mode.
+			// Discard live drafts just as we do when restoring a paired schedule.
+			var disarm = restore || old != null && !Editable(old) && Editable(next);
+			if (disarm || old is { Status: WageStatus.Active } && next.Status != WageStatus.Active)
 			{
 				foreach (var shopper in Shoppers(world, next))
 				{
 					SkipOutstanding(world, next, shopper, "Closed by a payroll officer.");
-					if (restore) shopper.Arm(next, false);
+					if (disarm) shopper.Arm(next, false);
 				}
 			}
 			if (next.Collecting && old is not { Collecting: true })

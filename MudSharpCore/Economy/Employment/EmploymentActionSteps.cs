@@ -402,13 +402,21 @@ public sealed class PurchaseActionStep : EmploymentActionStepBase, IEmploymentAc
 
 
 	public override bool CanExecute(IEmploymentTaskContext context, ICharacter actor, out string reason)
+		=> CanStartPurchase(context, actor, out reason, out _);
+
+	internal bool CanStartPurchase(IEmploymentTaskContext context, ICharacter actor, out string reason,
+		out bool aboveMaximum)
 	{
+		aboveMaximum = false;
 		if (!base.CanExecute(context, actor, out reason))
 		{
 			return false;
 		}
 
-		return !IsExecutablePurchase || context.CanPurchase(this, out reason);
+		if (!IsExecutablePurchase) return true;
+		return context is EmploymentTaskContext runtime
+			? EmploymentFinanceService.CanPurchase(runtime, this, out reason, out aboveMaximum)
+			: context.CanPurchase(this, out reason);
 	}
 
 	public override EmploymentActionStepResult Execute(IEmploymentTaskContext context, ICharacter actor)
@@ -1618,7 +1626,8 @@ public sealed class ShopFloatAdjustmentActionStep : EmploymentActionStepBase
 			}
 
 			if (!Sweep.TryRecheck(taskContext, Amount, out var excess, out reason)) return false;
-			return excess == 0 || context.CanAdjustShopFloat(new MoneyAmount(Amount.Currency, excess), false, null, out reason);
+			return excess == 0 || EmploymentFinanceService.CanSweepShopFloat(taskContext,
+				new MoneyAmount(Amount.Currency, excess), Sweep, out reason);
 		}
 
 		return context.CanAdjustShopFloat(Amount, FillRegister, RegisterSelector, out reason);

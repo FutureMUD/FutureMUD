@@ -407,6 +407,7 @@ Current player/admin-facing clan finance workflows include:
 - `clan balance <clan>` or `clan balance sheet <clan>` for a cross-system balance sheet
 - `clan payroll <clan> [member|rank|appointment <which>]` for payroll audit history
 - `wagebill <clan>` for a treasury member's view of an approved NPC household payroll. Senior administrators can [configure collection and funded purchases](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages) through `wagegroup` and the shopper editor
+  - For a funded visit with [alternative goods](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#give-a-wage-visit-alternatives), review the draft with `wagegroup <id> preview 120`. Check the individual offers with `wagegroup <id> visits 1` and compare the selected sale with the till or cash account. The paired population budget stays unchanged.
 - `clan treasury <clan> balance|ledger|deposit|withdraw` for virtual treasury review and cash movements
 
 Budget creation and closure require the clan `CanCreateBudgets` privilege. Budget, balance-sheet, and payroll-history review require `CanViewTreasury`. Budget drawdown can also be performed by someone who holds or controls the budgeted appointment, so builders can give an office practical spending authority without exposing the whole treasury.

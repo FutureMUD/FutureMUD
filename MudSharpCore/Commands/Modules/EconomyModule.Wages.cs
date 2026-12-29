@@ -17,6 +17,10 @@ internal partial class EconomyModule
 		#3wagegroup list#0
 		#3wagegroup new <zone> <name>#0 - create a draft
 		#3wagegroup <id> preview [days]#0 - review the proposed next 30 game days
+		#3wagegroup <id> visits [page]#0 - inspect the last visits and individual offers
+		#3wagegroup <id> purchases [days]#0 - paid purchases, declined offers and coverage
+		#3wagegroup <id> choices approve|cancel confirm <reason>#0 - review changes for the next payday
+		#3wagegroup <id> hold|release <merchandise id> confirm <reason>#0 - suspend or resume one wage line
 		#3wagegroup <id> statement <character id> [page]#0 - private receipts
 		#3wagegroup <id> audit#0 - recent mandates and decisions
 		#3wagegroup <id> desk <clan> <room> <hold> <cap> <income name>#0 - use 0 to disable income
@@ -117,6 +121,16 @@ internal partial class EconomyModule
 				if (!args.IsFinished && (!int.TryParse(args.PopSpeech(), out days) || days is < 1 or > 366))
 					return "Preview between 1 and 366 game days.".ColourError();
 				return WageService.Preview(actor, group, days);
+			case "visits":
+				var visitPage = 1;
+				if (!args.IsFinished && (!int.TryParse(args.PopSpeech(), out visitPage) || visitPage is < 1 or > 100000 || !args.IsFinished))
+					return "Choose a positive page number.".ColourError();
+				return WageService.Visits(actor, group, visitPage);
+			case "purchases":
+				var past = 30;
+				if (!args.IsFinished && (!int.TryParse(args.PopSpeech(), out past) || past is < 1 or > 366 || !args.IsFinished))
+					return "Review between 1 and 366 game days.".ColourError();
+				return WageService.Purchases(actor, group, past);
 			case "statement":
 				var page = 1;
 				if (!long.TryParse(args.PopSpeech(), out var person) || group.Sources.All(x => x.CharacterId != person) ||
@@ -137,6 +151,32 @@ internal partial class EconomyModule
 		WageBook? reconciled = null;
 		switch (action)
 		{
+			case "choices":
+				var decision = args.PopForSwitch();
+				if (decision is not ("approve" or "cancel") || !Confirm()) return confirm.ColourError();
+				if (decision == "approve")
+				{
+					if (WageService.PrepareReview(world, group, out var review) is { } reviewError)
+						return reviewError.ColourError();
+					next = group with { ShoppingReview = review };
+				}
+				else
+				{
+					if (group.ShoppingReview == null) return "There is no pending review.".ColourError();
+					next = group with { ShoppingReview = null };
+				}
+				break;
+			case "hold":
+			case "release":
+				if (!long.TryParse(args.PopSpeech(), out var line) || !Confirm()) return confirm.ColourError();
+				if (action == "hold" && !WageService.Shoppers(world, group)
+					    .Any(x => x.Line != null && x.EffectiveChoices.Any(c => c.MerchandiseId == line)))
+					return "Choose a merchandise ID on a current wage schedule.".ColourError();
+				if ((action == "hold") == group.SuspendedLines.Contains(line))
+					return "That would leave this line unchanged.".ColourError();
+				next = group with { SuspendedLines = action == "hold"
+					? [.. group.SuspendedLines, line] : group.SuspendedLines.Where(x => x != line).ToArray() };
+				break;
 			case "desk":
 				if (!long.TryParse(args.PopSpeech(), out var clanId) || world.Clans.Get(clanId) is not { } clan ||
 				    !long.TryParse(args.PopSpeech(), out var roomId) || !Cash(args.PopSpeech(), out var hold) ||
@@ -259,11 +299,12 @@ internal partial class EconomyModule
 			case "pause":
 				var scope = args.PopForSwitch();
 				if (!group.Collecting || scope is not ("purchases" or "all") || !Confirm()) return confirm.ColourError();
-				next = group with { Status = scope == "all" ? WageStatus.Stopped : WageStatus.PurchasesPaused };
+				next = group with { Status = scope == "all" ? WageStatus.Stopped : WageStatus.PurchasesPaused,
+					ShoppingReview = scope == "all" ? null : group.ShoppingReview };
 				break;
 			case "restore":
 				if (group.Status == WageStatus.Draft || !Confirm()) return confirm.ColourError();
-				next = group with { Status = WageStatus.Stopped, Commissioned = false };
+				next = group with { Status = WageStatus.Stopped, Commissioned = false, ShoppingReview = null };
 				break;
 			default:
 				return WageHelp.SubstituteANSIColour();

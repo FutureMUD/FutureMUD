@@ -3,6 +3,7 @@
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
+using MudSharp.Economy.Shops;
 
 namespace MudSharp.Commands.Helpers;
 
@@ -13,13 +14,13 @@ internal static class ShopFloatCommands
 	private static string Money(IShop shop, decimal amount) =>
 		shop.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue();
 
-	internal static string Describe(IPermanentShop shop, ShopFloatSweep rule)
+	internal static string Describe(IShop shop, ShopFloatSweep rule)
 	{
 		var limit = rule.Limit is { } maximum ? $", up to {Money(shop, maximum)} per transfer" : "";
 		return $"above {Money(shop, rule.Trigger)}, keep {Money(shop, rule.Keep)} and move the excess to {rule.Destination.ColourName()}{limit}";
 	}
 
-	internal static bool TryParse(IPermanentShop shop, StringStack input, out ShopFloatSweep sweep, out string reason)
+	internal static bool TryParse(IShop shop, StringStack input, out ShopFloatSweep sweep, out string reason)
 	{
 		sweep = null!;
 		reason = $"Use {Syntax.ColourCommand()}. Quote amounts containing spaces.";
@@ -60,9 +61,9 @@ internal static class ShopFloatCommands
 		return true;
 	}
 
-	internal static string Execute(ICharacter actor, IShop host, StringStack input)
+	internal static string Execute(ICharacter actor, IShop shop, StringStack input)
 	{
-		if (host is not IPermanentShop shop) return "Only permanent shops with registered tills can transfer excess cash.";
+		if (shop is not (IPermanentShop or ITransientShop)) return "Use a shop with registered tills or a market stall.";
 		var verb = input.PopSpeech().ToLowerInvariant();
 		if (verb == "off" && input.IsFinished)
 		{
@@ -82,12 +83,13 @@ internal static class ShopFloatCommands
 
 		if (verb is "" or "show")
 		{
-			var balance = EmploymentFinanceService.TillCoins(shop, shop.TillItems).Sum(x => x.TotalValue);
+			var balance = ShopCashSources.Coins(shop, ShopCashSources.Registers(shop)).Sum(x => x.TotalValue);
 			var goal = shop.ManagerGoalBoard.Goals.FirstOrDefault(ShopFloatSweep.IsStanding);
 			var current = goal?.Configuration.Conditions?.SingleOrDefault() is ShopFloatSweep rule
 				? $"Goal #{goal.Id.ToString("N0", actor)} ({goal.Status.DescribeEnum()}) - {Describe(shop, rule)}."
 				: "No standing till sweep.";
-			return $"Registered till cash is {Money(shop, balance)}. {current}\n{Syntax.ColourCommand()}\n{"shop float off".ColourCommand()} cancels a standing sweep.";
+			var source = shop is ITransientShop ? "Available stall cash" : "Registered till cash";
+			return $"{source} is {Money(shop, balance)}. {current}\n{Syntax.ColourCommand()}\n{"shop float off".ColourCommand()} cancels a standing sweep.";
 		}
 
 		if (verb is not ("preview" or "sweep" or "auto")) return $"Use {Syntax.ColourCommand()}.";

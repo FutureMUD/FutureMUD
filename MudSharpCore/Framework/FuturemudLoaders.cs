@@ -5139,7 +5139,12 @@ For information on the syntax to use in emotes (such as those included in bracke
 
     void IFuturemudLoader.LoadTemporalListeners()
     {
-        // TODO
+		// Payday can run synchronously and flush new NPC tracks. Wait until existing
+		// tracks have loaded so the loader never reads those new tracks a second time.
+		foreach (var clan in _clans.OfType<Community.Clan>().ToList())
+		{
+			clan.EnsurePaydayListener();
+		}
     }
 
     void IFuturemudLoader.LoadProgSchedules()

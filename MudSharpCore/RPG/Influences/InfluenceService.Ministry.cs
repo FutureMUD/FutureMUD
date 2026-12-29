@@ -2,9 +2,11 @@
 
 using MudSharp.Character;
 using MudSharp.Construction;
+using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework;
 using MudSharp.GameItems;
+using MudSharp.Magic.Powers;
 using MudSharp.Work.Projects.ConcreteTypes;
 using System;
 using System.Linq;
@@ -32,7 +34,8 @@ internal sealed partial class InfluenceService
 		};
 	}
 
-	internal InfluenceResult BeginMinistry(Scale scale, ICharacter leader, string key, string token)
+	internal InfluenceResult BeginMinistry(Scale scale, ICharacter leader, string key, string token,
+		Func<IPerceivable, bool>? powerCheck = null, MinistryEchoes? echoes = null)
 	{
 		if (!scale.Active || !scale.Applies(leader) || !scale.Rules.Rites.TryGetValue(key, out var rite) ||
 		    !IsMinistry(rite) || !KnowsRite(leader, rite))
@@ -42,23 +45,34 @@ internal sealed partial class InfluenceService
 		if (target is null)
 			return InfluenceResult.No(rite.Kind == InfluenceRiteKind.CharacterMinistry
 				? "Choose one person here to attend." : "Choose one visible item here to attend.");
-		var result = PrepareMinistry(scale, leader, key, target, out var finish);
-		if (!result.Success || finish is null) return result;
-		leader.AddEffect(new RiteAction(leader, target, () =>
+		var result = PrepareMinistry(scale, leader, key, target, out var finish, out var current, powerCheck);
+		if (!result.Success || finish is null || current is null) return result;
+		void Complete()
 		{
 			var outcome = finish();
+			if (outcome.Success && MinistryEchoes.Emit(leader, target, echoes?.End)) return;
+			if (!outcome.Success) MinistryEchoes.Emit(leader, target, echoes?.Cancel);
 			leader.OutputHandler.Send(outcome.Success ? outcome.Message : outcome.Message.ColourError());
-		}, "performing a rite", "performing a rite for $1"), TimeSpan.FromSeconds(rite.DurationSeconds));
-		return InfluenceResult.Yes($"You begin the rite for {target.HowSeen(leader)}.");
+		}
+
+		var action = new MinistryAction(leader, target, Complete, current, rite.DurationSeconds, echoes);
+		leader.AddEffect(action, action.NextDelay);
+		return InfluenceResult.Yes(MinistryEchoes.Emit(leader, target, echoes?.Start)
+			? string.Empty : $"You begin the rite for {target.HowSeen(leader)}.");
 	}
 
 	internal InfluenceResult PrepareMinistry(Scale scale, ICharacter leader, string key, IPerceivable target,
-		out Func<InfluenceResult>? finish)
+		out Func<InfluenceResult>? finish, Func<IPerceivable, bool>? powerCheck = null) =>
+		PrepareMinistry(scale, leader, key, target, out finish, out _, powerCheck);
+
+	private InfluenceResult PrepareMinistry(Scale scale, ICharacter leader, string key, IPerceivable target,
+		out Func<InfluenceResult>? finish, out Func<bool>? current, Func<IPerceivable, bool>? powerCheck)
 	{
 		finish = null;
+		current = null;
 		if (_world is not IInfluenceMinistryRegistry registry || !scale.Active || !scale.Applies(leader) ||
 		    !scale.Rules.Rites.TryGetValue(key, out var rite) || !IsMinistry(rite) || !KnowsRite(leader, rite) ||
-		    Link(leader) is not { } officiant || !AtMinistry(leader, rite, target))
+		    Link(leader) is not { } officiant || !AtMinistry(leader, rite, target) || powerCheck?.Invoke(target) == false)
 			return InfluenceResult.No("You cannot perform that rite here.");
 
 		var patient = target is ICharacter person ? Link(person) : null;
@@ -71,15 +85,16 @@ internal sealed partial class InfluenceService
 		// Keep the exact case resolved at the beginning. Never discover a fresh case at the final response.
 		var operation = Guid.NewGuid().ToString("N");
 		var ended = false;
+		bool StillPresent() => scale.Active && scale.Row.Revision == revision && scale.Applies(leader) &&
+			ReferenceEquals(officiant, Link(leader)) &&
+			(target is not ICharacter person || ReferenceEquals(patient, Link(person))) &&
+			AtMinistry(leader, rite, target) && KnowsRite(leader, rite) && powerCheck?.Invoke(target) != false;
+		current = StillPresent;
 		finish = () =>
 		{
 			if (ended) return InfluenceResult.No("That rite has ended.");
 			ended = true;
-			if (!scale.Active || scale.Row.Revision != revision || !scale.Applies(leader) ||
-			    !ReferenceEquals(officiant, Link(leader)) ||
-			    target is ICharacter current && !ReferenceEquals(patient, Link(current)) ||
-			    !AtMinistry(leader, rite, target) || !KnowsRite(leader, rite))
-				return InfluenceResult.No("The rite was interrupted.");
+			if (!StillPresent()) return InfluenceResult.No("The rite was interrupted.");
 			try
 			{
 				return registry.TryComplete(leader, key, target, episode, operation, out var reason)
@@ -98,7 +113,7 @@ internal sealed partial class InfluenceService
 
 	// The ordinary timed target constructor subscribes to mortals and movers. Also watch
 	// the item itself so taking it away and putting it back cannot preserve this action.
-	private sealed class RiteAction : CharacterActionWithTarget
+	private class RiteAction : CharacterActionWithTarget
 	{
 		public RiteAction(ICharacter leader, IPerceivable target, Action finish, string action, string description)
 			: base(leader, target, _ => finish(), action, "@ stop|stops the rite", "@ cannot move during the rite.",
@@ -107,6 +122,63 @@ internal sealed partial class InfluenceService
 			if (target is not IGameItem item) return;
 			TargetItem = item;
 			SetupEventHandlers();
+		}
+	}
+
+	// Keep one cancellable action and one scheduled wake-up. A step never commits the
+	// case or extends its original deadline. A late wake-up skips obsolete narration.
+	private sealed class MinistryAction(ICharacter leader, IPerceivable target, Action complete,
+		Func<bool> current, int seconds, MinistryEchoes? echoes)
+		: RiteAction(leader, target, complete, "performing a rite", "performing a rite for $1"),
+			IEffectRemovalNotification
+	{
+		private readonly DateTime _start = Now;
+		private int _next;
+		private bool _ended;
+		private bool _detached;
+		private int StepCount => echoes?.Steps.Count ?? 0;
+		private DateTime Deadline(int index) => _start.AddSeconds(index < StepCount ? echoes!.Steps[index].Key : seconds);
+		internal TimeSpan NextDelay => TimeSpan.FromTicks(Math.Max(0L, (Deadline(_next) - Now).Ticks));
+		public override bool HasOwnStopEmote => echoes?.Cancel is not null && CharacterOwner.State.IsConscious();
+
+		public override void ExpireEffect()
+		{
+			if (_ended || _detached) return;
+			var now = Now;
+			while (_next < StepCount && Deadline(_next + 1) <= now) _next++;
+			if (_next == StepCount)
+			{
+				_ended = true;
+				base.ExpireEffect();
+				return;
+			}
+
+			if (!current())
+			{
+				CharacterOwner.RemoveEffect(this, true);
+				CharacterOwner.OutputHandler.Send("The rite was interrupted.".ColourError());
+				return;
+			}
+
+			var step = echoes!.Steps[_next++];
+			MinistryEchoes.Emit(CharacterOwner, Target, step.Value);
+			// Speech hooks can themselves interrupt the action.
+			if (!_ended && !_detached)
+				CharacterOwner.Gameworld.EffectScheduler.AddSchedule(new EffectSchedule(this, NextDelay));
+		}
+
+		public override void RemovalEffect()
+		{
+			if (_ended) return;
+			_ended = true;
+			base.RemovalEffect();
+			MinistryEchoes.Emit(CharacterOwner, Target, echoes?.Cancel);
+		}
+
+		public void OnRemovedFromOwner()
+		{
+			_detached = true;
+			ReleaseEventHandlers();
 		}
 	}
 }

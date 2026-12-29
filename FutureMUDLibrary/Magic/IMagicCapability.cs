@@ -23,6 +23,9 @@ namespace MudSharp.Magic
         bool ShowMagicResourcesInPrompt { get; }
         IEnumerable<IMagicPower> AllPowers { get; }
 
+		/// <summary>Exact active clan ranks which independently confer this capability.</summary>
+		IReadOnlyCollection<long> GrantingRankIds => Array.Empty<long>();
+
         IMagicCapability Clone(string newName);
     }
 }

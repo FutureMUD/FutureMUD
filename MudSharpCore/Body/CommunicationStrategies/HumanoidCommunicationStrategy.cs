@@ -251,15 +251,7 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
 			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(executor);
             body.OutputHandler.Handle(new EmoteOutput(emoteData, flags: additionalConditions));
 			if (!ReferenceEquals(body.Actor, executor) || !MudSharp.NPC.AI.CommandExecutionScope.TryContinue(executor)) return;
-			var spokenTokens = emoteData.LanguageTokens
-				.Where(x => x.PermitLanguageOptions == PermitLanguageOptions.PermitLanguage)
-				.ToList();
-			if (permitSpeech && spokenTokens.Count > 0 &&
-			    CanVocalise(body, AudioVolume.Decent) && !IsGagged(body))
-            {
-				if (!ReferenceEquals(body.Actor, executor) || !MudSharp.NPC.AI.CommandExecutionScope.TryContinue(executor)) return;
-				HandleSpeechEvents(body, null, spokenTokens.Select(x => x.LanguageInfo.RawText.Fullstop()).ListToCommaSeparatedValues(" ").ProperSentences(), AudioVolume.Decent, body.CurrentLanguage, body.CurrentAccent);
-            }
+			if (permitSpeech) HandleEmoteSpeech(body, executor, emoteData);
 			foreach (var token in emoteData.SignedLanguageTokens)
 			{
 				if (!ReferenceEquals(body.Actor, executor) || !MudSharp.NPC.AI.CommandExecutionScope.TryContinue(executor)) return;
@@ -275,6 +267,60 @@ public class HumanoidCommunicationStrategy : IBodyCommunicationStrategy
             body.OutputHandler.Send(emoteData.ErrorMessage);
         }
     }
+
+	// A quoted passage in an authored action is real speech, with the same physical
+	// limitations and witness events as a player emote. It isn't a new SAY command.
+	internal static bool NarrateAction(ICharacter actor, IPerceivable target, string template)
+	{
+		// Losing consciousness can itself be the reason a timed action ended.
+		if (!actor.State.IsConscious()) return false;
+		var body = actor.Body;
+		var strategy = body?.Communications as HumanoidCommunicationStrategy;
+		var option = PermitLanguageOptions.PermitLanguage;
+		if (template.Contains('"'))
+		{
+			if (actor.CurrentLanguage is null)
+				template = MudSharp.PerceptionEngine.Parsers.Emote.WithoutDefaultVoice(template);
+			option = strategy is null || strategy.IsGagged(body)
+				? PermitLanguageOptions.LanguageIsMuffling
+				: strategy.VocalisationOption(body, AudioVolume.Decent);
+			if (option is PermitLanguageOptions.IgnoreLanguage or PermitLanguageOptions.LanguageIsError ||
+			    option == PermitLanguageOptions.PermitLanguage && !strategy.CanVocalise(body, AudioVolume.Decent))
+				option = PermitLanguageOptions.LanguageIsMuffling;
+		}
+
+		var emote = new Emote(template, actor, option, actor, target);
+		if (!emote.Valid) return false;
+		actor.OutputHandler.Handle(new EmoteOutput(emote));
+		strategy?.HandleEmoteSpeech(body, actor, emote);
+		return true;
+	}
+
+	private void HandleEmoteSpeech(IBody body, ICharacter executor, Emote emote)
+	{
+		// Keep consecutive phrases in the same voice together, as for a plain emote.
+		// A switch of language or accent starts a new event in its original position.
+		var phrases = emote.LanguageTokens
+			.Where(x => x.PermitLanguageOptions == PermitLanguageOptions.PermitLanguage)
+			.Select(x => (EmoteSpokenLanguageInfo)x.LanguageInfo)
+			.ToList();
+		for (var i = 0; i < phrases.Count;)
+		{
+			var first = phrases[i];
+			var words = new List<string>();
+			do
+			{
+				words.Add(phrases[i++].RawText.Fullstop());
+			} while (i < phrases.Count && phrases[i].Language == first.Language && phrases[i].Accent == first.Accent);
+
+			if (!ReferenceEquals(body.Actor, executor) || !executor.State.IsConscious() ||
+			    !CanVocalise(body, AudioVolume.Decent) || IsGagged(body)) return;
+			// The physical checks and earlier speech hooks can change control of an NPC.
+			if (!ReferenceEquals(body.Actor, executor) || !MudSharp.NPC.AI.CommandExecutionScope.TryContinue(executor)) return;
+			HandleSpeechEvents(body, null, words.ListToCommaSeparatedValues(" ").ProperSentences(),
+				AudioVolume.Decent, first.Language, first.Accent);
+		}
+	}
 
     public virtual void LoudSay(IBody body, IPerceivable? target, string message, IEmote? emote = null)
     {

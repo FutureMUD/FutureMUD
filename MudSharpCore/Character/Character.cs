@@ -2457,13 +2457,14 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 			if (!force && !MudSharp.NPC.AI.CommandExecutionScope.TryContinue(this)) break;
 			if (!Effects.Contains(effect)) continue;
 			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(this);
-            stoppedList.Add(effect);
+			if (effect is not IActionEffect { HasOwnStopEmote: true }) stoppedList.Add(effect);
             RemoveEffect(effect);
             effect.CancelEffect();
         }
 
         if (stoppingEffects.Any())
         {
+			if (stoppedList.Count == 0) return true;
             OutputHandler.Handle(new SuppliedFunctionOutput(new Emote("@ stop|stops <EFFECTS>.", this),
                 (text, voyeur) =>
                 {
@@ -2602,6 +2603,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
         ScheduleCachedEffects();
         LoginDateTime = RuntimeClock.UtcNow;
+		InitialiseMissingMagicResources(serviceOnly: true);
         OutputHandler.Handle(new EmoteOutput(new Emote("@ has entered the area.", this),
             flags: OutputFlags.SuppressObscured | OutputFlags.SuppressSource));
         HandleEvent(EventType.CharacterEntersGame, this);
@@ -3128,6 +3130,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                 {
                     foreach (KeyValuePair<IMagicResource, double> resource in MagicResourceAmounts)
                     {
+						if (resource.Key.IsServiceReserve) continue;
                         double current = resource.Value / resource.Key.ResourceCap(this);
                         if (double.IsInfinity(current))
                         {
@@ -3233,6 +3236,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                 {
                     foreach (KeyValuePair<IMagicResource, double> amount in MagicResourceAmounts)
                     {
+						if (amount.Key.IsServiceReserve) continue;
                         double cap = amount.Key.ResourceCap(this);
                         if (cap == 0)
                         {

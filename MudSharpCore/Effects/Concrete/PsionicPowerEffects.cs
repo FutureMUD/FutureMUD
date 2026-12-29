@@ -175,7 +175,7 @@ public sealed class MagicDangerSenseEffect : ConcentrationConsumingEffect, IMagi
 
 	private void TenSecondHeartbeat()
 	{
-		Power.DoSustainCostsTick(CharacterOwner, Power.SustainTickMultiplier);
+		if (!Power.DoSustainCostsTick(CharacterOwner, Power.SustainTickMultiplier)) return;
 		if (RuntimeClock.UtcNow >= _nextWarning && Power.CheckNearbyThreats(CharacterOwner))
 		{
 			_nextWarning = RuntimeClock.UtcNow + Power.ThreatWarningInterval;

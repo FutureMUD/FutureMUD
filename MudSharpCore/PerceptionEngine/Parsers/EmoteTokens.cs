@@ -115,7 +115,61 @@ public partial class Emote
     /// <summary>
     ///     The speech token is used to find player speech in emotes.
     /// </summary>
-    private static readonly Regex SpeechTokenRegex = new("\"(?<speech>[^\"]+)\"");
+	private static readonly Regex SpeechTokenRegex =
+		new(@"(?:\[(?i:lang)=(?<language>[\p{L}\p{M}\p{N}_ .’'-]+)\])?""(?<speech>[^""]+)""");
+
+	// Unlike a general-purpose description, an action's unmarked quotes always
+	// represent speech. A marked quote can still supply its own known language.
+	internal static string WithoutDefaultVoice(string template) => SpeechTokenRegex.Replace(template,
+		m => m.Groups["language"].Success ? m.Value : "*** indistinct speech ***".ColourBold(Telnet.Cyan));
+
+	// Check stored action templates without actually speaking, making skill checks, or
+	// reporting a builder typo to the bad-echo channel. Speech is opaque to target parsing.
+	internal static string CheckActionTemplate(string text, int targetCount)
+	{
+		if (string.IsNullOrWhiteSpace(text)) return "Supply an emote or use " + "none".ColourCommand() + ".";
+		if (text.IndexOfAny(['{', '}']) >= 0) return "Emotes cannot contain format braces.";
+		var action = SpeechTokenRegex.Replace(text, match =>
+			match.Groups["language"] is { Success: true } language && string.IsNullOrWhiteSpace(language.Value)
+				? match.Value
+				: "speech");
+		if (action.Contains("[lang=", StringComparison.OrdinalIgnoreCase))
+			return "Put " + "[lang=Name]".ColourCommand() + " immediately before a quoted phrase.";
+		if (action.Contains('"')) return "Use matching double quotes with words between them.";
+
+		(Regex Pattern, string Group)[] references =
+		[
+			(InternalTokenRegex, "index"), (NonSelfTokenRegex, "index"), (NullPerceivableTokenRegex, "perceivable"),
+			(OptionalItselfTokenRegex, "firsttoken"), (OptionalItselfTokenRegex, "secondtoken"),
+			(FirstThirdInternalTokenRegex, "2"), (PluralityTokenRegex, "index"), (PronounPersonTokenRegex, "index")
+		];
+		foreach (var (pattern, group) in references)
+		foreach (Match reference in pattern.Matches(action))
+		{
+			if (!int.TryParse(reference.Groups[group].Value, out var index) || index < 0 || index >= targetCount)
+				return $"There is no target for {reference.Value.ColourCommand()} in this emote.";
+		}
+
+		return null;
+	}
+
+	// Resolve just this quotation. Selecting an accent here must not teach it or change SPEAK.
+	private static (ILanguage Language, IAccent Accent) PreferredSpeech(ILanguagePerceiver speaker,
+		string name, ILanguage current, IAccent currentAccent)
+	{
+		var requested = long.TryParse(name, out var id)
+			? speaker.Languages.FirstOrDefault(x => x.Id == id)
+			: speaker.Languages.FirstOrDefault(x => x.Name.EqualTo(name));
+		if (requested is null || requested == current) return (current, currentAccent);
+		if (!requested.Accents.Any()) return (requested, null);
+
+		var known = speaker.Accents.Where(x => x.Language == requested).ToList();
+		if (known.Count > 1 && (speaker as ICharacter)?.IsAdministrator() != true)
+			known.RemoveAll(x => speaker.AccentDifficulty(x, false) > Difficulty.Easy);
+		var preferred = speaker.PreferredAccent(requested);
+		var selected = known.Contains(preferred) ? preferred : known.MinBy(x => speaker.AccentDifficulty(x, false));
+		return selected is null ? (current, currentAccent) : (requested, selected);
+	}
 
 	/// <summary>
 	///     Backticks delimit signing embedded in a player emote, independently of double-quoted speech.
@@ -196,17 +250,18 @@ public partial class Emote
 
         text = SpeechTokenRegex.Replace(text, m =>
         {
-            if (permitSpeech == PermitLanguageOptions.IgnoreLanguage)
-            {
-                return m.Groups[0].Value;
-            }
+			var words = m.Groups["speech"].Value;
+			if (permitSpeech == PermitLanguageOptions.IgnoreLanguage) return $"\"{words}\"";
 
-            if (language == null)
-            {
-                return m.Groups[0].Value;
-            }
+			var preference = m.Groups["language"];
+			var (spoken, spokenAccent) = preference.Success && Source is ILanguagePerceiver speaker &&
+			                              this is not FixedLanguageEmote
+				? PreferredSpeech(speaker, preference.Value.Trim(), language, accent)
+				: (language, accent);
+			if (spoken is null)
+				return preference.Success ? "*** indistinct speech ***".ColourBold(Telnet.Cyan) : m.Value;
 
-            LanguageToken token = new(Source, m.Groups["speech"].Value, language, accent, permitSpeech);
+			LanguageToken token = new(Source, words, spoken, spokenAccent, permitSpeech, preference.Success);
             _tokens.Add(token);
             _languageTokens.Add(token);
             return "{" + targetCounter[0]++ + "}";
@@ -1249,14 +1304,14 @@ public partial class Emote
         public PermitLanguageOptions PermitLanguageOptions => _permitLanguageOptions;
 
         public LanguageToken(IPerceiver source, string speechText, ILanguage language, IAccent accent,
-            PermitLanguageOptions options) : base(source)
+            PermitLanguageOptions options, bool showLanguage = false) : base(source)
         {
             _languagePerceiver = source as ILanguagePerceiver;
             _permitLanguageOptions = options;
             if (_languagePerceiver == null)
             {
                 _languageInfo = new EmoteSpokenLanguageInfo(language, accent, AudioVolume.Decent, speechText,
-                    Outcome.MajorPass, source, null);
+                    Outcome.MajorPass, source, null) { ShowLanguage = showLanguage };
                 return;
             }
 
@@ -1264,7 +1319,7 @@ public partial class Emote
                 _permitLanguageOptions == PermitLanguageOptions.PermitLanguage
                     ? source.Gameworld.GetCheck(CheckType.SpokenLanguageSpeakCheck)
                             .Check(_languagePerceiver, Difficulty.Normal, language.LinkedTrait)
-                    : Outcome.NotTested, source, null);
+                    : Outcome.NotTested, source, null) { ShowLanguage = showLanguage };
         }
 
         protected override bool Process(string lookup, IPerceiver source)

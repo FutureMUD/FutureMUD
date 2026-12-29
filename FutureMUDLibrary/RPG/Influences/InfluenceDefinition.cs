@@ -103,6 +103,12 @@ public sealed partial record InfluenceDefinition
 	public Dictionary<string, InfluenceRole> Roles { get; init; } = [];
 	public Dictionary<string, InfluenceProtection> Protections { get; init; } = [];
 	public Dictionary<string, InfluenceRite> Rites { get; init; } = [];
+	public InfluenceDevotion? Devotion { get; init; }
+
+	public InfluenceDefinition WithContactInjury(bool enabled) =>
+		Devotion is { Contact: { } reaction } service && reaction.Enabled != enabled
+			? this with { Devotion = service with { Contact = reaction with { Enabled = enabled } } }
+			: this;
 	public Dictionary<string, InfluenceWorkRule> Work { get; init; } = [];
 	public Dictionary<string, InfluenceServiceWork> Service { get; init; } = [];
 	public Dictionary<string, InfluenceSettlement> Settlements { get; init; } = [];

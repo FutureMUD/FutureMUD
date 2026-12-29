@@ -211,6 +211,10 @@ Members with Lamplore below 50 can still cast Kindle. At 50 the same capability 
 
 ### Induct a lamplighter and use both abilities
 
+For access attached to an office, edit the capability and use `magic capability set grantrank <clan> <rank>` once per eligible rank. The same command removes a grant. An archived membership cannot qualify. If a merit also grants this capability, check its applicability prog so it cannot keep the office open after demotion. Use `holdsclanrank(@ch, torank(<rank id>))` for an exact active rank check.
+
+For a discovery that should stay secret until a personal lesson, set `magic power set cansee <prog>` on the power. The Boolean character prog can check both requirements. A power may also have an invocation prog for conditions that only matter at use. Use `magic power set nomagic allow` to permit a particular power in rooms that prohibit magic, `deny` to enforce the ban even on a psionic power, or `default` to restore its usual behaviour. [School wards](../Magic/Magic_System_Powers.md#wards-and-interdiction) remain independent.
+
 Create a merit to carry the capability. Here `Mara` stands for the visible playing character being inducted. The skill award represents her apprenticeship; in a campaign the same skill can come from character creation or lessons.
 
 ```text

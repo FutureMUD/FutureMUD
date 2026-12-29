@@ -186,7 +186,7 @@ The syntax is:
 
         if (cmdText.EqualToAny("?", "help") && ss.IsFinished)
         {
-            actor.OutputHandler.Send(SchoolVerbHelpText(invoked).SubstituteANSIColour());
+			actor.OutputHandler.Send(SchoolVerbHelpText(school.SchoolVerb, actor, school).SubstituteANSIColour());
             return;
         }
 
@@ -194,9 +194,22 @@ The syntax is:
                                x.SchoolVerb.StartsWith(invoked, StringComparison.InvariantCultureIgnoreCase))
                            .ToList();
 
-        List<IMagicPower> powers = actor.Powers.Where(x => schools.Contains(x.School)).OrderBy(x => x.Name).ToList();
-        if (cmdText.EqualTo("powers"))
+		List<IMagicPower> powers = actor.Powers
+			.Where(x => schools.Contains(x.School) && x.IsVisibleTo(actor))
+			.Distinct()
+			.OrderBy(x => x.Name)
+			.ToList();
+		// Acquisition-only characters can have a school command without a capability.
+		// Keep that fallback out of the power search above.
+		if (schools.Count == 0) schools.Add(school);
+		if (cmdText.EqualTo("powers"))
         {
+			if (powers.Count == 0)
+			{
+				actor.OutputHandler.Send($"You do not know any {schools.Select(x => x.SchoolAdjective).Distinct().ListToString()} powers.");
+				return;
+			}
+
             StringBuilder sb = new();
             sb.AppendLine(
                 $"You have the following {schools.Select(x => x.SchoolAdjective).Distinct().ListToString()} powers:");
@@ -214,11 +227,20 @@ The syntax is:
 
         if (cmdText.EqualTo("spells"))
         {
+			var spells = actor.Gameworld.MagicSpells
+				.Where(x => schools.Contains(x.School) && x.ReadyForGame && x.Trigger is ICastMagicTrigger && x.CharacterKnowsSpell(actor))
+				.ToList();
+			if (spells.Count == 0)
+			{
+				actor.OutputHandler.Send($"You do not know any {schools.Select(x => x.SchoolAdjective).Distinct().ListToString()} spells.");
+				return;
+			}
+
             StringBuilder sb = new();
             sb.AppendLine(
                 $"You have the following {schools.Select(x => x.SchoolAdjective).Distinct().ListToString()} spells:");
             sb.Append(StringUtilities.GetTextTable(
-                from item in actor.Gameworld.MagicSpells.Where(x => schools.Contains(x.School) && x.ReadyForGame && x.Trigger is ICastMagicTrigger && x.CharacterKnowsSpell(actor))
+                from item in spells
                 select new[] { item.Name, item.Blurb },
                 new[] { "Name", "Blurb" },
                 actor.LineFormatLength,
@@ -288,7 +310,7 @@ The syntax is:
         IMagicPower power;
         if (cmdText.EqualTo("help"))
         {
-            string powerText = ss.PopSpeech();
+			string powerText = ss.SafeRemainingArgument;
             power = powers.FirstOrDefault(x => x.Name.EqualTo(powerText)) ??
 					powers.FirstOrDefault(x => x.Verbs.Any(y => y.EqualTo(powerText))) ??
                     powers.FirstOrDefault(
@@ -322,7 +344,7 @@ The syntax is:
 
         string verb = power.Verbs.FirstOrDefault(x => x.EqualTo(cmdText)) ??
                    power.Verbs.First(x => x.StartsWith(cmdText, StringComparison.InvariantCultureIgnoreCase));
-		if (!power.IsPsionic && MudSharp.Construction.RoomPolicyRules.MagicDenial(actor, []) is { } roomDenial)
+		if (MudSharp.Construction.RoomPolicyRules.PowerDenial(power, actor, []) is { } roomDenial)
 		{
 			actor.OutputHandler.Send(roomDenial);
 			return;
@@ -330,31 +352,49 @@ The syntax is:
         power.UseCommand(actor, verb, ss);
     }
 
-    public static string SchoolVerbHelpText(string invoked)
-    {
-        var castVerb = invoked.EqualTo("cast") ? invoked : invoked + " cast";
-        return @$"You can use the following options with this magic command:
+	public static string SchoolVerbHelpText(string invoked, ICharacter actor = null, IMagicSchool school = null)
+	{
+		var castVerb = invoked.EqualTo("cast") ? invoked : invoked + " cast";
+		var capabilities = actor?.Capabilities.Where(x => x.School == school).ToList();
+		var help = new StringBuilder("You can use the following options with this magic command:\n");
+		help.AppendLine($"\n\t#3{invoked}#0 - see your current status, resources and sustained powers");
+		help.AppendLine($"\t#3{invoked} powers#0 - lists your powers");
+		help.AppendLine($"\t#3{invoked} help <power>#0 - shows help for a power");
+		help.AppendLine($"\t#3{invoked} <power command> [arguments]#0 - invokes a power");
+		help.AppendLine($"\t#3{invoked} spells#0 - lists spells for this school");
+		if (actor is null || actor.Gameworld.MagicSpells.Any(x => x.School == school && x.ReadyForGame &&
+			x.Trigger is ICastMagicTrigger && x.CharacterKnowsSpell(actor)))
+		{
+			help.AppendLine($"\t#3{invoked} spell <spell>#0 - shows help for a spell");
+			help.AppendLine($"\t#3{invoked} spellhelp <spell>#0 - shows help for a spell");
+			if (capabilities is null || capabilities.Any(x => x is not IVancianMagicCapability and not IMagicCastingCapability { HasCastingPolicy: true }))
+				help.AppendLine($"\t#3{castVerb} <spell> <power> [arguments]#0 - casts a spell");
+		}
 
-	#3{invoked}#0 - see your current status, resources and sustained powers
-	#3{invoked} powers#0 - lists your powers
-	#3{castVerb} <spell> grade <1..7> [overreach] on <target> [via <capability>]#0 - configured paid casting
-	#3{invoked} gather <capability> methods#0 - lists optional self and gentle gathering methods
-	#3{invoked} gather <capability> preview <method> <amount>#0 - shows a pure full-price quote
-	#3{invoked} gather <capability> <method> <amount>#0 - begins an interruptible gathering action
-	#3{invoked} gather cancel#0 - cancels your live precommit gathering action
-	#3{invoked} vancian <capability> help#0 - selected repertoires, saved loadouts, finite and at-will casting
-	#3{invoked} help <power>#0 - shows help for a power
-	#3{invoked} <power command> [arguments]#0 - invokes a power; see individual power help for the syntax
-	#3{invoked} spells#0 - lists spells for this school
-	#3{invoked} spell <spell>#0 - shows help for a spell
-	#3{invoked} spellhelp <spell>#0 - shows help for a spell
-	#3{castVerb} <spell> <power> [arguments]#0 - casts a spell; see individual spell help for target syntax";
-    }
+		if (capabilities is null || capabilities.Count == 0 || capabilities.OfType<IMagicCastingCapability>().Any(x => x.HasCastingPolicy))
+			help.AppendLine($"\t#3{castVerb} <spell> grade <1..7> [overreach] on <target> [via <capability>]#0 - configured paid casting");
+		if (capabilities is null || capabilities.OfType<IMagicGatheringCapability>().Any(x => x.GatheringMethods.Count > 0))
+		{
+			help.AppendLine($"\t#3{invoked} gather <capability> methods#0 - lists gathering methods");
+			help.AppendLine($"\t#3{invoked} gather <capability> preview <method> <amount>#0 - shows the cost of gathering");
+			help.AppendLine($"\t#3{invoked} gather <capability> <method> <amount>#0 - begins gathering");
+			help.AppendLine($"\t#3{invoked} gather cancel#0 - cancels gathering before you commit");
+		}
+
+		if (capabilities is null || capabilities.OfType<IVancianMagicCapability>().Any())
+			help.AppendLine($"\t#3{invoked} vancian <capability> help#0 - shows repertoire and casting options");
+		return help.ToString().TrimEnd();
+	}
 
     private static void MagicStatus(ICharacter actor, IMagicSchool school)
     {
         StringBuilder sb = new();
         List<IMagicCapability> capabilities = actor.Capabilities.Where(x => x.School == school).ToList();
+		if (capabilities.Count == 0)
+		{
+			actor.OutputHandler.Send($"Use {$"{school.SchoolVerb} spells".ColourCommand()} to see which spells you have learned.");
+			return;
+		}
         sb.AppendLine($"You are {capabilities.Select(x => x.Name.A_An(false, Telnet.Magenta)).ListToString()}");
 
 
@@ -363,6 +403,7 @@ The syntax is:
             $"You are sustaining {actor.CombinedEffectsOfType<IConcentrationConsumingEffect>().Sum(x => x.ConcentrationPointsConsumed).ToString("N2", actor).ColourValue()} / {concentration.ToString("N2", actor).ColourValue()} concentration points worth of powers.");
         foreach (IMagicResource resource in actor.MagicResources)
         {
+			if (resource.IsServiceReserve) continue;
             sb.AppendLine(
                 $"You currently have {actor.MagicResourceAmounts[resource].ToString("N2", actor).ColourValue()}/{resource.ResourceCap(actor).ToString("N2", actor).ColourValue()} {resource.Name}.");
         }

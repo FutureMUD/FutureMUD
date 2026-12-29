@@ -74,6 +74,7 @@ public sealed partial record InfluenceDefinition
 		Keys(Roles);
 		Keys(Protections);
 		Keys(Rites);
+		Devotion?.Validate(this);
 		Keys(Work);
 		Keys(Service);
 		Keys(Settlements);

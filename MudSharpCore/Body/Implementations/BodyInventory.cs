@@ -2376,6 +2376,8 @@ public partial class Body
         putItem.InvokeInventoryChange(InventoryState.Held, InventoryState.InContainer);
         HandleEvent(EventType.CharacterPutItemContainer, executor, putItem, container);
         putItem.HandleEvent(EventType.ItemPutContainer, executor, putItem, container);
+		if (ReferenceEquals(executor, Actor) && ReferenceEquals(putItem.ContainedIn, container))
+			executor.Gameworld.Influences?.ReceiveDelivery(executor, putItem, container);
         foreach (var witness in FilterWitnessHandlers(witnessHandlers, executor).ToArray())
             witness.HandleEvent(EventType.CharacterPutItemContainerWitness, executor, putItem, container, witness);
         foreach (var witness in FilterExternalItemWitnesses(witnessHandlers, putItem, container).ToArray())

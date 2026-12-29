@@ -58,6 +58,14 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
     #endregion
 
     public override bool CanBeStoppedByPlayer => true;
+	public virtual bool HasOwnStopEmote => false;
+
+	protected void InterruptAction(string defaultEmote)
+	{
+		if (!HasOwnStopEmote) CharacterOwner.OutputHandler.Handle(GetCancelEmote(defaultEmote));
+		OnStopAction = null;
+		CharacterOwner.RemoveEffect(this, true);
+	}
 
     public bool SuffixApplies()
     {
@@ -163,37 +171,22 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
 
     protected virtual void TargetDeleted(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancellationClause} because #0 are|is no longer there."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancellationClause} because #0 are|is no longer there.");
     }
 
     protected virtual void TargetQuit(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancellationClause} because #0 are|is no longer there."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancellationClause} because #0 are|is no longer there.");
     }
 
     protected virtual void TargetDied(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote($"{CancellationClause} because #0 have|has died."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancellationClause} because #0 have|has died.");
     }
 
     protected virtual void TargetMoved(object sender, MoveEventArgs args)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancellationClause} because #0 are|is no longer there."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancellationClause} because #0 are|is no longer there.");
     }
 
     protected virtual void TargetWantsToMove(IPerceivable perceivable, PerceivableRejectionResponse response)
@@ -206,20 +199,12 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
 
     protected virtual void TargetEngagedInMelee(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancellationClause} because #0 have|has been engaged in melee!"));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancellationClause} because #0 have|has been engaged in melee!");
     }
 
     protected virtual void OwnerStateChanged(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancellationClause} because #0 are|is now {CharacterOwner.State.Describe().ToLowerInvariant()}."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancellationClause} because #0 are|is now {CharacterOwner.State.Describe().ToLowerInvariant()}.");
     }
 
     #endregion

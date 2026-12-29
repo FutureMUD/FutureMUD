@@ -54,13 +54,22 @@ internal sealed partial class InfluenceService
 	/// <summary>Never publish a replacement, message or callback until the whole operation is durable.</summary>
 	private void Commit(Scale scale, InfluenceReceipt receipt,
 		IReadOnlyList<(Participant Person, InfluenceState Candidate)> changes,
-		InfluenceDose? dose = null)
+		InfluenceDose? dose = null, IReadOnlyList<ReserveChange>? reserves = null,
+		IReadOnlyList<InfluenceReceipt>? additional = null)
 	{
 		var now = receipt.RecordedUtc;
 		foreach (var (person, state) in changes)
 			state.Advance(scale.Rules, person.Sources, TimeSpan.Zero, now);
-		_store.Commit(changes.Select(x => Row(scale, x.Person, x.Candidate)), [], [receipt], dose is null ? null : dose.Write);
+		_store.Commit(changes.Select(x => Row(scale, x.Person, x.Candidate)), [],
+			additional is null ? [receipt] : [receipt, .. additional], db =>
+		{
+			dose?.Write(db);
+			if (reserves is not null)
+				foreach (var reserve in reserves) reserve.Write(db);
+		});
 		dose?.Publish();
+		if (reserves is not null)
+			foreach (var reserve in reserves) Publish(reserve);
 		var notices = changes.Select(x => (x.Person, Band: x.Person.State.Read(scale.Rules).Band)).ToArray();
 		foreach (var (person, state) in changes)
 		{

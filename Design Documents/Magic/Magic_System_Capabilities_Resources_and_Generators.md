@@ -141,7 +141,7 @@ Character-side behavior is important:
 
 - `CharacterMagic.Capabilities` is derived, not stored as a static list
 - admins effectively see all capabilities
-- non-admin characters gain capabilities from merits plus active effects
+- non-admin characters gain capabilities from applicable merits, active effects and configured ranks on active clan memberships
 - `CheckResources()` syncs resource generators from the currently active capability set
 
 Important current-state notes:
@@ -174,6 +174,7 @@ Current useful editing commands include:
 - `magic capability set regenerator <which>`
 - `magic capability set power <which> <trait> <minvalue>`
 - `magic capability set power <which>`
+- `magic capability set grantrank <clan> <rank>` toggles an exact rank grant on a skill-level capability. Repeat for each eligible rank. A promotion, demotion or archived membership changes access without erasing lessons. A second applicable grant still works. Cloning leaves the rank list empty.
 - `magic capability set showpower`
 - `magic capability set conpoints <formula>`
 - `magic capability set concentration <formula>`
@@ -257,6 +258,15 @@ This makes the current resource system more flexible than a fixed mana pool:
 - the same resource can appear on a character, item, or location
 
 For a cell/resource pair explicitly managed by an environmental profile, `ResourceCap(cell)` uses that profile's maximum in place of the ordinary simple-resource cap prog. Direct mutations, FutureProg resource changes and central production use the same maximum. Pure inspection never produces resource or saves the cell; valid lower caps reconcile downward at managed mutation/configuration/advance boundaries. Invalid calculations preserve saved balances and refuse earning/spending. Unbound pairs and character/item holders retain their existing rules.
+
+### Private service reserves
+
+A world can designate a character resource with `<ServiceReserve>true</ServiceReserve>` in a simple resource's XML. Omission keeps normal behaviour. Use an initial amount of zero, a positive cap and no item or room holders. One [influence scale](../Features/Influence_Scales_System.md#voluntary-service-and-study) owns all changes to that balance. Independent schools refer to that same scale. Do not attach regenerators or use the resource as a standard casting cost.
+
+Eligible characters receive a zero balance on first entry, including characters created directly from a template. A missing service row means zero even if a starting-amount prog would give an ordinary resource a higher value. Only an accepted transaction creates the stored balance. Login and deferred character saves preserve its last committed amount.
+
+Ordinary character grants, spending, background regeneration and generic FutureProg mutations cannot move this balance. The service commits the character's existing resource row together with the work or spell receipt. It updates loaded bodies after confirmation. Ordinary character saves skip that row, including when removing missing resources. The reserve is omitted from resource prompts and school status. Staff with inspection access can compare the balance and recent work with receipts. Keep raw resource queries out of player-facing progs.
+
 
 ### Builder Workflow
 The builder entry point is `magic resource`.
@@ -460,7 +470,7 @@ The current builder/runtime type token list is:
 - `environmental`
 
 ## Integration Rules To Keep In Mind
-- A character's capabilities come from merits plus active effects, not from a dedicated stored capability list.
+- Capability grants from active clan ranks, applicable merits and effects combine without duplicates. Use the Boolean FutureProg function `holdsclanrank(character, rank)` for a matching exact, active rank requirement on a lesson, merit or power. A higher rank needs its own grant.
 - Drugs can currently grant temporary capabilities through `DrugInducedMagicCapability`.
 - Capabilities grant regenerators and inherent powers, so they are the main bridge between the backbone and actual magical actions.
 - Characters, items, and cells can all hold resources through `IHaveMagicResource`.

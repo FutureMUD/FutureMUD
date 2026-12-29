@@ -249,6 +249,7 @@ public abstract class BaseMagicResource : SaveableItem, IMagicResource, IHaveFut
     #region Implementation of IMagicResource
 
     public MagicResourceType ResourceType { get; set; }
+	public virtual bool IsServiceReserve => false;
     public string ShortName { get; set; }
     public abstract bool ShouldStartWithResource(IHaveMagicResource thing);
     public abstract double StartingResourceAmount(IHaveMagicResource thing);

@@ -34,7 +34,7 @@ public class InfluenceQueryTests
 		Mock.Of<IProgVariable>(x => x.Type == type && x.GetObject == item);
 
 	[TestMethod]
-	public void RegisteredQueries_ExposeOnlyPresentValueBandRoleAndGround()
+	public void RegisteredQueries_ExposeReadingsAndWorkEvidence()
 	{
 		var service = new Mock<IInfluenceService>(MockBehavior.Strict);
 		var world = Mock.Of<IFuturemud>(x => x.Influences == service.Object);
@@ -46,10 +46,15 @@ public class InfluenceQueryTests
 		service.Setup(x => x.Inspect(actor, "test")).Returns(new InfluenceReading(70, -5, 65, -20, 45, "Sunlit"));
 		service.Setup(x => x.Ground(room, "test")).Returns(new InfluenceGround(-70, -50, false, 2, "test"));
 		service.Setup(x => x.CheckRole(actor, "test", "witness")).Returns(InfluenceCheck.Pass);
+		service.Setup(x => x.HasServed(actor, "test")).Returns(true);
+		service.Setup(x => x.HasStudied(actor, "test", 12)).Returns(true);
 		var cases = new (string Name, IProgVariable[] Arguments, object Expected)[]
 		{
 			("hasinfluencescale", [person, scale], true),
 			("hasinfluencescale", [site, scale], true),
+			("hasinfluenceservice", [person, scale], true),
+			("hasinfluencestudy", [person, scale, new NumberVariable(12)], true),
+			("hasinfluencestudy", [person, scale, new NumberVariable(12.5m)], false),
 			("influencevalue", [person, scale], 45m),
 			("influenceband", [person, scale], "Sunlit"),
 			("influenceeligible", [person, scale, new TextVariable("Witness")], true),

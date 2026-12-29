@@ -30,6 +30,32 @@ namespace MudSharp_Unit_Tests;
 public class MagicCastingOwnershipTests
 {
 	[TestMethod]
+	public void ServiceReserve_FirstLoginStartsEmpty_AndRelogPreservesTheCommittedAmount()
+	{
+		var f = new MagicCastingFixture();
+		var actor = Holder.Create(f.World.Object, 100);
+		var reserve = Mock.Of<IMagicResource>(x => x.Id == 9901 && x.IsServiceReserve &&
+			x.ShouldStartWithResource(actor) && x.StartingResourceAmount(actor) == 5);
+		var other = Mock.Of<IMagicResource>(x => x.Id == 9902 && x.ShouldStartWithResource(actor) &&
+			x.StartingResourceAmount(actor) == 3);
+		var excluded = Mock.Of<IMagicResource>(x => x.Id == 9903 && x.IsServiceReserve);
+		f.Resources.AddRange([reserve, other, excluded]);
+		actor.InitialiseMissingMagicResources(serviceOnly: true);
+		Assert.IsTrue(actor.MagicResourceAmounts.ContainsKey(reserve));
+		Assert.AreEqual(0.0, actor.MagicResourceAmounts[reserve]);
+		Assert.IsFalse(actor.MagicResourceAmounts.ContainsKey(other));
+		Assert.IsFalse(actor.MagicResourceAmounts.ContainsKey(excluded));
+		actor.PublishServiceReserve(reserve, 2.5);
+		actor.InitialiseMissingMagicResources(serviceOnly: false);
+		actor.InitialiseMissingMagicResources(serviceOnly: true);
+		actor.AddResource(reserve, 1.0);
+		Assert.IsFalse(actor.CanUseResource(reserve, 1.0));
+		Assert.IsFalse(actor.UseResource(reserve, 1.0));
+		Assert.AreEqual(2.5, actor.MagicResourceAmounts[reserve]);
+		Assert.AreEqual(3.0, actor.MagicResourceAmounts[other]);
+	}
+
+	[TestMethod]
 	public void SecondarySkillAcquisition_UsesOneNativeTraitAndPropagatesLinkedLanguages()
 	{
 		var f = new MagicCastingFixture();

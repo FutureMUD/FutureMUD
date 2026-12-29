@@ -29,6 +29,7 @@ public sealed partial class InfluenceState
 	public Dictionary<string, InfluenceMark> Marks { get; set; } = [];
 	public Dictionary<string, List<long>> Windows { get; set; } = [];
 	public Dictionary<string, long> ProtectionUntil { get; set; } = [];
+	public ServiceRecord? Service { get; set; }
 	public Dictionary<long, InfluenceDanger> Danger { get; set; } = [];
 
 	[JsonIgnore]
@@ -43,7 +44,7 @@ public sealed partial class InfluenceState
 	{
 		Profile = Profile, Earned = Earned, ExposureUnits = ExposureUnits, Age = Age, Intoxicated = Intoxicated,
 		Marks = new(Marks), Windows = Windows.ToDictionary(x => x.Key, x => x.Value.ToList()),
-		ProtectionUntil = new(ProtectionUntil), Danger = new(Danger)
+		ProtectionUntil = new(ProtectionUntil), Danger = new(Danger), Service = Service?.Copy()
 	};
 
 	public InfluenceReading Read(InfluenceDefinition definition)

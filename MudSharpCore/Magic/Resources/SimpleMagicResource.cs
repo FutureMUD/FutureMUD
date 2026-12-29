@@ -8,6 +8,8 @@ namespace MudSharp.Magic.Resources;
 
 public partial class SimpleMagicResource : BaseMagicResource
 {
+	public override bool IsServiceReserve { get; }
+
     public override IMagicResource Clone(string newName, string newShortName)
     {
         return new SimpleMagicResource(this, newName, newShortName);
@@ -16,6 +18,7 @@ public partial class SimpleMagicResource : BaseMagicResource
     public SimpleMagicResource(SimpleMagicResource rhs, string newName, string newShortName) : base(rhs, newName, newShortName)
     {
         ShouldStartWithResourceCharacterProg = rhs.ShouldStartWithResourceCharacterProg;
+		IsServiceReserve = rhs.IsServiceReserve;
         ShouldStartWithResourceItemProg = rhs.ShouldStartWithResourceItemProg;
         ShouldStartWithResourceLocationProg = rhs.ShouldStartWithResourceLocationProg;
         StartingResourceAmountCharacterProg = rhs.StartingResourceAmountCharacterProg;
@@ -47,6 +50,7 @@ public partial class SimpleMagicResource : BaseMagicResource
     public SimpleMagicResource(Models.MagicResource resource, IFuturemud gameworld) : base(resource, gameworld)
     {
         XElement root = XElement.Parse(resource.Definition);
+		IsServiceReserve = (bool?)root.Element("ServiceReserve") ?? false;
         ShouldStartWithResourceCharacterProg = Gameworld.FutureProgs.GetByIdOrName(root.Element("ShouldStartWithResourceCharacterProg")?.Value ?? "0");
         ShouldStartWithResourceItemProg = Gameworld.FutureProgs.GetByIdOrName(root.Element("ShouldStartWithResourceItemProg")?.Value ?? "0");
         ShouldStartWithResourceLocationProg = Gameworld.FutureProgs.GetByIdOrName(root.Element("ShouldStartWithResourceLocationProg")?.Value ?? "0");
@@ -163,6 +167,7 @@ public partial class SimpleMagicResource : BaseMagicResource
     protected override string SaveDefinition()
     {
         return new XElement("Definition",
+			IsServiceReserve ? new XElement("ServiceReserve", true) : null,
             new XElement("StartingResourceAmountLocationProg", StartingResourceAmountLocationProg?.Id ?? 0),
             new XElement("StartingResourceAmountItemProg", StartingResourceAmountItemProg?.Id ?? 0),
             new XElement("StartingResourceAmountCharacterProg", StartingResourceAmountCharacterProg?.Id ?? 0),

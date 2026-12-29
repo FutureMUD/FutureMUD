@@ -925,7 +925,9 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 			}
 
 			if (this is ActiveLocalProject localJob && !localJob.CheckAndNotifyInfluence()) return;
-			var labourHours = 1.0 * multiplier;
+			var attended = Gameworld.Influences?.AttendedHours(this, labour.Character);
+			var labourHours = attended ?? multiplier;
+			if (labourHours <= 0) continue;
 			if (!CanPayLabourContribution(labour.Labour, labourHours, out var paymentError))
 			{
 				labour.Character.OutputHandler.Send(
@@ -948,12 +950,15 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 				continue;
 			}
 
-			var currentActiveLabour = ActiveLabour.ToList();
-			var supervisorMultiplier = currentActiveLabour.Aggregate(1.0,
-				(sum, y) => sum * y.Labour.ProgressMultiplierForOtherLabourPerPercentageComplete(labour.Labour, this));
-			var hourlyProgress = labour.Labour.HourlyProgress(labour.Character);
-			var progress = hourlyProgress * multiplier * supervisorMultiplier;
-			progress *= ProjectLabourContributionMeritService.MultiplierFor(labour.Character, this);
+			// A project measured in observed hours cannot finish early through a productivity bonus.
+			var progress = labourHours;
+			if (!attended.HasValue)
+			{
+				var supervisorMultiplier = ActiveLabour.ToList().Aggregate(1.0,
+					(sum, y) => sum * y.Labour.ProgressMultiplierForOtherLabourPerPercentageComplete(labour.Labour, this));
+				progress *= labour.Labour.HourlyProgress(labour.Character) * supervisorMultiplier;
+				progress *= ProjectLabourContributionMeritService.MultiplierFor(labour.Character, this);
+			}
 			AgricultureProjectSkillTracker.RecordLabourTick(this, labour.Character, labour.Labour, labourHours,
 				progress);
 			labour.Character.RecordQueuedProjectLabour(this, labourHours);

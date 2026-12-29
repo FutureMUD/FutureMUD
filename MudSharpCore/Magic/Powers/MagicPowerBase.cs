@@ -1,3 +1,4 @@
+using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Save;
@@ -25,6 +26,7 @@ public abstract partial class MagicPowerBase : SaveableItem, IMagicPower
         _showHelpText = power.ShowHelp;
         XElement root = XElement.Parse(power.Definition);
 		LoadPowerTags(root);
+		LoadPowerAccess(root);
 		LoadBodilyCosts(root);
 		_seededIdentity = (string)root.Element("SeededIdentity");
         XElement psionicElement = root.Element("IsPsionic");
@@ -295,8 +297,13 @@ public abstract partial class MagicPowerBase : SaveableItem, IMagicPower
 	{
 		return TargetFilterFunction(owner, target) &&
 		       (!IsPsionic || !PsionicTrafficHelper.CrossesDome(owner, target)) &&
-		       MagicInterdictionHelper.GetInterdiction(owner, target, School, false) is null;
+		       CanReachTarget(owner, target);
 	}
+
+	// Multi-target powers discover recipients after their initial invocation check.
+	internal bool CanReachTarget(ICharacter owner, IPerceivable target) =>
+		RoomPolicyRules.PowerDenial(this, owner, [target]) is null &&
+		MagicInterdictionHelper.GetInterdiction(owner, target, School, false) is null;
 
 	protected static IMindContactConcealmentEffect GetMindConcealment(ICharacter source, ICharacter observer,
 		IMagicSchool school)
@@ -462,6 +469,8 @@ public abstract partial class MagicPowerBase : SaveableItem, IMagicPower
 	#3school <which>#0 - sets the school the power belongs to
 	#3blurb <blurb>#0 - sets the blurb for power list
 	#3can <prog>#0 - sets a prog that controls if the power can be used
+	#3cansee <prog|none>#0 - shows and offers this power only when a character prog permits it
+	#3nomagic <allow|deny|default>#0 - controls use in rooms which prohibit magic
 	#3why <prog>#0 - sets a prog that controls an error message if prog can't be used
 	#3help#0 - drops you into an editor to write the player help file
 	#3cost <verb> <which> <number>#0 - sets the cost of using a particular verb
@@ -485,6 +494,11 @@ public abstract partial class MagicPowerBase : SaveableItem, IMagicPower
             case "canprog":
             case "caninvokeprog":
                 return BuildingCommandCanInvokeProg(actor, command);
+			case "cansee":
+			case "canseeprog":
+				return BuildingCommandVisibility(actor, command);
+			case "nomagic":
+				return BuildingCommandNoMagic(actor, command);
             case "why":
             case "whycant":
             case "whycan't":
@@ -845,6 +859,8 @@ public abstract partial class MagicPowerBase : SaveableItem, IMagicPower
         }
         sb.AppendLine($"Blurb: {Blurb.ColourCommand()}");
         sb.AppendLine($"Can Invoke Prog: {CanInvokePowerProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
+		sb.AppendLine($"Can See Prog: {CanSeePowerProg?.MXPClickableFunctionName() ?? (_visibilityReference is null ? "None" : "Missing".ColourError())}");
+		sb.AppendLine($"Usable in No-Magic Rooms: {(AllowInNoMagicRooms ?? IsPsionic).ToColouredString()}{(AllowInNoMagicRooms.HasValue ? "" : " (default)")}");
         sb.AppendLine($"Why Can't Invoke Prog: {WhyCantInvokePowerProg?.MXPClickableFunctionName() ?? "None".ColourError()}");
 		sb.AppendLine($"Bodily activation cost: {BodilyCost?.ToString() ?? "None"}");
 		sb.AppendLine($"Stun upkeep: {StunUpkeep?.ToString() ?? "None"}");
@@ -877,6 +893,7 @@ public abstract partial class MagicPowerBase : SaveableItem, IMagicPower
     protected void AddBaseDefinition(XElement root)
     {
 		SaveBodilyCosts(root);
+		SavePowerAccess(root);
         if (!string.IsNullOrEmpty(_seededIdentity)) root.Add(new XElement("SeededIdentity", _seededIdentity));
         root.Add(new XElement("IsPsionic", IsPsionic));
 		root.Add(new XElement("PowerTags", _powerTags.Order(StringComparer.Ordinal).Select(x => new XElement("Tag", x))));

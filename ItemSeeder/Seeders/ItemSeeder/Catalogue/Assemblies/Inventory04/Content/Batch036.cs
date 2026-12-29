@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_jewellery_swa_wreath_560", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebfc524e81ae979d3ee30ddaf162310f72bfa8181055b3ed648b08f56c88665b"),
 		new("item", "earlymodern_jewellery_wa_anklet_468", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "01d69496f6bfed4783292455880c545dcce94b08b11ed952cbe0d100a4c5ef6e"),
 		new("item", "earlymodern_jewellery_wa_ring_461", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c117aa28ca16388fdf3da11349de17b74895ea853ebb271f2fd9c516c97f948b"),
 		new("item", "earlymodern_jewellery_wa_wreath_480", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7c6f3f167b9a4184ff8c42d7e03cf60b51a95e7dc40aab52e8952614ffd8172"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_military_armour_naval_breastplate_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "16ccd44570fb864e0f07cd15bda018775435e6abff16638ee30e2add7abccb4b"),
 		new("item", "earlymodern_military_armour_padded_chausses_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8df1ac8e46b50e77a4600be131a9c4a8d07467a6688a0d89a798e6f90d32de11"),
 		new("item", "earlymodern_military_armour_padded_fighting_gloves_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "71de74475080a5e5a17e8dd2a6340e8ca84f8bf85b5bed5dfc70758183b325b4"),
-		new("item", "earlymodern_military_armour_peascod_breastplate_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9349d406ba7544d2b23c59947bdd7b5170991633aac387ca241f3f63f3cf146c"),
 	];
 }

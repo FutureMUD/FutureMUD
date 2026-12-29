@@ -151,6 +151,14 @@ Manual auxiliary commands require a visible, colocated target on the same room l
 
 NPC strategy integration does not add another percentage bucket. Existing weapon, natural, and auxiliary percentages still decide the action category. When a candidate action has one or more NPC-usable manual command bindings, the underlying action's normal weighting is multiplied by the highest applicable manual-command multiplier. The default comes from `ManualCombatCommand.DefaultAiWeightMultiplier`, and per-style overrides are persisted in `CharacterCombatSettings_ManualCombatCommands` through `combat config manual <verb> <multiplier|off|clear>`. A missing override row means the command's default multiplier applies.
 
+## Facility escorts
+
+A [facility officer](../Economy/Facility_Security.md#from-a-complaint-to-an-intervention) ordered to escort someone uses normal engagement, positioning, stamina, initiative and defence. The NPC can try one opposed shove at the designated public exit. A successful shove also tells the displaced character what moved them. A blocked or resisted attempt gives no automatic displacement.
+
+Elsewhere, or after an unsuccessful shove, the guard closes to melee, clinches, initiates a grapple and extends it until control is complete. Control-only selection avoids a takedown or an unrelated damaging attack. Grapple size adjustments use the two participants and their world settings. Once out of melee the guard converts the hold into an ordinary drag and moves one exit at a time. A guest can resist or escape. Closed doors, movement policy, the ability to cross and the guard's hauling limits still matter.
+
+Release the drag at the public boundary. Stop on surrender, withdrawal, expiry or an invalid route. A withdrawing guard must not reacquire the guest and resume ordinary attacks in the same encounter. Deliberate punishment and armed defence are separate, explicitly permitted orders limited to the identified opponent.
+
 ## Rescue and protecting allies
 
 Use `rescue <ally>` to try to draw one nearby melee attacker onto yourself, or `rescue none` to stop. You can join your ally's fight from nearby. Resolution checks that you are standing and can act, that the ally is still within reach in the same fight, and that the chosen attacker is still attacking them in melee. A manual attempt that becomes impossible ends with one brief reason. A successful rescue turns that attacker onto you and keeps the existing brief restriction on targeting the ally again.

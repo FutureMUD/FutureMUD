@@ -81,6 +81,20 @@ A subsystem slot such as `ai set will` already supplies its trigger. An event ho
 
 The same Boolean can govern visibility of a paragraph with `hedit extra add <topic> <prog>`. A help note is a convenient home for an explanation. Bind an eligibility rule to the action's own permission field when it should control what players can actually do.
 
+## Check a licensed game
+
+The eligibility prog for a [gaming licence](../Items/Playing_Cards_Proposal.md#licensing-a-game) returns a boolean and receives a character and the proposed price per counter in currency base units. It runs at proposal and before funding. Keep this predicate free of side effects. Use `islicensedgame(@item)` to check whether a specific surface, pack or set of dice belongs to a currently funded hand. A null item, an unrelated item in the same room, practice and a game still collecting confirmations all return false. The function discloses no cards, calls or balances.
+
+For a [private game](../Items/Playing_Cards_Proposal.md#configuring-a-private-game), the keeper and admission progs receive the character and unit price. Admission can also take the prospective player count. For example, `return @unit == 2 and @players <= 2` limits a private game to two people at two base units per counter. For the manual Gambling law use `return gamingkeeper(@criminal, @item, @lawId)`. This tests the accountable keeper of a funded unlicensed hand or the matching keeper and law in a validated inquiry. Testing `not(islicensedgame(@item))` would also match practice and unrelated objects. See [gaming complaints](../Economy/Law_System_Runtime.md#gaming-complaints).
+
+### Hosting work
+
+Use `gamevenueopen(1)` for an enabled venue's current opening window. It returns false for an unknown venue or missing calendar. A licence prog can combine that condition with a local price check, such as `return gamevenueopen(1) and @unit == 2`. This keeps opening hours in one place.
+
+A Job eligibility prog taking a character called `candidate` can use `return gamehostqualified(@candidate, 1)`. This tests for a closed, witnessed introductory lesson at venue 1. The player still applies for the Job. If application is local, include the required room and handle an absent location before reading its ID.
+
+Use `game venue hook 1 MyHostingDialogue` for a void prog taking `(character host, character guest, text action)`. The events are `introduce`, `check`, `vouch`, `object` and `close`. A participating regular can witness a completed hand automatically. A closing hook needs a guest still present. Use these events for public teaching and reactions. The [booking](../Items/Playing_Cards_Proposal.md#teach-a-hand-and-earn-a-fee) already owns payment and completion. A hook receives no hidden card, call or purse information.
+
 ## Admit a visitor at the east gate
 
 Mara stands inside the gatehouse. Her only clan is the town watch. A visitor on the road knocks on the closed door, and Mara admits people who share her watch membership. Start with one accessible, unlocked door on the **east** exit from her post. This gives the rule a visible consequence whatever answer it returns.

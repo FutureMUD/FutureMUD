@@ -324,8 +324,12 @@
     "20261226074424_MaintenanceHistoryRetention.Designer.cs": "Batch0024",
     "20261226132512_PreserveSeveredItemInfections.Designer.cs": "Batch0024",
     "20261227094659_CivilServiceRegisters.Designer.cs": "Batch0024",
-    "20261228221431_AddCommercialAdvances.Designer.cs": "Batch0024",
-    "20261229032021_SalesTaxDeclarations.Designer.cs": "Batch0024",
-    "20261229043401_CommercialCommissionsAndAgreements.Designer.cs": "Batch0024"
+    "20261228062248_TableGameWagers.Designer.cs": "Batch0024",
+    "20261228101206_GamingEstablishments.Designer.cs": "Batch0024",
+    "20261228214955_UnlicensedTableGames.Designer.cs": "Batch0024",
+    "20261228221431_AddCommercialAdvances.Designer.cs": "Batch0025",
+    "20261229032021_SalesTaxDeclarations.Designer.cs": "Batch0025",
+    "20261229032754_StaffedGamingAndFacilitySecurity.Designer.cs": "Batch0025",
+    "20261229043401_CommercialCommissionsAndAgreements.Designer.cs": "Batch0025"
   }
 }

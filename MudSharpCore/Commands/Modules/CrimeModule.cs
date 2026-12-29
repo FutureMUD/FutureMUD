@@ -12,6 +12,7 @@ using MudSharp.Economy.Payment;
 using MudSharp.Economy.Property;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Cards;
 using MudSharp.NPC;
 using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
@@ -376,10 +377,20 @@ The syntax for this command is as follows:
   
  	#3report#0 - see a list of crimes you know about that you could report
  	#3report <id>#0 - report a crime that you know about to an enforcer
+	#3report gaming#0 - recall recent games where you saw someone take stakes
+	#3report gaming <number>#0 - give an account to a local officer in person
+	#3report gaming statements [number]#0 - local officers can review delivered accounts and licence history
  	#3report body <corpse>#0 - report a corpse for morgue collection", AutoHelp.HelpArg)]
     protected static void Report(ICharacter actor, string input)
     {
         StringStack ss = new(input.RemoveFirstWord());
+        if (ss.PeekSpeech().EqualTo("gaming"))
+        {
+            ss.PopSpeech();
+            actor.OutputHandler.Send(GamingStatements.Report(actor, ss));
+            return;
+        }
+
         if (ss.PeekSpeech().EqualTo("body") || ss.PeekSpeech().EqualTo("corpse"))
         {
             ss.PopSpeech();
@@ -487,6 +498,10 @@ The syntax for this command is as follows:
 	#3accuse [<jurisdiction>] <target>#0 - list charges that apply without evidence
 	#3accuse [<jurisdiction>] <target> list item <item>#0 - list charges that apply with evidence
 	#3accuse [<jurisdiction>] <target> <law> [victim <person>] [item <item>] [reason <statement>]#0
+	#3accuse [<jurisdiction>] <keeper> <law> gaming <statement number> [reason <corroboration>]#0
+	#3accuse [<jurisdiction>] <keeper> <law> unmanaged reason <account>#0 - only for play outside managed games
+
+Use REPORT GAMING STATEMENTS to review a witnessed wager. Explain how you identified the keeper if the witness only saw a stranger.
 
 Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify the jurisdiction when you serve more than one here. Identify an item you can target and put any statement last. The court retains a record of the item and statement.", AutoHelp.HelpArg)]
     protected static void Accuse(ICharacter actor, string input)
@@ -566,10 +581,24 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
         ICharacter victim = null;
         IGameItem item = null;
         string reason = null;
+        long? statement = null;
+        var unmanaged = false;
         while (!ss.IsFinished)
         {
             switch (ss.PopForSwitch())
             {
+                case "gaming" when !list && statement is null && !unmanaged:
+                    if (!long.TryParse(ss.PopSpeech(), out var account) || account <= 0)
+                    {
+                        actor.OutputHandler.Send("Which delivered gaming statement supports this charge?");
+                        return;
+                    }
+
+                    statement = account;
+                    break;
+                case "unmanaged" when !list && statement is null && !unmanaged:
+                    unmanaged = true;
+                    break;
                 case "item" when item is null:
                     if (ss.IsFinished || (item = actor.TargetItem(ss.PopSpeech())) is null)
                     {
@@ -621,7 +650,26 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
             actor.OutputHandler.Send("Bring financial charges through the complaints desk. See HELP CASEFILE.");
             return;
         }
-        if (!CanLayCharge(law, role, admin, actor, who, victim, item) ||
+
+        GamingStatements.Charge gaming = null;
+        bool permitted;
+        if (statement is not null || unmanaged)
+        {
+            permitted = item is null && victim is null && law.CrimeType == CrimeTypes.Gambling &&
+                        !law.CanBeAppliedAutomatically && !RuntimeSideEffectContext.IsCrimeCreationSuppressed &&
+                        (admin || role?.CanAccuseOfCrime(actor, who, law) == true) &&
+                        (statement is { } id
+                            ? (gaming = GamingStatements.Check(who, law, id, reason)) is not null
+                            : !string.IsNullOrWhiteSpace(reason) &&
+                              !CardSession.Nearby(who, true).Any(x => x.Table.Game is not null && x.Seat(who) is not null)) &&
+                        GamingLaw.Applies(law, who);
+        }
+        else
+        {
+            permitted = CanLayCharge(law, role, admin, actor, who, victim, item);
+        }
+
+        if (!permitted ||
             !legal.Laws.Contains(law) || !legal.EnforcementZones.Contains(actor.Location.Zone) ||
             !CommandExecutionScope.TryContinue())
         {
@@ -630,12 +678,14 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
         }
 
         CommandExecutionScope.MarkCommitted();
-        Crime crime = new(who, victim, Enumerable.Empty<ICharacter>(), law, item, ManualCrimeEvidence.Capture(item, reason))
+        if (gaming is not null) reason = $"{gaming.Statement} {reason}".TrimEnd();
+        Crime crime = new(who, victim, Enumerable.Empty<ICharacter>(), law, item,
+            ManualCrimeEvidence.Capture(item, reason, gaming?.Incident), gaming?.Location, gaming?.When, gaming?.Utc)
         {
             AccuserId = CharacterInstanceIdentityComparer.IdentityId(actor),
             CriminalIdentityIsKnown = true,
             IsKnownCrime = true,
-            CrimeLocation = null
+            CrimeLocation = gaming?.Location
         };
         legal.AccuseCrime(crime);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ accuse|accuses $1=0 of $2.", actor, actor,
@@ -663,6 +713,8 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
 	internal static bool CanLayCharge(ILaw law, IEnforcementAuthority? role, bool admin, ICharacter accuser,
 		ICharacter accused, ICharacter? victim, IGameItem? item) =>
 		(admin || role?.CanAccuseOfCrime(accuser, accused, law) == true) &&
+		(law.CrimeType != CrimeTypes.Gambling || item is null ||
+		 !CardSession.IsUnlicensedKeeper(item, CharacterInstanceIdentityComparer.IdentityId(accused), law.Id)) &&
 		law.IsCrime(accused, victim, item, "manual");
 #nullable restore annotations
 

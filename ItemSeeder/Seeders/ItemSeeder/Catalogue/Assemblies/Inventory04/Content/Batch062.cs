@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_food_ottoman_helva_ceremonial_slab", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "22f8a93fe00bdf03225123cc976728721294fbc3f3de1080f31c6556f36fc211"),
 		new("item", "renaissance_food_ottoman_janissary_rice_meat_bowl", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bd85f6d8cd6dc75fb6ab26c6e631f16b363c9d5003d09738f50ca0741cc4714"),
 		new("item", "renaissance_food_ottoman_manti_garlic_yogurt", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3294b04a76ecf51d9abea47eb507037383bb3770645967c33324d086908ec9d"),
 		new("item", "renaissance_food_ottoman_quince_stuffed_meat", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ced4be5307c108feede4cda198e7595cbd47e220959e26aba3b90eba34025928"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "renaissance_furniture_sem_chest_of_drawers_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e93a23040b8c5f9e69f8a0ac1ab2b39563141d7e341a846c2822f4dafcdbc872"),
 		new("item", "renaissance_furniture_stp_lock_fitted_nightstand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9db3f2518eb40a48e6fd8695cec48691321a9296df37e3b662cd83f8c500c2b8"),
 		new("item", "renaissance_furniture_wer_coin_drawer_cabinet_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1da537a5b8fdf04ecf412be4785df587217020a69998d0148c77f8c9f44c1efc"),
-		new("item", "renaissance_furniture_wer_stepped_plinth_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fcc45d96d60ae8207016730dcc0c9900d842f10ecab5fa24deb9de3d670cb78"),
 	];
 }

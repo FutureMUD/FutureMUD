@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_weapons_police_military_0093_service_baton", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4856b3b9e42bed2118069cb3d76e27d0563fe2e7f22f8334ec91645d67ca1c4f"),
 		new("item", "industrialised_weapons_police_military_0101_precision_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "78cc328f494de30e9f49c08b47c7e21026227bad10694e49242fe6854600ae42"),
 		new("item", "industrialised_weapons_police_military_0121_lined_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "67c7feacc5688d55db75045bf2dc0b5aab43818eaefd2d48ab056cc32f0e8327"),
 		new("item", "industrialised_weapons_police_military_0138_ventilated_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f13a91601b30ad03958b47e4ec5df20cd2a62e96230babea343203c542a84ac8"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "medieval_domestic_serving_sideboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4cb0ce0f39b470e1147b96d5fc9104cf026411893abd7b27c923fd52153f33c8"),
 		new("item", "medieval_domestic_shoe_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2361000fd927751d1dbe6f96dfa78c454b4bdf77d8804d14fbc9d3970e08d933"),
 		new("item", "medieval_domestic_split_leather_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2cf1088051bf6f2f0a51bf150aa695d5684d06437d93076d967c1d7230041d8e"),
-		new("item", "medieval_domestic_tablet_woven_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "39870a47693686a83931eae195336901569a29ca1044f070cd80120a813aea85"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
+		new("item", "renaissance_jewellery_common_signet_ring_122", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a5e9dbf5043cf0ceafe96753bad7e0bfc2253e26a92f46f09c3f968c93a591e"),
 		new("item", "renaissance_jewellery_common_signet_ring_32", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc812356c00c2a1f8d2adec723d6870a2c354c772213b90ffb518a5b69282978"),
 		new("item", "renaissance_jewellery_common_temple_ring_48", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e425d2511ba355ba9c36aeaa4d074fc99b7bdfe58e13dd10dd9aabc1903c9b4"),
 		new("item", "renaissance_jewellery_common_torc_109", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8fe5a466e3e8427b2f7024d8cb4d2d72f2dc236cb3a6a3aba62459e9eeaf7b7"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "renaissance_joseon_tall_horsehairhat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5673e69e302cf43e3536596f9586442658aa98e49174591662e615f3f4928903"),
 		new("item", "renaissance_medical_dissection_sheet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a3e3271b5c77f6f6e608af3ae550aaea9d1e48e39c20f8a25fb41250f17d3d79"),
 		new("item", "renaissance_medical_drug_sieve", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "98620f3a92a7493811799b6aed8ac99135674e8c6bc69bf55df54a4b8be11655"),
-		new("item", "renaissance_medical_fever_compress", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1c9a27da334b65187316f4082663b9cb5dc55af24a246d60228ea0aab6b5bda"),
 	];
 }

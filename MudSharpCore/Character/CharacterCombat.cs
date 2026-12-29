@@ -147,6 +147,7 @@ public partial class Character
 
     public override ICombatMove ChooseMove()
     {
+        if (MudSharp.Economy.Employment.FacilitySecurity.Choose(this, out var response)) return response;
         return CombatStrategyFactory.GetStrategy(CombatStrategyMode).ChooseMove(this);
     }
 
@@ -679,6 +680,8 @@ public partial class Character
             x.GetSubtype<Rescue>()?.RescueTarget == CombatTarget ||
             (x.GetSubtype<GuardCharacter>()?.Targets.Contains(CombatTarget) ?? false));
 		if (target is ICharacter guardedTarget) SpellNpcGuardian.NotifyEngagement(this, guardedTarget);
+		if (target is ICharacter victim && CommandExecutionScope.TryContinue(this))
+			MudSharp.Economy.Employment.FacilitySecurity.WitnessAttack(this, victim);
 		if (!CommandExecutionScope.TryContinue(this)) return false;
         return true;
     }

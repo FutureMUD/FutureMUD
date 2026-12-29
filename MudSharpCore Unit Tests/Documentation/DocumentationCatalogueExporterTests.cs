@@ -2,6 +2,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Documentation.Export;
+using MudSharp.GameItems;
 using System;
 using System.IO;
 using System.Linq;
@@ -78,7 +79,7 @@ public sealed class DocumentationCatalogueExporterTests
 			Assert.AreEqual("HumanSeeder;AnimalSeeder", row[9]);
 			using var types = JsonDocument.Parse(File.ReadAllText(Path.Combine(data.FullName, "Item_Component_Types.json")));
 			var exported = types.RootElement.EnumerateArray().ToArray();
-			Assert.AreEqual(260, exported.Length);
+			Assert.AreEqual(263, exported.Length);
 			foreach (var type in new[] { "Grave", "Ossuary" })
 			{
 				var fixture = File.ReadLines(Path.Combine(seeding.FullName, "Industrialised_Component_Prerequisite_Audit.tsv"))
@@ -86,6 +87,13 @@ public sealed class DocumentationCatalogueExporterTests
 				Assert.AreEqual("Runtime", fixture[9]);
 				Assert.AreEqual("system-or-context-owned", fixture[11]);
 			}
+			CollectionAssert.AreEquivalent(
+				new GameItemComponentManager().RegistrationAuditEntries.Select(x => x.CanonicalDatabaseType).ToArray(),
+				exported.Select(x => x.GetProperty("Component Type Name").GetString()).ToArray());
+			Assert.IsTrue(exported.Single(x => x.GetProperty("Component Type Name").GetString() == "PlayingCard")
+				.GetProperty("Prevents Manual Load").GetBoolean());
+			Assert.IsFalse(exported.Single(x => x.GetProperty("Component Type Name").GetString() == "PlayingCardPack")
+				.GetProperty("Prevents Manual Load").GetBoolean());
 			foreach (var type in new[] { "Climbing Aid", "Equipment Bonuses", "Item Permissions", "Transient Item" })
 			{
 				var componentRow = File.ReadLines(Path.Combine(seeding.FullName, "Industrialised_Component_Prerequisite_Audit.tsv"))

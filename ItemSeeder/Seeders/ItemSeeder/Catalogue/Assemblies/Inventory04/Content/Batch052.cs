@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch052() =>
 	[
+		new("item", "medieval_heat_bedchamber_ember_pot", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb0f66f6693e3a2aa01fa6cdc13e3618d88d576dcdfbf0196425f8d08acf22d5"),
 		new("item", "medieval_heian_kamakura_japan_cypress_document_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75607576389e3ee513650f7e0951b46aab590d344a0525fea5a09867255d228d"),
 		new("item", "medieval_high_leather_boots", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2af3d1a03c7d4ce6cce8c2ae20115c543e6505f959ea20b1e58b044c4d1ba22"),
 		new("item", "medieval_hindu_multi_wick_lamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd35da777684d1522748c5dc447988b6301a913bdf2e029749a76b0c3b4e1dea"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_light_wrought_iron_oil_lantern", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb9f6938744d682792eb05e74522fe4bb61ef696fc1b215110c1a55b9eca661e"),
 		new("item", "medieval_lined_kosode", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d0ef17858762ec0fbad310fb2687950152fd3d6af9fca33355a7f27f4018504"),
 		new("item", "medieval_linen_shop_wimple", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "02bab3d12a616870c835134fb05f7ff801eb9ced7955a41bfb24cd51cad4b977"),
-		new("item", "medieval_linen_toca", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc48425be3b913d6837952ff01d113512e7202ac79be6685456f10cc6386a151"),
 	];
 }

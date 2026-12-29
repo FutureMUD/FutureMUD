@@ -3836,6 +3836,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 
 		context.HydrateTaskState(task, nextStepIndex);
 		var nextStep = task.ActionPlan.Steps[nextStepIndex];
+		if (FacilitySecurity.ConflictingTask(employee, task)) return false;
 		if (!nextStep.CanExecute(context, employee, out var stepReason))
 		{
 			concrete.Block(stepReason);
@@ -5047,6 +5048,11 @@ public sealed class EmploymentTaskDispatcher
 			}
 
 			var nextStep = task.ActionPlan.Steps[nextStepIndex];
+			if (FacilitySecurity.ConflictingTask(candidate.Candidate, task))
+			{
+				rejectionReasons.Add($"{candidate.Candidate.Name}: already committed to another duty");
+				continue;
+			}
 			var missingCapabilities = nextStep.RequiredCapabilities
 			                          .Where(x => !candidate.Capabilities.Contains(x))
 			                          .ToList();

@@ -1220,6 +1220,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     {
 		IsTemporaryCopy = temporary;
 		if (!temporary) SpellOwnedItemValuePolicy.RequireOrdinaryValue(rhs, "copying");
+		if (!temporary && (rhs.IsItemType<IPlayingCard>() || PlayingCardCustody.InUse(rhs)))
+			throw new InvalidOperationException("A playing card, fan or item in play cannot be copied.");
 		if (rhs.GetItemType<ICorpse>() is not null && rhs.Gameworld.SpellOwnedCorpseAnimations?.IsBorrowedCorpse(rhs.Id) == true)
 			throw new InvalidOperationException("A borrowed animated corpse cannot be copied.");
 		SpellCreationOrigin = rhs.SpellCreationOrigin;
@@ -1717,7 +1719,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     {
         get
         {
-            if (IsItemType<PileGameItemComponent>())
+            if (IsItemType<PileGameItemComponent>() || PlayingCardCustody.InUse(this))
             {
                 return false;
             }
@@ -2543,6 +2545,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     /// <summary>Copies this item, including its ordinary container contents.</summary>
     public IGameItem DeepCopy(bool addToGameworld, bool preserveMorphTime)
     {
+		if (addToGameworld && PlayingCardCustody.PreventsCopy(this))
+			throw new InvalidOperationException("An item containing a playing card, fan or active pack cannot be copied.");
         GameItem newItem = new(this, !addToGameworld, preserveMorphTime);
         foreach (IContainer component in Components.OfType<IContainer>())
         {

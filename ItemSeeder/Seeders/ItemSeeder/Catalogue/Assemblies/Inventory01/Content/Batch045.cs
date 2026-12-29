@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_sports_recreation_music_0033_heavy_duty_bat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "02fe92c35694b8024fdbb0e1627b013335e5bcee4b8fb9fa36b484ff9e0961ec"),
 		new("item", "industrialised_sports_recreation_music_0072_institutional_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "91ce2028afed3a05514d7fd3cabe890457128649cb1deed966f6c6d86e636766"),
 		new("item", "industrialised_sports_recreation_music_0082_weatherproof_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "28252519f4cad0b4efcbd6814999fcc48421bf9fdcd830773ed7779d8ddb969f"),
 		new("item", "industrialised_sports_recreation_music_0106_precision_drum", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a909491471765a3cb76bcac2f6cce676c6fb5a1d9ad3baffd48f08c30b690526"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "industrialised_tools_repair_machinery_0070_portable_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "91da597d20cf7766ac19c8de83b819dee276a5f2e0a86ccdfe3b42cebd63fcaf"),
 		new("item", "industrialised_tools_repair_machinery_0072_portable_grinder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdfbc21b9380fde16ddaa45c439a62fa0262a9aeebe72d82c13e034760a25d2c"),
 		new("item", "industrialised_tools_repair_machinery_0077_workshop_lathe", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "13120b8783ab71e5c4d87e50fb82194a012ecd3f18154c8d01d08e99ce72560e"),
-		new("item", "industrialised_tools_repair_machinery_0078_workshop_vise", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6dd8f1754fe806e058255279e65c7eb351dba1e0971675bc9a16b156fcc8fcfe"),
 	];
 }

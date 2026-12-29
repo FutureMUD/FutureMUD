@@ -40,6 +40,20 @@ Attach the definition with `npc set ai add <name>`. Use a suitable native melee 
 
 ## Scope
 
+### Table game opponents
+
+Attach [GamePlayer](../../MudSharpCore/NPC/AI/GamePlayerAI.cs) to an individual NPC. The [profile](../../FutureMUDLibrary/NPC/AI/IGamePlayerAI.cs) supplies builder settings shared by any NPCs using the definition. The live session owns invitations, delayed decisions and observations of public betting. The [strategy](../../MudSharpCore/GameItems/Cards/GameStrategy.cs) receives only the regular's own hand and public information. The same validated decisions advance human and NPC turns. A paused, controlled, busy or incapacitated regular cannot act autonomously.
+
+A regular can [lend equipment or join a player's game](../Items/Playing_Cards_Proposal.md#playing-a-regular). Teachers may offer a free game to an arriving player. NPCs only consent to stakes with a configured purse and their own spendable coin. Outstanding liabilities and recent losses follow the individual, including across restart. See [builder settings](../Items/Playing_Cards_Proposal.md#configuring-a-regular). A regular can also [host a game](../Items/Playing_Cards_Proposal.md#teach-a-hand-and-earn-a-fee) as a duty of an active employment contract with the venue shop. The guest initiates it with `game host ask <employee>` and vouches or objects after play. An NPC must sit out a wager they supervise. Neither accepting a challenge nor acting as a witness creates employment.
+
+An invited regular at a [private table](../Items/Playing_Cards_Proposal.md#configuring-a-private-game) needs both an operation allowing NPCs and a profile with `ai set illicit` enabled. The playing keeper must be a PC. Existing profiles default to declining these stakes and share their ordinary retained purse and rolling loss budget across all games. `ai set report never|afterloss|always` lets a willing guest give an account after settlement when an appropriate officer is present. Afterloss compares the award with the reserved coin. A refund does not count as a loss. The regular needs a personal observation and cannot create a charge.
+
+### Keeping a house and standing watch
+
+Use [EmploymentWorkerAI](../../MudSharpCore/NPC/AI/EmploymentWorkerAI.cs) with the watch capability for a contracted doorman, floor attendant, patrol, watcher or keeper. Give the employer a [security site and posts](../Economy/Facility_Security.md). The roster checks the employee, shift and location before counting a post as covered. A designated principal can keep the house in person. A professional keeper stays out of the game. The table can operate without a game opponent AI.
+
+Watchers use the same sight and stealth checks as other observers. An NPC on watch can respond to events it witnesses and to calls it hears. Site policy limits the response and a worker's ordinary combat and movement constraints still apply. A watch assignment gives no legal authority.
+
 ### Session disposition memory
 
 `NpcDispositionMemory` stores one independent Hate, Fear or Like reaction toward a live character instance. It is an ordinary non-saving effect, not mutable state on a shared AI definition. `remember(actor, subject, reaction)`, `remembers(actor, subject, reaction)` and `forget(actor, subject, reaction)` expose creation, membership and removal to progs. Repeated creation does not stack. Invalid participants or reaction names return false. Neither a matching database ID nor a newly spawned replacement transfers the memory to a different live instance.

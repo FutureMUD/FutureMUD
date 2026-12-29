@@ -79,6 +79,7 @@ public class TransientShop : Shop, ITransientShop
         {
             foreach ((IGameItem Item, IGameItem Container) item in purchasedItems)
             {
+				if (PlayingCardCustody.PreventsCopy(item.Item)) continue;
                 IGameItem newItem = item.Item.DeepCopy(true, false);
                 newItem.Skin = merchandise.Skin;
                 if (merchandise.LoadArguments.Contains("wearsize", StringComparison.InvariantCultureIgnoreCase))

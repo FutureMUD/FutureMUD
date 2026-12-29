@@ -9884,6 +9884,7 @@ You should also see the JOB command for ways to interact with these jobs.", Auto
         // TODO - filters
         List<IJobListing> jobs = actor.Gameworld.JobListings
                         .Where(x => !x.IsArchived && x.IsReadyToBePosted && x.EconomicZone == ez)
+                        .Where(x => !FacilitySecurity.For(actor.Gameworld).PrivateJob(x.Id))
                         .OrderByDescending(x => x.IsEligibleForJob(actor).Truth)
                         .ThenByDescending(x => x.Employer.FrameworkItemType.EqualTo("clan"))
                         .ThenBy(x => x.Name)
@@ -10714,11 +10715,13 @@ Note: There may be additional properties that can be edited depending on the typ
         }), TimeSpan.FromSeconds(120));
     }
 
-    private static void JobApply(ICharacter actor, StringStack ss)
+    private static void JobApply(ICharacter actor, StringStack ss, long? site = null)
     {
         IEconomicZone ez = actor.Gameworld.EconomicZones.FirstOrDefault(x => x.JobFindingRooms.Contains(actor.Location));
         List<IJobListing> jobs = actor.Gameworld.JobListings
-                        .Where(x => !x.IsArchived && x.IsReadyToBePosted && x.EconomicZone == ez)
+                        .Where(x => !x.IsArchived && x.IsReadyToBePosted &&
+                                    (site is null ? x.EconomicZone == ez && !FacilitySecurity.For(actor.Gameworld).PrivateJob(x.Id)
+                                     : FacilitySecurity.For(actor.Gameworld).CanApply(actor, site.Value, x.Id)))
                         .OrderByDescending(x => x.IsEligibleForJob(actor).Truth)
                         .ThenByDescending(x => x.Employer.FrameworkItemType.EqualTo("clan"))
                         .ThenBy(x => x.Name)
@@ -10761,7 +10764,9 @@ Note: There may be additional properties that can be edited depending on the typ
         {
             AcceptAction = text =>
             {
-                if (job.IsArchived || !job.IsReadyToBePosted)
+                if (job.IsArchived || !job.IsReadyToBePosted ||
+                    (site is null ? FacilitySecurity.For(actor.Gameworld).PrivateJob(job.Id)
+                     : !FacilitySecurity.For(actor.Gameworld).CanApply(actor, site.Value, job.Id)))
                 {
                     actor.OutputHandler.Send($"Unfortunately, the {job.Name.ColourName()} job has been withdrawn.");
                     return;
@@ -10803,6 +10808,7 @@ Note: There may be additional properties that can be edited depending on the typ
                 ez is not null
                     ? actor.Gameworld.JobListings
                            .Where(x => !x.IsArchived && x.IsReadyToBePosted && x.EconomicZone == ez)
+                           .Where(x => !FacilitySecurity.For(actor.Gameworld).PrivateJob(x.Id))
                            .OrderByDescending(x => x.IsEligibleForJob(actor).Truth)
                            .ThenByDescending(x => x.Employer.FrameworkItemType.EqualTo("clan"))
                            .ThenBy(x => x.Name)

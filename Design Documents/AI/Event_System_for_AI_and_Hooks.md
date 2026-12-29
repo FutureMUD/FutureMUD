@@ -76,6 +76,8 @@ For AI, `HandlesEvent` is an operational subscription hint, not just a convenien
 
 That is why overly broad `HandlesEvent` implementations are undesirable.
 
+[GamePlayer](../../MudSharpCore/NPC/AI/GamePlayerAI.cs) uses `CharacterEnterRoomFinishWitness` for optional free invitations. `NPCOnGameLoadFinished` and `MinuteTick` retry unpaid claims for an active regular, including one away from the original table. The table's own heartbeat handles pending invitations and delayed decisions. The NPC needs no per-second event subscription.
+
 ## Hook Contracts
 ### `IHook`
 `IHook` is a persistent event binding with:

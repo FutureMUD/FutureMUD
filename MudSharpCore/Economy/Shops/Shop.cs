@@ -513,6 +513,13 @@ public abstract partial class Shop : SaveableItem, IShop
 			actor?.OutputHandler.Send("Goods held in custody cannot be added to stock.");
 			return;
 		}
+
+		if (PlayingCardCustody.ContainsReservation(item))
+		{
+			actor?.OutputHandler.Send("Finish playing with those cards before adding this to stock.");
+			return;
+		}
+
         if (EmploymentEquipmentRegister.ContainsRegistered(item))
         {
             actor?.OutputHandler.Send("Release the registered equipment before adding it to stock.");
@@ -655,6 +662,7 @@ public abstract partial class Shop : SaveableItem, IShop
         if (!consignment && Commerce.CommercialBoard.Encumbered(item))
             return (false, "entrusted goods can only be sold through their commission");
         if (EmploymentEquipmentRegister.ContainsRegistered(item)) return (false, "the goods include registered equipment");
+		if (PlayingCardCustody.ContainsReservation(item)) return (false, PlayingCardCustody.Reserved);
         if (SpellOwnedItemValuePolicy.ContainsTemporaryValue(item)) return (false, SpellOwnedItemValuePolicy.Refusal);
         if (merchandise is not { WillBuy: true } || !_merchandises.Contains(merchandise) ||
             item.Deleted || item.Destroyed || item.Quantity <= 0 || !merchandise.IsMerchandiseFor(item, true))
@@ -848,7 +856,7 @@ public abstract partial class Shop : SaveableItem, IShop
     private List<IGameItem> SelectPurchaseStock(ICharacter actor, IMerchandise merchandise, string extraArguments)
     {
         return StockedItems(merchandise)
-			.Where(x => !ReservedStock(x))
+			.Where(x => !ReservedStock(x) && !PlayingCardCustody.ContainsReservation(x))
             .Where(x => !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x))
             .Where(x => !EmploymentEquipmentRegister.ContainsRegistered(x))
             .Where(x => string.IsNullOrEmpty(extraArguments) || x.HasKeywords(extraArguments.Split('.'), actor, true))
@@ -879,6 +887,7 @@ public abstract partial class Shop : SaveableItem, IShop
         stockedItems ??= SelectPurchaseStock(actor, merchandise, extraArguments);
 		if (stockedItems.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (stockedItems.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
+		if (stockedItems.Any(PlayingCardCustody.ContainsReservation)) return (false, PlayingCardCustody.Reserved);
 
         if (!stockedItems.Any())
         {
@@ -996,6 +1005,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		if (exactItems.Any(ReservedStock)) return (false, "the goods are held in custody");
 		if (exactItems.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (exactItems.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
+		if (exactItems.Any(PlayingCardCustody.ContainsReservation)) return (false, PlayingCardCustody.Reserved);
         if (!merchandise.WillSell)
         {
             return (false, "the shop does not offer this merchandise for sale");
@@ -1056,6 +1066,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		if (candidateStock.Any(ReservedStock)) return (false, "the goods are held in custody");
 		if (candidateStock.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (candidateStock.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
+		if (candidateStock.Any(PlayingCardCustody.ContainsReservation)) return (false, PlayingCardCustody.Reserved);
         var stockedIds = StockedItems(merchandise).Select(x => x.Id).ToHashSet();
         if (candidateStock.Any(x => !stockedIds.Contains(x.Id)))
         {
@@ -1195,7 +1206,8 @@ public abstract partial class Shop : SaveableItem, IShop
 	// Preview and checkout must count the same saleable units. Items in a
 	// customer's hands and equipment cannot satisfy a protected reserve.
     private static bool EligibleVirtualStockItem(IGameItem item, IMerchandise merchandise) =>
-        !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null && !ReservedStock(item) &&
+        !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null &&
+		!ReservedStock(item) && !PlayingCardCustody.ContainsReservation(item) &&
         (merchandise.MerchandiseType == MerchandiseType.Commodity) == (item.GetItemType<ICommodity>() is not null) &&
         !EmploymentEquipmentRegister.ContainsRegistered(item);
 

@@ -76,7 +76,9 @@ public class GuardingExit : Effect, IGuardExitEffect
 
     protected override string SpecificEffectType => "GuardingExit";
 
-    public override bool SavingEffect => true;
+    // A shift guard is re-established by the task on arrival. Never persist an unstaffed barrier.
+    internal Func<ICharacter, bool> DutyPermissions { get; init; }
+    public override bool SavingEffect => DutyPermissions is null;
 
     #endregion
 
@@ -129,6 +131,8 @@ public class GuardingExit : Effect, IGuardExitEffect
         {
             return true;
         }
+
+        if (DutyPermissions is not null) return DutyPermissions(ch);
 
         var characterIdentityId = CharacterInstanceIdentityComparer.IdentityId(ch);
         if (_permittedExemptionCharacterIds.Contains(characterIdentityId))

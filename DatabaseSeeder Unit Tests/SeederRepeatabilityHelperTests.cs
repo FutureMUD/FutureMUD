@@ -812,7 +812,8 @@ public class SeederRepeatabilityHelperTests
 
         FutureProg gamblingApplicabilityProg =
             context.FutureProgs.Single(x => x.Id == gamblingLaws.Single().LawAppliesProgId);
-        Assert.AreEqual("return true", gamblingApplicabilityProg.FunctionText);
+        Assert.IsFalse(gamblingLaws.Single().CanBeAppliedAutomatically);
+        StringAssert.Contains(gamblingApplicabilityProg.FunctionText, "gamingkeeper(@criminal, @item, @lawId)");
         Assert.AreEqual(EnforcementStrategy.ArrestAndDetain.DescribeEnum(), gamblingLaws.Single().EnforcementStrategy);
     }
 }

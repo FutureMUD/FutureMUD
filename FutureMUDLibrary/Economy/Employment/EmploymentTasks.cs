@@ -151,7 +151,8 @@ public enum EmploymentActionStepType
 	HospitalSupplyPreparation,
 	HospitalAdministration,
 	HospitalPatientPreparation,
-	Equipment
+	Equipment,
+	StandWatch
 }
 
 public enum EmploymentActionStepStatus

@@ -296,7 +296,18 @@ Active-project payment reserves are funded and withdrawn through physical charac
 
 Ledger review is intentionally bounded. Command surfaces can request fewer rows, but large requested counts are clamped before database materialisation and text-table generation.
 
+### Private establishments
+
+[Facility security](Facility_Security.md) loads enabled sites and posts after character and employment initialisation. A five-second heartbeat reconciles the board, attendance, incidents and time-limited passes. A private facility can restrict applications for its Jobs to local visitors. Admission supplies a scoped property permission. Door locks, escorts, recognition, other tenants and the ordinary rules for leaving still apply.
+
+An [unlicensed house](../Items/Playing_Cards_Proposal.md#running-a-professional-house) can collect a fixed fee per completed seat. The engine uses the employer's payment reserve, including the property's reserve for a hotel. It refuses employers without a matching virtual cash account type, including combat arenas with their own cash implementation. A house fee is income from the round. A licensed booking fee remains an expense to the host.
+
 ### Shops, Merchandise, and Payments
+
+An open [playing-card pack](../Items/Playing_Cards_Proposal.md), its surface and its temporary fans are reserved, including inside another item. Shops check these reservations before accepting or releasing stock. An actual loose card can change hands. Variable-preserving reorder must skip copying individual cards, even inside other goods. A closed pack can be traded with its actual contents. Reordering from a stock prototype prints a fresh set of cards.
+
+The same reservation applies to a physical set of dice during a [defined game](../Items/Playing_Cards_Proposal.md#defining-a-game). Buying the equipment is an ordinary shop transaction. Practice counters exist only for a round and have no exchange, ledger or cash value. [Licensed and unlicensed rounds](Economy_System_Workflows_and_Integration.md#table-game-stakes) reserve held coin independently of the shop or property owning the playing space. [Hosting fees](Economy_System_Workflows_and_Integration.md#hosting-fees) are separate shop expenses. Check `game venue audit <id>` for open work or a fee still due to a host.
+
 Purchase refusals, confirmation rechecks and preview headings use the merchandise's `ListDescription`. This respects a shop's variant label or skin. Individual preview lines still describe the actual stock.
 
 Shops are one of the largest and most integrated pieces of the economy runtime.

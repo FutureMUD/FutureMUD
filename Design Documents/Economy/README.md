@@ -9,6 +9,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Municipal council and appointments](../Builder%20Guides/Municipal_Council_Builder_Guide.md)
 - [Municipal finance](Municipal_Finance_Runtime.md)
 - [Employment System](Employment_System.md)
+- [Facility security, watches and admission](Facility_Security.md)
 - [Employment restart and recovery](Employment_Restart_and_Recovery.md)
 - [Workshop equipment, transport, repair and sole proprietors](Employment_Workshop_Logistics.md)
 - [Loans, mortgages and pawnbroking](Lending_System.md)

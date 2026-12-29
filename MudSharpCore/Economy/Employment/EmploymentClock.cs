@@ -47,6 +47,7 @@ internal static class EmploymentClock
 		       .FirstOrDefault(x => x.ControllingClan == clan) ??
 		       (gameworld.Properties ?? Enumerable.Empty<IProperty>())
 		       .FirstOrDefault(x =>
+			       x.Lease?.Leaseholder is IClan leaseholder && leaseholder.Id == clan.Id ||
 			       x.PropertyOwners.Any(y =>
 				       y.Owner is IClan ownerClan &&
 				       ownerClan.Id == clan.Id))?.EconomicZone;
@@ -75,17 +76,22 @@ internal static class EmploymentClock
 
 	public static DateTimeOffset FromMudDateTime(MudDateTime dateTime)
 	{
-		return FromInstant(MudInstant.FromMudDateTime(dateTime));
+		return FromInstant(MudInstant.FromMudDateTime(dateTime), OffsetDays(dateTime.Calendar));
 	}
 
-	internal static DateTimeOffset FromInstant(MudInstant instant)
+	// Existing worlds keep the original encoding. A historical setting can place its signed
+	// game times inside the date column's range without changing the time of day or calendar.
+	internal static int OffsetDays(ICalendar? calendar) =>
+		calendar?.Gameworld?.GetStaticInt("EmploymentClockOffsetDays") ?? 0;
+
+	internal static DateTimeOffset FromInstant(MudInstant instant, int offsetDays = 0)
 	{
 		if (instant.IsNever)
 		{
 			return DateTimeOffset.UtcNow;
 		}
 
-		var seconds = Math.Clamp(instant.Ticks, 0L, MaxEncodedSeconds);
+		var seconds = (long)Math.Clamp((decimal)instant.Ticks + offsetDays * 86400L, 0m, MaxEncodedSeconds);
 		return new DateTimeOffset(EncodedEpoch.AddTicks(seconds * TimeSpan.TicksPerSecond), TimeSpan.Zero);
 	}
 
@@ -112,7 +118,7 @@ internal static class EmploymentClock
 		if (host is IClan { Calendar: not null } clan && IsEncodedInstant(instant))
 		{
 			var clock = clan.Calendar.FeedClock;
-			var seconds = Math.Max(0L, (instant.UtcDateTime.Ticks - EncodedEpoch.Ticks) / TimeSpan.TicksPerSecond);
+			var seconds = instant.UtcDateTime.Ticks / TimeSpan.TicksPerSecond - OffsetDays(clan.Calendar) * 86400L;
 			return new MudInstant(
 					MudInstant.CurrentEpoch,
 					seconds,
@@ -131,7 +137,8 @@ internal static class EmploymentClock
 			return null;
 		}
 
-		var zoneSeconds = Math.Max(0L, (instant.UtcDateTime.Ticks - EncodedEpoch.Ticks) / TimeSpan.TicksPerSecond);
+		var zoneSeconds = instant.UtcDateTime.Ticks / TimeSpan.TicksPerSecond -
+		                  OffsetDays(zone.FinancialPeriodReferenceCalendar) * 86400L;
 		return new MudInstant(
 				MudInstant.CurrentEpoch,
 				zoneSeconds,

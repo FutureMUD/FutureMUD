@@ -5,6 +5,7 @@ using MudSharp.Community;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
 using MudSharp.Framework.Revision;
+using MudSharp.GameItems.Cards;
 using MudSharp.Models;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Date;
@@ -568,12 +569,19 @@ Starting pay is {PayDescriptionForJobListing()}.{(PersonalProject is not null ? 
 		var minimum = Convert.ToDecimal(PayExpression.EvaluateWith(("effort", 0.0M)));
 		var maximum = Convert.ToDecimal(PayExpression.EvaluateWith(("effort", 1000000.0M)));
 		return DescribeStartingPay(PayCurrency, minimum, maximum, PayInterval.Describe(PayReference.Calendar),
-			ClanPayDescription());
+			ClanPayDescription(), GamingWork.FeesForListing(Gameworld, Id));
 	}
 
 	internal static string DescribeStartingPay(ICurrency currency, decimal minimum, decimal maximum,
-		string interval, string clanPay)
+		string interval, string clanPay, string bookingPay = "")
 	{
+		if (bookingPay.Length > 0)
+		{
+			return minimum == 0M && maximum == 0M && clanPay.Length == 0
+				? bookingPay
+				: $"{DescribeStartingPay(currency, minimum, maximum, interval, clanPay)} plus {bookingPay}";
+		}
+
 		if (clanPay.Length > 0 && minimum == 0M && maximum == 0M)
 		{
 			return $"{clanPay} (clan scale)";

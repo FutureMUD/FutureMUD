@@ -1123,6 +1123,7 @@ public static class CharacterInstanceService
 
 	private static IGameItem? CloneInventoryItem(IGameItem item)
 	{
+		if (PlayingCardCustody.PreventsCopy(item)) return null;
 		return item.DeepCopy(addToGameworld: true, preserveMorphTime: true);
 	}
 

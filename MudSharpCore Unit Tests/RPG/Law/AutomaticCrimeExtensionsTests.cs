@@ -173,7 +173,7 @@ public class AutomaticCrimeExtensionsTests
 	}
 
 	[TestMethod]
-	public void CrimeConstructor_ExplicitLocation_DerivesMudTimeFromCrimeLocation()
+	public void CrimeConstructor_UsesTheIncidentRoomClockUnlessGivenTheOriginalTime()
 	{
 		var world = CreateGameworld(out var authority, out _, out _);
 		world.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
@@ -201,6 +201,8 @@ public class AutomaticCrimeExtensionsTests
 		Assert.AreSame(scene.Object, reported.CrimeLocation);
 		Assert.AreEqual(earlier, reported.TimeOfCrime);
 		Assert.AreEqual(original, reported.RealTimeOfCrime);
+		origin.Verify(x => x.DateTime(null!), Times.Once);
+		scene.Verify(x => x.DateTime(null!), Times.Once);
 	}
 
 	[TestMethod]

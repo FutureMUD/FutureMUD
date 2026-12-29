@@ -443,6 +443,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             bootTimings.Measure("LoadMagicPortalTopology", game.LoadMagicPortalTopology); // Needs world items and rooms available before exit pathing preload
 			ReconcileTransientExitTrapEffects(); // Needs every reboot-surviving transient exit source to be rebuilt
             FinalisePostCharacterLoadObjects();
+            bootTimings.Measure("LoadFacilitySecurity", MudSharp.Economy.Employment.FacilitySecurity.For(this).Reload);
             bootTimings.Measure("LoadGroupAIs", game.LoadGroupAIs); // Needs to come after LoadNPCs
             bootTimings.Measure("PreloadCriticalExits", ExitManager.PreloadCriticalExits);
             (ExitManager as ExitManager)?.ReleaseBootCache(); // Needs to come after LoadGameItemProtos
@@ -639,6 +640,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
         // Boot-finished hooks can populate a large world. Begin the live heartbeat
         // after those callbacks so their runtime is not replayed as overdue ticks.
         HeartbeatManager.FuzzyFiveMinuteHeartbeat += () => EmploymentHiringPass.For(this).Run(this);
+		HeartbeatManager.FuzzyMinuteHeartbeat += () => MudSharp.GameItems.Cards.GamingWork.Expire(this);
 		HeartbeatManager.FuzzyFiveSecondHeartbeat += () => NpcAbsences.For(this).Run(this);
 		ServerMaintenance = ServerMaintenanceService.Start(this);
 		_ambientEchoes ??= new AmbientEchoService(this, TimeProvider.System, Random.Shared);

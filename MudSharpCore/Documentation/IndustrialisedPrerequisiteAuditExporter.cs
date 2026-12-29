@@ -54,7 +54,7 @@ internal static class IndustrialisedPrerequisiteAuditExporter
 	private static readonly HashSet<string> SystemOrContextOwned = new(StringComparer.OrdinalIgnoreCase)
 	{
 		"ActiveCraft", "Bodypart", "Commodity", "Corpse", "CurrencyPile", "Dwelling", "Grave", "Ossuary", "Pile", "ProgLight",
-		"ProgLock", "ProgPowerSupply", "Puddle", "StableTicket", "Keyword Descriptions"
+		"ProgLock", "ProgPowerSupply", "Puddle", "StableTicket", "PlayingCard", "Keyword Descriptions"
 	};
 
 	private static readonly HashSet<string> HonestAlternateAvailable = new(StringComparer.OrdinalIgnoreCase)

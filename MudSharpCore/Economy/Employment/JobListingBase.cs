@@ -8,6 +8,7 @@ using MudSharp.Economy.Banking;
 using MudSharp.Economy.Currency;
 using MudSharp.Framework.Save;
 using MudSharp.TimeAndDate;
+using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Time;
 using MudSharp.Work.Projects;
 using Org.BouncyCastle.Utilities.IO.Pem;
@@ -827,27 +828,11 @@ public abstract class JobListingBase : SaveableItem, IJobListing
 
         sb.AppendLine(
             $"Daily Pay Commitment: {dailyWages.Keys.Select(x => x.Describe(dailyWages[x], CurrencyDescriptionPatternType.ShortDecimal).ColourValue()).ListToString()}");
-        if (ClanMembership is not null)
-        {
-            DecimalCounter<ICurrency> clanPays = new();
-            IRank? rank = ClanRank ?? ClanMembership.Ranks.FirstMin(x => x.RankNumber);
-            IPaygrade? paygrade = ClanPaygrade ?? rank!.Paygrades.FirstMin(x => x.PayAmount);
-            if (paygrade is not null)
-            {
-                clanPays[paygrade.PayCurrency] += paygrade.PayAmount;
-            }
-
-            if (ClanAppointment?.Paygrade is not null)
-            {
-                clanPays[ClanAppointment.Paygrade.PayCurrency] += ClanAppointment.Paygrade.PayAmount;
-            }
-
-            if (clanPays.Any(x => x.Value > 0.0M))
-            {
-                sb.AppendLine(
-                    $"Clan Pay Commitment: {dailyWages.Keys.Select(x => x.Describe(dailyWages[x], CurrencyDescriptionPatternType.ShortDecimal).ColourValue()).ListToString()} {ClanMembership.PayInterval.Describe(ClanMembership.Calendar).ColourValue()}");
-            }
-        }
+		var clanPay = ClanPayDescription();
+		if (clanPay.Length > 0)
+		{
+			sb.AppendLine($"Starting clan pay per employee: {clanPay}");
+		}
 
         sb.Append(ShowAddendum(actor));
         return sb.ToString();
@@ -878,7 +863,7 @@ public abstract class JobListingBase : SaveableItem, IJobListing
             return (false, "You already hold this job, and so cannot apply for it again.");
         }
 
-        if (EligibilityProg.Execute<bool?>(actor) == false)
+        if (EligibilityProg.Execute<bool?>(actor) != true)
         {
             return (false, "You are not permitted to apply for this job.");
         }
@@ -965,53 +950,78 @@ public abstract class JobListingBase : SaveableItem, IJobListing
         }
         else
         {
-            sb.AppendLine(
-                $"You are not eligible to apply for this job because {error.ToLowerInvariant()}.".Colour(Telnet.Red));
+			sb.AppendLine(error.ColourError());
         }
 
         if (ClanMembership is not null)
         {
-            IRank? rank = ClanRank ?? ClanMembership.Ranks.FirstMin(x => x.RankNumber);
-            sb.AppendLine(
-                $"It grants membership in the {ClanMembership.FullName.ColourName()} clan at rank {rank!.Name.ColourValue()}.");
+			var (rank, grade) = StartingTerms(ClanMembership, ClanRank, ClanAppointment, ClanPaygrade);
+			sb.AppendLine($"It grants membership in the {ClanMembership.FullName.ColourName()} clan at rank {rank.Name.ColourValue()}.");
             if (ClanAppointment is not null)
             {
                 sb.AppendLine($"\t* Also grants the {ClanAppointment.Name.ColourValue()} appointment.");
             }
 
-            if (ClanPaygrade is not null)
-            {
-                sb.AppendLine($"\t* The starting paygrade will be {ClanPaygrade.Name.ColourValue()}.");
-            }
+			if (grade is not null)
+			{
+				sb.AppendLine($"\t* The starting paygrade will be {grade.Name.ColourValue()}.");
+			}
+
+			if (grade?.PayAmount > 0M || ClanAppointment?.Paygrade?.PayAmount > 0M)
+			{
+				sb.AppendLine($"The next clan payday is {ClanMembership.Calendar.DisplayDate(ClanMembership.NextPay.Date, CalendarDisplayMode.Long).ColourValue()}. Use {"payday".ColourCommand()} at a clan pay office.");
+				sb.AppendLine("If you already hold this rank or appointment, you receive its pay only once.");
+			}
         }
 
         sb.Append(ShowToPlayerAddendum(actor));
         return sb.ToString();
     }
 
-    protected DecimalCounter<ICurrency> TotalPayFromClans()
-    {
-        DecimalCounter<ICurrency> counter = new();
-        if (ClanMembership is null)
-        {
-            return counter;
-        }
+	internal static (IRank Rank, IPaygrade? Paygrade) StartingTerms(IClan clan, IRank? offeredRank,
+		IAppointment? appointment, IPaygrade? offeredPaygrade)
+	{
+		var rank = offeredRank ?? clan.Ranks.OrderBy(x => x.RankNumber).First();
+		if (appointment?.MinimumRankToHold is { } minimum && minimum.RankNumber > rank.RankNumber)
+		{
+			rank = minimum;
+		}
 
-        IRank? rank = ClanRank ?? ClanMembership.Ranks.FirstMin(x => x.RankNumber);
-        IPaygrade? paygrade = ClanPaygrade ?? rank!.Paygrades.FirstMin(x => x.PayAmount);
+		var grade = offeredPaygrade is not null && rank.Paygrades.Contains(offeredPaygrade)
+			? offeredPaygrade
+			: rank.Paygrades.OrderBy(x => x.PayAmount).FirstOrDefault();
+		return (rank, grade);
+	}
 
-        if (paygrade is not null)
-        {
-            counter[paygrade.PayCurrency] += paygrade.PayAmount;
-        }
+	protected string ClanPayDescription()
+	{
+		if (ClanMembership is null)
+		{
+			return string.Empty;
+		}
 
-        if (ClanAppointment?.Paygrade is not null)
-        {
-            counter[ClanAppointment.Paygrade.PayCurrency] += ClanAppointment.Paygrade.PayAmount;
-        }
+		var (_, grade) = StartingTerms(ClanMembership, ClanRank, ClanAppointment, ClanPaygrade);
+		var amounts = new DecimalCounter<ICurrency>();
+		if (grade is { PayAmount: > 0M })
+		{
+			amounts[grade.PayCurrency] += grade.PayAmount;
+		}
 
-        return counter;
-    }
+		if (ClanAppointment?.Paygrade is { PayAmount: > 0M } appointmentGrade)
+		{
+			amounts[appointmentGrade.PayCurrency] += appointmentGrade.PayAmount;
+		}
+
+		if (!amounts.Any())
+		{
+			return string.Empty;
+		}
+
+		var pay = amounts
+			.Select(x => x.Key.Describe(x.Value, CurrencyDescriptionPatternType.ShortDecimal).ColourValue())
+			.ListToString();
+		return $"{pay} {ClanMembership.PayInterval.Describe(ClanMembership.Calendar)}";
+	}
 
     public abstract string PayDescriptionForJobListing();
 

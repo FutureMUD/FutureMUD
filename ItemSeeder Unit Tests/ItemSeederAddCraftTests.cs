@@ -580,6 +580,58 @@ public class ItemSeederAddCraftTests
 	}
 
 	[TestMethod]
+	public void UpdraftKiln_CooksAndPottersRetainIndependentSkillsAndTheSameMaterialsOnRerun()
+	{
+		using var context = BuildContext();
+		SeedPrerequisites(context);
+		AddSkillTrait(context, 17, "Cookery");
+		AddSkillTrait(context, 18, "Pottery");
+		context.GameItemProtos.Single(x => x.Id == 100).UniqueName = "historic_updraft_kiln";
+		context.GameItemProtos.Single(x => x.Id == 101).UniqueName = "historic_lit_updraft_kiln";
+		context.SaveChanges();
+
+		Craft Install(CatalogueRecipeDefinition recipe, long traitId, int minimum)
+		{
+			context.ChangeTracker.Clear();
+			var craft = new ItemSeeder().InstallCatalogueRecipeForTesting(context, recipe);
+			context.SaveChanges();
+			Assert.AreEqual(traitId, craft.CheckTraitId);
+			var kiln = craft.CraftInputs.Single(x => x.InputType == "SimpleItem");
+			Assert.AreEqual("100", XElement.Parse(kiln.Definition).Element("TargetItemId")!.Value);
+			var failure = craft.CraftProducts.Single(x => x.IsFailProduct);
+			Assert.AreEqual("UnusedInput", failure.ProductType);
+			var recovery = XElement.Parse(failure.Definition);
+			Assert.AreEqual(kiln.Id, (long)recovery.Element("WhichInputId")!);
+			Assert.AreEqual(1.0, (double)recovery.Element("PercentageRecovered")!);
+			var success = craft.CraftProducts.Single(x => !x.IsFailProduct);
+			Assert.AreEqual("101", XElement.Parse(success.Definition).Element("ProductProducedId")!.Value);
+
+			var knowledge = context.Knowledges.Single();
+			Assert.AreEqual("Historic Workshop Foundations", knowledge.Name);
+			foreach (var id in new[] { craft.AppearInCraftsListProgId, craft.CanUseProgId })
+			{
+				var text = context.FutureProgs.Single(x => x.Id == id).FunctionText;
+				StringAssert.Contains(text, $"@x.Id == {knowledge.Id}");
+				StringAssert.Contains(text, $"GetTrait(@ch, ToTrait({traitId})) >= {minimum}");
+			}
+
+			return craft;
+		}
+
+		var cooking = Recipes01Stock.CookingLightLitUpdraftKiln();
+		var pottery = Recipes01Stock.PotteryFireUpdraftKiln();
+		var cook = Install(cooking, 17, 10);
+		var potter = Install(pottery, 18, 15);
+		Assert.AreNotEqual(cook.Id, potter.Id);
+		Assert.AreEqual(2, potter.CraftInputs.Count);
+		CollectionAssert.AreEquivalent(cook.CraftInputs.Select(x => x.Definition).ToList(),
+			potter.CraftInputs.Select(x => x.Definition).ToList());
+		Assert.AreEqual(potter.Id, Install(pottery, 18, 15).Id);
+		Assert.AreEqual(cook.Id, Install(cooking, 17, 10).Id);
+		Assert.AreEqual(2, context.Crafts.Count());
+	}
+
+	[TestMethod]
 	public void ItemSeeder_CompiledClothingRecipe_PersistsUnskinnedProductAndExactAuthoredPhases()
 	{
 		using var context = BuildContext();

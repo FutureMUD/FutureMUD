@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch004() =>
 	[
+		new("component", "PreparedFood_Catalogue_preindustrial_food_pea_and_mushroom_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4626925c7efcea7dff4bef81855a977160a98dfebd6110d24fcfe154766296b7"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_pickled_root_batons", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf93ea9359cdf7c2b4e029465d300b589cacf7a618e6e3977893e2b00f7fb7b7"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_pickled_tongue", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b96d35a625af3238de8272dee70b0ff817bfb954629c6f864fcbcf5a4bb1c149"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_plain_folded_omelette", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdefc47ac515f150154aec003b67bcf6144782c4834087e2f35e17d9f24399eb"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("component", "PreparedFood_Catalogue_preindustrial_food_steamed_millet_bread_loaf", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7eb2a8725faa28336f8cac2da98c12941ae162a7ae37a6bbc5d49820b50f54c6"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_stuffed_herb_flatbread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3bbf39d59366714a12e36aaf41e034a674b5767a3070cb045f6dd60c514c0384"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_stuffed_radish_cups", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "930e6973420a240ac629dbab6ab20d9d646139c2bd92756cba398c06be174982"),
-		new("component", "PreparedFood_Catalogue_preindustrial_food_thick_beef_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7cff6476177559ec3e00a57fc16fb17f00abe9cb6b9f7291cbde75a6cf9797d4"),
 	];
 }

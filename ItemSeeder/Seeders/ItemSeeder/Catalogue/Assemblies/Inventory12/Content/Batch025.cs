@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch025() =>
 	[
+		new("craft", "Tailoring/assemble a straight wool tunic", "crafts", ["antiquity"], ["item:antiquity_straight_wool_tunic"], ItemSeederOwnershipPolicy.StockAggregate, "12f6253f078563ec0ea94cd5b728a09cc9c1d9648080c30634b9334e07795c9e"),
 		new("craft", "Tailoring/assemble a wool wrap skirt", "crafts", ["antiquity"], ["item:antiquity_wool_wrap_skirt"], ItemSeederOwnershipPolicy.StockAggregate, "0c0eda7a5b8d40b8b153a327bce310ec67c913f995cda47d67907b5051f012cc"),
 		new("craft", "Tailoring/make coloured and coloured wall hanging", "crafts", ["antiquity"], ["item:antiquity_checked_wool_hanging"], ItemSeederOwnershipPolicy.StockAggregate, "1448f567b6ba4e21417bd9d470b94ea4b23d76e0b8a16201fee0db49b25f8f0f"),
 		new("craft", "Tailoring/make coloured felt nomad bundle", "crafts", ["antiquity"], ["item:antiquity_felt_nomad_bundle"], ItemSeederOwnershipPolicy.StockAggregate, "34d66114a88fa2dae74fe3218f56d40b5cc4868070a41d160b8c0b2ecd59d35f"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("craft", "Toolmaking/make charcoal writing stick", "crafts", ["antiquity"], ["item:antiquity_charcoal_writing_stick"], ItemSeederOwnershipPolicy.StockAggregate, "60ecf046665fad493972a2e5e8912206d771bd65795e6ddc446300d7ffead1d1"),
 		new("craft", "Toolmaking/make small bronze pen knife", "crafts", ["antiquity"], ["item:antiquity_bronze_pen_knife"], ItemSeederOwnershipPolicy.StockAggregate, "e8b933bfbf3aead6f6fae83b17284b6464cb3bc2e35c6e1d64e5c810283a723c"),
 		new("craft", "Tools, repair and machinery/make compact tool steel saw for domestic maintenance [craft_industrialised_tools_repair_machinery_0032_compact_saw]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0032_compact_saw"], ItemSeederOwnershipPolicy.StockAggregate, "f579e8681495f39908ff7d44c034a7836866b814bf59ee52644770f3ae73e33c"),
-		new("craft", "Tools, repair and machinery/make institutional cast iron vise for domestic maintenance [craft_industrialised_tools_repair_machinery_0090_institutional_vise]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0090_institutional_vise"], ItemSeederOwnershipPolicy.StockAggregate, "9dad9c5658d511280ac47d13b35a0cbe58b2d729a87b8272e3aced6e18864fda"),
 	];
 }

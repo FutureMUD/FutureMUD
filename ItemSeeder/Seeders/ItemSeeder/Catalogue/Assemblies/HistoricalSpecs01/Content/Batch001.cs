@@ -305,7 +305,7 @@ public static partial class HistoricalSpecs01Stock
 		Cost = 2.0m,
 		Material = "bone",
 		Tags = ["Era / Early Modern Era", "Market / Household Goods / Standard Wares"],
-		Components = ["Holdable", "Destroyable_Misc", "Dice_d6"],
+		Components = ["Holdable", "Destroyable_Misc", "Dice_Pair_d6"],
 		BuilderNotes = "Early Modern cross-cultural household foundation.",
 		Skinnable = false,
 		HiddenFromPlayers = false,

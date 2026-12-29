@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_armour_cuirassiers_closed_helmet_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6c62f09b2d744fdd42b083fd941d190a6f43e13ce73d1298e89ddcb891d1921"),
 		new("item", "earlymodern_military_armour_cuirassiers_cuirass_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f263d9e5bb0253a7b4353ffc16d76519b547fdea203b32d5eb19b480cd45c5fa"),
 		new("item", "earlymodern_military_armour_felt_war_coat_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0dc675a698dcceacbfae21d6af2f2534a464a5a8f71b987c63ae28f2d489b549"),
 		new("item", "earlymodern_military_armour_full_plate_leg_harness_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b881a47b7308190b6d1bb4e94f1be3392d0254c113d8b8ba8f63c008f40b620"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "earlymodern_military_firearm_wheellock_sporting_rifle_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6ad7b624707a87770ec6e1dd80a1520cb26db254db18e99016467e0b392fb49"),
 		new("item", "earlymodern_military_melee_bamboo_shafted_spear_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "40b08860d63d56dc79531f7daafc3dff714a2470fc40f7df8be2d9141b6da1a8"),
 		new("item", "earlymodern_military_melee_bardiche_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a3f08444a735779194be713dba6d9f49a9e2ead2e94eea067680d3a35106f46"),
-		new("item", "earlymodern_military_melee_corseque_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e567be8588cb92ba787eaf73f28fb1aa19f2c25b8fd43956b1bbaee233f5739"),
 	];
 }

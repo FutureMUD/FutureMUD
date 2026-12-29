@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_electrical_power_lighting_0119_economy_meter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "86fe320e6a2d287368a8e8cec7536ea2938987a43be6edcefdcbc04025afaaf6"),
 		new("item", "industrialised_electrical_power_lighting_0133_ventilated_socket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "279f479f6ac52384fb2ab6bbb8747e170d57f066b5c3e28b904e1f1046791d86"),
 		new("item", "industrialised_electrical_power_lighting_0154_field_switch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e74b9a5be66e42e063155d7fa58326e5ebd748d56c742dbf7acafe666db40a76"),
 		new("item", "industrialised_electrical_power_lighting_0158_field_junction", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3676b6ed12525dc06f5e6d0635428e102fd07b7a1757d762a0620b41ed7ba1c5"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_food_drink_packaged_0168_ventilated_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0744d54f5a4d82367c5681d75c94e41cc11f120e4afe905032e650f654c64675"),
 		new("item", "industrialised_food_drink_packaged_0173_stackable_loaf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef0b6af169be1b90d2dab3600e48dea604523a4642ca9eacff8b468d5e38fd8c"),
 		new("item", "industrialised_food_drink_packaged_0176_stackable_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "407799aa9b787d00a90facc4257c72adad7121f38e1da80794f198448dee1842"),
-		new("item", "industrialised_food_drink_packaged_0180_stackable_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "1e860236510e7b553830dede0ece340bd80e125f9c81c797d0d080bd7ab44158"),
 	];
 }

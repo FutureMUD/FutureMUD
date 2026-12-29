@@ -222,6 +222,14 @@ public abstract partial class ActiveProject
 		using var handle = new FMDB();
 		var db = FMDB.Context;
 		using var transaction = db.Database.BeginTransaction();
+		// ExecuteDelete bypasses tracked relationship fixup. Release the assignment in the
+		// same transaction as the checkpoint-guarded deletion.
+		if (this is IPersonalProject)
+		{
+			db.ActiveJobs.Where(x => x.ActiveProjectId == Id)
+				.ExecuteUpdate(set => set.SetProperty(x => x.ActiveProjectId, (long?)null));
+		}
+
 		var affected = db.ActiveProjects
 			.Where(x => x.Id == Id && x.CurrentPhaseId == CurrentPhase.Id && x.CompletionCheckpoint == _persistedCompletion)
 			.ExecuteDelete();

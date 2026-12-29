@@ -292,7 +292,7 @@ You can choose #3Compact#f, #3Sentences#f or #3Sparse#f",
 		IReadOnlyDictionary<string, string> answers)
 	{
 		var strength = GetStrengthAttribute(context);
-		var count = 0;
+		var count = RepairLegacyEscapeChecks(context);
 		foreach (var formula in BuildWeaponDamageExpressions(strength.Id, answers)
 			.Concat(BuildUnarmedDamageExpressions(strength.Id, answers)))
 		{
@@ -492,7 +492,11 @@ You can choose #3Compact#f, #3Sentences#f or #3Sparse#f",
         }
 
         ArmourType shieldArmour = context.ArmourTypes.First(x => x.Name == "Shield Armour");
-        TraitDefinition blockSkill = SettingSeederIntegration.IsInstalled(context) ? SettingSeederIntegration.Require(context).Resolve(context)["arm.skill.shield_use"] : context.TraitDefinitions.First(x => x.Name == "Blocking" || x.Name == "Block");
+		var blockSkill = SettingSeederIntegration.IsInstalled(context)
+			? SettingSeederIntegration.Require(context).Resolve(context)["arm.skill.shield_use"]
+			: context.TraitDefinitions.Where(x => x.Type == 0 && (x.Name == "Blocking" || x.Name == "Block"))
+				.OrderByDescending(x => x.Name == "Blocking")
+				.First();
         foreach ((string name, double blockBonus, double staminaPerBlock) in new (string, double, double)[]
                  {
                      ("Hide", -1.0, 6.0),

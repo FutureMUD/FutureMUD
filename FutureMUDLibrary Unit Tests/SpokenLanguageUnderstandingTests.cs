@@ -15,6 +15,41 @@ namespace MudSharp_Unit_Tests;
 public class SpokenLanguageUnderstandingTests
 {
 	[TestMethod]
+	[DataRow(false, false, Proximity.Distant)]
+	[DataRow(false, true, Proximity.Intimate)]
+	[DataRow(true, false, Proximity.Immediate)]
+	[DataRow(true, true, Proximity.Intimate)]
+	public void FullyUnderstoodBy_WhisperUsesLocalSoundSourceAndRecipientProximity(
+		bool relayed, bool addressed, Proximity expected)
+	{
+		var language = new Mock<ILanguage> { DefaultValue = DefaultValue.Mock };
+		var speaker = Mock.Of<IPerceivable>();
+		var proxy = Mock.Of<IPerceivable>();
+		var source = relayed ? proxy : speaker;
+		var listener = new Mock<ILanguagePerceiver>();
+		var room = new Mock<IRoom>();
+		listener.SetupGet(x => x.Location).Returns(room.Object);
+		listener.Setup(x => x.IsSelf(listener.Object)).Returns(true);
+		listener.Setup(x => x.CanHear(source)).Returns(true);
+		listener.Setup(x => x.GetProximity(speaker)).Returns(Proximity.Distant);
+		listener.Setup(x => x.GetProximity(proxy)).Returns(Proximity.Immediate);
+		room.Setup(x => x.LocalAudioDifficulty(listener.Object, AudioVolume.Quiet, expected))
+			.Returns(Difficulty.VeryHard);
+		var listening = new Mock<ICheck>();
+		listening.SetReturnsDefault(CheckOutcome.SimpleOutcome(CheckType.LanguageListenCheck, Outcome.MajorFail));
+		listener.Setup(x => x.Gameworld.GetCheck(CheckType.LanguageListenCheck)).Returns(listening.Object);
+		var speech = new SpokenLanguageInfo(language.Object, Mock.Of<IAccent>(), AudioVolume.Quiet,
+			"Wait here.", Outcome.Pass, speaker, addressed ? listener.Object : Mock.Of<IPerceivable>(),
+			relayed ? proxy : null);
+
+		Assert.IsFalse(speech.FullyUnderstoodBy(listener.Object));
+		room.Verify(x => x.LocalAudioDifficulty(listener.Object, AudioVolume.Quiet, expected), Times.Once());
+		var call = listening.Invocations.Single(x => x.Method.Name == nameof(ICheck.Check));
+		Assert.AreEqual(Difficulty.VeryHard, call.Arguments[1]);
+		Assert.AreSame(source, call.Arguments[2]);
+	}
+
+	[TestMethod]
 	[DataRow(false, Outcome.Pass, Outcome.Pass, false, 0, 0)]
 	[DataRow(true, Outcome.MajorFail, Outcome.Pass, false, 1, 0)]
 	[DataRow(true, Outcome.MinorFail, Outcome.Pass, false, 1, 1)]

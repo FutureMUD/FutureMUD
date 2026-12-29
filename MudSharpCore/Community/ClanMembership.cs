@@ -2,6 +2,7 @@
 using MudSharp.Character.Name;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Payment;
 using MudSharp.Framework.Save;
 using MudSharp.Models;
 using MudSharp.TimeAndDate;
@@ -188,6 +189,26 @@ public class ClanMembership : SaveableItem, IClanMembership, ILazyLoadDuringIdle
 
         return amount * Clan.MaximumPeriodsOfUncollectedBackPay.Value;
     }
+
+	public bool TryAddBackpay(ICurrency currency, decimal amount)
+	{
+		if (IsArchivedMembership || currency is null)
+		{
+			return false;
+		}
+
+		var existing = BackPayDiciontary.GetValueOrDefault(currency);
+		if (!CashPayment.CanAddCashPayment(currency, existing, amount) ||
+		    existing + amount > MaximumBackpayForCurrency(currency))
+		{
+			return false;
+		}
+
+		ClanPayrollHistoryEntry.Create(this, currency, amount, ClanPayrollHistoryType.PayAccrued,
+			"Supplementary pay");
+		AwardPay(currency, amount);
+		return true;
+	}
 
     public void AwardPay(ICurrency currency, decimal amount)
     {

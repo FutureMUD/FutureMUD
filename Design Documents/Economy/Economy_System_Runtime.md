@@ -17,6 +17,18 @@ This document is intentionally current-state focused. Where it includes forward-
 
 ## Layered Shape
 
+### Ongoing jobs and service pay
+
+`jobs` and `job preview` display the starting clan pay scale separately from any direct job wage. A post funded entirely through its rank or appointment shows the clan scale alone. The preview uses the same effective rank and grade as a new hire, shows the next clan payday and explains collection. The clan pays each held position once, including when a member takes another job.
+
+The eligibility prog must return true. Browsing, applying and confirming can each evaluate it. After a successful hire, `ActiveOngoingJob.BeginJob` raises `CharacterStartedJob` on the employee with the employee, listing ID and active job ID. The listing, character and gameworld already hold the new job. Loading a saved job does not run `BeginJob`.
+
+`startjob(character, listingId)` is the immediate hire path for a script that has already obtained consent. It requires a persistent character in one of the listing zone's job finding rooms and a positive integral listing ID. It rejects missing, unposted and archived listings and duplicate active hires, then calls the normal eligibility check and `ApplyForJob`. The hire supplies the same membership, project and start event as a confirmed application. A rejected call returns false.
+
+A job that supplies a clan position uses the effective rank, including an appointment's minimum rank. First hire and rehire take an explicit compatible grade or the lowest paying grade at that rank. An unpaid rank can have no grade. Rehire uses the archived record, retaining debts and payroll history. An existing independent member keeps their original join date and appointments. When several current contracts grant the same membership or appointment, only the last grant ending can remove it. Dismissal by a clan official releases the job's claim over a later independent reinstatement. Archived records confer no active membership or privileges and accrue no new salary or appointment pay. Only the former member can claim their own outstanding balance via `payday`.
+
+Supplementary pay records a debt. For a clan, a successful credit adds a payroll accrual and respects the full backpay cap. For an ongoing job it adds to `BackpayOwed` in the listing currency. The job heartbeat draws available listing funds first, then draws up to the available limit of an active account in that currency. It persists both the reduced funding balance and the worker's reserved `RevenueEarned`. A worker can collect that balance via `job payday` even after leaving. Outstanding debt keeps a completed job on file. Late funding restarts its ordinary collection window without changing the original end date.
+
 ### Institutional lending
 
 When loan servicing needs a missing economic zone or currency, the diagnostic identifies the missing record by ID. The engine does not substitute a different zone, calendar or currency.

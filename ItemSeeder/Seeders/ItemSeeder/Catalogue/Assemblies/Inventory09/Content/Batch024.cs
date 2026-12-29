@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
+		new("craft", "Residual Stock/prepare wide table dish", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_wide_table_dish"], ItemSeederOwnershipPolicy.StockAggregate, "64554396948297416b8dbb316a090774185bb38119c05f0fcd5100f3e2751732"),
 		new("craft", "Residual Stock/prepare wooden beater batten", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_beater_batten"], ItemSeederOwnershipPolicy.StockAggregate, "e8ea24655f86acbed98a4d88157cb66a9cf34a87f0b765d62d378706c28cdd2f"),
 		new("craft", "Residual Stock/prepare wooden folding screen", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_wooden_folding_screen"], ItemSeederOwnershipPolicy.StockAggregate, "a5d1f5b70b383f6e8b5634e8658b9a2aa44eff6813aee2c5b62d999ef69fae48"),
 		new("craft", "Residual Stock/prepare wool-lined book bag", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_wool_lined_book_bag"], ItemSeederOwnershipPolicy.StockAggregate, "254428ccb7ebf994d94c862b762a70bdcd2784550ac0d98eba5c7acb30c924eb"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Telecom, media and photography/make folding mild steel receiver for domestic communication [craft_industrialised_telecom_media_photography_0043_folding_receiver]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0043_folding_receiver"], ItemSeederOwnershipPolicy.StockAggregate, "e7028934b6224309d1d9897bab0dbbd5b1da0c07dbb190905b9fbd2693e69405"),
 		new("craft", "Telecom, media and photography/make plain mild steel receiver for domestic communication [craft_industrialised_telecom_media_photography_0003_plain_receiver]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0003_plain_receiver"], ItemSeederOwnershipPolicy.StockAggregate, "d47a26418538264d9a50f1abf94a7327f34faa22baa59748da4cdfd7585d41c6"),
 		new("craft", "Telecom, media and photography/make portable natural rubber camera for domestic communication [craft_industrialised_telecom_media_photography_0054_portable_camera]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0054_portable_camera"], ItemSeederOwnershipPolicy.StockAggregate, "5d17aa2973d2ef7f10913ca97211622c9d524d75272dde98c57eb4e64e125c10"),
-		new("craft", "Textile and leather work/tailor $colour broad-sleeved formal robe", "crafts", ["renaissance"], ["item:renaissance_japanese_broadsleeve_formalrobe"], ItemSeederOwnershipPolicy.StockAggregate, "c861d1e4eb3eb048329b764d076e980623987af3209f8eed35aef46959d501a6"),
 	];
 }

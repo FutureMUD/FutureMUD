@@ -1600,6 +1600,26 @@
         "Component Type":  "Destroyable"
     },
     {
+        "Component Name":  "Dice_Antiquity_CastingSticks",
+        "Component Description":  "Turns an item into a marked-or-unmarked casting stick die for lots, games or divination.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Antiquity_DivinationLots",
+        "Component Description":  "Turns an item into a symbolic divination lot die for temple, oracle or folk-divination use.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Antiquity_Knucklebones",
+        "Component Description":  "Turns an item into a four-faced knucklebone die with named astragaloi-style faces.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Antiquity_LoadedD6",
+        "Component Description":  "Turns an item into a six-sided die subtly weighted toward high rolls.",
+        "Component Type":  "Dice"
+    },
+    {
         "Component Name":  "Dice_d00",
         "Component Description":  "Turns an item into a fair 10-sided die marked for tens. Ideally combined with stackable.",
         "Component Type":  "Dice"
@@ -1637,6 +1657,11 @@
     {
         "Component Name":  "Dice_Fudge",
         "Component Description":  "Turns an item into a fair 6-sided die with 2 plus, 2 minus and 2 blank faces. Ideally combined with stackable.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Pair_d6",
+        "Component Description":  "A pair of independently rolled six-sided dice.",
         "Component Type":  "Dice"
     },
     {

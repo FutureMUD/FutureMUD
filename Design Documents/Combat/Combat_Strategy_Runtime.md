@@ -183,6 +183,8 @@ With Fire and Advance, the approaching character takes the shot. The strategy se
 
 ## Fleeing and pursuit
 
+The stock escape and pursuit checks use the runner's movement skill plus half their Veterancy score. Mounted and unmounted movement checks both run at Normal difficulty. In `CombatMovementSpeedExpression`, `baseSpeed` is an elapsed time and `degree` ranges from −3 to +3. With the default formula a major success takes 70% of the original time and a major failure takes 130%. Faster pursuers can make the separate melee breakaway harder. Duration alone does not settle that contest.
+
 `flee` toggles the intent to escape. In a friendly spar it requests a truce. In a hostile fight, an opponent still in melee can stop a breakaway. Breaking away clears the melee and clinch relationship. The character may still be fighting at range and can attempt a further retreat on a later turn.
 
 The game counts an exit retreat once movement actually starts. Crossing the exit uses the normal movement checks, so a door closed during the crossing can still stop it. An actual traversal reports `CharacterEscapedCombat`; the usual combat range and pursuit rules determine when opponents disengage. Retreat inside a route room can create distance within that room. Pursuers can follow a retreat through the chosen exit according to their combat settings. An opponent set to stop only can contest the melee breakaway.
@@ -226,6 +228,8 @@ Takedowns normally bring both combatants down. A `TakedownMove` attack with a st
 `grapple` toggles the grappling stance and `grapple control` selects it explicitly. Starting and extending grapples support helpless or absent responses, dodge, counter-grapple, and magical defense. The move checks that the opponent is still within reach and that the same hold and any selected limb are still available before it applies control. An unusable response or interruption cancels that attempt. Automatic grappling stays quiet when a move cannot go ahead.
 
 `breakout` queues an attempt against the holds in place when the player gives the command. `struggle` also keeps the grapple it was queued against. A held character can take either escape action during their combat turn without selecting an opponent. If none of the original holds remains by their turn, the player gets one explanation and the cancelled attempt spends no stamina. `release` ends the holder's grip. Removing either effect clears its paired effect and event subscriptions. A valid grapple may continue outside combat, including after the grappler has subdued the opponent.
+
+Fresh stock checks give the captive a minimum base target of 10 for `struggle` and `breakout`. Difficulty, stamina, strength and the opponent still matter. Initiating, extending or defending a hold uses the configured grappling skill without that minimum.
 
 Breakout strength uses `BreakoutAttackerStrengthExpression` and `BreakoutDefenderStrengthExpression`. The runtime reads the legacy stock attacker formula with its missing closing parenthesis repaired in memory. Builder-authored formulas keep their configured values. A formula with a syntax error cancels the attempt before stamina is spent.
 

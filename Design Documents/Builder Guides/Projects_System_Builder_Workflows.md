@@ -373,6 +373,42 @@ project set phase 1 labour Overtime impact Fatigue bonus -1
 A PC performance project fits a general employment contract with a base salary and effort bonus. A `projectworker` NPC seeks paid places on local commissions. For an NPC who actually orders timber, runs an inn or delivers goods for an employer, use an employment host with the relevant tasks. Farm labour similarly uses local projects created through `field start` so completion can update the right field. [Employment hosts](Employment_Hosts_Builder_Guide.md) · [Agriculture](Agriculture_Builder_Workflows.md)
 
 
+### Pay for each completed shift
+
+A personal project supplied by a job starts once when someone takes that job. Finishing the project leaves them employed and clears the link. For an optional shift that a worker can repeat, make a **separate personal project** called **Extra Shift**. Give it one finite mandatory labour requirement called **Watch**. The player uses `project start "Extra Shift"`, reads the active number in `projects`, then uses `project join <number> Watch`. Only one instance of this template can be open per character. A new shift takes a new start and join. Assigned work can advance offline.
+
+For example, pay 12 base units at most once per 24 real hours on listing 42. Replace both values to suit the world. Use two character registers, a Number named `lastshiftid` defaulting to zero and a DateTime named `lastshiftpaid` with a date in the past. Set the character Boolean `ShiftVisible` to `return hasjob(@ch, 42)`. Use it for `project set appear` so workers can still see the terms while waiting.
+
+Use this character Boolean `ShiftReady` for `project set can`. Give `project set why` a character text prog that distinguishes leaving employment from the waiting period.
+
+```text
+return @ShiftVisible(@ch) and (getregister(@ch, "lastshiftpaid") + 24h) <= now()
+```
+
+Use a void prog with one Project parameter named `task` for `project set finish`. Check the contract again, as it can end while work is underway.
+
+```text
+var ch = @task.owner
+if (@task.id <= getregister(@ch, "lastshiftid"))
+  return
+end if
+if (not(@ShiftReady(@ch)))
+  send(@ch, "This shift no longer qualifies for payment.")
+  return
+end if
+if (not(addjobbackpay(@ch, 42, 12)))
+  send(@ch, "The clerk could not record your pay. Ask for the account to be checked.")
+  return
+end if
+setregister @ch "lastshiftid" @task.id
+setregister @ch "lastshiftpaid" now()
+send(@ch, "The shift is on your account. Collect funded wages with JOB PAYDAY.")
+```
+
+For a rolling five-shift limit, keep the five most recent successful payment times. Also refuse work while the fifth timestamp plus `168h` is later than `now()`. After a successful credit copy fourth to fifth, third to fourth and so on before saving the newest timestamp. Use a separate set of registers per allowance. Cancellation, elapsed labour and rejected awards consume no allowance. After an interrupted callback, check the debt and receipt before deciding whether recovery should run the prog again.
+
+For a clan-funded alternative, check active membership and call [`addclanbackpay`](FutureProg_Builder_Guide.md#credit-extra-pay) instead. Tell the worker where to use `payday`. This arrangement records a completed shift. A route that requires visiting actual checkpoints also needs evidence from those locations.
+
 ## Player-Facing Usage
 ### `projects`
 Use `projects` to see:

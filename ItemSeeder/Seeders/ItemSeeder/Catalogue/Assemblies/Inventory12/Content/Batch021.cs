@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch021() =>
 	[
+		new("craft", "Residual Stock/prepare $colour yumaki waist wrap", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_japanese_yumaki_wrap"], ItemSeederOwnershipPolicy.StockAggregate, "59813a444a6fae479679dd8dbfe72681f3aebdd0dca4c467ec89c653d90d5905"),
 		new("craft", "Residual Stock/prepare $colour1 and $colour2 checked mantle", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_checked_wool_mantle"], ItemSeederOwnershipPolicy.StockAggregate, "9ea279174be99728e9d35f1211207067be794ebf3673f94df2bf6b7eea7cec79"),
 		new("craft", "Residual Stock/prepare Byzantine court stuffed fowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_byzantine_court_stuffed_fowl"], ItemSeederOwnershipPolicy.StockAggregate, "d6ec462da78d07d04553e57a16edccc0c74b5ad5f6e66a39cded814cdc7a35e8"),
 		new("craft", "Residual Stock/prepare Byzantine fish-roe spread", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_byzantine_fish_roe_spread"], ItemSeederOwnershipPolicy.StockAggregate, "6363df8d2f8e5a30d891b6aac6fb84bf500f6d2e4de18e8baff800bb5fdda2cd"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("craft", "Residual Stock/prepare cup shelf", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_cup_shelf"], ItemSeederOwnershipPolicy.StockAggregate, "2bd81ee21893ecc9ead0007637c55e46a265d8b3cacef2154405280965459dcd"),
 		new("craft", "Residual Stock/prepare deep eating bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_deep_eating_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "a55f165b7f17411ba3ce34845f1a6f092ca42f8d9fdf05be692166ce99d876bc"),
 		new("craft", "Residual Stock/prepare dish cupboard", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_dish_cupboard"], ItemSeederOwnershipPolicy.StockAggregate, "a6dabd75702c4ddda19d52d1e82af83c389303fcb4ccd0749b7f83b264f146b2"),
-		new("craft", "Residual Stock/prepare double-strap waterskin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_double_strap_waterskin"], ItemSeederOwnershipPolicy.StockAggregate, "3d625e89f7a1d2678df7709764008033a35af851eb5ce216123fb67ddbdd1031"),
 	];
 }

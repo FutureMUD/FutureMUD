@@ -15,7 +15,7 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_military_melee_heavy_infantry_mace_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff663318c3fd3b669a9e26e0aef96edd785bb551dd04cd3b8733c3ec75b8609d"),
 		new("item", "earlymodern_military_melee_highland_dirk_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "cee82103cb76169072bb9b1ce404208f9197ebc6077574e5015de00fb1928a3f"),
 		new("item", "earlymodern_military_melee_horsemans_military_pick_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b4fc07d9c8c8d1e53d747455ea25a0d1c2134decc2b7a0ef635bd139019f414"),
-		new("item", "earlymodern_military_melee_hunting_hanger_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bb51655c2bd1e317cd01412a349bc44be44d7e47d04470c596b6fd9536613fc"),
+		new("item", "earlymodern_military_melee_hunting_hanger_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd8eabecadbc0afa9cf844960d9a019e63d8185f3c06b7fb2142d7aa779bf30f"),
 		new("item", "earlymodern_military_melee_infantry_hanger_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4f7058256d42240ed1ed2f2f031aeec178554be3a042487a1f648cdf5a4972ea"),
 		new("item", "earlymodern_military_melee_infantry_pike_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f08ae3e00409d295b5472039a15941a2f1cac3d7df00f3292a63b47e0e3bc7fd"),
 		new("item", "earlymodern_military_melee_long_bladed_yari_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ccee7f48e68eb5154dac57d71ae0669ab6fa22c76ac07ad83eeaebd703e021fe"),

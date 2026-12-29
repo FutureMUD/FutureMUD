@@ -170,6 +170,7 @@ public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
 
     public void RemoveMembership(IClanMembership membership)
     {
+		ActiveJobBase.RelinquishClanGrants(Gameworld.ActiveJobs, membership);
         membership.IsArchivedMembership = true;
         List<IAppointment> oldAppointments = membership.Appointments.ToList();
         membership.Appointments.Clear();
@@ -193,6 +194,7 @@ public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
 
     public void DismissAppointment(IClanMembership membership, IAppointment appointment)
     {
+		ActiveJobBase.RelinquishClanGrants(Gameworld.ActiveJobs, membership, appointment);
         membership.Appointments.Remove(appointment);
         foreach (var recall in appointment.Elections.Where(x => x.IsRecall && !x.IsFinalised).ToList())
         {
@@ -245,6 +247,11 @@ public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
 
 	internal static void AccruePay(IClanMembership member, IPaygrade paygrade, IAppointment appointment = null)
 	{
+		if (member.IsArchivedMembership)
+		{
+			return;
+		}
+
 		var amount = paygrade.PayAmount;
 		var before = member.BackPayDiciontary?.GetValueOrDefault(paygrade.PayCurrency) ?? 0M;
 		// A zero award still enforces the member's current backpay cap.

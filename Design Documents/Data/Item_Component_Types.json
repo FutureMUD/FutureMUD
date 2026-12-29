@@ -5525,7 +5525,7 @@
   },
   {
     "Component Type Name": "Musket",
-    "Component Type Description": "A musket is a muzzle-loaded firearm which uses either a wheellock or a flintlock to fire",
+    "Component Type Description": "A musket is a muzzle-loaded firearm with a matchlock, wheellock or flintlock.",
     "Technology": "General",
     "Builder Primary Type": "musket",
     "Builder Aliases": [

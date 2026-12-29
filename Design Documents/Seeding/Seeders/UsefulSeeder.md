@@ -30,6 +30,12 @@ For the example `Container_Table`, its `CreateContainer` call routes into `Creat
 
 **Transaction/ownership.** `UsefulSeeder.SeedData` wraps install in a transaction and many helper calls. Shared item-proto creation, tags and other package families have different stable identity/reconciliation behaviors; metadata at registry 220+ calls install-missing and lists prerequisites/dependencies, not blanket author-edit preservation. `AddGameItemComponent` returns cached or approved same-name prototypes without rewriting their fields; source changes therefore do not update that component on an ordinary rerun. Tests are split among `UsefulSeederItemPackageTests`, `UsefulSeederAutobuilderTests`, `UsefulSeederAiPackageTests`, `UsefulSeederModernPackageTests`; no execution here.
 
+**Repair kits.** The stock kits resolve both naming schemes from the skill package. Cloth uses Tailoring or Textilecraft. Leather prefers Leathermaking or Hideworking and can fall back to cloth work. Metal tools use Blacksmithing or Metalcraft. Composite bows and cordage prefer the bow and rope trades. The same choices apply to all quality grades. A missing specialist falls back to Crafting or Salvage when available. Worlds with neither receive an unset check trait for builder configuration. No attribute is selected by database order.
+
+### Numbered dice
+
+`Dice_d20` uses the shared dice builder with labels 1 through 20 and one equal weight per label. Older stock combined 13 and 14 into one label and carried an extra weight. The runtime recognises that specific damaged label on load. An ordinary install-missing pass preserves approved components. Inspect any existing d20 before revising its stored definition, particularly if a builder has changed its labels or weights.
+
 ## Declared rerun and ownership contract
 
 Metadata declares `Idempotent / InstallMissing`.

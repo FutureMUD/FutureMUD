@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch007() =>
 	[
+		new("craft", "Carpentry and joinery/build flower-head oak lockable door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_kongo_lockable_door_459"], ItemSeederOwnershipPolicy.StockAggregate, "8c3dc6eb6d7ab74e56047db1d82a1195808ffae81a2e7890453f63401b999136"),
 		new("craft", "Carpentry and joinery/build flower-head oak service hatch", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_wer_hatch_13"], ItemSeederOwnershipPolicy.StockAggregate, "4da5dc849e8f16151dce53910b17facc3de88cfc1bf967c88d1ef509ae7c5078"),
 		new("craft", "Carpentry and joinery/build flower-head teak lattice gate", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_cef_lattice_gate_119"], ItemSeederOwnershipPolicy.StockAggregate, "6b6ac45f8e70e29484798e3a2e513cda1a92c0cfdf73e8e5dc162acd48141bde"),
 		new("craft", "Carpentry and joinery/build geometric brass metal grille pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_qing_grille_296"], ItemSeederOwnershipPolicy.StockAggregate, "1e95851dbbed4cf4ac2d32fb2205cdd96fda9576ae44b0131847969af861d370"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Carpentry and joinery/build star bamboo screen door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_mug_screen_234"], ItemSeederOwnershipPolicy.StockAggregate, "7526fda880820dfb458fb096ab877be43db0648e63ce653c3b053e8e66d14a80"),
 		new("craft", "Carpentry and joinery/build star brass barred barrier pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_pip_barrier_208"], ItemSeederOwnershipPolicy.StockAggregate, "bd53333bbc37f30622ac9c9d44aa00a3eb850166591e0a1cc7d3d2d0964e8139"),
 		new("craft", "Carpentry and joinery/build star cedar lockable door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_saf_lockable_door_212"], ItemSeederOwnershipPolicy.StockAggregate, "95b8b5710471f9561664f9d910d4be2c8efff84e51dd606b4ae8b92ca49e79c5"),
-		new("craft", "Carpentry and joinery/build star teak secure door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_secure_door_74"], ItemSeederOwnershipPolicy.StockAggregate, "0f4c53357195a927869c16f839cca1e88abb76a3e90faf1a4f6462de40fba0b9"),
 	];
 }

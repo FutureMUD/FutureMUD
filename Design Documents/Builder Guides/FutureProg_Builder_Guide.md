@@ -313,6 +313,26 @@ Start with the people enrolled for the job. Check eligibility, current duty and 
 
 See [staffing a patrol](Justice_System_Builder_Guide.md#staff-a-patrol-and-report-the-case) and [local exhibition challenges](../Combat/Combat_Arenas_System.md#local-exhibition-challenges) for the setup and lifecycle.
 
+## Start an accepted job
+
+Use `startjob(@worker, 42)` only after the player has agreed to take listing 42. It starts work immediately without asking again. The worker must be at a job finding location in the listing's economic zone. The listing must be posted, have space and accept this worker under its usual eligibility and workload rules. An existing active hire on that listing blocks a second hire.
+
+Use the Boolean result to decide whether to announce success or issue equipment. A successful hire raises `CharacterStartedJob`. Keep the eligibility prog read-only. For an offer the player can still decline, direct them to `job apply` instead.
+
+## Credit extra pay
+
+These Boolean functions operate on the character's current service. Call an award function once and check its result before writing a receipt or advancing a cooldown.
+
+| Function | Meaning of true |
+| --- | --- |
+| `hasjob(@worker, 42)` | Exactly one current engagement exists for this worker on listing 42. Use the ID in the listings table of `jobs`. The ID in the current employment table is for that hire, for example `job quit 8`. |
+| `addjobbackpay(@worker, 42, 12)` | That job owes another 12 base units in its pay currency. Its payroll will reserve funds for `job payday`. |
+| `addclanbackpay(@worker, toclan(7), tocurrency(1), 12)` | Clan 7 recorded another 12 base units in currency 1 for the current member. The member collects with `payday`. |
+
+Both awards require a positive amount that the currency can pay in coins. They also check the resulting claim. An invalid target, an expired or ended job, an archived membership, an unpayable sum or insufficient room under a clan's backpay cap returns false without partial credit. A successful award changes no performance score and puts no cash in the worker's hands. The employer can still owe money when short of funds.
+
+Use the [repeatable project example](Projects_System_Builder_Workflows.md#pay-for-each-completed-shift) to check service at both start and finish. Avoid paying from visibility or eligibility progs. The engine may call those many times.
+
 ## Patterns from existing worlds
 
 Follow an example name to its [source listing in the appendix](#appendix-original-futureprogs).

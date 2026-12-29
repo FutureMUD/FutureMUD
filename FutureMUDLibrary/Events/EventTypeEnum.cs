@@ -815,6 +815,11 @@ namespace MudSharp.Events
 		[EventInfo("Fires on a character after an actual room exit traversal begun by a combat flee. Includes characters visible at departure that remain in the original room. Cancelled movement, breaking melee and movement within a route room do not fire it.",
 			["character", "location", "character collection"], ["actor", "origin", "leftbehind"],
 			[ProgVariableTypeCode.Character, ProgVariableTypeCode.Location, ProgVariableTypeCode.Character | ProgVariableTypeCode.Collection])]
-		CharacterEscapedCombat = 167
+		CharacterEscapedCombat = 167,
+
+		[EventInfo("Fires on a new employee after an ongoing job and any associated clan position have been granted. The listing ID identifies the post and the job ID identifies this hire. Browsing and loading saved employment do not fire it.",
+			["character", "number", "number"], ["employee", "listingid", "jobid"],
+			[ProgVariableTypeCode.Character, ProgVariableTypeCode.Number, ProgVariableTypeCode.Number])]
+		CharacterStartedJob = 168
     }
 }

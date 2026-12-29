@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch013() =>
 	[
+		new("craft", "Jewellery and Devotional Goods/make gold bead choker", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_neck_gold_bead_choker"], ItemSeederOwnershipPolicy.StockAggregate, "916353104656667704a845781fa5e9aae7e402a481b8d9749cdb5b046aa63d03"),
 		new("craft", "Jewellery and Devotional Goods/make heavy silver torc", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_elite_heavy_silver_torc"], ItemSeederOwnershipPolicy.StockAggregate, "396667178f4a151fcffba6c33b5b596dca3ed833135168a756a81d647b674961"),
 		new("craft", "Jewellery and Devotional Goods/make marigold head garland", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_head_marigold_head_garland"], ItemSeederOwnershipPolicy.StockAggregate, "9e5ac0989ed29158bca9b5b17a912c420125e56e0df24eb227395194af13f591"),
 		new("craft", "Jewellery and Devotional Goods/make paired courtship ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ring_paired_courtship_ring"], ItemSeederOwnershipPolicy.StockAggregate, "956980a1288b26439f3492a48fe81dbbcfa49fed711ebc363e259af4d31bc337"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Jewellery and devotional work/make cloud pewter pin", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_wa_pin_471"], ItemSeederOwnershipPolicy.StockAggregate, "3af10f5d83ef6f0df84ba2c8093cec378a569da9471481b593cb2cd2130bce5f"),
 		new("craft", "Jewellery and devotional work/make cloud quartz armlet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_edo_armlet_367"], ItemSeederOwnershipPolicy.StockAggregate, "b9732c7b743d0158a85e43f58361b15b81712e279c137184cd02533243d7a905"),
 		new("craft", "Jewellery and devotional work/make flower-head amber ring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_nl_ring_21"], ItemSeederOwnershipPolicy.StockAggregate, "8d0894835364d03fa32b11d268fbbd39f3bd3d30df154adcb56b503fbeb54c8a"),
-		new("craft", "Jewellery and devotional work/make flower-head carnelian ring pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_mea_signet_ring_332"], ItemSeederOwnershipPolicy.StockAggregate, "541f0a5fa4997f94ae00385edba5507ef69cfb1f73761535719200252afc6e41"),
 	];
 }

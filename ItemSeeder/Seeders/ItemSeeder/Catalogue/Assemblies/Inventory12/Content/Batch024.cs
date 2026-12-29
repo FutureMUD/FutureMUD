@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
+		new("craft", "Residual Stock/prepare toggle-and-button pouch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_button_and_toggle_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "8cbd8a759f3f1aa0544c659b2d561632c634bddefc6d3d0000f52ed8dc955eb4"),
 		new("craft", "Residual Stock/prepare tutmaj noodles in sour sauce", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_tutmaj_yogurt_noodles"], ItemSeederOwnershipPolicy.StockAggregate, "8c763ea7a06854e5ba402301c861f6f3b63cc3b2fc882e43a4c797e12ef8c9cb"),
 		new("craft", "Residual Stock/prepare unfinished marchpane figure", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_unpainted_marchpane_figure"], ItemSeederOwnershipPolicy.StockAggregate, "a971eaf6c78f77187a23f0ada4d50dd892376201f3a01332cd2c465d66acf59a"),
 		new("craft", "Residual Stock/prepare visibly repaired warded lock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shared_repaired_warded_lock"], ItemSeederOwnershipPolicy.StockAggregate, "5a16cace721e62a403a2209c963f96c11bdc8a22a4e4f6127c7abf39ffb5c84c"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("craft", "Tailoring/assemble a long linen inner robe", "crafts", ["antiquity"], ["item:antiquity_long_linen_inner_robe"], ItemSeederOwnershipPolicy.StockAggregate, "57402acf5c9a27e044d2cbe485ef0da218844f3e69ab5c7b87fdaa262cb156c0"),
 		new("craft", "Tailoring/assemble a one shoulder wool mantle", "crafts", ["antiquity"], ["item:antiquity_one_shoulder_wool_mantle"], ItemSeederOwnershipPolicy.StockAggregate, "574b0a7f714621c032c5dc441995776a5d5112b9f5c9cc54e1c977cb2c0a861a"),
 		new("craft", "Tailoring/assemble a river-valley sleeveless linen tunic", "crafts", ["antiquity"], ["item:adjacent_antiquity_sleeveless_linen_tunic"], ItemSeederOwnershipPolicy.StockAggregate, "d809ddd92ac81a8d585de96c3a6df6e02992472a8a165070cff209592ddd9b53"),
-		new("craft", "Tailoring/assemble a straight wool tunic", "crafts", ["antiquity"], ["item:antiquity_straight_wool_tunic"], ItemSeederOwnershipPolicy.StockAggregate, "12f6253f078563ec0ea94cd5b728a09cc9c1d9648080c30634b9334e07795c9e"),
 	];
 }

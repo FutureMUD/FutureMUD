@@ -268,6 +268,8 @@ The three room roles can overlap. Set each by standing in the intended room as a
 
 The **virtual treasury** is separate from physical treasury room contents. An officer with `CanManageBankAccounts` can use `clan treasury alder deposit <amount>` or `withdraw <amount>` with their active currency, and `CanViewTreasury` allows `clan treasury alder balance` and `ledger`. A matching default bank account can contribute funds to virtual treasury withdrawals and payroll. To test pay, give a clerk a paygrade, let a payday accrue or add a small amount of backpay using `clan pay <clerk> alder <amount>`, then have the clerk use `payday` at the administrative room. Check `clan payroll alder member <clerk>` and the actual source balance. [Employment hosts](Employment_Hosts_Builder_Guide.md)
 
+Test every listed office with a character who has money due. An item paymaster requires the configured prototype within reach in that room. An NPC paymaster must be present and awake with its pay prog configured. Keep at least one counter accessible after a member leaves the clan. The former member can still use `payday` there for arrears. A current member without a salary can also collect a [scripted bonus](FutureProg_Builder_Guide.md#credit-extra-pay) if the clan's backpay limit allows it.
+
 ## Own the town hall and lease out a workshop
 
 **Initial civic property.** As an administrator, stand in the town hall foyer. Use the clan-owned account below to give its owner full title and nominate that account for same-currency revenue. If the council has no account yet, replace the first line with `property edit new "Town Hall" <zone-id> 1000cr clan alder` to give the existing clan full title.

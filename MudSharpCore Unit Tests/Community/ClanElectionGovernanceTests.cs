@@ -12,6 +12,7 @@ using MudSharp.Community;
 using MudSharp.Framework;
 using MudSharp.Economy;
 using MudSharp.Economy.Civil;
+using MudSharp.Economy.Employment;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
 using MudSharp.PerceptionEngine;
@@ -399,6 +400,42 @@ public partial class ClanElectionGovernanceTests
 		f.Clan.Resign(f.Player.Object, new StringStack("Priest"));
 		Assert.Contains(f.Office, f.Winner.Object.Appointments);
 		Assert.IsEmpty(f.Office.Elections);
+	}
+
+	[TestMethod]
+	public void Election_IncumbentWinsOwnTerm_LeavingOriginalJobPreservesOfficeAndMembership()
+	{
+		using var f = new Fixture();
+		f.Office.ElectionTerm = TimeSpan.FromDays(365);
+		f.Winner.Object.Appointments.Add(f.Office);
+		f.Player.SetupGet(x => x.Id).Returns(f.Winner.Object.MemberId);
+		f.Player.SetupGet(x => x.ClanMemberships).Returns([f.Winner.Object]);
+		f.World.Setup(x => x.TryGetCharacter(f.Winner.Object.MemberId, true)).Returns(f.Player.Object);
+		var listing = Mock.Of<IOngoingJobListing>(x => x.ClanMembership == f.Clan && x.ClanAppointment == f.Office);
+		var row = new MudSharp.Models.ActiveJob
+		{
+			Id = 3, CharacterId = f.Winner.Object.MemberId, JobCommenced = "Never",
+			BackpayOwed = "<Pays/>", RevenueEarned = "<Pays/>"
+		};
+		f.Database.Context.ActiveJobs.Add(row);
+		f.Database.Context.SaveChanges();
+		var job = new ActiveOngoingJob(row, listing, f.World.Object);
+		f.World.SetupGet(x => x.ActiveJobs).Returns(new All<IActiveJob> { job });
+		f.Player.SetupGet(x => x.ActiveJobs).Returns([job]);
+		Assert.IsFalse(job.AlreadyHadClanAppointment);
+		var election = f.Ballot(isByElection: false);
+		Assert.IsTrue(election.Confirm(f.Actor.Object));
+		Assert.IsTrue(job.AlreadyHadClanAppointment);
+		job.Save();
+		f.Database.Context.SaveChanges();
+		var reloaded = new ActiveOngoingJob(f.Database.Context.ActiveJobs.Find(row.Id)!, listing, f.World.Object);
+		f.World.SetupGet(x => x.ActiveJobs).Returns(new All<IActiveJob> { reloaded });
+		f.Player.SetupGet(x => x.ActiveJobs).Returns([reloaded]);
+		ActiveJobBase.ReleaseClanPosition(reloaded);
+		Assert.Contains(f.Office, f.Winner.Object.Appointments);
+		f.Winner.VerifySet(x => x.IsArchivedMembership = true, Times.Never);
+		f.Clan.Resign(f.Player.Object, new StringStack("Priest"));
+		Assert.IsEmpty(f.Winner.Object.Appointments);
 	}
 
 	[TestMethod]

@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch010() =>
 	[
+		new("craft", "Food and drink/prepare Renaissance fruit Stollen", "crafts", ["renaissance"], ["item:renaissance_food_german_fruit_stollen_loaf"], ItemSeederOwnershipPolicy.StockAggregate, "ad9b57aa2f767fe6a8049b0e4f8435fadf23317386d3a9a692aac70bda1ecf24"),
 		new("craft", "Food and drink/prepare Safavid jeweled rice platter", "crafts", ["renaissance"], ["item:renaissance_food_safavid_jeweled_rice_platter"], ItemSeederOwnershipPolicy.StockAggregate, "17ea3e7b9bf21e5eb00300594521357e9669b14441a8a1374470c91ffc72a2da"),
 		new("craft", "Food and drink/prepare Songhai millet couscous feast", "crafts", ["renaissance"], ["item:renaissance_food_songhai_millet_couscous_feast"], ItemSeederOwnershipPolicy.StockAggregate, "95d5fb41c304dedee3f0aa2e8dd747cde73e9b144bd282a713e2573a7c625b80"),
 		new("craft", "Food and drink/prepare almond-milk fasting vermicelli", "crafts", ["renaissance"], ["item:renaissance_food_italian_vermicelli_almond_fast"], ItemSeederOwnershipPolicy.StockAggregate, "11cdad65fe7cdea0817f9135d3dd4217260d90bd06c3e7956367976f806bd98d"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Furniture and Containers/build postern gate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_shared_postern_gate"], ItemSeederOwnershipPolicy.StockAggregate, "d9cbd44693122dd35d9571a71babc7eff9b800dec742084efa37fe01cb00229a"),
 		new("craft", "Furniture and Containers/build sloped writing desk", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_sloped_writing_desk"], ItemSeederOwnershipPolicy.StockAggregate, "e3e0e1c0482bb3f9b0eed274594d905f337a3b3659b1562ceec46479ca0086ff"),
 		new("craft", "Furniture and Containers/build small candle table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_candle_table"], ItemSeederOwnershipPolicy.StockAggregate, "74251e5ea004bf6bfce36d9e631456f69b86e04134d2b0fa55291b64ab085601"),
-		new("craft", "Furniture and Containers/build small chamber settle", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_chamber_settle"], ItemSeederOwnershipPolicy.StockAggregate, "1898a30d0cd62d77149ae3fc8ef0ac80978537d69c53677b74a30979928a0ed2"),
 	];
 }

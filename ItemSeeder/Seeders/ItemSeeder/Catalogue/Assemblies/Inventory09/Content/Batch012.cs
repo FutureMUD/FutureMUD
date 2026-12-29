@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
+		new("craft", "General craftwork/make pedestal mahogany sword rack", "crafts", ["renaissance"], ["item:renaissance_furniture_aca_sword_rack_01"], ItemSeederOwnershipPolicy.StockAggregate, "f6599967491a5c2cef9c49f67b06206e6e4043833e63f243c60c91c534f4150b"),
 		new("craft", "General craftwork/make plain-joined cypress campaign weapon rack", "crafts", ["renaissance"], ["item:renaissance_furniture_jpn_campaign_weapon_rack_02"], ItemSeederOwnershipPolicy.StockAggregate, "ea407ce8030ea09bb242ebf690f3d4d4e705a4a691a3c33f1db3d540c7dba1fc"),
 		new("craft", "General craftwork/make plain-joined pine chest of drawers", "crafts", ["renaissance"], ["item:renaissance_furniture_eal_chest_of_drawers_02"], ItemSeederOwnershipPolicy.StockAggregate, "a1a351d651457f8442e2d784061f3304b06ae4b11790dd3acbd5e1aa7edc9bec"),
 		new("craft", "General craftwork/make plain-joined walnut household cupboard", "crafts", ["renaissance"], ["item:renaissance_furniture_eon_household_cupboard_01"], ItemSeederOwnershipPolicy.StockAggregate, "c76456e912f9e454429aa4cfbfb57e39bc49be79900ef11cf315dd0c6537f653"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Jewellery and Devotional Goods/make fresh rose chaplet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_garland_fresh_rose_chaplet"], ItemSeederOwnershipPolicy.StockAggregate, "7c14e15f925d990990c7c8d09197e63e36449d7f6989b3902675ad662db67e94"),
 		new("craft", "Jewellery and Devotional Goods/make gemstone circlet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_elite_gemstone_circlet"], ItemSeederOwnershipPolicy.StockAggregate, "6e55b7a4c817683f71bd2914fe43e781a6896bc1de3484cc3b3a28fb5cf67a8d"),
 		new("craft", "Jewellery and Devotional Goods/make gilded copper ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ring_gilded_copper_ring"], ItemSeederOwnershipPolicy.StockAggregate, "e9ec72dd3ab7ad4759e81928e78c89ff832fe7fa0e0be02fa5b8ad07ca20f0d7"),
-		new("craft", "Jewellery and Devotional Goods/make gold bead choker", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_neck_gold_bead_choker"], ItemSeederOwnershipPolicy.StockAggregate, "916353104656667704a845781fa5e9aae7e402a481b8d9749cdb5b046aa63d03"),
 	];
 }

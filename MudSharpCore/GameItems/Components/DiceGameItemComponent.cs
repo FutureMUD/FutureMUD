@@ -7,6 +7,7 @@ public class DiceGameItemComponent : GameItemComponent, IDice
 {
     protected DiceGameItemComponentProto _prototype;
     public override IGameItemComponentProto Prototype => _prototype;
+    public int DicePerItem => _prototype.DicePerItem;
 
     protected override void UpdateComponentNewPrototype(IGameItemComponentProto newProto)
     {
@@ -21,11 +22,18 @@ public class DiceGameItemComponent : GameItemComponent, IDice
     public override string Decorate(IPerceiver voyeur, string name, string description, DescriptionType type,
         bool colour, PerceiveIgnoreFlags flags)
     {
+        if (_prototype.FaceProbabilities.Count == 0 && DescriptionDecorator(type))
+        {
+            return $"{description}\nThis die has no faces configured.";
+        }
+
         switch (type)
         {
             case DescriptionType.Full:
-                return
-                    $"{description}\nThis is a die and has the following faces: {_prototype.Faces.Select(x => x.ColourValue()).ListToString()}";
+                var faces = _prototype.Faces.Select(x => x.ColourValue()).ListToString();
+                return DicePerItem == 1
+                    ? $"{description}\nThis die has the following faces: {faces}."
+                    : $"{description}\nThis set contains {DicePerItem.ToString("N0", voyeur).ColourValue()} dice, each with the following faces: {faces}.";
             case DescriptionType.Evaluate:
                 if (voyeur is ICharacter ch)
                 {
@@ -33,31 +41,7 @@ public class DiceGameItemComponent : GameItemComponent, IDice
                     CheckOutcome result = cheatCheck.Check(ch, Difficulty.Normal);
                     if (result.Outcome == Outcome.MajorPass)
                     {
-                        bool fair = _prototype.FaceProbabilities.All(x => x.Value == 1.0);
-                        if (fair)
-                        {
-                            return $"This is a fair dice.";
-                        }
-
-                        List<int> towards = _prototype.FaceProbabilities.Where(x => x.Value > 1.0).Select(x => x.Key)
-                                                .Distinct().ToList();
-                        List<int> against = _prototype.FaceProbabilities.Where(x => x.Value < 1.0).Select(x => x.Key)
-                                                .Distinct().ToList();
-
-                        if (towards.Any() && against.Any())
-                        {
-                            return
-                                $"It is biased towards {towards.Select(x => _prototype.Faces.ElementAt(x).ColourValue()).ListToString()} and against {towards.Select(x => _prototype.Faces.ElementAt(x).ColourValue()).ListToString()}.";
-                        }
-
-                        if (towards.Any())
-                        {
-                            return
-                                $"It is biased towards {towards.Select(x => _prototype.Faces.ElementAt(x).ColourValue()).ListToString()}.";
-                        }
-
-                        return
-                            $"It is biased against {towards.Select(x => _prototype.Faces.ElementAt(x).ColourValue()).ListToString()}.";
+                        return string.IsNullOrEmpty(description) ? DescribeFairness() : $"{description}\n{DescribeFairness()}";
                     }
                 }
 
@@ -65,6 +49,38 @@ public class DiceGameItemComponent : GameItemComponent, IDice
         }
 
         return base.Decorate(voyeur, name, description, type, colour, flags);
+    }
+
+    private string DescribeFairness()
+    {
+        var weights = _prototype.FaceProbabilities;
+        // Weights are relative. Compare each result with a fair die carrying the same labels,
+        // including repeated symbols such as the two blanks on a Fudge die.
+        var mean = weights.Values.Average();
+        var results = _prototype.Faces.Select((face, index) => (face, weight: weights[index]))
+            .GroupBy(x => x.face)
+            .Select(group => (label: group.Key, weight: group.Average(x => x.weight)))
+            .ToList();
+        var tolerance = mean * 1e-12;
+        var towards = results.Where(x => x.weight > mean + tolerance).Select(x => x.label.ColourValue()).ToList();
+        var against = results.Where(x => x.weight < mean - tolerance).Select(x => x.label.ColourValue()).ToList();
+        if (towards.Count == 0 && against.Count == 0)
+        {
+            return DicePerItem == 1 ? "This is a fair die." : "These are fair dice.";
+        }
+
+        var directions = new List<string>();
+        if (towards.Count > 0)
+        {
+            directions.Add($"towards {towards.ListToString()}");
+        }
+
+        if (against.Count > 0)
+        {
+            directions.Add($"against {against.ListToString()}");
+        }
+
+        return $"{(DicePerItem == 1 ? "It is" : "They are")} biased {directions.ListToString()}.";
     }
 
     #region Constructors
@@ -115,11 +131,21 @@ public class DiceGameItemComponent : GameItemComponent, IDice
 
     public string Roll()
     {
+        if (_prototype.FaceProbabilities.Count == 0)
+        {
+            return "no result";
+        }
+
         return _prototype.Faces.ElementAt(_prototype.FaceProbabilities.GetWeightedRandom(x => x.Value).Key);
     }
 
     public string Roll(ICharacter cheater, string desiredFace)
     {
+        if (_prototype.FaceProbabilities.Count == 0)
+        {
+            return "no result";
+        }
+
         ICheck cheatCheck = Gameworld.GetCheck(CheckType.CheatAtDiceCheck);
         CheckOutcome result = cheatCheck.Check(cheater, Difficulty.Normal);
         double multiplier = 1.0;

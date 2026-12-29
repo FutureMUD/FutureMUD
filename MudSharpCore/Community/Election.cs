@@ -2,6 +2,7 @@ using MudSharp.Economy.Civil;
 using MudSharp.Character.Name;
 using MudSharp.CharacterCreation;
 using MudSharp.Database;
+using MudSharp.Economy.Employment;
 using MudSharp.Framework.Save;
 using MudSharp.Models;
 using MudSharp.TimeAndDate;
@@ -299,6 +300,8 @@ public partial class Election : SaveableItem, IElection
                                                           y.ControlledAppointment == Appointment && y.Appointees.Contains(x)))
                                                   .ToList())
                 {
+					// The prior term ends here, including for an incumbent elected to a fresh term.
+					ActiveJobBase.RelinquishClanGrants(Gameworld.ActiveJobs, member, Appointment);
                     if (victors.Contains(member))
                     {
                         continue;
@@ -448,6 +451,7 @@ public partial class Election : SaveableItem, IElection
 
 	private void PromoteVictor(IClanMembership victor)
 	{
+		ActiveJobBase.RelinquishClanGrants(Gameworld.ActiveJobs, victor, Appointment);
 		if (Appointment.MinimumRankToHold is { } minimum && victor.Rank.RankNumber < minimum.RankNumber)
 		{
 			victor.SetRank(minimum);

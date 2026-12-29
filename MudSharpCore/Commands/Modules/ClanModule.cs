@@ -1905,81 +1905,84 @@ The syntax is:
         ));
     }
 
+	internal static IEnumerable<IClanMembership> PaydayMemberships(ICharacter actor)
+	{
+		var id = CharacterInstanceIdentityComparer.IdentityId(actor);
+		// Include the person's old debts without restoring any clan access.
+		return actor.ClanMemberships
+			.Where(x => !x.IsArchivedMembership && (x.Paygrade is not null ||
+				x.Appointments.Any(y => y.Paygrade is not null) || x.BackPayDiciontary.Values.Any(v => v > 0M)))
+			.Concat(actor.Gameworld.Clans
+				.SelectMany(x => x.Memberships)
+				.Where(x => x.MemberId == id && x.IsArchivedMembership && x.BackPayDiciontary.Values.Any(v => v > 0M)));
+	}
+
     [PlayerCommand("Payday", "payday")]
     [RequiredCharacterState(CharacterState.Conscious)]
     [NoCombatCommand]
     [NoHideCommand]
     [NoMovementCommand]
-    [HelpInfo("payday", @"The #3payday#0 command reports your clan pay arrangements and unpaid backpay. When you are in the appropriate clan administrative location with an eligible paymaster, it also collects available pay.
+	[HelpInfo("payday", @"The #3payday#0 command reports your clan pay arrangements and unpaid backpay. You can still collect money owed when you left a clan. Go to a listed administrative location with the required paymaster and use #3payday#0 again to collect.
 
 The syntax is:
 
 	#3payday#0", AutoHelp.HelpArg)]
-    protected static void Payday(ICharacter actor, string command)
-    {
-        var municipalClaims = MudSharp.Economy.Civil.MunicipalService.ReportPayday(actor);
-        List<IClanMembership> memberships = actor.ClanMemberships.Where(x => x.Clan.AdministrationRooms.Contains(actor.Location))
-                               .ToList();
+	protected static void Payday(ICharacter actor, string command)
+	{
+		var municipalClaims = MudSharp.Economy.Civil.MunicipalService.ReportPayday(actor);
+		var accounts = PaydayMemberships(actor).ToList();
+		var memberships = accounts
+			.Where(x => x.Clan.AdministrationRooms.Contains(actor.Location) && x.BackPayDiciontary.Values.Any(v => v > 0M))
+			.ToList();
 
-        if (!memberships.Any() || memberships.All(x => x.BackPayDiciontary.Sum(y => y.Value) <= 0))
-        {
-            // Not in any clan's administrative rooms, just show what paydays they have
-            if (!actor.ClanMemberships.Any())
-            {
-                if (!municipalClaims) actor.Send("You are not in any clans.");
-                return;
-            }
+		if (memberships.Count == 0)
+		{
+			if (accounts.Count == 0)
+			{
+				if (!municipalClaims)
+				{
+					actor.Send(actor.ClanMemberships.Any() ? "None of your clans pay you anything." : "You are not in any clans.");
+				}
 
-            if (actor.ClanMemberships.All(x => x.Paygrade == null && x.Appointments.All(y => y.Paygrade == null)))
-            {
-                if (!municipalClaims) actor.Send("None of your clans pay you anything.");
-                return;
-            }
+				return;
+			}
 
-            StringBuilder sb = new();
-            sb.AppendLine("You have the following clan paydays:");
-            foreach (
-                IClanMembership clan in
-                actor.ClanMemberships.Where(
-                    x => x.Paygrade != null || x.Appointments.Any(y => y.Paygrade != null)))
-            {
-                sb.AppendLine();
-                Dictionary<ICurrency, decimal> pays = new();
-                if (clan.Paygrade != null)
-                {
-                    pays[clan.Paygrade.PayCurrency] = clan.Paygrade.PayAmount;
-                }
+			var sb = new StringBuilder();
+			sb.AppendLine("You have the following clan paydays:");
+			foreach (var account in accounts)
+			{
+				var clan = account.Clan;
+				var name = clan.FullName.TitleCase().ColourName();
+				sb.AppendLine();
+				if (!account.IsArchivedMembership &&
+				    (account.Paygrade is not null || account.Appointments.Any(x => x.Paygrade is not null)))
+				{
+					var pay = new[] { account.Paygrade }
+						.Concat(account.Appointments.Select(x => x.Paygrade))
+						.Where(x => x is not null)
+						.GroupBy(x => x.PayCurrency)
+						.Select(x => x.Key.Describe(x.Sum(y => y.PayAmount), CurrencyDescriptionPatternType.Short).ColourValue())
+						.ListToString();
+					sb.AppendLine($"{name} pays you {pay} {clan.PayInterval.Describe(clan.Calendar)}.");
+					sb.AppendLine($"Your next payday is {clan.Calendar.DisplayDate(clan.NextPay.Date, CalendarDisplayMode.Long).ColourValue()}.");
+				}
+				else
+				{
+					sb.AppendLine(account.IsArchivedMembership ? $"Former service with {name}" : name);
+				}
 
-                foreach (IAppointment appointment in clan.Appointments.Where(x => x.Paygrade != null))
-                {
-                    if (!pays.ContainsKey(appointment.Paygrade.PayCurrency))
-                    {
-                        pays[appointment.Paygrade.PayCurrency] = 0;
-                    }
-
-                    pays[appointment.Paygrade.PayCurrency] += appointment.Paygrade.PayAmount;
-                }
-
-                sb.AppendLine(string.Format(actor, @"{0} pays you {1} {2}. 
-Your next payday is {3}.
-{4}
-{5}",
-                        clan.Clan.FullName.TitleCase().Colour(Telnet.Cyan),
-                        pays.Select(
-                                x => x.Key.Describe(x.Value, CurrencyDescriptionPatternType.Short)
-                                      .Colour(Telnet.Green))
-                            .ListToString(),
-                        clan.Clan.PayInterval.Describe(clan.Clan.Calendar),
-                        clan.Clan.Calendar
-                            .DisplayDate(clan.Clan.NextPay.Date, CalendarDisplayMode.Long)
-                            .Colour(Telnet.Green), clan.BackPayDiciontary.Any(x => x.Value > 0)
-                            ? $"They owe you {clan.BackPayDiciontary.Select(x => x.Key.Describe(x.Value, CurrencyDescriptionPatternType.Short).Colour(Telnet.Green)).ListToString()} in backpay."
-                            : "They do not owe you any backpay.", clan.Clan.AdministrationRooms.Any()
-                            ? $"You can collect your pay at {clan.Clan.AdministrationRooms.Select(x => x.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreLayers | PerceiveIgnoreFlags.IgnoreCanSee)).ListToString(conjunction: "or ")}"
-                            : "You do not know where you would go to collect your payday.")
-                // TODO - not physical methods of payment e.g. bank transfer
-                );
-            }
+				var debts = account.BackPayDiciontary
+					.Where(x => x.Value > 0M)
+					.Select(x => x.Key.Describe(x.Value, CurrencyDescriptionPatternType.Short).ColourValue())
+					.ToList();
+				sb.AppendLine(debts.Count > 0 ? $"They owe you {debts.ListToString()} in backpay." : "They do not owe you any backpay.");
+				var offices = clan.AdministrationRooms
+					.Select(x => x.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreLayers | PerceiveIgnoreFlags.IgnoreCanSee))
+					.ToList();
+				sb.AppendLine(offices.Count > 0
+					? $"You can collect your pay at {offices.ListToString(conjunction: "or ")}"
+					: "You do not know where you would go to collect your payday.");
+			}
 
             actor.Send(sb.ToString());
             return;
@@ -2122,14 +2125,12 @@ Your next payday is {3}.
                 }
             }
 
-            if (membership.Clan.OnPayProg != null)
-            {
-				membership.Clan.OnPayProg.Execute(actor,
-					(IPerceiver)membership.Clan.Paymaster ??
-					actor.Location.GameItemsInImmediateVicinity(actor)
-						.FirstOrDefault(x => x.Prototype == membership.Clan.PaymasterItemProto));
-            }
-            else
+			if (coinsToLoad.Count == 0)
+			{
+				continue;
+			}
+
+			if (membership.Clan.OnPayProg is null)
             {
                 actor.OutputHandler.Handle(new EmoteOutput(new Emote(
                     $"@ collect|collects &0's pay for {membership.Clan.FullName.Colour(Telnet.Green)}.", actor,
@@ -2184,6 +2185,12 @@ Your next payday is {3}.
                     actor.Send("You cannot hold {0}, so you set it down.", newItem.HowSeen(actor));
                 }
             }
+
+			// A paymaster may award fresh backpay. Finish this collection before running that prog.
+			membership.Clan.OnPayProg?.Execute(actor,
+				(IPerceiver)membership.Clan.Paymaster ??
+				actor.Location.GameItemsInImmediateVicinity(actor)
+					.FirstOrDefault(x => x.Prototype == membership.Clan.PaymasterItemProto));
         }
 
         if (!paymentMade)

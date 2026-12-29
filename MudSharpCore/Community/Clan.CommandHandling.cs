@@ -1023,12 +1023,7 @@ public partial class Clan
 			return;
 		}
 
-		var jobs = actor.Gameworld.ActiveJobs
-			.Where(x => !x.IsJobComplete &&
-			            x.Character.Id == targetMembership.MemberId &&
-			            x.Listing.ClanMembership == this &&
-			            x.Listing.ClanAppointment == appointment)
-			.ToList();
+		var jobs = JobsGrantingAppointment(actor.Gameworld.ActiveJobs, targetMembership, appointment).ToList();
 		if (jobs.Any())
 		{
 			actor.OutputHandler.Send(
@@ -1479,14 +1474,11 @@ public partial class Clan
 			var archived = Memberships.FirstOrDefault(x => x.IsArchivedMembership && x.MemberId == targetIdentityId);
 			if (archived is not null)
 			{
-				archived.IsArchivedMembership = false;
-				archived.Changed = true;
-				targetActor.AddMembership(archived);
-				if (archived.Rank!.RankNumber < rank!.RankNumber)
-				{
-					archived.Rank = rank;
-				}
-
+				var restoredRank = archived.Rank!.RankNumber < rank!.RankNumber ? rank : archived.Rank;
+				var grade = archived.Rank == restoredRank && restoredRank.Paygrades.Contains(archived.Paygrade)
+					? archived.Paygrade
+					: restoredRank.Paygrades.FirstOrDefault();
+				ClanMembership.Reactivate(archived, targetActor, restoredRank, grade, null);
 				targetMembership = archived;
 			}
 			else

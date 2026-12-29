@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_furniture_lap_writing_board", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d43a8d1cece3f4af772fe9605535a55ca350640f66250c448fd99419c0b8f80"),
 		new("item", "medieval_furniture_low_divan_seat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "085f1cf816af019d35d822fea4e6617179fbf886ff9884ee50ef5361c6a09b9a"),
 		new("item", "medieval_furniture_low_side_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "33dd9ac83437d3536b2d03742f93261f999f8deacf9ad79c0f48c3994556de19"),
 		new("item", "medieval_furniture_low_writing_desk", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ddb3933eb8b74f06bb399e07a5e5114c358c01721eec175bb84b9712bb37f4e7"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "medieval_jewellery_garland_dried_violet_wrist_garland", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1944ce435d0adf621e18f0fa7246cd59611ce154c0a1089813c2f89abb1e9513"),
 		new("item", "medieval_jewellery_garland_fresh_jasmine_garland", "medieval", ["medieval"], ["item:medieval_jewellery_garland_wilted_jasmine_garland"], ItemSeederOwnershipPolicy.RequiredRelationship, "6ce419b9a2d07bd39fb9113113d42444f17f84a26bb2b7cdf93f88f0936c52cf"),
 		new("item", "medieval_jewellery_garland_fresh_rose_chaplet", "medieval", ["medieval"], ["item:medieval_jewellery_garland_wilted_rose_chaplet"], ItemSeederOwnershipPolicy.RequiredRelationship, "5507e229d22d755189d1c25ecc60ba78ec4827519f0a52342af462f23aa8a0a3"),
-		new("item", "medieval_jewellery_garland_wilted_ivy_wreath", "medieval", ["medieval"], ["item:medieval_jewellery_garland_dried_ivy_wreath"], ItemSeederOwnershipPolicy.RequiredRelationship, "ee51ff61275eb5445eef732d3fb0a7481296707bc5ab6c9c61ab6fcedd122f8f"),
 	];
 }

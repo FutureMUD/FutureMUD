@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_jewellery_qing_wreath_320", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c18e1bdff24106f1b2982745208741fa7922be3c68c8b668a02b34bd6e3deba"),
 		new("item", "earlymodern_jewellery_sahel_wreath_520", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd61a089e9ea3e329374f6e2d1574e7da12a017e13d6194337f577cde73aed28"),
 		new("item", "earlymodern_jewellery_sea_brooch_410", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2db22afad46fc87a1f09c29bc38ada410a9d94e0f68b8b92ab35c9f450c35908"),
 		new("item", "earlymodern_jewellery_sic_brooch_290", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c22c3125a007711e564ebb574106a0941c4a40df41c1b0a1993f95b407c4b3d"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "earlymodern_military_armour_brigandine_vest_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac3544135a5d4ec9f03d4db2118b14b4c440e83b6581f8cb3352563684f8eacb"),
 		new("item", "earlymodern_military_armour_conical_banner_helmet_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a5a9087667e3090f88e7d7a12c8bef0e4641f0859e476b6d6e470678748685a"),
 		new("item", "earlymodern_military_armour_cotton_quilted_coat_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc9834dd7df82ba2f2445c1d14d8668bffbb8bf40578acb560efbfb355903405"),
-		new("item", "earlymodern_military_armour_cuirassiers_closed_helmet_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6c62f09b2d744fdd42b083fd941d190a6f43e13ce73d1298e89ddcb891d1921"),
 	];
 }

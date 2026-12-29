@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch072() =>
 	[
+		new("prog", "CrWhyTLab-80", "crafts", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8aa281a27539502ec4e7d17c3bd95bbf84c89db37995d85312637db7052032e1"),
 		new("prog", "HasLabouring", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "5225a8f0a82ce71b55bf02156ea90d61415e0b92d29f96d9283c67e9bf083bde"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Dumpling_earlymodern_food_british_steamed_suet_dumplings", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3c8bcabc80456be987646dd0795d031b01b8b207dedb5152d8d0c42fcd0a334f"),
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Intermediate_Intermediate_medieval_food_coloured_sugar_paste_sheet", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "74269d27e3165b362d92fdbf1f1aedd93134fdecd4820cc2a7c4da6a07627492"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8831400c03934348f34ef7b5db8a0ec90e2dab1c35676482370cf2cad00ab649"),
 		new("tag", "Functions / Material Functions / Primary Production / Primary Production Resource / Visible Resource Deposit / Obsidian Deposit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1e2acb8a163558cebaf50faaefafc531b913e4b730fde97b82d680aee8be4b2"),
 		new("tag", "Functions / Tools / Agricultural Tools / Beekeeping Tools / Honey Strainer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fbc2d4413a58e0d562d25bb329d20142a288e42ea65190348b61efa183c7710"),
-		new("tag", "Functions / Tools / Foodmaking Tools / Pressing Tools", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "37621185eb42f084cfc4d69594ee591d5a1567916db512fbcc4c294b6cbfdcfc"),
 	];
 }

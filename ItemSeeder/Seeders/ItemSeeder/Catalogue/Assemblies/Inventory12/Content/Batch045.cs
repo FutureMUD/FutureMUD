@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_logistics_retail_hospitality_0116_economy_scale", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee46907563dec2e00b1ddcdf45f6bcd26ac18425f68567395f2f76c79bc5a8bc"),
 		new("item", "industrialised_logistics_retail_hospitality_0122_lined_crate", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "26369508c5a907f367b9fe8dd63f12fe49b591a7df927a392b4a67fdc49c5a1e"),
 		new("item", "industrialised_logistics_retail_hospitality_0156_field_scale", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3fb97dee15db2353e5b0f7339f89e2218d39b5c4979ae9174109dc62247a15d7"),
 		new("item", "industrialised_logistics_retail_hospitality_0164_countertop_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f99f64511e40e24c37b0f60b4d6740e27cfb5b859e255072c4a109916400f4dc"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "industrialised_ppe_ballistic_0125_lined_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0001_plain_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "f9ecd44a7c05eaa8a2e5b1e37200a92f808c728f9cbc688355e2e20b28ddd93e"),
 		new("item", "industrialised_ppe_ballistic_0133_ventilated_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e957f9c71444e61e3ad5fe02375525277fd022ba4d80f5f80ba6dda35f25b108"),
 		new("item", "industrialised_ppe_ballistic_0134_ventilated_boots", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf366961b7b1348ac1527b21f00f41946e8b6711239f32bc3da768c0cbc947c9"),
-		new("item", "industrialised_ppe_ballistic_0145_stackable_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0001_plain_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "b713c2719d66433f5cb3251b1b4269a67849e5db33e2aba0849f6407e1d54ab9"),
 	];
 }

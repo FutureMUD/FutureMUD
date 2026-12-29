@@ -64,7 +64,8 @@ public sealed class FalseQuality : Effect, IFalseQuality
 		new XAttribute("Revealed", _revealed), new XAttribute("RevealedRevision", _revealedRevision), Sale?.Save());
 
 	internal static bool CanChangeFinish(IGameItem item) =>
-		!item.IsInProtectedCustody && !CommercialBoard.Encumbered(item) && !item.AffectedBy<ItemOnDisplayInShop>();
+		!item.IsInProtectedCustody && !CommercialBoard.Encumbered(item) &&
+		!item.AffectedBy<ItemOnDisplayInShop>() && !PlayingCardCustody.ContainsReservation(item);
 
 	public static bool Apply(IGameItem item, ICharacter creator, ItemQuality quality, Difficulty difficulty,
 		long skinId = 0, long revealedId = 0, ICraft? craft = null)

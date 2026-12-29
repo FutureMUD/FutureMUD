@@ -24,6 +24,12 @@ namespace MudSharp.Magic
         /// </summary>
         bool IsPsionic { get; }
 
+		/// <summary>Whether this actor can see and select this power, independently of current costs.</summary>
+		bool IsVisibleTo(ICharacter actor) => true;
+
+		/// <summary>Overrides the ordinary room magic restriction. Null preserves the power's default.</summary>
+		bool? AllowInNoMagicRooms => null;
+
 		/// <summary>Explicit activation categories; existing psionic classification contributes its native tag.</summary>
 		IReadOnlyCollection<string> PowerTags => IsPsionic ? new[] { "psionic" } : Array.Empty<string>();
     }

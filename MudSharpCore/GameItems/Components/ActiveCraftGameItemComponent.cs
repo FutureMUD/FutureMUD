@@ -376,11 +376,13 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 
 		if (!CanRelease()) return (false, false);
 		var notify = effect.OnProductsReleased;
-		var released = notify is null ? null : new List<IGameItem>();
+		var registered = !HasFailed && !EmploymentTaskId.HasValue && Gameworld.Influences?.TracesProducts(Craft.Id) == true;
+		var released = notify is null && !registered ? null : new List<IGameItem>();
 		ReleaseItems(actor.Location, actor.RoomLayer, released);
 		HasFinished = true;
 		try
 		{
+			if (registered) Gameworld.Influences.RecordProducts(Craft.Id, actor, released);
 			Craft.OnUseProgComplete?.Execute(actor);
 		}
 		finally

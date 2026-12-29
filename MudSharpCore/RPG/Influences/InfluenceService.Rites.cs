@@ -16,15 +16,29 @@ internal sealed partial class InfluenceService
 	internal sealed record Request(Scale Scale, string Rite, ICharacter Leader, ICharacter Patient,
 		IRoom Room, long Revision, long RoomRevision, long LeaderVersion, long PatientVersion,
 		object LeaderPresence, object PatientPresence, IGameItem? Vessel, string? Incident, string? Expected,
-		string Operation, DateTime Expiry, string? Contents = null, double? Withdrawal = null);
+		string Operation, DateTime Expiry, string? Contents = null, double? Withdrawal = null,
+		Func<IPerceivable, bool>? PowerCheck = null);
+
+	internal bool KnowsRite(ICharacter actor, InfluenceRite rite) =>
+		rite.Available && Knows(actor, rite.KnowledgeId) &&
+		(IsMinistry(rite) ? _world is IInfluenceMinistryRegistry :
+			rite.SchoolId is null || actor.Capabilities.Any(x => x.School.Id == rite.SchoolId)) &&
+		Permitted(actor, rite.AccessProgId);
+
+	internal bool PresentForOffer(Request request) =>
+		ReferenceEquals(request.LeaderPresence, Link(request.Leader)) &&
+		ReferenceEquals(request.PatientPresence, Link(request.Patient)) &&
+		ReferenceEquals(request.Room, request.Leader.Location) &&
+		ReferenceEquals(request.Room, request.Patient.Location) &&
+		request.Leader.RoomLayer == request.Patient.RoomLayer;
 
 	internal InfluenceResult RequestRite(Scale scale, string key, ICharacter leader, ICharacter patient,
-		IGameItem? vessel, string? incident, out Request? request)
+		IGameItem? vessel, string? incident, out Request? request, Func<IPerceivable, bool>? powerCheck = null)
 	{
 		request = null;
-		if (!scale.Active || !scale.Rules.Rites.TryGetValue(key, out var rite) || !rite.Available ||
+		if (!scale.Active || !scale.Rules.Rites.TryGetValue(key, out var rite) || IsMinistry(rite) ||
 			!Live(leader) || !Live(patient) || !scale.Applies(leader) || !scale.Applies(patient) ||
-			!Knows(leader, rite.KnowledgeId))
+			!KnowsRite(leader, rite))
 			return InfluenceResult.No("You do not know a usable rite by that name.");
 		if (rite.Attended && Id(leader) == Id(patient)) return InfluenceResult.No("Another person must attend this rite.");
 		if (rite.Kind == InfluenceRiteKind.Ward && !ReferenceEquals(leader, patient))
@@ -40,7 +54,8 @@ internal sealed partial class InfluenceService
 		if (a != b) Settle(scale, b, now);
 		var expected = incident is not null ? b.State.Marks.GetValueOrDefault(incident)?.Stage : null;
 		var proposed = new Request(scale, key, leader, patient, site, scale.Row.Revision, Site(scale, site.Id).Revision,
-			a.Changes, b.Changes, first, second, vessel, incident, expected, $"rite/{Guid.NewGuid():N}", now.AddSeconds(60));
+			a.Changes, b.Changes, first, second, vessel, incident, expected, $"rite/{Guid.NewGuid():N}", now.AddSeconds(60),
+			PowerCheck: powerCheck);
 		var result = Evaluate(proposed, false, out var plan);
 		if (result.Success)
 			request = proposed with { Contents = plan?.OriginalContents, Withdrawal = plan?.Offered.TotalVolume };
@@ -60,7 +75,7 @@ internal sealed partial class InfluenceService
 		var patient = request.Patient;
 		var room = request.Room;
 		if (!scale.Active || scale.Row.Revision != request.Revision || Now > request.Expiry ||
-			!scale.Rules.Rites.TryGetValue(request.Rite, out var rite) || !rite.Available)
+			!scale.Rules.Rites.TryGetValue(request.Rite, out var rite) || !rite.Available || IsMinistry(rite))
 			return InfluenceResult.No("The rite has expired or changed.");
 		if (perform && Replay(scale, request.Operation, rite.Kind == InfluenceRiteKind.Ward ? null : Id(patient), request.Incident) is { } replay) return replay;
 		using var environment = perform && request.Vessel is not null
@@ -85,7 +100,8 @@ internal sealed partial class InfluenceService
 		var site = Ground(scale, room, now);
 		if (rite.Ground is not null && (!site.HasValue || !rite.Ground.Contains(site.Value.Effective)))
 			return InfluenceResult.No("The ground here is unsuitable for this rite.");
-		if (!Knows(actor, rite.KnowledgeId) || rite.Role is not null && !a.State.Check(scale.Rules, rite.Role).Allowed)
+		if (!KnowsRite(actor, rite) || request.PowerCheck?.Invoke(patient) == false ||
+		    rite.Role is not null && !a.State.Check(scale.Rules, rite.Role).Allowed)
 			return InfluenceResult.No("The officiant is not eligible for this rite.");
 		if (rite.InstrumentId is { } proto && !actor.Body.HeldOrWieldedItems.Any(x =>
 			x.Prototype.Id == proto && ItemManipulationGuard.CanManipulate(actor, out _, x)))
@@ -168,7 +184,12 @@ internal sealed partial class InfluenceService
 					OtherId: paired ? a.Id : null, OtherBefore: paired ? a.State.Read(rules) : null,
 					OtherAfter: paired ? leader.Read(rules) : null, Source: request.Vessel?.Id.ToString()),
 				b.Id, room.Id, request.Incident);
+		// Determine susceptibility from the untreated reading. Only a committed dose can cause injury.
+		var contact = dose is not null && rite.Kind == InfluenceRiteKind.Cleanse &&
+		              scale.Rules.Devotion?.Contact is { Enabled: true } reaction && rite.LiquidId == reaction.LiquidId &&
+		              Susceptible(patient, before.Present, reaction) ? reaction : null;
 		Commit(scale, receipt, paired ? [(a, leader), (b, candidate)] : [(b, candidate)], dose);
+		if (contact is not null) ContactDamage(scale, patient, contact, rite.Volume);
 		return InfluenceResult.Yes(outcome);
 	}
 
@@ -177,15 +198,19 @@ internal sealed partial class InfluenceService
 	internal string TreatmentPreview(Request request, ICharacter viewer)
 	{
 		var scale = request.Scale;
-		if (!ReferenceEquals(viewer, request.Patient) || ReferenceEquals(viewer, request.Leader) ||
+		if (!ReferenceEquals(viewer, request.Patient) ||
 			!scale.Active || scale.Row.Revision != request.Revision ||
 			!scale.Rules.Rites.TryGetValue(request.Rite, out var rite) ||
 			rite.Kind is not (InfluenceRiteKind.Cleanse or InfluenceRiteKind.Surety) ||
 			!scale.People.TryGetValue(Id(viewer), out var person)) return string.Empty;
 
 		var state = Projection(scale, person, Now).Copy();
+		var warning = rite.Kind == InfluenceRiteKind.Cleanse && scale.Rules.Devotion?.Contact is { Enabled: true } contact &&
+		              contact.LiquidId == rite.LiquidId && Susceptible(viewer, state.Read(scale.Rules).Present, contact)
+			? contact.Warning + " " : string.Empty;
+		if (ReferenceEquals(viewer, request.Leader)) return warning.Trim();
 		if (!state.Ready("rite/" + request.Rite)) return "The previous treatment must wear off first.";
-		return Treat(scale.Rules, rite, state, state.Read(scale.Rules), true).Message;
+		return warning + Treat(scale.Rules, rite, state, state.Read(scale.Rules), true).Message;
 	}
 
 	private static InfluenceResult Treat(InfluenceDefinition rules, InfluenceRite rite, InfluenceState candidate,

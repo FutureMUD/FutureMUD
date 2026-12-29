@@ -65,12 +65,17 @@ At runtime:
 3. the player can use:
    - `<schoolverb>` for current status, resources, and sustained powers
    - `<schoolverb> powers`
-   - `<schoolverb> help <powername>`
-   - the concrete power verb itself
+   - `<schoolverb> ?` for commands relevant to the character
+   - `<schoolverb> help <power name or verb>`
+   - `<schoolverb> <power verb> [arguments]`
    - `<schoolverb> spells`
    - `<schoolverb> spell <spellname>` / `<schoolverb> spellhelp <spellname>`
    - `<schoolverb> cast <spellname> <power> ...`
 4. for powers, the chosen power's `UseCommand` method executes the type-specific behavior; for spells, trigger-specific help supplies the remaining cast arguments
+
+The school command filters known powers by `IsVisibleTo(actor)` before listing, matching names or verbs, resolving abbreviations or showing help. A hidden power stays learned. The optional Boolean character prog `CanSeePowerProg` must return true for both discovery and use. An unresolved configured prog hides the power. Use `CanInvokePowerProg` for restrictions that depend on the current target or circumstances and should leave the help available.
+
+The next sustain tick ends a power that loses visibility before taking its next upkeep payment. Multi-target sensing and broadcast powers check each recipient's room and wards when assembling the target list.
 
 ### What `MagicPowerBase` handles
 `MagicPowerBase` is the shared runtime and builder foundation for most powers.
@@ -90,6 +95,10 @@ It currently handles:
 This means most new power work should build on `MagicPowerBase` rather than reimplementing the whole editing and cost framework.
 
 ### Wards and interdiction
+The static room policy `magic` applies across schools. A power can explicitly allow or deny use in those rooms with `AllowInNoMagicRooms`. An omitted value retains the previous behaviour. Ordinary powers obey the room policy and psionic powers normally pass this check. A power that invokes a spell needs an explicit allowance to pass the wrapped spell's room check. The allowance is scoped to that caster and spell invocation. It cannot open ordinary casting of the same spell.
+
+An allowance only waives the blanket room check at the source and affected locations. The school, power access prog, invocation checks, resource costs and independent wards still apply.
+
 Targeted powers now consult the same ward/interdiction layer used by spells.
 
 In current runtime behavior:
@@ -148,6 +157,8 @@ All ordinary power types get these common commands:
 - `name <name>`
 - `school <which>`
 - `blurb <blurb>`
+- `cansee <Boolean character prog|none>` for discovery and use
+- `nomagic allow|deny|default` to override or restore the room policy behaviour for this power
 - `can <prog>`
 - `why <prog>`
 - `help`
@@ -159,6 +170,28 @@ All ordinary power types get these common commands:
 - `tracedesc <description>`, which sets the residual trace text reported by `trace`
 
 Each concrete power type then adds its own subtype commands in its overridden `BuildingCommand`.
+
+### Bind a ministry
+
+Use `magic power edit new ministry <school> "<name>" <scale> <rite key>` with a character ministry, item ministry or surety rite assigned to that school. Each binding identifies one scale and rite. The key becomes the default verb. Change it with `magic power set verb <word>`. Grant the power through the normal capability or learning path.
+
+The [influence service](../Features/Influence_Scales_System.md) owns site checks, participant consent where required, timing, the specific case and any exchange of standing. The power rechecks eligibility when the action finishes or the recipient accepts. The editor refuses an extra power price or a change of school. The ordinary rite command accepts the old spelling through the same power and omits it from the general rite list. Unbound rites retain their original behaviour.
+
+#### Write the ritual echoes
+
+`magic power show <id>` lists the start, elapsed steps, successful end and cancellation. While editing the power, use `@` or `$0` for the officiant and `$1` for the recipient or item. For example, a 30-second rite might have these settings.
+
+```text
+magic power set startecho @ turn|turns to $1.
+magic power set stepecho 8 @ say|says [lang=Old Tongue]"Peace be with you."
+magic power set stepecho 18 @ bow|bows in silence.
+magic power set endecho @ raise|raises a hand in blessing.
+magic power set cancelecho @ break|breaks off the prayer.
+```
+
+The times are whole seconds from the start. Repeat a time to replace its text or use `magic power set stepecho 8 none` to remove it. Use `none` on the other settings to restore their defaults. Each step must be after zero and before the end. If a scale edit shortens a rite, later steps stay in the definition and are marked inactive. The XML stores optional `StartEcho`, repeated `StepEcho` with a `seconds` attribute, `EndEcho` and `CancelEcho` elements. Entries without echoes keep the existing messages.
+
+Echoes are room emotes. Use [per-quotation language preferences](../Markup/Emote_System.md#prefer-a-language-for-one-quotation) for spoken passages. An offer of surety has no timed steps. Its optional echoes cover the offer, acceptance or cancellation while the parties are present. Keep private terms out of room text.
 
 ### Choosing powers versus spells
 Builders should usually choose a `power` when:
@@ -228,6 +261,7 @@ This table summarizes builder-creatable power tokens registered through `MagicPo
 
 | Builder token | Class | Summary |
 | --- | --- | --- |
+| `ministry` | `MinistryPower` | Bind a timed ministry or an offer of surety to a native power verb |
 | `psionicprobe` | `PsionicProbePower` | Skill-tiered information about a contacted mind, with an optional memory-information prog |
 | `psionicrejuvenate` | `PsionicRejuvenatePower` | Self-recovery paid with stun; failed exchanges worsen the selected condition |
 | `psionicdisorient` | `PsionicDisorientPower` | Attribute impairment, equipment dropping and grapple release |

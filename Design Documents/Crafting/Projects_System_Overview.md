@@ -242,14 +242,16 @@ Active projects advance in the main scheduler loop.
 The current tick path is:
 1. `FuturemudLoaders` schedules `"Main ActiveProjects Tick"` every `ProjectTickMinutes`.
 2. The dispatcher snapshots active projects and their phases. It visits up to 32 entries or 20 ms of work per slice on the world thread, yielding between projects. A removed, replaced or phase-changed project is skipped. New projects wait for the next sweep. A tick that arrives during a sweep requests one follow-up sweep. Additional overlaps coalesce. A single project, its workers and synchronous database calls can take longer than one slice.
-3. Every active labour entry contributes progress using `HourlyProgress(actor) * ProjectProgressMultiplier`.
+3. Ordinary labour entries contribute progress using `HourlyProgress(actor) * ProjectProgressMultiplier`.
 4. Supervision-style multipliers are folded in through `ProgressMultiplierForOtherLabourPerPercentageComplete`.
 5. Applicable `Project Labour Contribution` merits multiply that progress with a numeric `number(character, project)` FutureProg. Results stack multiplicatively; negative results clamp to zero and invalid results use `1.0` with an administrator diagnostic.
 6. If that labour requirement has an hourly payment, the project reserves the tick's fraction of hourly pay as a project payable before recording skill use or progress.
-7. After progress, each worker gains both `CurrentProjectHours += ProjectProgressMultiplier` and `CurrentProjectProjectHours += ProjectProgressMultiplier`.
+7. Each worker gains the hours worked in both `CurrentProjectHours` and `CurrentProjectProjectHours`. For ordinary tasks the increment is `ProjectProgressMultiplier`.
 8. `ILabourImpactActionAtTick` impacts execute when `Applies` accepts the updated hours for their configured scope, including the tick on which the worker reaches the minimum.
 
 Contribution merits affect project progress and progress estimates only. They do not alter pay, elapsed queue time, continuity hours, labour impacts, or skill-check frequency.
+
+Projects registered as [influence service shifts or lessons](../Features/Influence_Scales_System.md) use observed hours for both time worked and progress. The world samples eligible workers each second and submits accumulated work every 30 seconds or when the last requirement is met. A normal project tick can also consume these hours. Each sample counts once. Productivity multipliers do not shorten this work. Only a lesson explicitly configured for offline study can progress in stasis. An unattended relief shift releases its worker after the configured absence interval.
 
 The default static settings currently include:
 - `ProjectTickMinutes = 15`
@@ -275,7 +277,7 @@ When the last phase completes:
 
 ### Interrupted phase completion
 
-A final refund must settle before phase effects begin. A pending refund still uses the automatic payment retry path. Once a phase has actions or a final hook, the engine saves completed progress and records the next step before invoking it. The ordered plan includes each action ID and type, the configured prog IDs and the final hook when applicable. A confirmed discovery marker survives interruption so a later sample remains conditional on a successful discovery. Confirming a step flushes queued effects first. Acknowledging an uncertain discovery leaves its marker unconfirmed.
+A final refund must settle before phase effects begin. A pending refund still uses the automatic payment retry path. Once a phase has actions, a final hook or a registered influence outcome, the engine saves completed progress and records the next step before invoking it. The ordered plan includes each action ID and type, the configured prog IDs and the final hook when applicable. An influence shift or personal lesson keeps its worker assigned through verification. The active project ID identifies the receipt so resuming a confirmed step cannot grant the benefit twice. A confirmed discovery marker survives interruption so a later sample remains conditional on a successful discovery. Confirming a step flushes queued effects first. Acknowledging an uncertain discovery leaves its marker unconfirmed.
 
 Phase action progs and the finish hook share the [cooperative world callback rules](../Core/World_Callback_Execution.md#supported-cooperative-futureprog-limit). A failed invocation, exception, failed checkpoint write or restart during completion pauses the project. While paused, ticks do no work, workers can leave, and the project refuses new labour, supplies, funding, withdrawals, rate changes and cancellation. Staff can inspect and reconcile the project using [project recovery](../Builder%20Guides/Projects_System_Builder_Workflows.md#recover-an-interrupted-project). The engine checks the current phase, mandatory requirements and ordered plan again. A stale or unreadable record requires investigation.
 

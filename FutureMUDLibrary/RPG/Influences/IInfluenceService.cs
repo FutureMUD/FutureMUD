@@ -3,8 +3,11 @@ using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Form.Material;
 using MudSharp.GameItems;
+using MudSharp.Health;
+using MudSharp.Movement;
 using MudSharp.Work.Projects;
 using System;
+using System.Collections.Generic;
 
 namespace MudSharp.RPG.Influences;
 
@@ -64,6 +67,20 @@ public interface IInfluenceService
 	InfluenceCheck CheckRole(ICharacter actor, string scale, string role);
 	InfluenceCheck CheckWork(InfluenceWork work);
 	bool HasProjectOutcome(long projectDefinitionId);
+	bool HasStudyOutcome(long projectDefinitionId) => false;
+	double? AttendedHours(IActiveProject project, ICharacter worker) => null;
+	bool HasServed(ICharacter actor, string scale) => false;
+	bool HasStudied(ICharacter actor, string scale, long projectId) => false;
+	bool TracesProducts(long craftId) => false;
+	void RecordProducts(long craftId, ICharacter worker, IReadOnlyList<IGameItem> released) { }
+	void ReceiveDelivery(ICharacter worker, IGameItem item, IGameItem destination) { }
+	bool TracksEnvironmentalInjuries => false;
+	void RecordEnvironmentalInjury(ICharacter casualty, IContinuousExposureWound wound, ExposureSourceKind source,
+		WoundSeverity previousSeverity) { }
+	/// <summary>Capture the departing drag party. Invoke once, only after a successful final step.</summary>
+	Action? PrepareRescue(IMovement movement) => null;
+	bool ReactsToLiquid(long liquidId) => false;
+	void LiquidContact(ICharacter actor, long liquidId, double volume) { }
 	bool RequiresWorkerVerification(long projectDefinitionId);
 	bool RequiresAgricultureCheck(long? operationType = null);
 	InfluenceCheck ClaimProject(IActiveProject project);

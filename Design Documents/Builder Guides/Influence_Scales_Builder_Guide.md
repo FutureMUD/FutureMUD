@@ -186,6 +186,21 @@ For offers to someone else, the recipient types `accept rite`. Both participants
 
 Use `influence sanctity forecast me 20 -90` to compare travel preparations. With enough room before the expedition limit a traveller loses 15 points unprotected or 7.5 while blessed. A 25% relic and a 50% blessing together leave 37.5% of the original rate. The strongest item in each family counts.
 
+A rite may also have a `schoolid` and an `accessprogid`. Use a Boolean character prog to check discovery. Keep the personal `knowledgeid` separate. To present a ministry or surety through the school, use `magic power edit new ministry <school> "<name>" <scale> <key>` and grant the power on the relevant capability. Set `magic power set cansee <prog>` for any extra discovery condition. Check `<school verb> powers`, `<school verb> help <key>` and `<school verb> <key> <target>` before discovery, after discovery alone and after study. The old `rite <scale> <key> <target>` input goes through the same gates. A change of authority before acceptance must block the offer.
+
+Worlds with a ministry registry can add `CharacterMinistry` or `ItemMinistry` with a school, authority prog and `durationseconds`. For access on taking office, edit the capability and use `magic capability set grantrank <clan> <rank>` for each authorised rank. Test against a real case. Stop the rite, move the target, then finish a fresh attempt. Only the last attempt should reach the registry's completion step. Check the spell list separately.
+
+Edit [ritual echoes](../Magic/Magic_System_Powers.md#write-the-ritual-echoes) on the power. Try `magic power set stepecho 10 @ speak|speaks [lang=Old Tongue]"Be at peace."` on a rite longer than ten seconds. Check the template with `magic power show <id>` and listen from another character. Try again as an officiant who does not know the preferred language. Interrupt one attempt after the first step to check that the cancellation replaces the ending.
+
+### Service-backed projects and spells
+
+These optional rules require a [configured service reserve and Devotion definition](../Features/Influence_Scales_System.md#voluntary-service-and-study) in the world data. The field editor supports ordinary rite fields. Install the linked projects, sources, crafts, spells and resource together with the validated definition. Check references on a copy before enabling the scale.
+
+- Use `hasinfluenceservice` to distinguish accepted voluntary work from a paid shift. Use `hasinfluencestudy` with the personal project definition ID to avoid offering finished reading again. Neither query discloses a balance.
+- If the lesson requires a practical exercise, keep the original accessible, hold an open vessel of the prescribed liquid and use `rite <scale> rehearse <vessel>`. Confirm that an interruption consumes nothing.
+- Use `influence <scale> inspect <person>` with senior authority to compare the balance and recent units with the receipts. Check a normal player's prompt, school status and refusal text separately.
+
+
 ## Connect work and settlement
 
 Check every example ID and use distinct current local projects for service and settlement. `definitionid` is a craft or project definition ID. For agriculture it is the operation number, such as 1 for sowing or 7 for orchard planting.
@@ -213,6 +228,7 @@ For settlement, start the project on a matching plot. The first crew reserves th
 
 - `influence sanctity set conflicts rejection recordonly yes` and confirmation record dangerous crossings without warnings, paused recovery or wounds. Switch to `recordonly no` to check warnings and grace with injury still off.
 - `influence sanctity harm on` requires senior confirmation. Check on disposable characters first. With a live rejection rule, ordinary safe movement warns before entry. Appending `!` overrides that movement warning. Forced entry still exposes the body.
+- `influence sanctity harm contact` requires senior confirmation and an installed contact rule. It enables injury from the specified liquid independently of site reactions.
 - `influence sanctity harm off` stops new injuries immediately. Existing wounds and reaction clocks remain. `influence sanctity pause` and confirmation suspend the scale and hold dependent work. Enabling the scale leaves injury off.
 - A suspended or inconsistent scale needs staff review. Check `show`, `site` and `history`. Record the incident, operation and site before any repair. A new occurrence ID can create a second reward or penalty.
 

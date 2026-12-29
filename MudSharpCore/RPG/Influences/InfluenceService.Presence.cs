@@ -40,6 +40,8 @@ internal sealed partial class InfluenceService
 		if (!_bySite.TryGetValue(site.Id, out var occupants)) _bySite[site.Id] = occupants = [];
 		occupants.Add(id);
 		Rebind(id, now);
+		CloseInjuryOnArrival(actor, site, now);
+		RestoreLessons(actor);
 		if (_departures.Remove(actor, out var cues))
 		{
 			foreach (var (scale, body, text) in cues)

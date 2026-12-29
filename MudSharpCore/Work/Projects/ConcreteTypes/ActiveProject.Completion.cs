@@ -20,8 +20,9 @@ public abstract partial class ActiveProject
 	                                    _completion is not null || _runningCompletion;
 	internal ProjectCompletionCheckpoint? Completion => _completion;
 	internal long OwnerId => _characterOwnerId;
-	private bool HasInfluenceOutcome => this is ActiveLocalProject &&
-		Gameworld.Influences?.HasProjectOutcome(ProjectDefinition.Id) == true;
+	private bool HasInfluenceOutcome => this is ActiveLocalProject
+		? Gameworld.Influences?.HasProjectOutcome(ProjectDefinition.Id) == true
+		: Gameworld.Influences?.HasStudyOutcome(ProjectDefinition.Id) == true;
 	protected bool HasCompletionActions => CurrentPhase.CompletionActions.Any() ||
 		FinalPhaseRequirementsMet && (ProjectDefinition.OnFinishProg is not null || HasInfluenceOutcome);
 

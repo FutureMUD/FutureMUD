@@ -443,8 +443,8 @@ public class SensePower : MagicPowerBase
 
 		List<(IPerceivable Target, IRoom Location, RoomLayer Layer)> final = targets
 		            .Distinct()
+		            .Where(x => CanReachTarget(actor, x.Target))
 		            .Where(x => SenseTargetFilterProg.Execute<bool?>(x.Target) == true)
-		            .Where(x => MagicInterdictionHelper.GetInterdiction(actor, x.Target, School, false) is null)
 		            .Where(x => results[TargetDifficultyProg.ExecuteString(x.Target).ParseEnumWithDefault(Difficulty.Normal)] >= MinimumSuccessThreshold)
 		            .ToList();
 

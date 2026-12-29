@@ -167,56 +167,32 @@ public class CharacterActionWithTarget : CharacterAction
             return;
         }
 
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancelEmoteString} because $1 $1|are|is no longer where it should be."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancelEmoteString} because $1 $1|are|is no longer where it should be.");
     }
 
     protected override void TargetDeleted(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
     }
 
     protected override void TargetQuit(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
     }
 
     protected virtual void TargetRemovedFromLocation(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
     }
 
     protected override void TargetDied(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has died."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has died.");
     }
 
     protected override void TargetMoved(object sender, MoveEventArgs args)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancelEmoteString} because {(args.Mover == Target ? "$1" : "#0")} {(args.Mover == Target ? "$1|" : "%0|")}are|is no longer there."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancelEmoteString} because {(args.Mover == Target ? "$1" : "#0")} {(args.Mover == Target ? "$1|" : "%0|")}are|is no longer there.");
     }
 
     protected override void TargetWantsToMove(IPerceivable perceivable, PerceivableRejectionResponse response)
@@ -230,20 +206,12 @@ public class CharacterActionWithTarget : CharacterAction
 
     protected override void TargetEngagedInMelee(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has been engaged in melee!"));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has been engaged in melee!");
     }
 
     protected virtual void TargetStateChanged(IPerceivable perceivable)
     {
-        CharacterOwner.OutputHandler.Handle(
-            GetCancelEmote(
-                $"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is now {TargetCharacter.State.Describe()}."));
-        OnStopAction = null;
-        CharacterOwner.RemoveEffect(this, true);
+        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is now {TargetCharacter.State.Describe()}.");
     }
 
     #endregion

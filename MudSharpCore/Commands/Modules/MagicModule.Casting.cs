@@ -126,6 +126,7 @@ public partial class MagicModule
 			foreach (var route in service.Routes(actor, spellId).Where(x => capabilities.Any(c => c.Id == x.CapabilityId)))
 			{
 				var resource = actor.Gameworld.MagicResources.Get(route.ReserveId);
+				if (resource?.IsServiceReserve == true) continue;
 				var holder = MagicCastingService.ReserveHolder(actor, route.ReserveId);
 				var balance = resource is null ? 0 : holder.MagicResourceAmounts.GetValueOrDefault(resource);
 				sb.AppendLine($"  via {actor.Gameworld.MagicCapabilities.Get(route.CapabilityId)!.Name.ColourName()}: {route.Reason}; energy {balance.ToString("N2", actor).ColourValue()} {resource?.Name}");

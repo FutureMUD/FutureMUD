@@ -40,7 +40,7 @@ The following operations require senior administrator authority
 	#3influence <scale> inspect <person> [<role>]#0
 	#3influence <scale> forecast <person> <minutes> [<ground>]#0
 	#3influence <scale> history [<person>]#0
-	#3influence <scale> harm on|off#0
+	#3influence <scale> harm on|contact|off#0 - enable site injury, enable configured liquid injury, or stop both
 	#3influence <scale> unlock <room id> <reason>#0
 	#3influence <scale> adjust <person> <earned> <exposure> <profile|default> <reason>#0
 	#3influence <scale> apply <person> <cause> <incident> <reason>#0
@@ -160,10 +160,11 @@ Changes to a definition require confirmation. Verify the preview, then #3accept 
 				var changed = InfluenceEditor.Edit(scale.Rules, section, entry, fields, actor, verb == "remove");
 				var edit = $"{verb} {section} {entry} {string.Join(" ", fields.Select(x => $"{x.Field}={x.Value}"))}".Trim();
 				var preview = service.Preview(scale, changed, actor);
-				if (scale.Row.AllowHarm && !senior) throw new ArgumentException("A senior administrator must change a scale with injury enabled.");
+				var injury = scale.Row.AllowHarm || scale.Rules.Devotion?.Contact?.Enabled == true;
+				if (injury && !senior) throw new ArgumentException("A senior administrator must change a scale with injury enabled.");
 				ConfirmInfluence(actor, scale, $"{edit.ColourCommand()}\n{preview}",
 					() => service.Revise(scale, revision, changed, scale.Row.Enabled, scale.Row.AllowHarm, who, edit),
-					scale.Row.AllowHarm ? PermissionLevel.SeniorAdmin : PermissionLevel.Admin);
+					injury ? PermissionLevel.SeniorAdmin : PermissionLevel.Admin);
 				return;
 			case "enable":
 			case "pause":
@@ -178,11 +179,17 @@ Changes to a definition require confirmation. Verify the preview, then #3accept 
 					case "off":
 						SendInfluenceResult(actor, service.StopInjury(scale, who));
 						return;
+					case "contact" when scale.Active && scale.Rules.Devotion?.Contact is { } contact:
+						ConfirmInfluence(actor, scale,
+							$"Allow contact with liquid #{contact.LiquidId.ToString(actor)} to wound susceptible characters?",
+							() => service.Revise(scale, revision, scale.Rules.WithContactInjury(true), true,
+								scale.Row.AllowHarm, who, "Enable liquid injury."), PermissionLevel.SeniorAdmin);
+						return;
 					case "on" when scale.Active:
 						ConfirmInfluence(actor, scale, "Allow live conflict rules to inflict actual wounds on players and NPCs?",
 							() => service.Revise(scale, revision, scale.Rules, true, true, who, "Enable injury."), PermissionLevel.SeniorAdmin);
 						return;
-					default: throw new ArgumentException("Enable the scale first, then specify harm on or off.");
+					default: throw new ArgumentException("Enable the scale first. Use harm on, harm contact for a configured liquid, or harm off.");
 				}
 			case "bind":
 			case "unlock":
@@ -344,7 +351,9 @@ Changes to a definition require confirmation. Verify the preview, then #3accept 
 		var rules = scale.Rules;
 		var body = new StringBuilder();
 		body.AppendLine($"{scale.Row.Name.ColourName()} revision {scale.Row.Revision.ToString("N0", actor)}. Active {scale.Active.ToColouredString()}, " +
-			$"injury {scale.Row.AllowHarm.ToColouredString()}.");
+			$"site injury {scale.Row.AllowHarm.ToColouredString()}.");
+		if (rules.Devotion?.Contact is { } contact)
+			body.AppendLine($"Contact injury from liquid #{contact.LiquidId.ToString(actor)} {(scale.Active && contact.Enabled).ToColouredString()}.");
 		if (scale.Problem is not null) body.AppendLine(scale.Problem.ColourError());
 		body.AppendLine($"Minimum {Point(actor, rules.Minimum)}, neutral {Point(actor, rules.Neutral)}, maximum {Point(actor, rules.Maximum)}, " +
 			$"initial {Point(actor, rules.Initial ?? rules.Neutral)}. Players {rules.Players.ToColouredString()}, NPCs {rules.Npcs.ToColouredString()}, presence {rules.Presence.DescribeEnum().ColourName()}.");

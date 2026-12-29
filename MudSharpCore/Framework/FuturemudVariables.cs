@@ -504,6 +504,27 @@ public sealed partial class Futuremud : IDisposable
 
     public IUneditableAll<IMagicSchool> MagicSchools => _magicSchools;
     public IUneditableAll<IMagicCapability> MagicCapabilities => _magicCapabilities;
+
+	private ILookup<long, IMagicCapability> _rankCapabilities;
+	private int _rankCapabilityCount = -1;
+
+	public IEnumerable<IMagicCapability> MagicCapabilitiesForRank(long rankId)
+	{
+		if (_rankCapabilityCount != _magicCapabilities.Count)
+		{
+			RefreshMagicCapabilityRanks();
+		}
+
+		return _rankCapabilities[rankId];
+	}
+
+	public void RefreshMagicCapabilityRanks()
+	{
+		_rankCapabilities = _magicCapabilities
+			.SelectMany(capability => capability.GrantingRankIds.Select(rank => (rank, capability)))
+			.ToLookup(entry => entry.rank, entry => entry.capability);
+		_rankCapabilityCount = _magicCapabilities.Count;
+	}
     public IUneditableAll<IMagicPower> MagicPowers => _magicPowers;
     public IUneditableAll<IMagicResource> MagicResources => _magicResources;
     public IUneditableAll<IMagicResourceRegenerator> MagicResourceRegenerators => _magicResourceRegenerators;

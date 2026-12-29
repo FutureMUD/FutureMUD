@@ -1291,12 +1291,12 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 				}
 
                 member.HandleEvent(EventType.CharacterEnterRoom, member, this, move.Exit);
-                foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member))
+                foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                 {
                     witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
                 }
 
-                foreach (IGameItem witness in member.Body.ExternalItems)
+                foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                 {
                     witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
                 }
@@ -1312,12 +1312,12 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 				}
 
                 member.HandleEvent(EventType.CharacterBeginMovement, member, this, move.Exit);
-                foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member))
+                foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                 {
                     witness.HandleEvent(EventType.CharacterBeginMovementWitness, member, this, move.Exit, witness, move);
                 }
 
-                foreach (IGameItem witness in member.Body.ExternalItems)
+                foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                 {
                     witness.HandleEvent(EventType.CharacterBeginMovementWitness, member, this, move.Exit, witness, move);
                 }
@@ -1341,13 +1341,13 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 					}
 
                     member.HandleEvent(EventType.CharacterEnterRoomFinish, member, this, move.Exit);
-                    foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member))
+                    foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                     {
                         witness.HandleEvent(EventType.CharacterEnterRoomFinishWitness, member, this, move.Exit,
                             witness);
                     }
 
-                    foreach (IGameItem witness in member.Body.ExternalItems)
+                    foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                     {
                         witness.HandleEvent(EventType.CharacterEnterRoomFinishWitness, member, this, move.Exit,
                             witness);
@@ -1364,12 +1364,12 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 					}
 
                     member.HandleEvent(EventType.CharacterEnterRoom, member, this, move.Exit);
-                    foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member))
+                    foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                     {
                         witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
                     }
 
-                    foreach (IGameItem witness in member.Body.ExternalItems)
+                    foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                     {
                         witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
                     }

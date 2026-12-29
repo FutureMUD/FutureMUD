@@ -406,6 +406,8 @@ Frequently used movement events include:
 
 These drive wanderers, trackers, herds, doorguards, and greeting/farewell logic.
 
+On movement registration and resolution, the room takes a snapshot of the eligible witnesses for each mover before it calls the first witness. If a handler leaves or brings someone in, the remaining original witnesses still receive the event. The newcomer waits for the next event. The mover's external items are captured separately when their turn begins, so removing equipment during a callback cannot interrupt that pass.
+
 ### Item Interaction
 Useful item interaction events include:
 

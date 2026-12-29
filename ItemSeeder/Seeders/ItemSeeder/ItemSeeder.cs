@@ -2086,6 +2086,11 @@ What is your choice? ",
 					SeedMedievalHouseholdCraftTools(sharedOnly: true);
 				}
 				SeedRenaissanceItems();
+				// Combined installs keep the established Early Modern ordering and install each tool once.
+				if (!HasAnyEra(eras, "earlymodern"))
+				{
+					SeedCrossbowSpanningTools("renaissance");
+				}
 			});
 		}
 

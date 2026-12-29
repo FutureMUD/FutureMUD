@@ -186,9 +186,38 @@ For offers to someone else, the recipient types `accept rite`. Both participants
 
 Use `influence sanctity forecast me 20 -90` to compare travel preparations. With enough room before the expedition limit a traveller loses 15 points unprotected or 7.5 while blessed. A 25% relic and a 50% blessing together leave 37.5% of the original rate. The strongest item in each family counts.
 
+## Offer a ministry
+
+The civil service supports a living patient's last rites and a commendation over the dead. First configure [the office, officiants and return policy](../Economy/Civil_Mortuary_and_Court_Custody.md#death-rites-and-returns). In the scale's `Rites` dictionary, use the following keys. Replace the sample IDs with the school's ID and the ID of a Boolean prog taking one character. It should check the officiant's current orders.
+
+```json
+{
+  "lastrites": {
+    "Kind": "CharacterMinistry",
+    "Description": "Give last rites to a dying person.",
+    "SchoolId": 1,
+    "AccessProgId": 100,
+    "DurationSeconds": 30
+  },
+  "commend": {
+    "Kind": "ItemMinistry",
+    "Description": "Commend the dead at their remains or occupied grave.",
+    "SchoolId": 1,
+    "AccessProgId": 100,
+    "DurationSeconds": 60
+  }
+}
+```
+
+With a scale called `sanctity`, use `rite sanctity lastrites <person>` beside a living person in critical danger. An unconscious patient can receive it. For a deceased person use `rite sanctity commend <corpse>` beside accessible remains or `rite sanctity commend <grave>` at their occupied grave. The latter works through the cover. The verbs use ordinary target keywords. The officiant must remain present and able to act. Stopping the rite writes nothing.
+
+Without a power binding, access depends on the prog, any configured knowledge, and the receiving office's clan and ranks. The school groups these duties under `<school verb> rite`. A ministry grants no other power, spends no resource, and needs no response from the patient. Test refusal with a lay character, a healthy patient and a second attempt over the same death. Check `morgue policy <zone> arrivals` as staff after a completed rite and death.
+
+### Bind an existing rite to a school power
+
 A rite may also have a `schoolid` and an `accessprogid`. Use a Boolean character prog to check discovery. Keep the personal `knowledgeid` separate. To present a ministry or surety through the school, use `magic power edit new ministry <school> "<name>" <scale> <key>` and grant the power on the relevant capability. Set `magic power set cansee <prog>` for any extra discovery condition. Check `<school verb> powers`, `<school verb> help <key>` and `<school verb> <key> <target>` before discovery, after discovery alone and after study. The old `rite <scale> <key> <target>` input goes through the same gates. A change of authority before acceptance must block the offer.
 
-Worlds with a ministry registry can add `CharacterMinistry` or `ItemMinistry` with a school, authority prog and `durationseconds`. For access on taking office, edit the capability and use `magic capability set grantrank <clan> <rank>` for each authorised rank. Test against a real case. Stop the rite, move the target, then finish a fresh attempt. Only the last attempt should reach the registry's completion step. Check the spell list separately.
+Binding a power removes that entry from both ordinary rite lists. Other unbound ministries still work. For access on taking office, edit the capability and use `magic capability set grantrank <clan> <rank>` for each authorised rank. Test against a real case. Stop the rite, move the target, then finish a fresh attempt. Only the last attempt should reach the registry's completion step. Check the spell list separately.
 
 Edit [ritual echoes](../Magic/Magic_System_Powers.md#write-the-ritual-echoes) on the power. Try `magic power set stepecho 10 @ speak|speaks [lang=Old Tongue]"Be at peace."` on a rite longer than ten seconds. Check the template with `magic power show <id>` and listen from another character. Try again as an officiant who does not know the preferred language. Interrupt one attempt after the first step to check that the cancellation replaces the ending.
 

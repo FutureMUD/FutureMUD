@@ -36,6 +36,7 @@ public abstract partial class Shop
 		         line is { MerchandiseType: MerchandiseType.Item, WillSell: true })
 		{
 			incoming = EmploymentCraftService.IncomingRetailUnits(workshop, line);
+			if (PublicSupply.IsClaimedFor(workshop, line)) incoming++;
 		}
 
 		return limit is { } maximum

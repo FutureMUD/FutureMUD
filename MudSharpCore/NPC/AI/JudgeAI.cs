@@ -1,3 +1,4 @@
+using MudSharp.Economy.Civil;
 using MimeKit.IO.Filters;
 using MoreLinq;
 using MudSharp.Accounts;
@@ -1159,7 +1160,7 @@ With each of the emotes, you can use the following tokens:
     {
         base.CharacterFiveSecondTick(enforcer);
         EnforcerEffect enforcerEffect = EnforcerEffect(enforcer);
-        if (enforcerEffect is null)
+        if (enforcerEffect is null || MunicipalService.ControlsJustice(enforcer.Gameworld, enforcerEffect.LegalAuthority))
         {
             return false;
         }
@@ -1188,6 +1189,7 @@ With each of the emotes, you can use the following tokens:
 
 	private bool DoTrialTick(ICharacter enforcer, ICharacter defendant, OnTrial trialEffect)
 	{
+		if (trialEffect.Crimes.Any(DocumentaryRegistry.ManualOnly)) return false;
 		EnsureAutomatedProsecutor(defendant, trialEffect);
 		Gendering gender = defendant.ApparentGender(enforcer);
 		string[] crimeNames = trialEffect.Crimes.Select(x => x.Law.CrimeType.DescribeEnum(true)).Distinct().ToArray();

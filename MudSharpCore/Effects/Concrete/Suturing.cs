@@ -40,10 +40,10 @@ public class Suturing : WoundCareAction, IAffectProximity
 
     public Suturing(ICharacter owner, ICharacter target) : base(owner, target)
     {
-        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is suturing $1's wounds.";
-        CancelEmoteString = "@ $0|stop|stops suturing $1's wounds.";
-        LDescAddendum = "suturing $1's wounds";
-        ActionDescription = "suturing $1's wounds";
+        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is suturing $1=0's wounds.";
+        CancelEmoteString = "@ $0|stop|stops suturing $1=0's wounds.";
+        LDescAddendum = "suturing $1=0's wounds";
+        ActionDescription = "suturing $1=0's wounds";
         _blocks.Add("general");
         _blocks.Add("movement");
         BeginInventoryPlan();
@@ -97,7 +97,7 @@ public class Suturing : WoundCareAction, IAffectProximity
         if (!wounds.Any())
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                "@ have|has finished suturing all of $1's visible wounds.", CharacterOwner, CharacterOwner,
+                "@ have|has finished suturing all of $1=0's visible wounds.", CharacterOwner, CharacterOwner,
                 TargetCharacter)));
             FinishTreatment();
             return;
@@ -117,7 +117,7 @@ public class Suturing : WoundCareAction, IAffectProximity
         if (treatmentItem == null)
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                "@ stop|stops suturing $1's wounds because #0 no longer has the correct tools.", CharacterOwner,
+                "@ stop|stops suturing $1=0's wounds because #0 no longer have|has the correct tools.", CharacterOwner,
                 CharacterOwner, TargetCharacter)));
             Owner.RemoveEffect(this, true);
             return;
@@ -142,7 +142,7 @@ public class Suturing : WoundCareAction, IAffectProximity
         }
 
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-            "@ have|has finished suturing all of $1's visible wounds.", CharacterOwner, CharacterOwner,
+            "@ have|has finished suturing all of $1=0's visible wounds.", CharacterOwner, CharacterOwner,
             TargetCharacter)));
         FinishTreatment();
     }

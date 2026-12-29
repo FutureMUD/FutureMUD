@@ -117,7 +117,9 @@ public partial class Character
 		InitialiseDefaultForm(body);
 		_merits.AddRange(identity._merits);
 		_roles.AddRange(identity._roles);
-		_clanMemberships.AddRange(identity._clanMemberships);
+		// Membership and employment follow the person, including changes after this body is loaded.
+		_clanMemberships = identity._clanMemberships;
+		_activeJobs = identity._activeJobs;
 		_characterKnowledges.AddRange(identity._characterKnowledges);
 		_languages.AddRange(identity._languages);
 		_scripts.AddRange(identity._scripts);

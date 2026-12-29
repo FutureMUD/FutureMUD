@@ -15,6 +15,28 @@ namespace MudSharp_Unit_Tests.PerceptionEngine;
 public class EmoteMarkupAuditTests
 {
 	[TestMethod]
+	public void OptionalItself_SelfAndOther_PreservePossessionAndViewerPerspective()
+	{
+		var actor = new Mock<IPerceiver>();
+		var patient = new Mock<IPerceiver>();
+		var observer = Mock.Of<IPerceiver>();
+		actor.Setup(x => x.IsSelf(actor.Object)).Returns(true);
+		actor.Setup(x => x.ApparentGender(observer)).Returns(Male.Instance);
+		patient.Setup(x => x.IsSelf(patient.Object)).Returns(true);
+		patient.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), false, DescriptionType.Possessive, true,
+			It.IsAny<PerceiveIgnoreFlags>())).Returns("a woman's");
+
+		var self = new Emote("treat $1=0 and bind $1=0's wounds", actor.Object, actor.Object, actor.Object);
+		Assert.AreEqual("treat yourself and bind your own wounds", self.ParseFor(actor.Object).StripANSIColour());
+		Assert.AreEqual("treat himself and bind his wounds", self.ParseFor(observer));
+
+		var other = new Emote("bind $1=0's wounds", actor.Object, actor.Object, patient.Object);
+		Assert.AreEqual("bind your wounds", other.ParseFor(patient.Object).StripANSIColour());
+		Assert.AreEqual("bind a woman's wounds", other.ParseFor(actor.Object));
+		Assert.AreEqual("bind a woman's wounds", other.ParseFor(observer));
+	}
+
+	[TestMethod]
 	[DataRow(true)]
 	[DataRow(false)]
 	public void OptionalTarget_SaveLoad_PreservesChosenBranchAndViewerRendering(bool present)

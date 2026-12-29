@@ -63,6 +63,17 @@ public static class BlackPowderWeaponEnvironment
 		{
 			return 0.0;
 		}
-		return location.CurrentWeather(actor)?.Precipitation.PrecipitationIntensityForGunpowder() ?? 0.0;
+
+		if (location.OutdoorsType(actor) is not (RoomOutdoorsType.Outdoors or RoomOutdoorsType.IndoorsClimateExposed) ||
+		    !WeatherHazardService.Exposed(location, actor))
+		{
+			return 0.0;
+		}
+
+		// Dry and humid air have non-zero climate indices even when nothing is falling on the weapon.
+		var precipitation = location.CurrentWeather(actor)?.Precipitation ?? PrecipitationLevel.Parched;
+		return precipitation.IsRaining() || precipitation.IsSnowing()
+			? precipitation.PrecipitationIntensityForGunpowder()
+			: 0.0;
 	}
 }

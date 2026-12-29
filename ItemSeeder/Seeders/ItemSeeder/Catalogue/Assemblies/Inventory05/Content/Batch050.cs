@@ -32,7 +32,7 @@ public static partial class Inventory05Stock
 		new("item", "medieval_military_linen_armour_cover", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "49d119e2bbb121dc8ce3e85c05fdaa84182cac54bc4deb30c070a0a7f613b7c0"),
 		new("item", "medieval_military_mail_coif", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9ac874e034b79672c961d2613cea3c57b058416a82fe17ecc39fad5124938af"),
 		new("item", "medieval_military_mail_pixane", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3146fbd7e12ae126cdfefc48b042fc8ae93a34ebb284d15034e745b883dc19ac"),
-		new("item", "medieval_military_plain_fighting_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "984fdc42489bc6ef21ea60e4710ddc21220e0eecac9d92e20b4faa8d47be987e"),
+		new("item", "medieval_military_plain_fighting_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "57c920a69b36c670411dfaa484da61565fcd5924c49238e43dd80f0de43796e3"),
 		new("item", "medieval_military_rough_javelin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb7fdcdf790edb745252524b0bdbdbbafd8909c7f8e494cf603e5ab88d5c50f4"),
 		new("item", "medieval_military_rugged_hide_shield", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "93fb4f91873ef98bf493576125d520b5e50cb46375417fb9797fd66d7d392c63"),
 		new("item", "medieval_military_sturdy_armour_tree", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "976a4b55159be649b7b5f89174b43725a4c9d3d02b8b843c30305972c1be1f27"),

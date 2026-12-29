@@ -2711,6 +2711,34 @@ The syntax is:
         targetWeapon.Unload(actor);
     }
 
+	[PlayerCommand("Unjam", "unjam")]
+	[RequiredCharacterState(CharacterState.Able)]
+	[NoMovementCommand]
+	[DelayBlock("general", "You must first stop {0} before you can do that.")]
+	[HelpInfo("unjam", @"Use #3unjam [<weapon>]#0 to clear a jam in a held or wielded weapon. With no target, you work on the first jammed weapon you have in hand.
+
+You need a suitable tool and a free hand. You keep working until the jam clears or you #3stop#0. Clearing a jam is harder in combat.", AutoHelp.HelpArg)]
+	protected static void Unjam(ICharacter actor, string command)
+	{
+		var ss = new StringStack(command.RemoveFirstWord());
+		var weapon = ss.IsFinished
+			? actor.Body.HeldOrWieldedItems
+				.IncludingFirearmAttachments()
+				.SelectNotNull(x => x.GetItemType<IJammableWeapon>())
+				.FirstOrDefault(x => x.IsJammed)
+			: ResolveHeldOrAttachedRangedWeapon(actor, ss.SafeRemainingArgument)?.GetItemType<IJammableWeapon>();
+
+		if (weapon is null)
+		{
+			actor.Send(ss.IsFinished
+				? "You have no jammed weapon in hand."
+				: "You have no weapon like that in hand that you can unjam.");
+			return;
+		}
+
+		weapon.Unjam(actor);
+	}
+
     [PlayerCommand("Ready", "ready")]
     [RequiredCharacterState(CharacterState.Able)]
     [DelayBlock("general", "You must first stop {0} before you can do that.")]

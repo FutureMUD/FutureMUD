@@ -1432,7 +1432,7 @@ You can also use this command to test against someone else. This always echoes.
             }
 
             string vsOutput =
-                $"$0 test|tests &0's {playerTest.DescribeTest()} against $1's {targetTest.DescribeTest()} at {diff.Describe().ToLowerInvariant().Colour(Telnet.Yellow)} difficulty.";
+                $"$0 test|tests &0's {playerTest.DescribeTest()} against $1=0's {targetTest.DescribeTest()} at {diff.Describe().ToLowerInvariant().Colour(Telnet.Yellow)} difficulty.";
             ICharacter vsWinner = null;
             IReadOnlyDictionary<Difficulty, CheckOutcome> playerOutcomes = new Dictionary<Difficulty, CheckOutcome>();
             IReadOnlyDictionary<Difficulty, CheckOutcome> targetOutcomes = new Dictionary<Difficulty, CheckOutcome>();

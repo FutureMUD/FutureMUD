@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch017() =>
 	[
+		new("craft", "Locksmithing/forge rosette bronze warded key", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_mug_warded_key_247"], ItemSeederOwnershipPolicy.StockAggregate, "96d537267f6421df92eb38f1bdf1b51209db83d5e1db3d3574d39286f07bce12"),
 		new("craft", "Locksmithing/forge rosette pewter ring bow key pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_ring_key_215"], ItemSeederOwnershipPolicy.StockAggregate, "17d4acbf24c0b4ab92fa72aff8625dbf17220072738b6cd57ca57af343005e63"),
 		new("craft", "Locksmithing/forge rosette wrought iron master warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_jos_master_warded_lock_341"], ItemSeederOwnershipPolicy.StockAggregate, "69c0c80a930aa0d1ac37ef2ffbbadf5a36d83bb6e5164b2d5ff5b4e60da03304"),
 		new("craft", "Locksmithing/forge shell bronze iron hasp", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_eal_hasp_277"], ItemSeederOwnershipPolicy.StockAggregate, "3a07b9bdbfbc866b3d10c77ee27e1db72a4964b19159641feef093040a9150d5"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Medical and repair/prepare turpentine resin stock", "crafts", ["renaissance"], ["item:renaissance_medical_turpentine_resin_stock"], ItemSeederOwnershipPolicy.StockAggregate, "b6edaadd887e9e4315b11bed3d15cc0fd64f63b6ee92ce2bc923884f32c342b3"),
 		new("craft", "Medical and repair/prepare ward washstand", "crafts", ["renaissance"], ["item:renaissance_medical_ward_washstand"], ItemSeederOwnershipPolicy.StockAggregate, "cfeafd4dc0cab2cb5597a6976dc3cff5a9ffaa53a17f88556a7eb107c4de47be"),
 		new("craft", "Medical and repair/prepare wooden hand", "crafts", ["renaissance"], ["item:renaissance_medical_wooden_hand"], ItemSeederOwnershipPolicy.StockAggregate, "a5e296f19c30852b3214d779efbd0ca3ed7e03dd7ebb8163ff6db91a9c1e30b9"),
-		new("craft", "Medicine/compound honey poultice stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9d244f1d2c1aeb8e96a3bac31b2703f4c35286968955df3e9227e1f6014f243"),
 	];
 }

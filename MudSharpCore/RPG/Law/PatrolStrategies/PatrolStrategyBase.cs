@@ -1,3 +1,4 @@
+using MudSharp.Economy.Civil;
 using MudSharp.Character.Name;
 using MudSharp.Combat;
 using MudSharp.Construction;
@@ -85,6 +86,7 @@ public abstract class PatrolStrategyBase : IPatrolStrategy
                                            .Where(x => EnforcementCustodyHelper.CrimeAppliesToVisibleCriminal(x, person))
                                            .Where(x => !x.HasBeenFinalised)
                                            .Where(x => !x.BailPosted)
+                                           .Where(x => !MunicipalService.IsReleasedOnSummons(Gameworld, x))
                                            .Where(x => beingDraggedByPatrol
                                                ? x.Law.EffectiveEnforcementStrategy().IsArrestable()
                                                : x.Law.EffectiveEnforcementStrategy() >= MinimumEnforcementStrategyToAct)
@@ -273,6 +275,7 @@ public abstract class PatrolStrategyBase : IPatrolStrategy
             criminal.State.IsDead() ||
             criminal.State.IsInStatis() ||
             crime.HasBeenFinalised ||
+            MunicipalService.IsReleasedOnSummons(Gameworld, crime) ||
             crime.Law.EffectiveEnforcementStrategy() == EnforcementStrategy.NoActiveEnforcement ||
             crime.BailPosted)
         {

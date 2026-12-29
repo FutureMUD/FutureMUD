@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "jewellery_bronze_pair_bracelets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "752c9eb391e3e7b32d524ff51817e4cac0583aca575d83962607e54dd4d73df9"),
 		new("item", "jewellery_bronze_seal_ring", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "19df8a936cdac279b50f8c589519222602e03919b76a847bec5e150d5315f51b"),
 		new("item", "jewellery_bronze_winged_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2650fe31dbcd077d09320d6fe6bbcbe2a2921b040fffd3d08c1f257a0c50ca6e"),
 		new("item", "jewellery_copper_wire_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7333deb92618db3b9aa0ee12ae9fe7e93077d0953ae9d22ecb2b17e4dd2d8b78"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "medieval_domestic_guest_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2aba1f05ba107c9ae5dedce28a380995b29e10a1843188eb31729327efbb00df"),
 		new("item", "medieval_domestic_hemp_work_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b3aa8c8f6bdd2b64e06731678e09ea71642fb705a69f0e055748d73dc529909"),
 		new("item", "medieval_domestic_herder_pack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bdbd70e294e96c4ce4a16a536d612416353f327a6eab004820fe561a87288f3"),
-		new("item", "medieval_domestic_large_oak_cabinet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b24cae82f1bd151c83ac9886d296ddef87df47b23af3c90b98bd6547932bacbc"),
 	];
 }

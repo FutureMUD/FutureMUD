@@ -1,4 +1,5 @@
 using MudSharp.Construction;
+using MudSharp.Effects.Concrete;
 using MudSharp.Events;
 using MudSharp.Form.Material;
 using MudSharp.GameItems.Prototypes;
@@ -9,6 +10,16 @@ namespace MudSharp.GameItems.Components;
 
 public class PileGameItemComponent : GameItemComponent, IContainer
 {
+	internal override Action CaptureCustodyRollback()
+	{
+		var contents = _contents.ToArray();
+		return () =>
+		{
+			_contents.Clear();
+			_contents.AddRange(contents);
+		};
+	}
+
     protected PileGameItemComponentProto _prototype;
     public override IGameItemComponentProto Prototype => _prototype;
 
@@ -121,6 +132,13 @@ public class PileGameItemComponent : GameItemComponent, IContainer
     public override string Decorate(IPerceiver voyeur, string name, string description, DescriptionType type,
         bool colour, PerceiveIgnoreFlags flags)
     {
+		if (Parent.AffectedBy<MorgueBelongings>())
+		{
+			return type == DescriptionType.Short
+				? "a sealed bundle of personal effects"
+				: "A numbered receipt is tied across the folds. The contents are under seal.";
+		}
+
         switch (type)
         {
             case DescriptionType.Short:
@@ -337,6 +355,12 @@ public class PileGameItemComponent : GameItemComponent, IContainer
 
     private bool CheckPileEmpty()
     {
+		// A final article in a receipted bundle remains in custody until separately released.
+		if (Parent.AffectedBy<MorgueBelongings>() || Parent.AffectedBy<PrisonerBelongings>())
+		{
+			return false;
+		}
+
         if (Parent is GameItem { NativeDeletionInProgress: true } || AmbiguousLegacyChildClaims("Contained").Any())
         {
             return false;

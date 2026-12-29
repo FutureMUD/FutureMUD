@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "Writing and Administration/make red pigment ink cake", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_red_ink_cake"], ItemSeederOwnershipPolicy.StockAggregate, "b8a92891f36bf71c65f0aa27b074c53c9fead7276062c5393e2b97eae96d6df4"),
 		new("craft", "Writing and Administration/make sizing pot", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_gelatine_sizing_pot"], ItemSeederOwnershipPolicy.StockAggregate, "c832dc6065e19435cde2760a35bb6199c2ab41b453c3698d58f0ec1e0ee541cc"),
 		new("craft", "Writing and Administration/make smoothed potsherd ostracon", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_potsherd_ostracon"], ItemSeederOwnershipPolicy.StockAggregate, "3f4b5452ed21d8a10041968b9d3d689ae8a223f095f72c50e49a9e5b6aefc4f9"),
 		new("craft", "Writing and Administration/make student wax tablet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_student_wax_tablet"], ItemSeederOwnershipPolicy.StockAggregate, "5af216ecdd9ef60fbe1aee98309769666ea8524d0be833fbee8786ac8ec00bab"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "antiquity_bronze_workshop_chisel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bd0cf213200e18787a37d60bc78ed6022f5545a40ab9cfa3faae98832706a4e"),
 		new("item", "antiquity_canvas_travel_pack", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c99814a37849917fec55a83f83031672ee9e04ca5c16703502a9fcdd19122759"),
 		new("item", "antiquity_cedar_panel_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc7901ed0c2d1c27066bf1ead76c5ee83ac711969dd0bc92827b9649f896756a"),
-		new("item", "antiquity_coarse_hemp_grain_sack", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0282af9fa2fd3aa11d173ee9acc8239a84c3809adc2d84b79a28fcff9971e304"),
 	];
 }

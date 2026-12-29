@@ -69,7 +69,7 @@ public class CharacterActionWithTargetAndTool : CharacterActionWithTarget
                 if (newState != Body.InventoryState.Held && newState != Body.InventoryState.Wielded)
                 {
                     CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                        $"{CancelEmoteString} because #0 are|is no longer holding $2.", CharacterOwner, CharacterOwner,
+                        $"{CancellationClause} because #0 are|is no longer holding $2.", CharacterOwner, CharacterOwner,
                         Target, item)));
                     OnStopAction = null;
                     CharacterOwner.RemoveEffect(this, true);
@@ -82,7 +82,7 @@ public class CharacterActionWithTargetAndTool : CharacterActionWithTarget
                 if (newState != Body.InventoryState.Wielded)
                 {
                     CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                        $"{CancelEmoteString} because #0 are|is no longer wielding $2.", CharacterOwner, CharacterOwner,
+                        $"{CancellationClause} because #0 are|is no longer wielding $2.", CharacterOwner, CharacterOwner,
                         Target, item)));
                     OnStopAction = null;
                     CharacterOwner.RemoveEffect(this, true);
@@ -93,7 +93,7 @@ public class CharacterActionWithTargetAndTool : CharacterActionWithTarget
                 if (newState != Body.InventoryState.Worn)
                 {
                     CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                        $"{CancelEmoteString} because #0 are|is no longer wearing $2.", CharacterOwner, CharacterOwner,
+                        $"{CancellationClause} because #0 are|is no longer wearing $2.", CharacterOwner, CharacterOwner,
                         Target, item)));
                     OnStopAction = null;
                     CharacterOwner.RemoveEffect(this, true);
@@ -106,7 +106,7 @@ public class CharacterActionWithTargetAndTool : CharacterActionWithTarget
     private void Item_OnRemovedFromLocation(IPerceivable owner)
     {
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-            $"{CancelEmoteString} because $2 is no longer there.", CharacterOwner, CharacterOwner, Target, owner)));
+            $"{CancellationClause} because $2 is no longer there.", CharacterOwner, CharacterOwner, Target, owner)));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }
@@ -114,7 +114,7 @@ public class CharacterActionWithTargetAndTool : CharacterActionWithTarget
     private void Item_OnDeath(IPerceivable owner)
     {
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-            $"{CancelEmoteString} because #0 no longer have|has $2.", CharacterOwner, CharacterOwner, Target, owner)));
+            $"{CancellationClause} because #0 no longer have|has $2.", CharacterOwner, CharacterOwner, Target, owner)));
         OnStopAction = null;
         CharacterOwner.RemoveEffect(this, true);
     }

@@ -175,17 +175,14 @@ namespace MudSharp.Communication.Language
                 return (LanguagePerceptionResult.Success, 0.0, 0.0);
             }
 
-            Proximity proximity = perceiver.IsSelf(Origin) || perceiver.IsSelf(Target)
-                ? Proximity.Intimate
-                : perceiver.GetProximity(Proxy);
-
             if (perceiver.IsSelf(Origin) || perceiver.IsSelf(Proxy) ||
                 ((perceiver as ICharacter)?.IsAdministrator() == true))
             {
                 return (LanguagePerceptionResult.Success, 0.0, 0.0);
             }
 
-            if (!perceiver.CanHear(Proxy ?? Origin))
+            var source = Proxy ?? Origin;
+            if (!perceiver.CanHear(source))
             {
                 return (LanguagePerceptionResult.CannotHear, 1.0, 0.0);
             }
@@ -195,8 +192,9 @@ namespace MudSharp.Communication.Language
                 return (LanguagePerceptionResult.Success, 0.0, 0.0);
             }
 
+            var proximity = perceiver.IsSelf(Target) ? Proximity.Intimate : perceiver.GetProximity(source);
             CheckOutcome listenResult = perceiver.Gameworld.GetCheck(CheckType.LanguageListenCheck)
-                .Check(perceiver, perceiver.Location.LocalAudioDifficulty(perceiver, Volume, proximity), Proxy);
+                .Check(perceiver, perceiver.Location.LocalAudioDifficulty(perceiver, Volume, proximity), source);
             if (listenResult == Outcome.MajorFail)
             {
                 return (LanguagePerceptionResult.ListenFailure, 1.0, 0.0);

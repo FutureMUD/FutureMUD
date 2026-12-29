@@ -5,6 +5,7 @@ using MudSharp.Character.Name;
 using MudSharp.Construction;
 using MudSharp.Economy;
 using MudSharp.Economy.Banking;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Payment;
@@ -426,6 +427,11 @@ The syntax for this command is as follows:
             return;
         }
 
+        if (DocumentaryRegistry.Manages(crime.Law))
+        {
+            actor.OutputHandler.Send("Report this account at the complaints desk. See HELP CASEFILE.");
+            return;
+        }
         ILegalAuthority authority = crime.LegalAuthority;
         if (actor.Location != authority.PrisonLocation &&
             actor.Location.CharactersInImmediateVicinity(actor)
@@ -458,6 +464,16 @@ The syntax for this command is as follows:
             actor.OutputHandler.Send(errorMessage);
             return;
         }
+
+		if (MortuaryService.ForRoom(actor.Location) is { } office)
+		{
+			var officeRoom = actor.Gameworld.EconomicZones.Get(office.ZoneId)?.MorgueOfficeRoom;
+			actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ send|sends word to the bearers.", actor)));
+			actor.Send($"The desk at {officeRoom?.Name.ColourName()} has the report. Volunteers have " +
+			           $"{TimeSpan.FromSeconds(office.VolunteerSeconds).Describe(actor)} to bring the body in with " +
+			           $"{"morgue admit corpse".ColourCommand()} before the bearers set out.");
+			return;
+		}
 
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote("@ report|reports a corpse to the authorities.", actor)));
@@ -591,7 +607,7 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
         if (list)
         {
             var possible = legal.Laws.ToList()
-                .Where(x => CanLayCharge(x, role, admin, actor, who, victim, item))
+                .Where(x => !DocumentaryRegistry.Manages(x) && CanLayCharge(x, role, admin, actor, who, victim, item))
                 .Select(x => $"#{x.Id.ToString("F0", actor)} {x.Name}")
                 .ToList();
             actor.OutputHandler.Send(possible.Count == 0
@@ -600,6 +616,11 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
             return;
         }
 
+        if (DocumentaryRegistry.Manages(law))
+        {
+            actor.OutputHandler.Send("Bring financial charges through the complaints desk. See HELP CASEFILE.");
+            return;
+        }
         if (!CanLayCharge(law, role, admin, actor, who, victim, item) ||
             !legal.Laws.Contains(law) || !legal.EnforcementZones.Contains(actor.Location.Zone) ||
             !CommandExecutionScope.TryContinue())
@@ -617,7 +638,7 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
             CrimeLocation = null
         };
         legal.AccuseCrime(crime);
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ accuse|accuses $1 of $2.", actor, actor,
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ accuse|accuses $1=0 of $2.", actor, actor,
             who, new DummyPerceivable(_ => law.Name))));
     }
 
@@ -730,7 +751,7 @@ The syntax is as follows:
                 crime.Forgive(actor, ss.SafeRemainingArgument);
             }
 
-            actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1 of all &1's crimes.", actor, actor, who));
+            actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1=0 of all &1's crimes.", actor, actor, who));
             foreach (ILegalAuthority jurisdiction in jurisdictions)
             {
                 jurisdiction.CheckCharacterForCustodyChanges(who);
@@ -755,7 +776,7 @@ The syntax is as follows:
         }
 
         forgivencrime.Forgive(actor, ss.SafeRemainingArgument);
-        actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1 for $2.", actor, actor, who,
+        actor.OutputHandler.Handle(new QuickEmote("@ forgive|forgives $1=0 for $2.", actor, actor, who,
             new DummyPerceivable(_ => forgivencrime.Law.Name)));
         forgivencrime.LegalAuthority.CheckCharacterForCustodyChanges(who);
     }
@@ -872,6 +893,7 @@ The syntax for this command is simply #3argue defense#0 or #3argue prosecution#0
     internal static bool CanManuallyJudge(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, out string error)
     {
         error = string.Empty;
+        if (!MunicipalService.CanManualJustice(actor, target, jurisdiction, out error)) return false;
         ILegalClass targetClass = jurisdiction.GetLegalClass(target);
         IEnforcementAuthority enforcement = jurisdiction.GetEnforcementAuthority(actor);
         if (enforcement is null)
@@ -1343,7 +1365,18 @@ You can combine these options when the law allows them:
 
     internal static void RecordConviction(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, ICrime targetCrime, PunishmentResult punishment)
     {
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ convict|convicts $1 of $2 and sentence|sentences &1 to $3", actor,
+        if (MunicipalService.ControlsJustice(actor.Gameworld, jurisdiction))
+        {
+            MunicipalService.StageManualJustice(actor, target, jurisdiction, targetCrime, true, punishment, out var message);
+            actor.OutputHandler.Send(message);
+            return;
+        }
+        if (!DocumentaryRegistry.NativeDecision(actor, targetCrime, true, out var refusal))
+        {
+            actor.OutputHandler.Send(refusal);
+            return;
+        }
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ convict|convicts $1=0 of $2 and sentence|sentences &1 to $3", actor,
             actor,
             target,
             new DummyPerceivable(_ => targetCrime.Law.Name, customColour: Telnet.White),
@@ -1502,7 +1535,18 @@ There are the following syntaxes for this command:
 
     internal static void RecordAcquittal(ICharacter actor, ICharacter target, ILegalAuthority jurisdiction, ICrime targetCrime)
     {
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ acquit|acquits $1 of the charge that #1 $2.", actor,
+        if (!DocumentaryRegistry.NativeDecision(actor, targetCrime, false, out var refusal))
+        {
+            actor.OutputHandler.Send(refusal);
+            return;
+        }
+        if (MunicipalService.ControlsJustice(actor.Gameworld, jurisdiction))
+        {
+            MunicipalService.StageManualJustice(actor, target, jurisdiction, targetCrime, false, null, out var message);
+            actor.OutputHandler.Send(message);
+            return;
+        }
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ acquit|acquits $1=0 of the charge that #1 $2.", actor,
             actor,
             target,
             new DummyPerceivable(x => targetCrime.DescribeCrimeAtTrial(x), customColour: Telnet.White)
@@ -1868,7 +1912,7 @@ Durations use ordinary time units such as #3hours#0, #3days#0 or #3weeks#0; mont
 				Controller = privateController
 			}, timespan);
 			actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-				"@ authorise|authorises $1 to work on private property controlled by $2 for $3.", actor, actor,
+				"@ authorise|authorises $1=0 to work on private property controlled by $2 for $3.", actor, actor,
 				target,
 				new DummyPerceivable(privateController.Name, customColour: Telnet.Cyan),
 				new DummyPerceivable(perceiver =>
@@ -1892,7 +1936,7 @@ Durations use ordinary time units such as #3hours#0, #3days#0 or #3weeks#0; mont
                 target.RemoveAllEffects<PermitWork>(x => x.Property == localProperty);
                 target.AddEffect(new PermitWork(target) { Property = localProperty }, timespan);
                 actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-                        "@ authorise|authorises $1 to work on the property $2 for $3.",
+                        "@ authorise|authorises $1=0 to work on the property $2 for $3.",
                         actor,
                         actor,
                         target,
@@ -1911,7 +1955,7 @@ Durations use ordinary time units such as #3hours#0, #3days#0 or #3weeks#0; mont
         target.RemoveAllEffects<PermitWork>(x => x.Room == actor.Location);
         target.AddEffect(new PermitWork(target) { Room = actor.Location }, timespan);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-            "@ authorise|authorises $1 to work in this location for $2.", actor, actor, target,
+            "@ authorise|authorises $1=0 to work in this location for $2.", actor, actor, target,
             new DummyPerceivable(perceiver =>
                 timespan.Humanize(2, perceiver.Account.Culture, TimeUnit.Year, TimeUnit.Second)))));
     }
@@ -1960,6 +2004,11 @@ The syntax for this command is simply #3requesttrial#0.", AutoHelp.HelpArg)]
         foreach (AwaitingSentencing effect in sentences)
         {
             ILegalAuthority jurisdiction = effect.LegalAuthority;
+            if (MunicipalService.ControlsJustice(actor.Gameworld, jurisdiction))
+            {
+                errors.Add("the municipal court uses its own docket; answer the charge at the court desk");
+                continue;
+            }
             if (!jurisdiction.IsInRemandRoom(actor))
             {
                 errors.Add($"you are not being held in a {jurisdiction.Name.ColourName()} remand room");
@@ -1973,6 +2022,11 @@ The syntax for this command is simply #3requesttrial#0.", AutoHelp.HelpArg)]
             }
 
             List<ICrime> crimes = jurisdiction.KnownCrimesForIndividual(actor).ToList();
+            if (crimes.Any(DocumentaryRegistry.ManualOnly))
+            {
+                errors.Add("a documentary charge requires a magistrate to hear your case in person");
+                continue;
+            }
             actor.RemoveAllEffects<AwaitingSentencing>(x => x.LegalAuthority == jurisdiction, true);
             actor.OutputHandler.Handle(new EmoteOutput(
                 new Emote(actor.Gameworld.GetStaticString("RequestTrialEmoteOrigin"), actor, actor),
@@ -2189,8 +2243,9 @@ The syntax is as follows:
                                 changeCoins));
                     }
 
-                    VirtualCashLedger.Credit(authority, currency, bail, actor, actor, "Cash",
+                    VirtualCashLedger.CreditBankOrVirtual(authority, currency, bail, actor, actor, "Cash",
                         $"Bail deposit for {actor.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quote.Keys)}",
+                        MunicipalService.ControlsJustice(actor.Gameworld, authority) ? authority.BankAccount : null,
                         authority.EnforcementZones.First().DateTime());
 
                     bailText = "with cash from your stored belongings";
@@ -2209,6 +2264,7 @@ The syntax is as follows:
                 new Emote(actor.Gameworld.GetStaticString("BailReleaseSelfInitiatedEmoteDestination"), actor, actor),
                 flags: OutputFlags.SuppressSource));
             actor.AddEffect(new OnBail(actor, authority, BailReturnDueDate(actor, authority), bail, quote));
+            MunicipalService.JusticeBailPosted(actor.Gameworld, authority, actor);
             return;
         }
 
@@ -2317,8 +2373,9 @@ The syntax is as follows:
             }
 
             if (!payment.TryTakePayment(calculatedBail)) return;
-            VirtualCashLedger.Credit(jurisdiction, jurisdiction.Currency, calculatedBail, actor, who, "Cash",
+            VirtualCashLedger.CreditBankOrVirtual(jurisdiction, jurisdiction.Currency, calculatedBail, actor, who, "Cash",
                 $"Bail deposit for {who.PersonalName.GetName(NameStyle.FullName)}; cases {BailSettlementCases(quoteForPrisoner.Keys)}",
+                MunicipalService.ControlsJustice(actor.Gameworld, jurisdiction) ? jurisdiction.BankAccount : null,
                 jurisdiction.EnforcementZones.First().DateTime());
 
             bailActionText = "with cash";
@@ -2338,6 +2395,7 @@ The syntax is as follows:
             new Emote(actor.Gameworld.GetStaticString("BailReleaseExternalPartyEmoteDestination"), who, who),
             flags: OutputFlags.SuppressSource));
         who.AddEffect(new OnBail(who, jurisdiction, BailReturnDueDate(who, jurisdiction), calculatedBail, quoteForPrisoner));
+        MunicipalService.JusticeBailPosted(who.Gameworld, jurisdiction, who);
     }
 
 	private static string BailSettlementCases(IEnumerable<ICrime> crimes) =>
@@ -2448,7 +2506,8 @@ Use #3returnbail#0 to surrender. Use #3returnbail claim [<bank account>]#0 at th
 				}
 			}
         }
-		var returningToRemand = jurisdiction.KnownCrimesForIndividual(actor).Any(x => x.CanSupportRemand());
+		var returningToRemand = jurisdiction.KnownCrimesForIndividual(actor).Any(x =>
+			x.CanSupportRemand() && !MunicipalService.IsReleasedOnSummons(actor.Gameworld, x));
         if (returningToRemand)
         {
             jurisdiction.IncarcerateCriminal(actor);
@@ -2770,7 +2829,7 @@ The syntax is as follows:
         }
         else
         {
-            actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ pay|pays to engage {target.PersonalName.GetName(NameStyle.FullName)} as $1's lawyer {actionText}.", actor, actor, who)));
+            actor.OutputHandler.Handle(new EmoteOutput(new Emote($"@ pay|pays to engage {target.PersonalName.GetName(NameStyle.FullName)} as $1=0's lawyer {actionText}.", actor, actor, who)));
             who.OutputHandler.Send(new EmoteOutput(new Emote($"@ pay|pays to engage {target.PersonalName.GetName(NameStyle.FullName)} as your lawyer.", actor, actor, who)));
         }
 
@@ -3158,6 +3217,11 @@ The syntax is as follows:
         long presidingInstance, out string refusal)
     {
         refusal = string.Empty;
+        if (MunicipalService.ControlsJustice(actor.Gameworld, jurisdiction))
+        {
+            refusal = "Use municipal justice claim <crime id> to take a municipal hearing.";
+            return false;
+        }
         if (actor.Location is null || jurisdiction.CourtLocation != actor.Location ||
             !CanManuallyJudge(actor, target, jurisdiction, out refusal))
         {
@@ -3179,6 +3243,11 @@ The syntax is as follows:
         List<ICrime> crimes = jurisdiction.KnownCrimesForIndividual(target)
                                           .OrderBy(x => x.RealTimeOfCrime)
                                           .ToList();
+        if (crimes.Any(DocumentaryRegistry.ManualOnly) && !DocumentaryRegistry.HumanJudge(actor))
+        {
+            refusal = "A documentary charge requires a magistrate to preside in person.";
+            return false;
+        }
         if (!crimes.Any())
         {
             refusal = $"{target.HowSeen(actor, true, flags: PerceiveIgnoreFlags.IgnoreCanSee)} has no known unfinalised crimes in the {jurisdiction.Name.ColourName()} jurisdiction.";

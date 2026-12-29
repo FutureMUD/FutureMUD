@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using System.Xml.Linq;
 
 namespace DatabaseSeeder.Seeders;
@@ -9,12 +10,25 @@ public partial class ItemSeeder
 {
 	// These stock components are installed on demand for the items that use them.
 	private static bool IsHistoricalComponent(string name) =>
-		name is "Container_PreIndustrial_OpenBasket" or "PreIndustrial_Censer" or "PreIndustrial_Warmer" or "PreIndustrial_Brazier";
+		name is "Container_PreIndustrial_OpenBasket" or "PreIndustrial_Censer" or "PreIndustrial_Warmer" or "PreIndustrial_Brazier"
+			or "Dice_Pair_d6";
 
 	private void EnsureHistoricalComponent(string name)
 	{
 		switch (name)
 		{
+			case "Dice_Pair_d6":
+				if (!IsManifestAggregateRegistered("component", name))
+				{
+					var faces = Enumerable.Range(1, 6);
+					var definition = new XElement("Definition", new XAttribute("DicePerItem", 2),
+						new XElement("Faces", faces.Select(i => new XElement("Face", i))),
+						new XElement("Weights", faces.Select(i => new XElement("Weight",
+							new XElement("Face", i - 1), new XElement("Probability", 1)))));
+					UpsertPreIndustrialComponent(name, "A pair of independently rolled six-sided dice.", "Dice",
+						definition.ToString(SaveOptions.DisableFormatting));
+				}
+				break;
 			case "Container_PreIndustrial_OpenBasket":
 				if (!IsManifestAggregateRegistered("component", name))
 				{

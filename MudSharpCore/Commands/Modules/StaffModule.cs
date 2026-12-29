@@ -695,7 +695,7 @@ The syntax is:
         tattoo.CompletionPercentage = 1.0;
         target.Body.TattoosChanged = true;
         actor.OutputHandler.Send(new EmoteOutput(new Emote(
-            $"You finish off the $2 tattoo on $1's {tattoo.Bodypart.FullDescription().ColourValue()}.",
+            $"You finish off the $2 tattoo on $1=0's {tattoo.Bodypart.FullDescription().ColourValue()}.",
             actor, actor, target, new DummyPerceivable(perceiver => tattoo.ShortDescriptionFor(perceiver).Colour(Telnet.BoldOrange), perceiver => string.Empty))));
     }
 
@@ -769,7 +769,7 @@ The syntax is:
         target.Body.AddTattoo(tattoo);
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote(
-                $"@ tattoo|tattoos {tattoo.ShortDescriptionFor(actor).Colour(Telnet.BoldOrange)} on $1's {bodypart.FullDescription()}.",
+                $"@ tattoo|tattoos {tattoo.ShortDescriptionFor(actor).Colour(Telnet.BoldOrange)} on $1=0's {bodypart.FullDescription()}.",
                 actor, actor, target), flags: OutputFlags.SuppressObscured));
     }
 
@@ -857,7 +857,7 @@ The syntax is:
         target.Body.AddScar(scar);
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote(
-                $"@ mark|marks $1's {bodypart.FullDescription()} with {scar.ShortDescription.Colour(Telnet.BoldOrange)}.",
+                $"@ mark|marks $1=0's {bodypart.FullDescription()} with {scar.ShortDescription.Colour(Telnet.BoldOrange)}.",
                 actor, actor, target), flags: OutputFlags.SuppressObscured));
     }
 
@@ -897,7 +897,7 @@ The syntax is:
         target.Body.RemoveScar(scar);
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote(
-                $"@ remove|removes {scar.ShortDescription.Colour(Telnet.BoldOrange)} from $1's {scar.Bodypart.FullDescription()}.",
+                $"@ remove|removes {scar.ShortDescription.Colour(Telnet.BoldOrange)} from $1=0's {scar.Bodypart.FullDescription()}.",
                 actor, actor, target), flags: OutputFlags.SuppressObscured));
     }
 
@@ -938,7 +938,7 @@ The syntax is:
         }
 
         target.SetGender(gender.Enum);
-        EmoteOutput output = new(new Emote($"@ set|sets $0's gender to {gender.GenderClass()}.", actor, target));
+        EmoteOutput output = new(new Emote($"@ set|sets $1=0's gender to {gender.GenderClass()}.", actor, actor, target));
         actor.OutputHandler.Send(output);
         target.OutputHandler.Send(output);
     }
@@ -1161,7 +1161,7 @@ The syntax is:
         }
 
         target.Body.Sober();
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ sober|sobers up $0.", actor, target.Perceivable)));
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ sober|sobers $1=0 up.", actor, actor, target.Perceivable)));
     }
 
     [PlayerCommand("Effect", "effect")]
@@ -3406,7 +3406,7 @@ The options for layers in general are as followed (but not all rooms will have a
         }
 
         actor.OutputHandler.Handle(new EmoteOutput(
-            new Emote($"@ set|sets the layer for $0 to {layer.DescribeEnum().ColourValue()}.", actor, target)));
+            new Emote($"@ set|sets the layer for $1=0 to {layer.DescribeEnum().ColourValue()}.", actor, actor, target)));
         target.RoomLayer = layer;
     }
 

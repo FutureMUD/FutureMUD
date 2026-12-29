@@ -619,3 +619,11 @@ If the game enables `KeycardPaymentsEnabled` and the bank issues appropriate pay
 | A deposit or payment item is refused | Verify branch, account status, authorisation, and currency. For deposits, hold the actual coins. For payment items, check the setting, the issued item and the shop's bank link. |
 
 For region-wide setup, markets and other services, see the [economy workflows](../Economy/Economy_System_Workflows_and_Integration.md). Use the [command reference](https://futuremud.com/docs/commands) for the broader shop and banking command surfaces.
+
+## Independent supply orders
+
+Use `orders` in the buyer's zone and `orders show <id>` to inspect a lot. Use `orders claim <id>`, then bring the exact quantity in a held lot to the buyer's counter and use `orders deliver <id> <item>`. Bring your own goods in perfect condition. Partly eaten food is refused. The suggested supplier is optional. You receive the advertised cash on successful delivery. A failed inspection leaves your claim available until its deadline. Use `orders release <id>` to return the job to staff immediately. Expiry also returns it to staff. You keep any purchases.
+
+For setup see [public first refusal](../Economy/Employment_Workshop_Logistics.md#public-first-refusal). Check both the supplier's tax-inclusive quote and the buyer's budget. Test the maximum discounts in both directions before enabling buybacks. Check customer spending caps against seasonal prices, preserve protected stock and count any overlapping wage purchases only once.
+
+With commercial contracting enabled, eligible orders also offer an account-funded purchase and support multiple held articles. Use [commercial contracts](Commercial_Contracts_Builder_Guide.md) for agent fees, receipts, private sales, recurring work and institutional demand. An expired order with paid cargo goes to recovery before a replacement purchase can be authorised.

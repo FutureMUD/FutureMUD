@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch020() =>
 	[
+		new("craft", "Pre-Industrial Foodmaking/make Renaissance Prepared dumpling vegetable catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:renaissance_food_italian_pumpkin_tortelli"], ItemSeederOwnershipPolicy.StockAggregate, "8cfebcd2e840199742db83f54b812d95518c6685e0259aa1c8b98a726ca94b83"),
 		new("craft", "Pre-Industrial Foodmaking/make Shared Intermediate intermediate barley catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1cf7267d57d6a415d034eddc1ee886f402f032270ad9cbf45026ac1052f6279e"),
 		new("craft", "Pre-Industrial Foodmaking/make Shared Prepared bread oat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd7950966aadac17c4905e48f6be47c11a3782c58970786c464c09826ea7a3d1"),
 		new("craft", "Pre-Industrial Foodmaking/make Shared Prepared bread rye catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "837b060f28962a6e8fb1a8af8983b5e2d23fe77c56fbae4f91f404353e74cd23"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Residual Stock/prepare Swahili coast fish cake", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_swahili_coconut_like_fish_cake"], ItemSeederOwnershipPolicy.StockAggregate, "8841d5158ddff2f4e625fc53e5b38e3ee1a770813373cbc38eb248ad7e6dd286"),
 		new("craft", "Residual Stock/prepare armourer's forming bag", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_forming_bag"], ItemSeederOwnershipPolicy.StockAggregate, "69530207beca1b6ef8f5d0ce4ee336f6b899d44aaf517e2246e29d749011022f"),
 		new("craft", "Residual Stock/prepare ash fruit crate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_ash_fruit_crate"], ItemSeederOwnershipPolicy.StockAggregate, "1f0f78022ee8fa14a50309196581b7c43db4f9b367eb5c3a54f4c7d44d45c87b"),
-		new("craft", "Residual Stock/prepare bamboo tea crate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_regional_song_bamboo_tea_crate"], ItemSeederOwnershipPolicy.StockAggregate, "9212af7b4f229e86ea49a5c197ab9ee4e6236c9a6f907e19786d75949bef9554"),
 	];
 }

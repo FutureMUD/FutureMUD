@@ -325,7 +325,8 @@ public partial class Emote
                     return m.Groups[0].Value;
                 }
 
-                OptionalItselfToken token = new(perceivables[targetIndex], perceivables[otherIndex]);
+                OptionalItselfToken token = new(perceivables[targetIndex], perceivables[otherIndex],
+                    possessive: m.Groups["possessive"].Success);
                 _tokens.Add(token);
                 return $"{{{targetCounter[0]++}}}";
             });

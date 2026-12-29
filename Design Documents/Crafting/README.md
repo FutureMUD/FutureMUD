@@ -15,6 +15,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Food, cooking and preservation](../Builder%20Guides/Food_Cooking_and_Preservation_Builder_Guide.md)
 - [Crafting System Builder Workflows](../Builder%20Guides/Crafting_System_Builder_Workflows.md)
 - [FutureMUD Crafting System: Runtime and Extensibility](Crafting_System_Runtime_and_Extensibility.md)
+- [Grave work and burial registers](Grave_Work_and_Burial_Registers.md)
 - [FutureMUD Projects System Builder Workflows](../Builder%20Guides/Projects_System_Builder_Workflows.md)
 
 ## Content and source references

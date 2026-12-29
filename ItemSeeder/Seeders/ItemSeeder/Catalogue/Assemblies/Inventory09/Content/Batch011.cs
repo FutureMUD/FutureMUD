@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch011() =>
 	[
+		new("craft", "Furniture and Containers/build small chamber settle", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_chamber_settle"], ItemSeederOwnershipPolicy.StockAggregate, "1898a30d0cd62d77149ae3fc8ef0ac80978537d69c53677b74a30979928a0ed2"),
 		new("craft", "Furniture and Containers/build spiked palisade gate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_northern_north_sea_northern_palisade_gate"], ItemSeederOwnershipPolicy.StockAggregate, "10b61c1650a2f351afd6a5e84a01be7bf61bf3c2eb9e2f150cfea170de21b31d"),
 		new("craft", "Furniture and Containers/build sturdy inn table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_inn_round_table"], ItemSeederOwnershipPolicy.StockAggregate, "e965c11806e9e4ef8e3984a866267c2cde60ddffd8e28e71f2f27530e70a892a"),
 		new("craft", "Furniture and Containers/build thick butcher-block table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_butcher_block_table"], ItemSeederOwnershipPolicy.StockAggregate, "bc42346cd525e3f919288d7c3b0a1566a498364630b8bc902f5c2f248c88eee6"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "General craftwork/make miniature portrait casket", "crafts", ["renaissance"], ["item:renaissance_trade_elite_household_portrait_casket"], ItemSeederOwnershipPolicy.StockAggregate, "f7943bbefb720391346f3639e6f0bf8e82ce9ab69585e1cc272b9dc26f27394b"),
 		new("craft", "General craftwork/make narrow ceramic sake flask", "crafts", ["renaissance"], ["item:renaissance_domestic_japanese_ryukyuan_sake_flask"], ItemSeederOwnershipPolicy.StockAggregate, "399a53d1b004878f8a26030710b40088790945c10e8ebfe5b41f73f6b9a7ff0a"),
 		new("craft", "General craftwork/make octagonal asymmetrical pine map desk", "crafts", ["renaissance"], ["item:renaissance_furniture_eal_map_desk_01"], ItemSeederOwnershipPolicy.StockAggregate, "788d1c4776155e90bc5287a6c06291277b0b257a6e9e3a40b4a5710149f228a4"),
-		new("craft", "General craftwork/make pedestal mahogany sword rack", "crafts", ["renaissance"], ["item:renaissance_furniture_aca_sword_rack_01"], ItemSeederOwnershipPolicy.StockAggregate, "f6599967491a5c2cef9c49f67b06206e6e4043833e63f243c60c91c534f4150b"),
 	];
 }

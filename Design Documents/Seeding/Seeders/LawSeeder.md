@@ -21,6 +21,8 @@ Metadata prerequisite descriptions:
 
 These are checks, not an installation guarantee. The [dependency map](Dependency_Map.md) distinguishes hard ordering edges from soft ordering hints.
 
+Stock `Embezzlement` and `TaxEvasion` laws require a manual accusation. A new authority has no financial complaints office until a builder [connects it to the commercial records](../../Builder%20Guides/Justice_System_Builder_Guide.md#enable-financial-complaints). An existing game should inspect its laws and choose suitable manual rows before enabling the office. The Economy package supplies the **Financial Complaints** help file.
+
 ## Inputs, representative trace and practical authoring guide
 
 For a new authority, `SeedData` opens a transaction and creates the authority, its classes and their predicates, laws and associated records. A class such as `immune` needs a matching `SetupClasses` case that creates a Boolean character predicate and binds it to a legal class. Check how each class participates in enforcement, offender and victim lists. Generated names must avoid taking over another court's programs, AI or witness profiles.

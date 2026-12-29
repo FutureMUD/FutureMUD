@@ -97,125 +97,85 @@ public class OngoingJobListing : JobListingBase, IOngoingJobListing
             return;
         }
 
-        if (MoneyPaidIn[PayCurrency] >= pay)
-        {
-            MoneyPaidIn[PayCurrency] -= pay;
-            job.RevenueEarned[PayCurrency] += pay;
-            pay = 0.0M;
-        }
-        else if (MoneyPaidIn[PayCurrency] > 0.0M)
-        {
-            job.RevenueEarned[PayCurrency] += MoneyPaidIn[PayCurrency];
-            pay -= MoneyPaidIn[PayCurrency];
-            MoneyPaidIn[PayCurrency] = 0.0M;
-        }
+		job.BackpayOwed[PayCurrency] += pay;
+		job.Changed = true;
+		SettleBackpay(job, PayReference.Calendar.CurrentDateTime);
+	}
 
-        if (pay > 0)
-        {
-            if (BankAccount is not null)
-            {
-                decimal max = BankAccount.MaximumWithdrawal();
-                if (max >= pay)
-                {
-                    job.RevenueEarned[PayCurrency] += pay;
-                    BankAccount.WithdrawFromTransaction(pay, $"Payroll for job '{Name}'");
-                    pay = 0.0M;
-                }
-                else if (max > 0.0M)
-                {
-                    job.RevenueEarned[PayCurrency] += max;
-                    BankAccount.WithdrawFromTransaction(max, $"Payroll for job '{Name}'");
-                    pay -= max;
-                }
-            }
+	internal static void SettleBackpay(IActiveJob job, MudDateTime now)
+	{
+		var listing = job.Listing;
+		foreach (var (currency, owed) in job.BackpayOwed.ToList())
+		{
+			if (owed <= 0M) continue;
 
-            if (pay > 0)
-            {
-                job.BackpayOwed[PayCurrency] += pay;
-            }
-        }
-    }
+			var cash = Math.Min(owed, Math.Max(0M, listing.MoneyPaidIn[currency]));
+			if (cash > 0M)
+			{
+				listing.MoneyPaidIn[currency] -= cash;
+				listing.Changed = true;
+				Credit(cash);
+			}
 
-    private void DoJobLifecycleCheck()
-    {
-        MudDateTime now = PayReference.Calendar.CurrentDateTime;
-        foreach (IActiveJob? job in ActiveJobs.ToList())
-        {
-            if (job.IsJobComplete)
-            {
-                if (job.BackpayOwed.All(x => x.Value <= 0.0M) && job.RevenueEarned.All(x => x.Value <= 0.0M))
-                {
-                    job.Character.RemoveJob(job);
-                    _activeJobs.Remove(job);
-                    job.Delete();
-                }
+			if (owed > cash && listing.BankAccount is { AccountStatus: BankAccountStatus.Active } bank &&
+			    bank.Currency == currency)
+			{
+				var draw = Math.Min(owed - cash, bank.MaximumWithdrawal());
+				if (draw > 0M)
+				{
+					bank.WithdrawFromTransaction(draw, $"Payroll for job '{listing.Name}'");
+					Credit(draw);
+				}
+			}
 
-                if ((now - job.JobEnded).TotalDays >= Gameworld.GetStaticDouble("JobFinishedAutoDeleteDays") &&
-                    job.BackpayOwed.All(x => x.Value <= 0.0M))
-                {
-                    MoneyPaidIn.Add(job.RevenueEarned);
-                    job.Character.RemoveJob(job);
-                    _activeJobs.Remove(job);
-                    job.Delete();
-                }
+			void Credit(decimal paid)
+			{
+				job.BackpayOwed[currency] -= paid;
+				job.RevenueEarned[currency] += paid;
+				if (job.IsJobComplete)
+				{
+					// Give a former employee the ordinary collection window from actual funding.
+					job.FinalPayAvailable = now;
+				}
 
-                continue;
-            }
+				job.Changed = true;
+			}
+		}
+	}
 
-            if (job.JobDueToEnd is not null && job.JobDueToEnd <= now)
-            {
-                job.FinishFixedTerm();
-                continue;
-            }
+	private void DoJobLifecycleCheck()
+	{
+		var now = PayReference.Calendar.CurrentDateTime;
+		foreach (var job in ActiveJobs.ToList())
+		{
+			SettleBackpay(job, now);
+			if (job.IsJobComplete)
+			{
+				if (job.BackpayOwed.Any(x => x.Value > 0M)) continue;
 
-            foreach (KeyValuePair<ICurrency, decimal> item in job.BackpayOwed.ToList())
-            {
-                decimal owed = item.Value;
-                if (owed <= 0.0M)
-                {
-                    continue;
-                }
+				if (job.RevenueEarned.Any(x => x.Value > 0M))
+				{
+					var available = job.FinalPayAvailable ?? job.JobEnded;
+					if (available is null || (now - available).TotalDays < Gameworld.GetStaticDouble("JobFinishedAutoDeleteDays"))
+					{
+						continue;
+					}
 
-                if (MoneyPaidIn[item.Key] >= 0.0M)
-                {
-                    if (MoneyPaidIn[item.Key] >= owed)
-                    {
-                        job.BackpayOwed[item.Key] = 0.0M;
-                        job.RevenueEarned[item.Key] += owed;
-                        MoneyPaidIn[item.Key] -= owed;
-                        continue;
-                    }
-                    else
-                    {
-                        decimal amount = MoneyPaidIn[item.Key];
-                        job.BackpayOwed[item.Key] -= amount;
-                        job.RevenueEarned[item.Key] += amount;
-                        MoneyPaidIn[item.Key] -= amount;
-                        owed -= amount;
-                    }
+					MoneyPaidIn.Add(job.RevenueEarned);
+					Changed = true;
+				}
 
-                    job.Changed = true;
-                    Changed = true;
-                }
+				job.Character.RemoveJob(job);
+				_activeJobs.Remove(job);
+				job.Delete();
+				continue;
+			}
 
-                if (BankAccount is not null && BankAccount.Currency == item.Key)
-                {
-                    decimal max = BankAccount.MaximumWithdrawal();
-                    if (max >= owed)
-                    {
-                        job.RevenueEarned[item.Key] += owed;
-                        job.BackpayOwed[item.Key] -= owed;
-                        BankAccount.WithdrawFromTransaction(owed, $"Payroll for job '{Name}'");
-                    }
-                    else if (max > 0.0M)
-                    {
-                        job.RevenueEarned[item.Key] += max;
-                        job.BackpayOwed[item.Key] -= max;
-                        BankAccount.WithdrawFromTransaction(max, $"Payroll for job '{Name}'");
-                    }
-                }
-            }
-        }
+			if (job.JobDueToEnd is not null && job.JobDueToEnd <= now)
+			{
+				job.FinishFixedTerm();
+			}
+		}
 
         if (!ActiveJobs.Any() && IsArchived)
         {
@@ -271,10 +231,10 @@ public class OngoingJobListing : JobListingBase, IOngoingJobListing
             }
         }
 
-        foreach (IActiveJob job in ActiveJobs)
-        {
-            job.FinishFixedTerm(); // TODO - redundancy?
-        }
+		foreach (var job in ActiveJobs.Where(x => !x.IsJobComplete).ToList())
+		{
+			job.FinishFixedTerm();
+		}
     }
 
     protected override string ShowAddendum(ICharacter actor)
@@ -294,7 +254,7 @@ public class OngoingJobListing : JobListingBase, IOngoingJobListing
     protected override string ShowToPlayerAddendum(ICharacter actor)
     {
         return $@"This is an offer of ongoing employment.
-You will be paid {PayDescriptionForJobListing()}.{(PersonalProject is not null ? $"\nYou will be required to perform the {PersonalProject.Name.ColourName()} project for job performance." : "")}";
+Starting pay is {PayDescriptionForJobListing()}.{(PersonalProject is not null ? $"\nYou will be required to perform the {PersonalProject.Name.ColourName()} project for job performance." : "")}";
     }
 
     protected override string HelpInfo => $@"{base.HelpInfo}
@@ -603,19 +563,28 @@ You will be paid {PayDescriptionForJobListing()}.{(PersonalProject is not null ?
         return true;
     }
 
-    public override string PayDescriptionForJobListing()
-    {
-        decimal minimum = Convert.ToDecimal(PayExpression.EvaluateWith(("effort", 0.0M)));
-        decimal maximum = Convert.ToDecimal(PayExpression.EvaluateWith(("effort", 1000000.0M)));
-        if (minimum != maximum)
-        {
-            return
-                $"between {PayCurrency.Describe(minimum, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} and {PayCurrency.Describe(maximum, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} {PayInterval.Describe(PayReference.Calendar)}";
-        }
+	public override string PayDescriptionForJobListing()
+	{
+		var minimum = Convert.ToDecimal(PayExpression.EvaluateWith(("effort", 0.0M)));
+		var maximum = Convert.ToDecimal(PayExpression.EvaluateWith(("effort", 1000000.0M)));
+		return DescribeStartingPay(PayCurrency, minimum, maximum, PayInterval.Describe(PayReference.Calendar),
+			ClanPayDescription());
+	}
 
-        return
-            $"{PayCurrency.Describe(minimum, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} {PayInterval.Describe(PayReference.Calendar)}";
-    }
+	internal static string DescribeStartingPay(ICurrency currency, decimal minimum, decimal maximum,
+		string interval, string clanPay)
+	{
+		if (clanPay.Length > 0 && minimum == 0M && maximum == 0M)
+		{
+			return $"{clanPay} (clan scale)";
+		}
+
+		string Amount(decimal value) => currency.Describe(value, CurrencyDescriptionPatternType.ShortDecimal).ColourValue();
+		var direct = minimum == maximum
+			? $"{Amount(minimum)} {interval}"
+			: $"between {Amount(minimum)} and {Amount(maximum)} {interval}";
+		return clanPay.Length == 0 ? direct : $"{direct} (job), {clanPay} (clan scale)";
+	}
 
     protected override XElement SaveDefinition()
     {
@@ -627,8 +596,10 @@ You will be paid {PayDescriptionForJobListing()}.{(PersonalProject is not null ?
         );
     }
 
-    public override IActiveJob ApplyForJob(ICharacter actor)
+	public override IActiveJob ApplyForJob(ICharacter actor)
     {
+		if (ClanMembership is not null && MudSharp.Economy.Civil.MunicipalService.ManagedClan(Gameworld, ClanMembership.Id))
+			throw new InvalidOperationException("That public office requires a municipal commission.");
         var actorIdentityId = CharacterInstanceIdentityComparer.IdentityId(actor);
         MudDateTime? endingDate = MaximumDuration is not null
             ? EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime + MaximumDuration
@@ -640,21 +611,13 @@ You will be paid {PayDescriptionForJobListing()}.{(PersonalProject is not null ?
             Gameworld.Add(project);
         }
 
-        bool hasClan = actor.ClanMemberships.Any(x => !x.IsArchivedMembership && x.Clan == ClanMembership);
-        if (ClanMembership is not null)
-        {
-            IClanMembership? membership = null;
-            membership = ClanMembership.Memberships.FirstOrDefault(x => x.MemberId == actorIdentityId);
-            if (membership is null)
-            {
-                IRank rank = ClanRank ?? ClanMembership.Ranks.OrderBy(x => x.RankNumber).First();
-                if (ClanAppointment is not null &&
-                    ClanAppointment.MinimumRankToHold.RankNumber > rank.RankNumber)
-                {
-                    rank = ClanAppointment.MinimumRankToHold;
-                }
-
-                IPaygrade? paygrade = ClanPaygrade ?? rank.Paygrades.OrderBy(x => x.PayAmount).FirstOrDefault();
+		var membership = ClanMembership?.Memberships.FirstOrDefault(x => x.MemberId == actorIdentityId);
+		var (hasClan, hasAppointment) = ActiveJobBase.IndependentPositions(membership, ClanAppointment, actor.ActiveJobs);
+		if (ClanMembership is not null)
+		{
+			if (membership is null)
+			{
+				var (rank, paygrade) = StartingTerms(ClanMembership, ClanRank, ClanAppointment, ClanPaygrade);
                 using (new FMDB())
                 {
                     Models.ClanMembership dbitem = new()
@@ -686,25 +649,12 @@ You will be paid {PayDescriptionForJobListing()}.{(PersonalProject is not null ?
             }
             else if (membership.IsArchivedMembership)
             {
-                membership.IsArchivedMembership = false;
-                if (!actor.ClanMemberships.Contains(membership))
-                {
-                    actor.AddMembership(membership);
-                }
-
-                membership.SetRank(ClanRank ?? ClanMembership.Ranks.OrderBy(x => x.RankNumber).First());
-                if (membership.Paygrade is not null)
-                {
-                    membership.Paygrade = ClanPaygrade;
-                }
-
-                if (ClanAppointment is not null)
-                {
-                    membership.AppointToPosition(ClanAppointment);
-                }
-
-                membership.JoinDate = ClanMembership.Calendar.CurrentDate;
-                membership.Changed = true;
+				var (rank, paygrade) = StartingTerms(ClanMembership, ClanRank, ClanAppointment, ClanPaygrade);
+				Community.ClanMembership.Reactivate(membership, actor, rank, paygrade, null);
+				if (ClanAppointment is not null)
+				{
+					membership.AppointToPosition(ClanAppointment);
+				}
             }
             else
             {
@@ -736,14 +686,14 @@ You will be paid {PayDescriptionForJobListing()}.{(PersonalProject is not null ?
                     }
                 }
 
-                membership.JoinDate = ClanMembership.Calendar.CurrentDate;
-                membership.Changed = true;
+				// A member who takes extra work retains the original date of joining.
+				membership.Changed = true;
             }
         }
 
         ActiveOngoingJob job = new(this, actor,
             EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime,
-            endingDate, hasClan, project);
+			endingDate, hasClan, project, hasAppointment);
         _activeJobs.Add(job);
         Gameworld.Add(job);
         actor.AddJob(job);

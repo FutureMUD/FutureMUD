@@ -28,7 +28,7 @@ public static partial class Inventory15Stock
 		new("item", "medieval_military_rough_wooden_bludgeon", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "52d04c39791f2558213b067839064499661e8c4657ac34bd45a9d9c8cfc59d08"),
 		new("item", "medieval_military_splinted_greaves", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dedb13811f35b50d9cdfaea803d26275d4aea96ba1ee97e26df8ad2cd1fe3ef9"),
 		new("item", "medieval_military_staff_sling_ammunition_satchel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d29f69e8352ffbc6ef668e76516f87f714ba281946eb91e544aff4741d489c42"),
-		new("item", "medieval_military_worn_fighting_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8da0a7b86d96a74ed271d34e56c12de732e433c70501dd92400192eede51307d"),
+		new("item", "medieval_military_worn_fighting_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e1b661d7d36973b6cedcb6a10ee2d0816a49167db5d6457e3258fc2dd10a6a6b"),
 		new("item", "medieval_military_worn_levy_spear", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1628b7f08ae8c7632bae26af3105e39d00a64da65cb8fada94cddb7cf4c7e3a4"),
 		new("item", "medieval_northern_sacred_post_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "511dc7a2a4c8ed4e06dc13cfd6ee1f4b3023359cc6d39f606603839a8cb87dfa"),
 		new("item", "medieval_penannular_bronze_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "07c6e7e5496c2df28f8732a5e8bfb8d973b72f1e9fde2984f55b0c944b80cf65"),

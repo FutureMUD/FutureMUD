@@ -133,9 +133,57 @@ Essentials are considered first, in configured order. The remaining unit allowan
 
 `shopper set preview` reports the maximum possible visit using current stock and quotes. It does not buy, advance the schedule or draw the discretionary random roll. Actual visits can differ as prices and stock change. A scheduled visit with no eligible stock makes no purchase and retries at the next interval. Inspect `shopper log <shopper>` and the shop's transactions after a visit. For a visit with no purchases, the log and preview explain any stock reserve, price, availability or stress limit that blocked the order. Only a real visit can report a checkout refusal. Use `shopper set pause` to suspend purchases and `shopper set resume` to resume recurring visits. For one trial, set the next date with `shopper set next <local-date> <local-time>`, then use `shopper set once`. The shopper pauses before purchasing on that visit, even if no stock is available. Resume or arm another trial explicitly. A restart during a visit can skip its remaining purchases, and the persisted appointment prevents replaying the visit.
 
+## Fund purchases from NPC wages
+
+Use a `wage` shopper when a named NPC should spend part of a real monthly clan salary. Every buyer in a group selects from the same roster. Each household has a separate balance. A new group or cloned shopper cannot spend money until authorised.
+
+Enable estates in the economic zone. Choose a monthly clan payroll using its calendar and currency, a working administration room with a paymaster item, and a permanent NPC with the paid rank or office. A personal paymaster, custom payday prog, capped backpay, other unaccounted duties or an outstanding native balance needs review first. Record all the member's paid sources on that roll. The appointment number identifies the job and the NPC number identifies the recipient. Replacing the holder requires a new approval.
+
+Administrators can inspect `wagegroup`. Senior administrators manage money. In this example replace the placeholders, including the ID returned by the first command. Use the local currency syntax for amounts, with quotes around multi-word sums. All periods and delays use game time.
+
+```text
+wagegroup new <zone> "Harbour wages"
+wagegroup <id> period 1 7 5
+wagegroup <id> desk <clan> <room> <protected-amount> 0
+wagegroup <id> cashbox <clan> <chest-item-id>
+wagegroup <id> exclude <clan> <controlled-shop> on
+wagegroup <id> enrol <npc> clan <clan> office <appointment>
+wagegroup <id> policy local 10 save 10 target 50
+shopper edit new wage <zone> "Household grain"
+shopper set group <id>
+shopper set pair <population-shopper>
+shopper set staple
+shopper set preview
+shopper close
+wagegroup <id> preview 30
+wagegroup <id> approve confirm Reviewed the roster and treasury
+```
+
+- The period begins on the first day at 07:00. Collection is due five game minutes after each native payday. The account period becomes fixed on approval. For rank pay replace `office <appointment>` with `rank`. Use `cashbox` only when a particular treasury container must be present. Exclude any additional controlled outlets explicitly.
+- The zero income ceiling leaves the desk on finite reserves. To allow new money, enter a positive cap and an income name after the protected amount, then use `wagegroup <id> income on` before approval. Each desk has its own limit. Genuine net treasury increases reduce the available allowance. Check receipts and withdrawals separately if both occur between observations.
+- The sample policy allows up to 10% of net receipts for local buying and 10% for savings, with a savings target of half a normal month's gross pay. The rest covers unrepresented household costs. Excess arrears are held separately. Inspect any real lease before setting this up.
+- Pair only a running, recurring daily population schedule with one line and a one-unit cap. The first paid household activates the split. Both schedules then repeat at twice the former interval. The next appointment stays ordinary. For a standalone buyer, replace the pair instruction with `shopper set line <population> <shop> <merchandise> essential <reserve> <price-cap>` and configure its own interval and next visit. Use `discretionary` for a stress-sensitive line and omit the staple toggle. Use `shopper set gap 30` for a personal 30-day minimum between purchases of one line.
+- Compare `wagegroup <id> preview 30`, `wagegroup <id> statement <npc>`, `wagegroup <id> audit`, `shopper log <shopper>` and shop transactions. Preview gives an upper bound at the proposed cadence. Stock floors, price caps, eligibility and actual funds can all prevent a sale. `wagebill <clan>` gives authorised treasury members the employer's position without disclosing private purchases.
+
+### Pausing and reconciling pay
+
+Append `confirm <reason>` to each action below. Check the preview afterwards.
+
+| Action after `wagegroup <id>` | Effect |
+| --- | --- |
+| `pause purchases` or `pause all` | Close unused visits. The first keeps paying wages. The second also stops automatic collection. Native pay can still accrue. |
+| `resume` | Recheck and resume an approved, paused plan. |
+| `close <clan>` or `open <clan>` | Suspend or resume one desk. |
+| `separate <clan> <npc> <excess>` | Identify an exact extra amount such as a verified bonus on a held payroll. It remains owed outside the household. This step changes no balances. |
+| `reconcile <clan>` | Accept inspected funds when native amounts agree and forgo background income for the rest of this period. |
+| `restore` | Stop the plan and restore the ordinary buyers' cadence. Keep all money, stock movements, claims and receipts. Edit, preview and approve again before restarting. |
+| `retire <npc> <clan> <appointment-or-0>` | After restoring, end the named instruction. Existing pay remains owed to the original person. |
+
+For a death or revival, use the [probate procedure](../Economy/Estate_Probate_and_Item_Ownership.md#household-wages). Never copy a balance to a replacement.
+
 ## Run an extra visit
 
-An administrator can test one shopper immediately. Use its ID or exact name. Check the appointment and stock first.
+An administrator can test a simple or population shopper immediately. With a wage shopper this command only retries an interrupted visit on the original game day. It cannot add a budget, reroll stress or reopen a completed or skipped visit. An affordable staple keeps priority over ordinary household purchases while its interrupted visit can still be retried that day. This sets aside an eligible buyer, leaving the goods available to players. Virtual shoppers exclude goods in protected custody from both purchases and stock reserves. Use its ID or exact name. Check the appointment and stock first.
 
 ```text
 shopper show "Harbour Household Buyer"
@@ -144,6 +192,6 @@ shopper log "Harbour Household Buyer"
 shopper show "Harbour Household Buyer"
 ```
 
-This makes real purchases. It changes stock, takings, tax and normal restocking where a purchase succeeds. Each invocation gives the shopper its normal per-visit budget. A population shopper still checks protected stock, unit limits and stress. A simple shopper still uses its selection progs. The report shows the outcome and next scheduled visit. The log records the requesting staff character.
+This makes real purchases. It changes stock, takings, tax and normal restocking where a purchase succeeds. Each simple or population invocation gives the shopper its normal per-visit budget. A population shopper still checks protected stock, unit limits and stress. A simple shopper still uses its selection progs. The report shows the outcome and next scheduled visit. The log records the requesting staff character.
 
 The command leaves the clock, interval and next appointment alone. A one-shot appointment stays armed, and a paused shopper refuses the extra visit. Use `shopper set preview` on a population shopper for a read-only estimate. To inspect the resulting workshop orders, use `shop goals evaluate` and `shop tasks` at the shop with the appropriate authority. A manager evaluation still respects its cadence and outstanding work.

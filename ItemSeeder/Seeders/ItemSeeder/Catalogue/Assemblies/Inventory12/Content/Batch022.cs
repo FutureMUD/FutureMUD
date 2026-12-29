@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch022() =>
 	[
+		new("craft", "Residual Stock/prepare double-strap waterskin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_double_strap_waterskin"], ItemSeederOwnershipPolicy.StockAggregate, "3d625e89f7a1d2678df7709764008033a35af851eb5ce216123fb67ddbdd1031"),
 		new("craft", "Residual Stock/prepare dried bean sack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_bean_sack"], ItemSeederOwnershipPolicy.StockAggregate, "2bdc80c5ba54fa5dc61e87bc1107f44d0539f74c558b3244c0bd8e81c4d41fdc"),
 		new("craft", "Residual Stock/prepare earthenware wash basin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_earthenware_wash_basin"], ItemSeederOwnershipPolicy.StockAggregate, "05d48e15c5233ca37d2058e04b79f7db10a1414acbefcca3c1238f63654f201b"),
 		new("craft", "Residual Stock/prepare embroidered wall hanging", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_embroidered_wall_hanging"], ItemSeederOwnershipPolicy.StockAggregate, "8c5ee01d17a4f96fd51ec9b5f2acc02793783dcc1b40536b3f1e0990d6bab288"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("craft", "Residual Stock/prepare long $colour beizi over-robe", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_song_beizi"], ItemSeederOwnershipPolicy.StockAggregate, "d873c273f676fad252c94a8c1b00a022e0a7b5c8c39c18208ba26b7ec99af801"),
 		new("craft", "Residual Stock/prepare long $colour wool tunic", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_long_wool_tunic"], ItemSeederOwnershipPolicy.StockAggregate, "8282687d7a53bb896cfb576d13f76d7ad01d826d84e8b71f3ecb4ae833645b69"),
 		new("craft", "Residual Stock/prepare long fish platter", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_fish_platter"], ItemSeederOwnershipPolicy.StockAggregate, "eca4c350c54b8c072c720593304b804aef6672459ff819bdcbc994cf7216a9b3"),
-		new("craft", "Residual Stock/prepare loom-thread cabinet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_loom_thread_cabinet"], ItemSeederOwnershipPolicy.StockAggregate, "487d9ced180441e0fa24db1865c8f2cd390ff82403ba727034ab96e85d56db40"),
 	];
 }

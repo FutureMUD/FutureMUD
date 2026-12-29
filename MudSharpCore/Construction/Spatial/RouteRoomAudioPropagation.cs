@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MudSharp.Character;
 using MudSharp.Form.Audio;
 using MudSharp.Framework;
 using MudSharp.GameItems;
@@ -103,7 +104,8 @@ internal sealed class RouteRoomAudioPropagation
 		AudioVolume volume,
 		IPerceiver source,
 		RoomLayer originalLayer,
-		bool ignoreOriginLayer)
+		bool ignoreOriginLayer,
+		string noiseType = "sound")
 	{
 		ArgumentNullException.ThrowIfNull(sourceRoom);
 		ArgumentNullException.ThrowIfNull(audioText);
@@ -120,8 +122,19 @@ internal sealed class RouteRoomAudioPropagation
 			(int)volume,
 			static x => x is ICharacter,
 			ignoreLayers: true);
+		var notifyHollows = MudSharp.NPC.AI.HollowAI.HasLegacyListeners(sourceRoom.Gameworld);
 		foreach (var result in reachable)
 		{
+			// Room-only Hollow memories cannot represent route coordinates. Ordinary rooms
+			// reached through this spatial audio path can still receive the legacy sound.
+			if (notifyHollows && result.Perceivable is ICharacter listener &&
+			    result.Location.Room.RouteDefinition is null && sourceRoom.RouteDefinition is null &&
+			    !ReferenceEquals(listener, source))
+			{
+				var received = Attenuate(volume, result.Path.RoomEquivalentCost);
+				if (received != AudioVolume.Silent)
+					MudSharp.NPC.AI.HollowAI.NotifyLegacyListener(listener, sourceRoom, source, received, noiseType);
+			}
 			if (ReferenceEquals(result.Perceivable, source) ||
 				ignoreOriginLayer &&
 				result.Location.Layer == originalLayer &&

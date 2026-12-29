@@ -16,10 +16,10 @@ public class GameItemComponentRegistrationAuditTests
 		var manager = new GameItemComponentManager();
 		var entries = manager.RegistrationAuditEntries;
 
-		Assert.AreEqual(258, entries.Count);
+		Assert.AreEqual(260, entries.Count);
 		Assert.AreEqual(109, entries.Count(x => x.Technology == GameItemComponentTypeTechnology.Modern));
 		Assert.AreEqual(18, entries.Count(x => x.Technology == GameItemComponentTypeTechnology.Futuristic));
-		Assert.AreEqual(131, entries.Count(x => x.Technology == GameItemComponentTypeTechnology.None));
+		Assert.AreEqual(133, entries.Count(x => x.Technology == GameItemComponentTypeTechnology.None));
 		Assert.AreEqual(entries.Count,
 			entries.Select(x => x.CanonicalDatabaseType).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 		Assert.IsTrue(entries.All(x => x.HasDatabaseLoader));
@@ -46,6 +46,16 @@ public class GameItemComponentRegistrationAuditTests
 		Assert.AreEqual("refrigerator", refrigerator.PrimaryBuilderType);
 		CollectionAssert.Contains(refrigerator.BuilderAliases.ToList(), "fridge");
 		Assert.AreEqual(GameItemComponentTypeTechnology.Modern, refrigerator.Technology);
+
+		var grave = entries.Single(x => x.CanonicalDatabaseType == "Grave");
+		Assert.AreEqual("grave", grave.PrimaryBuilderType);
+		Assert.AreEqual(GameItemComponentTypeTechnology.None, grave.Technology);
+		CollectionAssert.Contains(grave.ExclusiveCapabilities.ToList(), "IContainer");
+
+		var ossuary = entries.Single(x => x.CanonicalDatabaseType == "Ossuary");
+		Assert.AreEqual("ossuary", ossuary.PrimaryBuilderType);
+		Assert.AreEqual(GameItemComponentTypeTechnology.None, ossuary.Technology);
+		CollectionAssert.Contains(ossuary.ExclusiveCapabilities.ToList(), "IContainer");
 
 		var ammoClip = entries.Single(x => x.CanonicalDatabaseType == "AmmoClip");
 		CollectionAssert.Contains(ammoClip.ExclusiveCapabilities.ToList(), "IAmmoClip");

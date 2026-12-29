@@ -161,6 +161,125 @@ public class EraItemDependencyCompletionTests
 		}
 	}
 
+	[TestMethod]
+	public void EarlyFirearms_UseBoreSpecificLoadsAndSeparateOperatingSkillsAcrossInstallAndRepair()
+	{
+		using var context = BuildCombatContext();
+		context.TraitDefinitions.AddRange(
+			new TraitDefinition { Name = "Speed", Alias = "spd", Type = 1, TraitGroup = "Physical", ChargenBlurb = "" },
+			new TraitDefinition { Name = "Gunnery", TraitGroup = "Combat", ChargenBlurb = "" });
+		context.WeaponTypes.Add(new WeaponType { Id = 80, Name = "Mace" });
+		context.Improvers.Add(new Improver { Name = "Skill Improver", Definition = "", Type = "test" });
+		context.TraitDecorators.Add(new TraitDecorator { Name = "General Skill", Contents = "", Type = "test" });
+		foreach (var name in new[] { "AlwaysTrue", "AlwaysFalse" })
+		{
+			context.FutureProgs.Add(new FutureProg
+			{
+				FunctionName = name, FunctionComment = "", FunctionText = "", ReturnTypeDefinition = "",
+				Category = "Core", Subcategory = ""
+			});
+		}
+
+		context.Materials.Add(new Material
+		{
+			Name = "lead", MaterialDescription = "lead", ResidueSdesc = "", ResidueDesc = "", ResidueColour = ""
+		});
+		context.GameItemProtos.Add(new GameItemProto
+		{
+			Id = 1, Name = "test", Keywords = "test", ShortDescription = "a test", FullDescription = "A test.",
+			MorphEmote = "", EditableItem = CurrentEditableItem(1)
+		});
+		foreach (var (id, type, name) in new[]
+		         {
+			         (2, "Holdable", "Holdable"), (3, "Stackable", "Stack_Number"),
+			         (4, "Ammunition", "Bolt"), (5, "Sheath", "Sheath")
+		         })
+		{
+			context.GameItemComponentProtos.Add(new GameItemComponentProto
+			{
+				Id = id, Type = type, Name = name, Description = name, Definition = "<Definition />",
+				EditableItem = CurrentEditableItem(id)
+			});
+		}
+
+		context.SaveChanges();
+		var seeder = new CombatSeeder();
+		var answers = new Dictionary<string, string> { ["installmuskets"] = "yes" };
+		seeder.SeedDataMuskets(context, answers);
+		GameItemComponentProto Component(string name) => context.GameItemComponentProtos.Single(x => x.Name == name);
+		XElement Xml(string name) => XElement.Parse(Component(name).Definition);
+		RangedWeaponTypes Ranged(string component)
+		{
+			var id = (long)Xml(component).Element("RangedWeaponType")!;
+			return context.RangedWeaponTypes.Single(x => x.Id == id);
+		}
+
+		Assert.AreEqual("Flintlock Pistol", Ranged("Pistol_Flintlock55").Name);
+		Assert.AreEqual("Flintlock Musket", Ranged("Musket_Flintlock80").Name);
+		Assert.AreEqual(80L, (long)Xml("Musket_Flintlock80").Element("MeleeWeaponType")!);
+		seeder.EnsureEraDependencyCombatContentForTesting(context, answers);
+		const string gun = "Musket_Matchlock_Arquebus55";
+		const string pistol = "Pistol_Matchlock55";
+		var musket = Ranged("Musket_Flintlock80");
+		var matchlocks = context.TraitDefinitions.Single(x => x.Name == "Matchlocks");
+		Assert.AreNotEqual(musket.OperateTraitId, matchlocks.Id);
+		Assert.AreEqual(musket.FireTraitId, Ranged(gun).FireTraitId);
+		Assert.AreEqual(matchlocks.Id, Ranged(gun).OperateTraitId);
+		Assert.AreEqual(matchlocks.Id, Ranged(pistol).OperateTraitId);
+		Assert.AreEqual(Ranged("Pistol_Flintlock55").FireTraitId, Ranged(pistol).FireTraitId);
+		Assert.IsFalse(Ranged(pistol).AlwaysRequiresTwoHandsToWield);
+		Assert.IsTrue(Ranged(gun).AlwaysRequiresTwoHandsToWield);
+		var charge = (double)Xml("MusketPaperCartridge_0.55 Bore").Element("PowderMass")!;
+		Assert.AreEqual(charge, (double)Xml(gun).Element("PowderVolumePerShot")!);
+		Assert.IsFalse(Xml(gun).Element("LoadEmoteCartridge")!.Value.Contains("frizzen", StringComparison.OrdinalIgnoreCase));
+
+		// Simulate the previous release and independent builder changes on the same world.
+		var flintlock = Xml("Pistol_Flintlock55");
+		flintlock.SetElementValue("RangedWeaponType", 14);
+		flintlock.SetElementValue("MeleeWeaponType", 7);
+		Component("Pistol_Flintlock55").Definition = flintlock.ToString();
+		var old = Xml(gun);
+		old.SetElementValue("PowderVolumePerShot", Xml("Pistol_Flintlock65").Element("PowderVolumePerShot")!.Value);
+		old.SetElementValue("LoadEmoteCartridge", flintlock.Element("LoadEmoteCartridge")!.Value);
+		old.SetElementValue("ReadyEmote", "Local ready text");
+		Component(gun).Definition = old.ToString();
+		Ranged(gun).OperateTraitId = musket.OperateTraitId;
+		Ranged(gun).DefaultRangeInRooms = 11;
+		Ranged(pistol).FireTraitId = musket.FireTraitId;
+		Ranged(pistol).OperateTraitId = context.TraitDefinitions.Single(x => x.Name == "Gunnery").Id;
+		var localTrait = Ranged(pistol).OperateTraitId;
+		const string customPistol = "Pistol_Doglock55";
+		var modified = Ranged(customPistol);
+		modified.FireTraitId = localTrait;
+		modified.AlwaysRequiresTwoHandsToWield = true;
+		modified.FireableInMelee = false;
+		modified.DefaultRangeInRooms = musket.DefaultRangeInRooms;
+		modified.DamageBonusExpression = "local damage";
+		matchlocks.ChargenBlurb = "Local training";
+		context.SaveChanges();
+		var originalId = Component(gun).Id;
+		for (var i = 0; i < 2; i++)
+		{
+			context.ChangeTracker.Clear();
+			seeder.EnsureEraDependencyCombatContentForTesting(context, answers);
+			Assert.AreEqual(originalId, Component(gun).Id);
+			Assert.AreEqual("Local training", context.TraitDefinitions.Single(x => x.Name == "Matchlocks").ChargenBlurb);
+			Assert.AreEqual("Flintlock Pistol", Ranged("Pistol_Flintlock55").Name);
+			Assert.AreEqual(matchlocks.Id, Ranged(gun).OperateTraitId);
+			Assert.AreEqual(11, Ranged(gun).DefaultRangeInRooms);
+			Assert.AreEqual(charge, (double)Xml(gun).Element("PowderVolumePerShot")!);
+			Assert.AreEqual("Local ready text", Xml(gun).Element("ReadyEmote")!.Value);
+			Assert.AreEqual(localTrait, Ranged(pistol).OperateTraitId);
+			var repaired = Ranged(customPistol);
+			Assert.AreEqual(localTrait, repaired.FireTraitId);
+			Assert.AreEqual("local damage", repaired.DamageBonusExpression);
+			Assert.IsTrue(repaired.FireableInMelee);
+			Assert.IsFalse(repaired.AlwaysRequiresTwoHandsToWield);
+			Assert.AreEqual(Ranged("Pistol_Flintlock55").DefaultRangeInRooms, repaired.DefaultRangeInRooms);
+			Assert.AreEqual(Ranged("Pistol_Flintlock55").FireTraitId, Ranged(pistol).FireTraitId);
+		}
+	}
+
 	private static EditableItem CurrentEditableItem(long id)
 	{
 		return new EditableItem

@@ -322,6 +322,10 @@
     "20261222103613_TimedStoryAreas.Designer.cs": "Batch0024",
     "20261226061643_ServerAutomaticMaintenance.Designer.cs": "Batch0024",
     "20261226074424_MaintenanceHistoryRetention.Designer.cs": "Batch0024",
-    "20261226132512_PreserveSeveredItemInfections.Designer.cs": "Batch0024"
+    "20261226132512_PreserveSeveredItemInfections.Designer.cs": "Batch0024",
+    "20261227094659_CivilServiceRegisters.Designer.cs": "Batch0024",
+    "20261228221431_AddCommercialAdvances.Designer.cs": "Batch0024",
+    "20261229032021_SalesTaxDeclarations.Designer.cs": "Batch0024",
+    "20261229043401_CommercialCommissionsAndAgreements.Designer.cs": "Batch0024"
   }
 }

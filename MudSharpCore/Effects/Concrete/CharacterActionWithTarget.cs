@@ -99,7 +99,8 @@ public class CharacterActionWithTarget : CharacterAction
             }
         }
 
-        if (TargetCharacter != null)
+        // The owner already handles its own state changes, including self-treatment.
+        if (TargetCharacter != null && !ReferenceEquals(TargetCharacter, CharacterOwner))
         {
             TargetCharacter.OnStateChanged -= TargetStateChanged;
             TargetCharacter.OnStateChanged += TargetStateChanged;
@@ -167,32 +168,32 @@ public class CharacterActionWithTarget : CharacterAction
             return;
         }
 
-        InterruptAction($"{CancelEmoteString} because $1 $1|are|is no longer where it should be.");
+        InterruptAction($"{CancellationClause} because $1 $1|are|is no longer where it should be.");
     }
 
     protected override void TargetDeleted(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
+        InterruptAction($"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
     }
 
     protected override void TargetQuit(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
+        InterruptAction($"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
     }
 
     protected virtual void TargetRemovedFromLocation(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
+        InterruptAction($"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is no longer there.");
     }
 
     protected override void TargetDied(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has died.");
+        InterruptAction($"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has died.");
     }
 
     protected override void TargetMoved(object sender, MoveEventArgs args)
     {
-        InterruptAction($"{CancelEmoteString} because {(args.Mover == Target ? "$1" : "#0")} {(args.Mover == Target ? "$1|" : "%0|")}are|is no longer there.");
+        InterruptAction($"{CancellationClause} because {(args.Mover == Target ? "$1" : "#0")} {(args.Mover == Target ? "$1|" : "%0|")}are|is no longer there.");
     }
 
     protected override void TargetWantsToMove(IPerceivable perceivable, PerceivableRejectionResponse response)
@@ -206,12 +207,12 @@ public class CharacterActionWithTarget : CharacterAction
 
     protected override void TargetEngagedInMelee(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has been engaged in melee!");
+        InterruptAction($"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}have|has been engaged in melee!");
     }
 
     protected virtual void TargetStateChanged(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is now {TargetCharacter.State.Describe()}.");
+        InterruptAction($"{CancellationClause} because {(perceivable == Target ? "$1" : "#0")} {(perceivable == Target ? "$1|" : "%0|")}are|is now {TargetCharacter.State.Describe().ToLowerInvariant()}.");
     }
 
     #endregion

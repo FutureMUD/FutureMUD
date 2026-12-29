@@ -550,3 +550,5 @@ For a variable product, `variable Colour 1` copies Colour from the first variabl
 | The workshop changes stock but the inn never receives mugs | Compare the actual product prototype with the merchandise profile and check employee access to the kiln, inputs and shop storage. |
 
 For a catalogue of existing work, `craft list` accepts a category, `+keyword`, `-keyword`, `*<item-proto-id>`, `&<tag>` or `^<liquid>`. Use `craft show` on the open definition to inspect its numbered lists and revisions before adapting it for a new customer.
+
+See [Grave work and burial registers](../Crafting/Grave_Work_and_Burial_Registers.md) for fixed grave components, targeted crafts and yard configuration.

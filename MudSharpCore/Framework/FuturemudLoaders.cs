@@ -454,6 +454,9 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             bootTimings.Measure("LoadChargen", game.LoadChargen); // Needs to come after LoadFutureProgs and LoadRoles
             bootTimings.Measure("LoadTracks", game.LoadTracks);
 
+			Economy.Civil.MortuaryDispatch.Attach(this);
+			Economy.Civil.MunicipalService.Attach(this);
+		Economy.Wages.WageService.Attach(this);
             bootTimings.Measure("LoadTemporalListeners", game.LoadTemporalListeners); // Should come after everything else is loaded
             bootTimings.Measure("LoadProgSchedules", game.LoadProgSchedules); // Should come after everything else is loaded
             bootTimings.Measure("LoadAIStorytellers", game.LoadAIStorytellers); // Should come after everything else is loaded
@@ -570,8 +573,14 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             }, ScheduleType.System, TimeSpan.FromMinutes(60),
             "Market Population Heartbeats"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, Economy.Shops.Shop.DoAutopayShopTaxes, ScheduleType.System, TimeSpan.FromMinutes(60), "Shop Autopay Taxes"));
+        Economy.Commerce.CommercialBoard.Load(this);
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this,
-            fm => EmploymentOperationsDispatcher.For(fm).Tick(), ScheduleType.System, TimeSpan.FromMinutes(1),
+            fm =>
+            {
+                if (Economy.Commerce.CommercialBoard.Enabled(fm))
+                    Economy.Commerce.CommercialBoard.For(fm).Tick();
+                EmploymentOperationsDispatcher.For(fm).Tick();
+            }, ScheduleType.System, TimeSpan.FromMinutes(1),
             "Employment Scheduled Rule Evaluation"));
         Chargen.SetupChargen(this);
 		MudSharp.Form.Material.EnvironmentalExposureService.For(this).Refresh();
@@ -1107,6 +1116,7 @@ For information on the syntax to use in emotes (such as those included in bracke
 
     void IFuturemudLoader.LoadEconomy()
     {
+        Economy.Civil.CivilRegistry.Load(this);
         Economy.Lending.LoanService.LoadPortfolio(this);
         ConsoleUtilities.WriteLine("\nLoading #5Economic Zones#0...");
 #if DEBUG

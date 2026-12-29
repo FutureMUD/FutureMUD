@@ -94,6 +94,15 @@ public class GoodBehaviourBond : Effect, IEffect
         Changed = true;
     }
 
+    internal void RestoreLength(MudTimeSpan length, MudDateTime until)
+    {
+        CancelListener();
+        OriginalLength = length;
+        DateUntil = until;
+        RegisterListener();
+        Changed = true;
+    }
+
     public ILegalAuthority Authority { get; init; }
     public MudTimeSpan OriginalLength { get; protected set; }
     public MudDateTime DateUntil { get; protected set; }

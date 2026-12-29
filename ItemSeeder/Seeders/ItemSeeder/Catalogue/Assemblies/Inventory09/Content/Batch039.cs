@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrialised_cleaning_personal_care_0161_countertop_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "35fb5d7468699a1fe4b4fb952a75c406203455df14163070a216104d690dcd4e"),
 		new("item", "industrialised_clothing_footwear_uniforms_0009_plain_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "76491358b6d6c8fe98b1aa01c73654024de8ec2016fe5c97810010a68a9df77d"),
 		new("item", "industrialised_clothing_footwear_uniforms_0036_compact_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a36f497f42fd7e2eb1e34f38413a408630af2a5b3ef473625ce9adc275a5e7e7"),
 		new("item", "industrialised_clothing_footwear_uniforms_0052_heavy_duty_jacket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "56219ffe132cf65164e648c6abba70e235cf56058b87eda8aee44e457cc1c0ea"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0501_ventilated_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2bcfeef7af883b14cef83f520cb815a758a643d956b20bded994dac0f0734aff"),
 		new("item", "industrialised_clothing_footwear_uniforms_0547_countertop_jacket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d1f7c66f6a52cb4a8edb5ac8aa6192506241af9d30f1c699814c85311ad10de"),
 		new("item", "industrialised_clothing_footwear_uniforms_0558_wall_mounted_shirt", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e83dbb76043b6e57d84f51fe2010a4658139495e29ea9589e3ef3b7938596f3a"),
-		new("item", "industrialised_clothing_footwear_uniforms_0576_travel_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "091d4c7b4ce06b1f88b580b6204f547ba87949e3a8c3a24d93d51ac2f0e0e009"),
 	];
 }

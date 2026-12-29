@@ -33,6 +33,12 @@ These predicates supplement concrete `ShouldSeedData` and helper preflights; dec
 
 ## Inputs, representative trace and practical authoring guide
 
+The installer first seeks an existing skill under either spelling in its `SkillDetails` entry. The selected naming style decides which name to create when both are available. A skill never replaces an attribute with the same name.
+
+Ordinary skill packages bind missing or zero `LiteracySkillId` and `HandwritingSkillId` settings to the actual installed traits. Existing nonzero bindings survive. The world keeps its own `CharactersLiterateByDefault` policy. Verify the literacy trait, scripts and language grants together before requiring literacy.
+
+When Climb and Balance are distinct, the stock `AvoidFallDueToWind` check takes the higher score. When both resolve to Athletics the expression uses that skill once. Wind and ground tremors use this check. Armour Use contributes to penetration defence. Load can provide practice, while capacity and movement cost depend on the world's encumbrance settings.
+
 The standard package seeds `CraftOutcomeCheck` with `1.5 * variable` and `CraftQualityCheck` with `variable`. Both use the recipe's check trait. The [craft check model](../../Crafting/Crafting_System_Runtime_and_Extensibility.md#skill-and-quality-model) shows how to compute success and how recipe difficulty affects training and quality.
 
 **Existing item and write path.** The package implementation has a large inline `SkillDetails` list beginning near line 130. `new SkillDetails("Swimming", "Swimming", "Athletic", "min(99,2*str + 3*con)", "General", "General", true, 1.0, ...)` (around line 137) defines gerund/imperative labels, group, attribute formula, decorator and trait groups, availability and branch multiplier. `SeedData` at 536 sets up checks, skill improvers, decorators, `SeedSkills`, Admin Speech language and checks, then universal NPC skill package. In `SeedSkills` (1417+), local `AddSkill` resolves a final stock skill name based on `GerundName`/`ImperativeName` plus the `gerund` choice, transforms the formula through `ReplaceAttributeReferences`, ensures a named cap expression, saves it, calls `EnsureSkillDefinition`, assigning decorator, trait group, expression, improver, flags/difficulties and branch multiplier; it may then ensure helpfiles and saves. Thus a record is a template spec transformed into TraitExpression and TraitDefinition, not copied verbatim.

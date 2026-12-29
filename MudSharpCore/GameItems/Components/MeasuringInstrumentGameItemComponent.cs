@@ -1,5 +1,6 @@
 ﻿#nullable enable
 
+using MudSharp.Framework.Save;
 using MudSharp.Framework.Units;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.RPG.Checks;
@@ -66,7 +67,9 @@ public class MeasuringInstrumentGameItemComponent : GameItemComponent, IMeasurin
 
 	private int StableDriftDirection()
 	{
-		var basis = Parent.Id != 0 ? Parent.Id : Parent.Prototype?.Id ?? _prototype.Id;
+		// Reading the ID can flush the component before its parent has even been queued for insertion.
+		var id = Parent is ILateInitialisingItem { IdHasBeenRegistered: false } ? 0 : Parent.Id;
+		var basis = id != 0 ? id : Parent.Prototype?.Id ?? _prototype.Id;
 		return basis % 2 == 0 ? 1 : -1;
 	}
 

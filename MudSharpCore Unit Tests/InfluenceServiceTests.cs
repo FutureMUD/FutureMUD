@@ -7,6 +7,7 @@ using Moq;
 using MudSharp.Accounts;
 using MudSharp.Body;
 using MudSharp.Character;
+using MudSharp.Commands.Modules;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
@@ -632,6 +633,35 @@ public class InfluenceServiceTests
 		definition.Rites["remember"] = new InfluenceRite(InfluenceRiteKind.ItemMinistry, "Remember the dead.",
 			SchoolId: 5, AccessProgId: 41, DurationSeconds: 60);
 		f.Start(definition);
+	}
+
+	[TestMethod]
+	public void Ministry_BoundPowersStayOutOfBothLegacyListsAndDoNotGrantSchoolAccess()
+	{
+		using var f = new Fixture(registry: true);
+		InstallMinistries(f, () => true);
+		var powers = new All<IMagicPower>();
+		f.World.SetupGet(x => x.MagicPowers).Returns(powers);
+		void Bind(long id, string key) => powers.Add(MagicPowerFactory.LoadPower(new MudSharp.Models.MagicPower
+		{
+			Id = id, MagicSchoolId = 5, PowerModel = "ministry", Name = key,
+			Definition = $"""
+			<Definition><ScaleId>{f.Scale.Row.Id}</ScaleId><Rite>{key}</Rite>
+			<CanInvokePowerProg>0</CanInvokePowerProg><WhyCantInvokePowerProg>0</WhyCantInvokePowerProg>
+			</Definition>
+			"""
+		}, f.World.Object));
+
+		Bind(7, "attend");
+		Assert.AreEqual("remember", f.Runtime.SchoolRites(f.Subject, 5).Single().Key);
+		Assert.IsTrue(f.Runtime.KnownRites(f.Scale, f.Subject).Any(x => x.Contains("remember")));
+		Assert.IsFalse(f.Runtime.KnownRites(f.Scale, f.Subject).Any(x => x.Contains("attend")));
+		Assert.IsTrue(MagicModule.MagicFilterFunction(f.Subject, "office"));
+
+		Bind(8, "remember");
+		Assert.IsEmpty(f.Runtime.SchoolRites(f.Subject, 5));
+		Assert.IsFalse(f.Runtime.KnownRites(f.Scale, f.Subject).Any(x => x.Contains("remember")));
+		Assert.IsFalse(MagicModule.MagicFilterFunction(f.Subject, "office"));
 	}
 
 	[TestMethod]

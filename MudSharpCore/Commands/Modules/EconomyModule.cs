@@ -17,6 +17,7 @@ using MudSharp.Economy;
 using MudSharp.Economy.Auctions;
 using MudSharp.Economy.Analytics;
 using MudSharp.Economy.Banking;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Estates;
@@ -140,6 +141,11 @@ internal partial class EconomyModule : Module<ICharacter>
 
     private static bool EnsureEstateCommandLocation(ICharacter actor, IEstate estate = null)
     {
+        if (estate != null && MudSharp.Economy.Estates.Estate.CivilCase(estate) != null && !actor.IsAdministrator())
+        {
+            return EnsureEstateOffice(actor, estate);
+        }
+
         if (actor.IsAdministrator() || (estate != null && CanManageEstate(actor, estate)) ||
             IsEstateLocationRestrictionExempt(actor))
         {
@@ -165,17 +171,28 @@ internal partial class EconomyModule : Module<ICharacter>
     {
         if (estate.EstateStatus == EstateStatus.EstateWill)
         {
-            return CanManageEstate(actor, estate) ||
-                   estate.Character == actor ||
-                   estate.Inheritor == actor ||
-                   estate.Claims.Any(x => x.Claimant == actor);
+            return actor.IsAdministrator() || CharacterInstanceIdentityComparer.SameIdentity(estate.Character, actor);
         }
 
         return CanManageEstate(actor, estate) ||
-               estate.Character == actor ||
-               estate.Inheritor == actor ||
-               estate.Claims.Any(x => x.Claimant == actor) ||
-               estate.EstateStatus != EstateStatus.Undiscovered;
+               CharacterInstanceIdentityComparer.SameIdentity(estate.Character, actor) ||
+               estate.EstateStatus is not (EstateStatus.EstateWill or EstateStatus.Undiscovered);
+    }
+
+    private static bool CanSeeEstateDetails(ICharacter actor, IEstate estate) =>
+        estate.EstateStatus == EstateStatus.EstateWill
+            ? actor.IsAdministrator() || CharacterInstanceIdentityComparer.SameIdentity(estate.Character, actor)
+            : CanManageEstate(actor, estate);
+
+    private static bool EnsureEstateOffice(ICharacter actor, IEstate estate)
+    {
+        if (actor.IsAdministrator() || estate.EconomicZone.ProbateOfficeRooms.Contains(actor.Location))
+        {
+            return true;
+        }
+
+        actor.OutputHandler.Send("You must visit this estate's probate office.");
+        return false;
     }
 
     private static IEstate GetEstateById(ICharacter actor, string text)
@@ -305,7 +322,7 @@ internal partial class EconomyModule : Module<ICharacter>
 
     private static string DescribeAuctionLot(ICharacter actor, AuctionItem item)
     {
-        return item.Asset switch
+        var description = item.Asset switch
         {
             IGameItem gameItem => gameItem.HowSeen(actor,
                 flags: PerceiveIgnoreFlags.IgnoreCanSee | PerceiveIgnoreFlags.IgnoreLoadThings),
@@ -313,6 +330,8 @@ internal partial class EconomyModule : Module<ICharacter>
                 $"{item.PropertyShare.ToString("P2", actor).ColourValue()} ownership share in {property.Name.ColourName()}",
             _ => item.Asset.Name.ColourName()
         };
+        var label = CourtService.PublicLabel(item);
+        return label is null ? description : $"{label}, {description}";
     }
 
     private static string DescribeEstateAsset(ICharacter actor, IEstateAsset asset)
@@ -324,14 +343,22 @@ internal partial class EconomyModule : Module<ICharacter>
         };
     }
 
-    private static AuctionItem ResolveAuctionLot(ICharacter actor, IAuctionHouse auctionHouse, string target)
+    private static IEnumerable<AuctionItem> OrderedAuctionLots(IAuctionHouse auctionHouse) =>
+        auctionHouse.ActiveAuctionItems.OrderBy(x => x.ListingDateTime);
+
+    internal static AuctionItem ResolveAuctionLot(ICharacter actor, IAuctionHouse auctionHouse, string target)
     {
         if (string.IsNullOrWhiteSpace(target))
         {
             return null;
         }
 
-        List<AuctionItem> listings = auctionHouse.ActiveAuctionItems.ToList();
+        var listings = OrderedAuctionLots(auctionHouse).ToList();
+        if (int.TryParse(target, out var number))
+        {
+            return number > 0 ? listings.ElementAtOrDefault(number - 1) : null;
+        }
+
         return listings.GetFromItemListByKeyword(target, actor) ??
                listings.FirstOrDefault(x => x.Asset.Name.Equals(target, StringComparison.InvariantCultureIgnoreCase)) ??
                listings.FirstOrDefault(x => x.Asset.Name.StartsWith(target, StringComparison.InvariantCultureIgnoreCase)) ??
@@ -409,7 +436,7 @@ internal partial class EconomyModule : Module<ICharacter>
 
     private static decimal DefaultEstateReservePrice(IEstate estate, IEstateAsset asset)
     {
-        return Math.Max(0.0M, asset.AssumedValue);
+        return Math.Max(0.0M, estate is Estate native ? native.CivilAssetValue(asset) : asset.AssumedValue);
     }
 
     private static bool TryGetEstateAuctionPrices(ICharacter actor, IEstate estate, IEstateAsset asset, StringStack ss,
@@ -1883,6 +1910,10 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
         var subcommand = ss.PopSpeech();
         switch (subcommand.ToLowerInvariant())
         {
+            case "return":
+            case "returns":
+                DeclarationCommand(actor, ss, false);
+                return;
             case "reprice":
                 ShopReprice(actor, ss);
                 return;
@@ -2038,6 +2069,7 @@ Use the profile name from #3list buying#0 when several offers match. Quote names
     }
 
     private const string ShopPlayerHelp = @"You can use the following options with the shop command:
+	#3shop returns#0 - lists sales tax declarations. See #3shop return help#0 for filing and review.
 
 	#3shop payaccount <account> <amount>#0 - pays off a line of credit account
 	#3shop paytax <amount>|all#0 - pays owing taxes out of all sources of available cash
@@ -2051,6 +2083,7 @@ Shop managers and proprietors standing at their shop can use #3shop help#0 to se
 Use #3shop tasks actions#0 and #3shop tasks conditions#0 for the full task action and condition catalogues when you have access.";
 
     private const string ShopHelpPlayers = @"You can use the following options with the shop command:
+	#3shop returns#0 - lists sales tax declarations. See #3shop return help#0 for filing and review.
 
 	#3shop payaccount <account> <amount>#0 - pays off a line of credit account
 	#3shop paytax <amount>|all#0 - pays owing taxes out of all sources of available cash
@@ -2134,6 +2167,7 @@ Use #3shop tasks actions#0 and #3shop tasks conditions#0 for the full action and
 	#3shop set market none#0 - clears the market pricing";
 
     private const string ShopHelpAdmins = @"You can use the following options with the shop command:
+	#3shop returns#0 - lists sales tax declarations. See #3shop return help#0 for filing and review.
 
 	#3shop payaccount <account> <amount>#0 - pays off a line of credit account
 	#3shop paytax <amount>|all#0 - pays owing taxes out of all sources of available cash
@@ -2341,6 +2375,11 @@ Additionally, you can use the following shop admin subcommands:
         if (MudSharp.Economy.Lending.LoanService.NeedsServicing(shop.EconomicZone, shop))
         {
             actor.OutputHandler.Send("Settle this shop's outstanding lending business before changing its economic zone.");
+            return;
+        }
+        if (shop.EconomicZone is MudSharp.Economy.EconomicZone current && current.HasReturnHistory(shop.Id))
+        {
+            actor.OutputHandler.Send("This shop has sales tax records in its current zone.");
             return;
         }
         actor.OutputHandler.Send($"You move the {shop.Name.TitleCase().ColourName()} shop from the {shop.EconomicZone.Name.ColourValue()} economic zone to the {zone.Name.ColourValue()} economic zone.");
@@ -2628,6 +2667,13 @@ Additionally, you can use the following shop admin subcommands:
         if (amount <= 0.0M)
         {
             actor.OutputHandler.Send("This shop does not owe any money in taxes.");
+            return;
+        }
+
+        if (shop.EconomicZone is MudSharp.Economy.EconomicZone zone && zone.HasReturnHistory(shop.Id) &&
+            amount > zone.OutstandingTaxesForShop(shop))
+        {
+            actor.OutputHandler.Send("You can only remit assessed taxes. Use SHOP PAYTAX ALL.");
             return;
         }
 
@@ -3607,6 +3653,21 @@ Additionally, you can use the following shop admin subcommands:
                 if (MudSharp.Economy.Lending.LoanService.NeedsServicing(shop.EconomicZone, shop))
                 {
                     actor.OutputHandler.Send("Settle outstanding lending business before deleting this shop.");
+                    return;
+                }
+                if (shop.EconomicZone is MudSharp.Economy.EconomicZone current && current.HasReturnHistory(shop.Id))
+                {
+                    actor.OutputHandler.Send("Preserve this shop's tax declarations and inspection records.");
+                    return;
+                }
+                if (MudSharp.Economy.Commerce.CommercialBoard.HasRecords(shop))
+                {
+                    actor.OutputHandler.Send("This shop is named in commercial contracts or purchase receipts that must be preserved.");
+                    return;
+                }
+                if (MudSharp.Economy.Advances.AdvanceDesk.HasRecords(shop))
+                {
+                    actor.OutputHandler.Send("This shop holds advance accounts or supplier counterfoils that must be preserved.");
                     return;
                 }
                 actor.OutputHandler.Send($"You delete the shop {shop.Name.TitleCase().Colour(Telnet.Cyan)}.");
@@ -6370,6 +6431,7 @@ The syntax for using this command is as follows:
 	#3auctions#0 - lists all active lots at the auction house
 	#3auctions <keyword> [<keyword>...]#0 - filters active lots by one or more keywords
 
+Use the displayed number with #3auction preview <number>#0 or #3auction bid <number> <amount>#0. Filtered lists keep the original lot numbers.
 The listing shows each lot, its number of bids, current bid, remaining time and buyout price. It also reminds you when that auction house owes you a refund or has items waiting for you to claim.";
 
     public const string AuctionHelpAdmins = @"This command is used to create and edit auction houses.
@@ -6578,9 +6640,15 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
         }
 
         auctionHouse.CancelItem(item);
+        if (auctionHouse.ActiveAuctionItems.Contains(item))
+        {
+            actor.OutputHandler.Send("The auction could not be cancelled. Review its custody before retrying.");
+            return;
+        }
         actor.OutputHandler.Send(
             $"You cancel the auction of {DescribeAuctionLot(actor, item)} with {auctionHouse.Name.ColourName()}.");
-        if (item.Item == null)
+        // Court and probate cancellations return goods to their own custody.
+        if (item.CivicExhibitId.HasValue || item.Seller is IEstate || item.Item == null)
         {
             return;
         }
@@ -6602,6 +6670,7 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
     {
         List<UnclaimedAuctionItem> unclaimed = auctionHouse.UnclaimedItems.Where(x =>
                                         x.AuctionItem.Item != null &&
+                                        (x.AuctionItem.Seller is not IEstate estate || !CivilProtection.IsRevivalHold(estate)) &&
                                         (x.WinningBid?.BidderId == CharacterInstanceIdentityComparer.IdentityId(actor) ||
                                          (x.WinningBid == null &&
                                           x.AuctionItem.IsSeller(actor))))
@@ -6739,6 +6808,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
 
 		if (!propertySale && SpellOwnedItemValuePolicy.ContainsTemporaryValue(item))
 		{ actor.OutputHandler.Send("You cannot auction temporary spell-created material."); return; }
+		if (!propertySale && CivilProtection.IsHeld(item))
+		{ actor.OutputHandler.Send("That item is held in civil custody and cannot be listed."); return; }
         if (!auctionHouse.EconomicZone.Currency.TryGetBaseCurrency(ss.PopSpeech(), out decimal price))
         {
             actor.OutputHandler.Send(
@@ -6861,6 +6932,8 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
                 }
 				if (!propertySale && SpellOwnedItemValuePolicy.ContainsTemporaryValue(item))
 				{ actor.OutputHandler.Send("You cannot auction temporary spell-created material."); return; }
+				if (!propertySale && CivilProtection.IsHeld(item))
+				{ actor.OutputHandler.Send("That item is held in civil custody and cannot be listed."); return; }
 
                 if (actor.Location != auctionHouse.AuctionHouseRoom)
                 {
@@ -6926,6 +6999,12 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
         if (item == null)
         {
             actor.OutputHandler.Send("There is no such item currently being auctioned.");
+            return;
+        }
+
+        if (!CourtService.CanBid(item, actor))
+        {
+            actor.OutputHandler.Send("You cannot bid on this lot while its authority or custody is under review.");
             return;
         }
 
@@ -7122,6 +7201,12 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
             return;
         }
 
+        if (!CourtService.CanBid(item, actor))
+        {
+            actor.OutputHandler.Send("You cannot bid on this lot while its authority or custody is under review.");
+            return;
+        }
+
         ICurrency currency = auctionHouse.EconomicZone.Currency;
         if (!currency.TryGetBaseCurrency(bidText, out decimal amount))
         {
@@ -7300,7 +7385,7 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
     [RequiredCharacterState(CharacterState.Able)]
     [NoCombatCommand]
     [NoHideCommand]
-    [HelpInfo("auctions", AuctionsHelp, AutoHelp.HelpArgOrNoArg)]
+    [HelpInfo("auctions", AuctionsHelp, AutoHelp.HelpArg)]
     protected static void Auctions(ICharacter actor, string command)
     {
         IAuctionHouse auctionHouse = actor.Gameworld.AuctionHouses.FirstOrDefault(x => x.AuctionHouseRoom == actor.Location);
@@ -7310,14 +7395,15 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
             return;
         }
 
-        List<AuctionItem> listings = auctionHouse.ActiveAuctionItems.ToList();
+        var listings = OrderedAuctionLots(auctionHouse)
+            .Select((lot, index) => (Lot: lot, Number: index + 1)).ToList();
 
         StringStack ss = new(command.RemoveFirstWord());
         while (!ss.IsFinished)
         {
             string cmd = ss.PopSpeech();
             listings = listings.Where(x =>
-                x.Asset.Name.Contains(cmd, StringComparison.InvariantCultureIgnoreCase)).ToList();
+                x.Lot.Asset.Name.Contains(cmd, StringComparison.InvariantCultureIgnoreCase)).ToList();
             if (listings.Count == 0)
             {
                 actor.OutputHandler.Send($"There are no auction listings with the keyword {cmd.ColourCommand()}.");
@@ -7355,14 +7441,13 @@ Note: Admins can use the #3auction cancel#0 subcommand on other people's items";
         StringBuilder sb = new();
         sb.AppendLine(auctionHouse.Name.TitleCase().ColourName());
         sb.AppendLine();
-        int i = 1;
         MudDateTime now = auctionHouse.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime;
         sb.AppendLine(StringUtilities.GetTextTable(
-            from listing in listings
-            orderby listing.ListingDateTime
+            from numbered in listings
+            let listing = numbered.Lot
             select new List<string>
             {
-                (i++).ToString("N0", actor),
+                numbered.Number.ToString("F0", actor),
                 DescribeAuctionLot(actor, listing),
                 auctionHouse.AuctionBids[listing].Count.ToString("N0", actor),
                 auctionHouse.EconomicZone.Currency.Describe(
@@ -7416,7 +7501,7 @@ The syntax for this command is as follows:
             actor.OutputHandler.Send(
                 actor.EstateHeir == null
                     ? "You have not nominated any heir for your estate."
-                    : $"Your estate heir is currently {DescribeFrameworkItem(actor, actor.EstateHeir)}.");
+                    : $"Your estate heir is currently {(actor.EstateHeir is ICharacter heir ? heir.HowSeen(actor) : DescribeFrameworkItem(actor, actor.EstateHeir))}.");
             return;
         }
 
@@ -7455,7 +7540,7 @@ The syntax for this command is as follows:
             return;
         }
 
-        if (target == actor)
+        if (target.IsGuest || !target.IsPrimaryInstance || CharacterInstanceIdentityComparer.SameIdentity(target, actor))
         {
             actor.OutputHandler.Send("Naming yourself as your heir would not achieve much.");
             return;
@@ -7463,7 +7548,7 @@ The syntax for this command is as follows:
 
         actor.EstateHeir = target;
         actor.OutputHandler.Send(
-            $"You nominate {target.PersonalName.GetName(NameStyle.FullName).ColourName()} as your estate heir.");
+            $"You nominate {target.HowSeen(actor)} as your estate heir.");
     }
 
     public const string OwnershipHelp = @"The ownership command is used to inspect and manage durable ownership of items.
@@ -7958,9 +8043,20 @@ The syntax for this command is as follows:
 	#3estate revoke <estate> <claim>#0 - removes a prior bequest from your will
 	#3estate claim <id> <amount> <reason>#0 - submits a claim against an estate
 	#3estate claim <id> asset <asset> <reason>#0 - submits a claim against a specific estate asset
+	#3estate claim <id> evidence <description>#0 - submits evidence for an item without viewing the inventory
+	#3estate linkclaim <estate> <claim> <asset> <reason>#0 - links verified evidence to an estate asset
 	#3estate payout [<estate>]#0 - collects cash payouts that probate owes you at this office
 	#3estate approve <estate> <claim> [reason]#0 - approves an estate claim
 	#3estate reject <estate> <claim> <reason>#0 - rejects an estate claim
+	#3estate value <estate> <asset> <amount> <reason>#0 - records a valuation for liquidation
+	#3estate declare <estate> <item-id> <reason>#0 - records a verified additional item without moving it
+	#3estate exclude <estate> <asset> <reason>#0 - removes a verified non-estate asset from the inventory
+	#3estate setheir <estate> <character|clan> <who> <reason>#0 - records a substitute heir
+	#3estate resolve <estate> <reason>#0 - accepts a documented shortfall
+	#3estate releasehold <estate> <reason>#0 - releases a reviewed revival hold after confirmed death
+	#3estate reconcile <estate> <reason>#0 - records a verified revival and closes reversible probate as an administrator
+	#3estate recover <estate> <reason>#0 - confirms a reconciled interrupted intake
+	#3estate policy <economic-zone> <show|create|human|add|remove|clan|delete> ...#0 - configures human probate (administrators)
 	#3estate listasset <estate> <asset> [<reserve>] [<buyout>]#0 - manually lists an estate asset on the zone probate auction house
 	#3estate relist <estate> <asset> [<reserve>] [<buyout>]#0 - relists an unsold estate asset
 	#3estate liquidate <id>#0 - manually moves an estate into liquidation
@@ -7974,7 +8070,8 @@ The syntax for this command is as follows:
     protected static void Estate(ICharacter actor, string command)
     {
         StringStack ss = new(command.RemoveFirstWord());
-        switch (ss.PopForSwitch())
+        var action = ss.PopForSwitch();
+        switch (action)
         {
             case "create":
             case "will":
@@ -8007,6 +8104,20 @@ The syntax for this command is as follows:
                 return;
             case "reject":
                 EstateAssess(actor, ss, false);
+                return;
+            case "value":
+            case "declare":
+            case "exclude":
+            case "setheir":
+            case "linkclaim":
+            case "resolve":
+            case "releasehold":
+            case "reconcile":
+            case "recover":
+                EstateCivilRuling(actor, ss, action);
+                return;
+            case "policy":
+                EstatePolicy(actor, ss);
                 return;
             case "listasset":
             case "auction":
@@ -8053,7 +8164,7 @@ The syntax for this command is as follows:
         }
 
         Estate estate = actor.Gameworld.Estates
-            .Where(x => x.Character == actor && x.EconomicZone == zone)
+            .Where(x => CharacterInstanceIdentityComparer.SameIdentity(x.Character, actor) && x.EconomicZone == zone)
             .Where(x => x.EstateStatus != EstateStatus.Cancelled && x.EstateStatus != EstateStatus.Finalised)
             .OfType<Estate>()
             .OrderBy(x => x.EstateStartTime)
@@ -8085,15 +8196,10 @@ The syntax for this command is as follows:
         }
 
         IEstate estate = GetEstateById(actor, ss.PopSpeech());
-        if (estate == null || estate.EstateStatus != EstateStatus.EstateWill)
+        if (estate == null || estate.EstateStatus != EstateStatus.EstateWill ||
+            !actor.IsAdministrator() && !CharacterInstanceIdentityComparer.SameIdentity(estate.Character, actor))
         {
-            actor.OutputHandler.Send("That is not an active will estate.");
-            return;
-        }
-
-        if (estate.Character != actor && !CanManageEstate(actor, estate))
-        {
-            actor.OutputHandler.Send("You are not authorised to alter that will.");
+            actor.OutputHandler.Send("There is no such will available to you.");
             return;
         }
 
@@ -8127,10 +8233,13 @@ The syntax for this command is as follows:
                     return;
                 }
 
-                beneficiary = GetCharacterByIdOrName(actor, ss.PopSpeech());
-                if (beneficiary == null)
+                beneficiary = actor.IsAdministrator()
+                    ? GetCharacterByIdOrName(actor, ss.PopSpeech())
+                    : actor.TargetActor(ss.PopSpeech());
+                if (beneficiary is not ICharacter person || person.IsGuest || !person.IsPrimaryInstance ||
+                    CharacterInstanceIdentityComparer.SameIdentity(person, estate.Character))
                 {
-                    actor.OutputHandler.Send("There is no such character.");
+                    actor.OutputHandler.Send("Name another character present with you as the beneficiary.");
                     return;
                 }
 
@@ -8170,7 +8279,7 @@ The syntax for this command is as follows:
         estate.AddClaim(new EstateClaim(estate, beneficiary, Math.Max(0.0M, asset.AssumedValue), reason,
             ClaimStatus.Approved, false, asset.Asset));
         actor.OutputHandler.Send(
-            $"You set up a bequest of {DescribeEstateAsset(actor, asset)} from estate #{estate.Id.ToString("N0", actor)} to {DescribeFrameworkItem(actor, beneficiary)}.");
+            $"You set up a bequest of {DescribeEstateAsset(actor, asset)} from estate #{estate.Id.ToString("N0", actor)} to {(beneficiary is ICharacter recipient ? recipient.HowSeen(actor) : DescribeFrameworkItem(actor, beneficiary))}.");
     }
 
     private static void EstateRevoke(ICharacter actor, StringStack ss)
@@ -8187,15 +8296,10 @@ The syntax for this command is as follows:
         }
 
         IEstate estate = GetEstateById(actor, ss.PopSpeech());
-        if (estate == null || estate.EstateStatus != EstateStatus.EstateWill)
+        if (estate == null || estate.EstateStatus != EstateStatus.EstateWill ||
+            !actor.IsAdministrator() && !CharacterInstanceIdentityComparer.SameIdentity(estate.Character, actor))
         {
-            actor.OutputHandler.Send("That is not an active will estate.");
-            return;
-        }
-
-        if (estate.Character != actor && !CanManageEstate(actor, estate))
-        {
-            actor.OutputHandler.Send("You are not authorised to alter that will.");
+            actor.OutputHandler.Send("There is no such will available to you.");
             return;
         }
 
@@ -8262,7 +8366,11 @@ The syntax for this command is as follows:
         List<IEstatePayout> payouts = actor.Gameworld.Estates
             .Where(x => specificEstate == null ? x.EconomicZone == zone : x.Id == specificEstate.Id)
             .SelectMany(x => x.Payouts)
-            .Where(x => !x.IsCollected && x.Recipient == actor)
+            .Where(x => !x.IsCollected &&
+                (x.Recipient is ICharacter person && CharacterInstanceIdentityComparer.SameIdentity(person, actor) ||
+                 x.Recipient is IClan clan && actor.ClanMemberships.Any(m => !m.IsArchivedMembership && m.Clan == clan &&
+                     (m.NetPrivileges.HasFlag(ClanPrivilegeType.CanManageBankAccounts) ||
+                      m.NetPrivileges.HasFlag(ClanPrivilegeType.CanManageEstates)))))
             .ToList();
         if (!payouts.Any())
         {
@@ -8273,8 +8381,28 @@ The syntax for this command is as follows:
         }
 
         IEconomicZone payoutZone = specificEstate?.EconomicZone ?? zone;
+        var civilPayout = payouts.FirstOrDefault(x => MudSharp.Economy.Estates.Estate.CivilCase(x.Estate) != null);
+        if (civilPayout != null)
+        {
+            payouts = payouts.Where(x => x.Estate.Id == civilPayout.Estate.Id &&
+                x.Recipient.FrameworkItemEquals(civilPayout.Recipient.Id, civilPayout.Recipient.FrameworkItemType)).ToList();
+        }
+
         decimal total = payouts.Sum(x => x.Amount);
         if (!CashPayment.TryPrepareCoins(payoutZone.Currency, total, actor, out var payoutCoins)) return;
+
+        if (civilPayout?.Estate is Estate civilEstate)
+        {
+            if (!civilEstate.CollectCivilPayout(actor, payouts, payoutCoins))
+            {
+                actor.OutputHandler.Send("That payment could not be completed. Your payout remains available for collection.");
+                return;
+            }
+
+            actor.OutputHandler.Send(
+                $"Probate pays out {payoutZone.Currency.Describe(total, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()} from {payouts.Count.ToString("N0", actor).ColourValue()} estate payout(s).");
+            return;
+        }
 
         MudDateTime now = payoutZone.FinancialPeriodReferenceCalendar.CurrentDateTime;
         foreach (IEstatePayout payout in payouts)
@@ -8306,7 +8434,9 @@ The syntax for this command is as follows:
             return;
         }
 
-        List<IEstate> estates = actor.Gameworld.Estates.Where(x => CanViewEstate(actor, x)).ToList();
+        List<IEstate> estates = actor.Gameworld.Estates
+            .Where(x => actor.IsAdministrator() || x.EconomicZone.ProbateOfficeRooms.Contains(actor.Location))
+            .Where(x => CanViewEstate(actor, x)).ToList();
         if (!estates.Any())
         {
             actor.OutputHandler.Send("There are no estates available for you to review.");
@@ -8320,23 +8450,17 @@ The syntax for this command is as follows:
             {
                 estate.Id.ToString("N0", actor),
                 estate.Character != null
-                    ? estate.Character.PersonalName.GetName(NameStyle.FullName)
+                    ? CivilProtection.PublicName(estate.Character)
                     : "Unknown",
                 estate.EconomicZone.Name,
-                estate.EstateStatus.DescribeEnum(),
-                estate.Claims.Count().ToString("N0", actor),
-                estate.Assets.Count().ToString("N0", actor),
-                estate.Inheritor == null ? "Zone Default" : DescribeFrameworkItem(actor, estate.Inheritor)
+                estate.EstateStatus.DescribeEnum()
             },
             new List<string>
             {
                 "ID",
                 "Deceased",
                 "Zone",
-                "Status",
-                "Claims",
-                "Assets",
-                "Heir"
+                "Status"
             },
             actor,
             Telnet.Yellow));
@@ -8368,6 +8492,54 @@ The syntax for this command is as follows:
             return;
         }
 
+        if (!EnsureEstateOffice(actor, estate))
+        {
+            return;
+        }
+
+        if (!CanSeeEstateDetails(actor, estate))
+        {
+            var name = estate.Character == null ? "Unknown" : CivilProtection.PublicName(estate.Character);
+            var result = new StringBuilder();
+            result.AppendLine($"Estate #{estate.Id.ToString("N0", actor)}".GetLineWithTitle(actor, Telnet.Yellow, Telnet.BoldWhite));
+            result.AppendLine($"Deceased: {name.ColourName()}");
+            result.AppendLine($"Status: {DescribeEstateStatus(estate.EstateStatus)}");
+            if (estate.EstateStatus == EstateStatus.ClaimPhase && estate.FinalisationDate != null)
+            {
+                result.AppendLine($"Claims close: {estate.FinalisationDate.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()}");
+            }
+
+            if (MudSharp.Economy.Estates.Estate.CivilCase(estate) is { Initialised: false })
+            {
+                result.AppendLine("The notary is reconciling the intake.");
+            }
+            else if (MudSharp.Economy.Estates.Estate.IsCivilHold(estate))
+            {
+                result.AppendLine("The case is held for review.");
+            }
+
+            foreach (var claim in estate.Claims.Where(x => x.Claimant is ICharacter claimant &&
+                         CharacterInstanceIdentityComparer.SameIdentity(claimant, actor)))
+            {
+                if (MudSharp.Economy.Estates.Estate.CivilCase(estate)?.EvidenceClaimLinks.TryGetValue(claim.Id, out var linkedId) == true)
+                {
+                    result.AppendLine($"Your evidence claim #{claim.Id.ToString("N0", actor)} was linked to claim #{linkedId.ToString("N0", actor)}.");
+                }
+                else
+                {
+                    result.AppendLine($"Your claim #{claim.Id.ToString("N0", actor)} has status {claim.Status.DescribeEnum()}.");
+                    if (!string.IsNullOrWhiteSpace(claim.StatusReason))
+                    {
+                        result.AppendLine($"Ruling: {claim.StatusReason}");
+                    }
+                }
+            }
+
+            result.AppendLine("The notary keeps the estate's property, accounts and other claims private.");
+            actor.OutputHandler.Send(result.ToString());
+            return;
+        }
+
         StringBuilder sb = new();
         IAuctionHouse auctionHouse = estate.EconomicZone.EstateAuctionHouse;
         List<AuctionItem> activeLots = ActiveEstateAuctionLots(estate).ToList();
@@ -8383,6 +8555,28 @@ The syntax for this command is as follows:
         sb.AppendLine($"Inheritor: {(estate.Inheritor == null ? "Zone Default".ColourValue() : DescribeFrameworkItem(actor, estate.Inheritor))}");
         sb.AppendLine($"Estate Auction House: {(auctionHouse == null ? "None Configured".ColourError() : auctionHouse.Name.ColourName())}");
         sb.AppendLine($"Estate Started: {estate.EstateStartTime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()}");
+        if (MudSharp.Economy.Estates.Estate.CivilCase(estate) is { } civilCase)
+        {
+            if (!civilCase.Initialised)
+            {
+                sb.AppendLine("Intake incomplete. Reconcile the inventory, then use estate recover with a reason.".ColourError());
+            }
+
+            if (civilCase.HeldForRevival)
+            {
+                sb.AppendLine("Review required. This case is held following a revival.".ColourError());
+            }
+
+            if (estate.Claims.Any(x => x.Status == ClaimStatus.NotAssessed))
+            {
+                sb.AppendLine("Review required. One or more claims await a ruling.".ColourError());
+            }
+
+            if (civilCase.LastRuling != null)
+            {
+                sb.AppendLine($"Last ruling: {civilCase.LastRuling}");
+            }
+        }
         if (estate.FinalisationDate != null)
         {
             sb.AppendLine($"Finalisation Date: {estate.FinalisationDate.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()}");
@@ -8417,7 +8611,7 @@ The syntax for this command is as follows:
                 estate.EconomicZone.Currency.Describe(
                     asset.IsLiquidated
                         ? asset.LiquidatedValue ?? 0.0M
-                        : asset.AssumedValue,
+                        : DefaultEstateReservePrice(estate, asset),
                     CurrencyDescriptionPatternType.ShortDecimal)
             },
             new List<string>
@@ -8606,15 +8800,56 @@ The syntax for this command is as follows:
             return;
         }
 
-        if (estate.EstateStatus != EstateStatus.ClaimPhase)
+        if (estate.EstateStatus == EstateStatus.EstateWill)
         {
             actor.OutputHandler.Send("That estate is not currently accepting claims.");
+            return;
+        }
+
+        if (!EnsureEstateOffice(actor, estate))
+        {
+            return;
+        }
+
+        if (MudSharp.Economy.Estates.Estate.CivilCase(estate) is { Initialised: false } ||
+            MudSharp.Economy.Estates.Estate.IsCivilHold(estate) ||
+            estate.EstateStatus != EstateStatus.ClaimPhase ||
+            estate.FinalisationDate != null &&
+            estate.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime >= estate.FinalisationDate)
+        {
+            actor.OutputHandler.Send("That estate is not currently accepting claims.");
+            return;
+        }
+
+        if (MudSharp.Economy.Estates.Estate.CivilCase(estate) != null &&
+            ss.PeekSpeech().EqualTo("evidence"))
+        {
+            ss.PopSpeech();
+            if (ss.IsFinished)
+            {
+                actor.OutputHandler.Send("Describe the item and the evidence supporting your claim.");
+                return;
+            }
+
+            if (estate is not Estate native || !native.SubmitCivilClaim(actor, 0M, ss.SafeRemainingArgument, null, true))
+            {
+                actor.OutputHandler.Send("Your evidence claim could not be submitted.");
+                return;
+            }
+
+            actor.OutputHandler.Send("Your evidence claim has been submitted for private review.");
             return;
         }
 
         if (ss.PeekSpeech().EqualToAny("asset", "item", "property", "account", "bankaccount"))
         {
             ss.PopSpeech();
+            if (MudSharp.Economy.Estates.Estate.CivilCase(estate) != null && !CanManageEstate(actor, estate))
+            {
+                actor.OutputHandler.Send("Use estate claim <id> evidence <description> to submit item evidence privately.");
+                return;
+            }
+
             if (ss.IsFinished)
             {
                 actor.OutputHandler.Send("Which asset from that estate do you want to claim?");
@@ -8628,6 +8863,15 @@ The syntax for this command is as follows:
                 return;
             }
 
+            if (estate.Claims.Any(x => x.Status == ClaimStatus.NotAssessed &&
+                    x.Claimant is ICharacter claimant &&
+                    CharacterInstanceIdentityComparer.SameIdentity(claimant, actor) &&
+                    x.TargetItem != null && x.TargetItem.FrameworkItemEquals(asset.Asset.Id, asset.Asset.FrameworkItemType)))
+            {
+                actor.OutputHandler.Send("You already have an unassessed claim for that asset.");
+                return;
+            }
+
             if (ss.IsFinished)
             {
                 actor.OutputHandler.Send("What is the reason for your claim?");
@@ -8635,8 +8879,19 @@ The syntax for this command is as follows:
             }
 
             string assetReason = ss.SafeRemainingArgument;
-            estate.AddClaim(new EstateClaim(estate, actor, Math.Max(0.0M, asset.AssumedValue), assetReason, ClaimStatus.NotAssessed, false,
-                asset.Asset));
+            if (estate is Estate civilEstate && MudSharp.Economy.Estates.Estate.CivilCase(estate) != null)
+            {
+                if (!civilEstate.SubmitCivilClaim(actor, Math.Max(0M, civilEstate.CivilAssetValue(asset)), assetReason, asset, false))
+                {
+                    actor.OutputHandler.Send("Your claim could not be submitted.");
+                    return;
+                }
+            }
+            else
+            {
+                estate.AddClaim(new EstateClaim(estate, actor, Math.Max(0.0M, asset.AssumedValue), assetReason, ClaimStatus.NotAssessed, false,
+                    asset.Asset));
+            }
             actor.OutputHandler.Send(
                 $"You submit a claim against asset #{asset.Id.ToString("N0", actor)} on estate #{estate.Id.ToString("N0", actor)}.");
             return;
@@ -8662,7 +8917,18 @@ The syntax for this command is as follows:
         }
 
         string reason = ss.SafeRemainingArgument;
-        estate.AddClaim(new EstateClaim(estate, actor, amount, reason, ClaimStatus.NotAssessed, false));
+        if (estate is Estate cashEstate && MudSharp.Economy.Estates.Estate.CivilCase(estate) != null)
+        {
+            if (!cashEstate.SubmitCivilClaim(actor, amount, reason, null, false))
+            {
+                actor.OutputHandler.Send("Your claim could not be submitted.");
+                return;
+            }
+        }
+        else
+        {
+            estate.AddClaim(new EstateClaim(estate, actor, amount, reason, ClaimStatus.NotAssessed, false));
+        }
         actor.OutputHandler.Send(
             $"You submit a claim against estate #{estate.Id.ToString("N0", actor)} for {estate.EconomicZone.Currency.Describe(amount, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}.");
     }
@@ -8693,6 +8959,12 @@ The syntax for this command is as follows:
             return;
         }
 
+        if (estate.EstateStatus is not (EstateStatus.ClaimPhase or EstateStatus.Liquidating))
+        {
+            actor.OutputHandler.Send("Claims can only be assessed on an open estate.");
+            return;
+        }
+
         if (ss.IsFinished)
         {
             actor.OutputHandler.Send($"Which claim do you want to {(approve ? "approve" : "reject")}?");
@@ -8709,6 +8981,26 @@ The syntax for this command is as follows:
         if (claim == null)
         {
             actor.OutputHandler.Send("That estate has no such claim.");
+            return;
+        }
+
+        var civil = MudSharp.Economy.Estates.Estate.CivilCase(estate) != null;
+        if (civil && MudSharp.Economy.Lending.LoanService.IsEstateLoanClaim(claim))
+        {
+            actor.OutputHandler.Send("A verified lending claim must be reviewed through the lender's recovery process.");
+            return;
+        }
+        if (civil && ss.IsFinished)
+        {
+            actor.OutputHandler.Send("Record a reason for the ruling.");
+            return;
+        }
+
+        if (civil &&
+            (claim.Claimant is ICharacter claimant && CharacterInstanceIdentityComparer.SameIdentity(claimant, actor) ||
+             claim.Claimant is IClan clan && actor.ClanMemberships.Any(x => !x.IsArchivedMembership && x.Clan == clan)))
+        {
+            actor.OutputHandler.Send("You have an interest in that claim. Another authorised officer must rule on it.");
             return;
         }
 
@@ -8739,11 +9031,152 @@ The syntax for this command is as follows:
             }
         }
 
-        claim.Status = approve ? ClaimStatus.Approved : ClaimStatus.Rejected;
-        claim.StatusReason = ss.IsFinished ? null : ss.SafeRemainingArgument;
-        estate.UpdateClaim(claim);
+        var reason = ss.IsFinished ? null : ss.SafeRemainingArgument;
+        if (civil && estate is Estate native)
+        {
+            if (!native.AssessCivilClaim(actor, claim, approve, reason))
+            {
+                actor.OutputHandler.Send("That ruling cannot be recorded in the estate's present state.");
+                return;
+            }
+        }
+        else
+        {
+            claim.Status = approve ? ClaimStatus.Approved : ClaimStatus.Rejected;
+            claim.StatusReason = reason;
+            estate.UpdateClaim(claim);
+        }
         actor.OutputHandler.Send(
             $"You {(approve ? "approve" : "reject")} claim #{claim.Id.ToString("N0", actor)} on estate #{estate.Id.ToString("N0", actor)}.");
+    }
+
+    private static void EstateCivilRuling(ICharacter actor, StringStack ss, string action)
+    {
+        if (ss.IsFinished)
+        {
+            actor.OutputHandler.Send("Which estate do you want to review?");
+            return;
+        }
+
+        var estate = GetEstateById(actor, ss.PopSpeech());
+        if (estate is not Estate native || !CanManageEstate(actor, estate) ||
+            !EnsureEstateOffice(actor, estate) || MudSharp.Economy.Estates.Estate.CivilCase(estate) == null)
+        {
+            actor.OutputHandler.Send("You cannot review that estate.");
+            return;
+        }
+
+        bool recorded;
+        switch (action)
+        {
+            case "value":
+                if (ss.IsFinished || GetEstateAssetById(estate, ss.PopSpeech()) is not { } asset ||
+                    ss.IsFinished || !estate.EconomicZone.Currency.TryGetBaseCurrency(ss.PopSpeech(), out var value) ||
+                    ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("Use estate value <estate> <asset> <amount> <reason>.");
+                    return;
+                }
+
+                recorded = native.SetCivilValuation(asset, value, actor, ss.SafeRemainingArgument);
+                break;
+            case "declare":
+                if (ss.IsFinished || !long.TryParse(ss.PopSpeech(), out var itemId) || ss.IsFinished ||
+                    actor.Gameworld.TryGetItem(itemId, true) is not { } item)
+                {
+                    actor.OutputHandler.Send("Use estate declare <estate> <item-id> <reason>.");
+                    return;
+                }
+
+                recorded = native.DeclareCivilItem(item, actor, ss.SafeRemainingArgument);
+                break;
+            case "exclude":
+                if (ss.IsFinished || GetEstateAssetById(estate, ss.PopSpeech()) is not { } excluded || ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("Use estate exclude <estate> <asset> <reason>.");
+                    return;
+                }
+
+                recorded = native.ExcludeCivilAsset(excluded, actor, ss.SafeRemainingArgument);
+                break;
+            case "setheir":
+                if (ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("Use estate setheir <estate> <character|clan> <who> <reason>.");
+                    return;
+                }
+
+                var type = ss.PopForSwitch();
+                if (ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("Specify a beneficiary.");
+                    return;
+                }
+
+                IFrameworkItem beneficiary = type switch
+                {
+                    "character" or "char" => GetCharacterByIdOrName(actor, ss.PopSpeech()),
+                    "clan" => GetClanByIdOrName(actor, ss.PopSpeech()),
+                    _ => null
+                };
+                if (beneficiary == null || ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("Specify a character or clan and a reason.");
+                    return;
+                }
+
+                recorded = native.SetCivilInheritor(beneficiary, actor, ss.SafeRemainingArgument);
+                break;
+            case "linkclaim":
+                if (ss.IsFinished || !long.TryParse(ss.PopSpeech(), out var claimId) ||
+                    ss.IsFinished || GetEstateAssetById(estate, ss.PopSpeech()) is not { } linkedAsset || ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("Use estate linkclaim <estate> <claim> <asset> <reason>.");
+                    return;
+                }
+
+                recorded = native.LinkCivilEvidence(actor, claimId, linkedAsset, ss.SafeRemainingArgument);
+                break;
+            case "recover":
+                if (ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("Confirm the inventory and record a reason for recovery.");
+                    return;
+                }
+
+                recorded = native.RecoverCivilIntake(actor, ss.SafeRemainingArgument);
+                break;
+            case "reconcile":
+                if (!actor.IsAdministrator() || ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("An independent administrator must confirm the revival and give a reason.");
+                    return;
+                }
+
+                recorded = native.ReconcileRevival(actor, ss.SafeRemainingArgument);
+                if (!recorded)
+                {
+                    actor.OutputHandler.Send("The revival cannot be reconciled. Check the living character, claims, titles, loans, sales and payments.");
+                    return;
+                }
+                break;
+            case "resolve":
+            case "releasehold":
+                if (ss.IsFinished)
+                {
+                    actor.OutputHandler.Send("Record the reason for the ruling.");
+                    return;
+                }
+
+                recorded = native.RecordCivilRuling(actor, ss.SafeRemainingArgument,
+                    action == "releasehold", action == "resolve");
+                break;
+            default:
+                return;
+        }
+
+        actor.OutputHandler.Send(recorded ? "The ruling has been recorded." :
+            "That ruling cannot be recorded in the estate's present state.");
     }
 
     private static void EstateAuctionAsset(ICharacter actor, StringStack ss, bool relist)
@@ -9016,7 +9449,23 @@ The syntax for this command is as follows:
 
 	#3morgue list#0 - lists corpses and reclaimable belongings held by this morgue
 	#3morgue claim corpse <which>#0 - releases a corpse from morgue storage to this office
-	#3morgue claim item <which>#0 - releases one of your owned items from a belongings bundle";
+	#3morgue claim item <which>#0 - releases an article you own or may collect for your clan
+
+Where the town provides civilian bearers:
+	#3morgue admit <corpse>#0 - hand over a body you have brought to the desk
+	#3morgue reports#0 - check outstanding collections and the reasons for delays
+	#3morgue nominate <person|none>#0 - name the person who may arrange your funeral
+	#3morgue delegate <body number> <person>#0 - authorise a funeral representative
+	#3morgue vigil <body number> <days>#0 - arrange a vigil before charitable burial
+	#3morgue shroud [body number]#0 - collect one shroud for an identified funeral
+	#3morgue history <body number>#0 - review receipts as an officer
+	#3morgue identify <body number> <public name>#0 - correct a public entry as a registrar
+	#3morgue hold <body number> <days> <reason>#0 - enter a dated judicial hold
+	#3morgue releasehold <body number> <reason>#0 - lift a judicial hold
+	#3morgue retry <body number>#0 - reopen a blocked collection
+
+Use #3report body <corpse>#0 in the street. Funeral authority gives no title to personal effects.
+Administrators can use #3morgue policy#0 to set up a civilian service.";
 
     [PlayerCommand("Morgue", "morgue")]
     [RequiredCharacterState(CharacterState.Conscious)]
@@ -9024,12 +9473,24 @@ The syntax for this command is as follows:
     [HelpInfo("morgue", MorgueHelp, AutoHelp.HelpArgOrNoArg)]
     protected static void Morgue(ICharacter actor, string command)
     {
-        if (!EnsureMorgueOffice(actor, out IEconomicZone zone))
-        {
-            return;
-        }
+		var ss = new StringStack(command.RemoveFirstWord());
+		if (ss.PeekSpeech().EqualTo("policy"))
+		{
+			ss.PopSpeech();
+			MortuaryPolicy(actor, ss);
+			return;
+		}
 
-        StringStack ss = new(command.RemoveFirstWord());
+		if (!EnsureMorgueOffice(actor, out IEconomicZone zone))
+		{
+			return;
+		}
+		if (MortuaryService.Office(zone) is { } office)
+		{
+			CivilMorgue(actor, zone, office, ss);
+			return;
+		}
+
         switch (ss.PopForSwitch())
         {
             case "list":
@@ -9777,8 +10238,8 @@ Note: There may be additional properties that can be edited depending on the typ
                 job.Changed = true;
             }
 
-            DecimalCounter<ICurrency> jobOwed = job.BackpayOwed;
-            if (jobOwed.Any())
+			var jobOwed = job.BackpayOwed.Where(x => x.Value > 0M).ToList();
+			if (jobOwed.Count > 0)
             {
                 string employer = job.Listing.Employer is ICharacter ch
                     ? ch.PersonalName.GetName(NameStyle.FullName).ColourCharacter()
@@ -11769,7 +12230,7 @@ The syntax for this command is as follows:
 
     #region Shoppers
 
-    public const string ShopperHelp = @"The #3shopper#0 command is used to build and edit shoppers, which are virtual customers that patronise stores and inject money into the economy.
+    public const string ShopperHelp = @"Use #3shopper#0 to build virtual customers. Simple and population shoppers provide background spending. A #3wage#0 shopper spends settled household funds under a #3wagegroup#0 mandate.
 
 The syntax for this command is as follows:
 
@@ -11781,7 +12242,7 @@ The syntax for this command is as follows:
 	#3shopper types#0 - view a list of types
 	#3shopper typehelp <type>#0 - show the help file for a type
 	#3shopper log <which>#0 - view a log of activity for a particular shopper
-	#3shopper run <id|exact name>#0 - run one extra purchase visit now without changing the schedule
+	#3shopper run <id|exact name>#0 - run an extra visit or retry an interrupted wage visit this game day
 	#3shopper set name <name>#0 - renames the shopper
 	#3shopper set economiczone <which>#0 - changes the economic zone
 	#3shopper set interval every <x> hours|days|weekdays|weeks|months|years <offset>#0 - sets the interval

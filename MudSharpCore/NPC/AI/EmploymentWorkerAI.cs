@@ -775,7 +775,7 @@ public class EmploymentWorkerAI : PathingAIBase
 		if (task is null)
 		{
 			var pendingTasks = host.TaskBoard.ActiveTasks
-			                       .Where(x => x.Status == EmploymentTaskStatus.Pending)
+			                       .Where(x => x.Status == EmploymentTaskStatus.Pending && !PublicSupply.Held(x))
 			                       .OrderByDescending(x => x.Priority)
 			                       .ThenBy(x => x.DueAt ?? DateTimeOffset.MaxValue)
 			                       .ThenBy(x => x.CreatedAt)
@@ -956,7 +956,7 @@ public class EmploymentWorkerAI : PathingAIBase
 		IEmploymentActiveTask? best = null;
 		foreach (var task in host.TaskBoard.ActiveTasks)
 		{
-			if (task.Status != EmploymentTaskStatus.Pending || best is not null && !IsHigherPriorityTask(task, best))
+			if (task.Status != EmploymentTaskStatus.Pending || PublicSupply.Held(task) || best is not null && !IsHigherPriorityTask(task, best))
 			{
 				continue;
 			}

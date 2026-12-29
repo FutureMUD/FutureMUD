@@ -1,3 +1,4 @@
+using MudSharp.Economy.Civil;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
@@ -197,6 +198,7 @@ public abstract class CrimeTargetedPatrolStrategyBase : ArmedPatrolStrategy, ICr
 		return patrol.TargetCrime is not null &&
 		       patrol.TargetCrime.IsKnownCrime &&
 		       !patrol.TargetCrime.HasBeenFinalised &&
+               !MunicipalService.IsReleasedOnSummons(Gameworld, patrol.TargetCrime) &&
 		       patrol.TargetCrime.CrimeLocation is not null;
 	}
 

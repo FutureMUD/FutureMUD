@@ -1,6 +1,7 @@
 #nullable enable
 using MudSharp.Character;
 using MudSharp.Framework;
+using MudSharp.Magic.Powers;
 using MudSharp.Models;
 using System;
 using System.Collections.Generic;
@@ -127,9 +128,14 @@ internal sealed partial class InfluenceService
 		return terms;
 	}
 
+	// A native power owns discovery and help for a bound rite. Neither of the
+	// legacy lists may expose the rite or grant the office-only school command.
+	private bool ListsRite(Scale scale, ICharacter actor, string key, InfluenceRite rite) =>
+		KnowsRite(actor, rite) && (rite.SchoolId is null ||
+			_world.MagicPowers?.OfType<MinistryPower>().Any(power => power.Binds(scale.Row.Id, key)) != true);
+
 	internal IEnumerable<string> KnownRites(Scale scale, ICharacter actor) => scale.Rules.Rites
-		.Where(x => KnowsRite(actor, x.Value) && (x.Value.SchoolId is null ||
-			_world.MagicPowers?.OfType<MudSharp.Magic.Powers.MinistryPower>().Any(power => power.Binds(scale.Row.Id, x.Key)) != true))
+		.Where(x => ListsRite(scale, actor, x.Key, x.Value))
 		.Select(x => $"{x.Key.ColourCommand()}  {DescribeRite(x.Value, actor)}")
 		.Concat(ExerciseInstructions(scale, actor));
 
@@ -137,7 +143,7 @@ internal sealed partial class InfluenceService
 		from scale in _scales.Values
 		where scale.Active && scale.Applies(actor)
 		from entry in scale.Rules.Rites
-		where entry.Value.SchoolId == schoolId && KnowsRite(actor, entry.Value)
+		where entry.Value.SchoolId == schoolId && ListsRite(scale, actor, entry.Key, entry.Value)
 		select (scale.Row.Name, entry.Key, entry.Value);
 
 	internal string Personal(ICharacter actor)

@@ -161,8 +161,7 @@ The syntax is:
         void Action(string text)
         {
             actor.OutputHandler.Handle(
-                new EmoteOutput(new Emote($"@ check|checks {(CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, target) ? "&0's own" : "$0's")} vitals.", actor,
-                    target)));
+                new EmoteOutput(new Emote("@ check|checks $1=0's vitals.", actor, actor, target)));
             string breathingDescription = target.IsBreathing ? "breathing" : "not breathing";
             double bloodRatio = target.Body.CurrentBloodVolumeLitres / target.Body.TotalBloodVolumeLitres;
             double heartFunction =
@@ -345,7 +344,7 @@ The syntax is:
             if (target.WillingToPermitMedicalIntervention(actor))
             {
                 actor.OutputHandler.Handle(new EmoteOutput(
-                    new Emote($"@ begin|begins attempting to relocate $0's {bone.FullDescription()}.", actor, target)));
+                    new Emote($"@ begin|begins attempting to relocate $1=0's {bone.FullDescription()}.", actor, actor, target)));
                 actor.AddEffect(new RelocatingBone(actor, target, bone), RelocatingBone.EffectDuration);
                 return;
             }
@@ -378,7 +377,7 @@ The syntax is:
                     }
 
                     actor.OutputHandler.Handle(new EmoteOutput(
-                        new Emote($"@ begin|begins attempting to relocate $0's {bone.FullDescription()}.", actor,
+                        new Emote($"@ begin|begins attempting to relocate $1=0's {bone.FullDescription()}.", actor, actor,
                             target)));
                     actor.AddEffect(new RelocatingBone(actor, target, bone), RelocatingBone.EffectDuration);
                     return;
@@ -456,7 +455,7 @@ The syntax is:
             return;
         }
 
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins tending to $0's bleeding wounds.", actor,
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins tending to $1=0's bleeding wounds.", actor, actor,
             target)));
         actor.AddEffect(new Binding(actor, target), Binding.DurationFor(actor.Gameworld));
     }
@@ -587,8 +586,8 @@ Options:
                         (bool canStillClean, CleaningWounds.PeekCanCleanReason stillReason) = CleaningWounds.PeekCanClean(actor, target, severity, useItems);
                         if (canStillClean)
                         {
-                            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins cleaning $0's wounds.",
-                                actor, target)));
+                            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins cleaning $1=0's wounds.",
+                                actor, actor, target)));
                             actor.AddEffect(new CleaningWounds(actor, target, severity, useItems), CleaningWounds.EffectDuration);
                             return;
                         }
@@ -623,7 +622,7 @@ Options:
             }
 
             actor.OutputHandler.Handle(
-                new EmoteOutput(new Emote("@ begin|begins cleaning $0's wounds.", actor, target)));
+                new EmoteOutput(new Emote("@ begin|begins cleaning $1=0's wounds.", actor, actor, target)));
             actor.AddEffect(new CleaningWounds(actor, target, severity, useItems), CleaningWounds.EffectDuration);
             return;
         }
@@ -773,7 +772,7 @@ The syntax is:
                             return;
                     }
 
-                    actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins suturing $0's wounds.", actor,
+                    actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins suturing $1=0's wounds.", actor, actor,
                         target)));
                     actor.AddEffect(new Suturing(actor, target), Suturing.EffectDuration);
                 },
@@ -796,7 +795,7 @@ The syntax is:
             return;
         }
 
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins suturing $0's wounds.", actor, target)));
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins suturing $1=0's wounds.", actor, actor, target)));
         actor.AddEffect(new Suturing(actor, target), Suturing.EffectDuration);
     }
 
@@ -897,9 +896,7 @@ The syntax is:
         }
 
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-            CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, target)
-                ? "@ begin|begins tending to @'s wounds."
-                : "@ begin|begins tending to $1's wounds.",
+            "@ begin|begins tending to $1=0's wounds.",
             actor, actor, target)));
         actor.AddEffect(new TendingWounds(actor, target), TendingWounds.EffectDuration);
     }
@@ -1165,7 +1162,7 @@ The syntaxes available include:
 
                     actor.AddEffect(new RepairingWounds(actor, target, kit, worstFirst),
                         RepairingWounds.EffectDuration(kit.Echoes.Count()));
-                    actor.OutputHandler.Send(new EmoteOutput(new Emote("@ begin|begins to repair damage to $1 with $2.",
+                    actor.OutputHandler.Send(new EmoteOutput(new Emote("@ begin|begins to repair damage to $1=0 with $2.",
                         actor, actor, target, kit.Parent)));
                 },
                 ExpireAction = () =>
@@ -1189,7 +1186,7 @@ The syntaxes available include:
 
         actor.AddEffect(new RepairingWounds(actor, target, kit, worstFirst),
             RepairingWounds.EffectDuration(kit.Echoes.Count()));
-        actor.OutputHandler.Send(new EmoteOutput(new Emote("@ begin|begins to repair damage to $1 with $2.", actor,
+        actor.OutputHandler.Send(new EmoteOutput(new Emote("@ begin|begins to repair damage to $1=0 with $2.", actor,
             actor, target, kit.Parent)));
     }
 
@@ -1289,7 +1286,7 @@ The syntax is:
             }
 
             actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-                $"@ finish|finishes removing $2 from {targetWound.Wound.Describe(WoundExaminationType.Look, Outcome.MajorPass)} on $1's {targetWound.Wound.Bodypart.FullDescription()}.",
+                $"@ finish|finishes removing $2 from {targetWound.Wound.Describe(WoundExaminationType.Look, Outcome.MajorPass)} on $1=0's {targetWound.Wound.Bodypart.FullDescription()}.",
                 actor, actor, target, targetLodged)));
             ICheck check = actor.Gameworld.GetCheck(CheckType.RemoveLodgedObjectCheck);
             CheckOutcome result = check.Check(actor, targetWound.Consequence?.DifficultyToRemove ?? Difficulty.Normal,
@@ -1327,11 +1324,11 @@ The syntax is:
         void BeginRemove()
         {
             CharacterActionWithTarget effect = new(actor, target, perceivable => RemoveLodged(),
-                "dislodging an item from a wound", "@ stop|stops dislodging an item from $1's wound",
-                "@ cannot move because #0 are|is dislodging an item from $1's wound", new[] { "general", "movement" },
-                "dislodging an item from $1's wound");
+                "dislodging an item from a wound", "@ stop|stops dislodging an item from $1=0's wound",
+                "@ cannot move because #0 are|is dislodging an item from $1=0's wound", new[] { "general", "movement" },
+                "dislodging an item from $1=0's wound");
             actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-                $"@ begin|begins to work on removing $2 from {targetWound.Wound.Describe(WoundExaminationType.Look, Outcome.MajorPass)} on $1's {targetWound.Wound.Bodypart.FullDescription()}.",
+                $"@ begin|begins to work on removing $2 from {targetWound.Wound.Describe(WoundExaminationType.Look, Outcome.MajorPass)} on $1=0's {targetWound.Wound.Bodypart.FullDescription()}.",
                 actor, actor, target, targetLodged)));
             actor.AddEffect(effect, TimeSpan.FromSeconds(30));
         }
@@ -2524,7 +2521,7 @@ Your options are to name the specific bodypart, #3random#0 for a random part, #3
 
 
             StringBuilder sb = new();
-            sb.Append($"@ wound|wounds $0 for {damage.Colour(Telnet.Red)}d|{stun.Colour(Telnet.BoldCyan)}s|{pain.Colour(Telnet.Magenta)}p {damageType.Describe().ColourValue()}");
+            sb.Append($"@ wound|wounds $1=0 for {damage.Colour(Telnet.Red)}d|{stun.Colour(Telnet.BoldCyan)}s|{pain.Colour(Telnet.Magenta)}p {damageType.Describe().ColourValue()}");
             if (!wounds.Any())
             {
                 sb.Append(", but don't|doesn't cause any wounds.");
@@ -2544,7 +2541,7 @@ Your options are to name the specific bodypart, #3random#0 for a random part, #3
             }
             actor.OutputHandler.Handle(
                 new EmoteOutput(
-                    new Emote(sb.ToString(), actor, target), flags: OutputFlags.WizOnly));
+                    new Emote(sb.ToString(), actor, actor, target), flags: OutputFlags.WizOnly));
             woundable.CheckHealthStatus();
             if (lodged != null && wounds.Any(x => x.Lodged == lodged))
             {
@@ -2971,7 +2968,7 @@ The syntax is:
         }
 
         actor.OutputHandler.Handle(
-            new EmoteOutput(new Emote($"@ {verb} $0's {targetBodypart.ShortDescription()}!", actor, target.Perceivable)));
+            new EmoteOutput(new Emote($"@ {verb} $1=0's {targetBodypart.ShortDescription()}!", actor, actor, target.Perceivable)));
 
         if (item != null)
         {
@@ -3021,7 +3018,7 @@ The syntax is:
         {
             target.Body.RestoreAllBodypartsOrgansAndBones();
             actor.OutputHandler.Handle(
-                new EmoteOutput(new Emote($"@ restore|restores all of $0's severed bodyparts, organs and bones!", actor,
+                new EmoteOutput(new Emote($"@ restore|restores all of $1=0's severed bodyparts, organs and bones!", actor, actor,
                     target.Perceivable)));
             return;
         }
@@ -3062,7 +3059,7 @@ The syntax is:
         }
 
         actor.OutputHandler.Handle(
-            new EmoteOutput(new Emote($"@ restore|restores $0's severed {targetBodypart.ShortDescription()}!", actor,
+            new EmoteOutput(new Emote($"@ restore|restores $1=0's severed {targetBodypart.ShortDescription()}!", actor, actor,
                 target.Perceivable)));
     }
 
@@ -3456,7 +3453,7 @@ The syntax is:
 
         target.Body.CurrentBloodVolumeLitres = target.Body.TotalBloodVolumeLitres * percentage;
         actor.OutputHandler.Send(new EmoteOutput(new Emote(
-            $"@ set|sets $1's blood percentage to {percentage.ToString("P3", actor).ColourValue()}.", actor, actor,
+            $"@ set|sets $1=0's blood percentage to {percentage.ToString("P3", actor).ColourValue()}.", actor, actor,
             target)));
         target.Body.StartHealthTick();
         target.Body.CheckHealthStatus();

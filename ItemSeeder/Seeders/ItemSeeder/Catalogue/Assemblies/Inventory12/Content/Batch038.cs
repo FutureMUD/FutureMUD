@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "earlymodern_ming_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "60dd468ace845d2ac7d7183e5829faeb55e0ee4ee727e6f24e0d86b69c29b0aa"),
 		new("item", "earlymodern_mughal_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f0a01dcbe0ab82c4cfbdcfdb946177553c0b2b9a6ed5518276028fda95751e6"),
 		new("item", "earlymodern_northamerican_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce8666e44fdf032442c063b8c6abccb41f187941aad511e654da2805d86094c4"),
 		new("item", "earlymodern_northamerican_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0f5ebc2f110e4932937773f498b8ee30c1383130197d49e8cca45497df549e3"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "industrial_clothing_footwear_uniforms_0027_reinforced_socks", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c151136ddcedb6c747a1ac86a106e447ec124ada48d25180e3ccb9db6896ca17"),
 		new("item", "industrial_clothing_footwear_uniforms_0033_compact_shirt", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "78b9a930258ee7421902f8fd36c19142b2999f5754a55e56d37da78cd5d4d38c"),
 		new("item", "industrial_clothing_footwear_uniforms_0036_compact_dress", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b2551173bb37fdde6db7ca51221d87445f7c3f748614acec95726e955b59884"),
-		new("item", "industrial_clothing_footwear_uniforms_0039_compact_gloves", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a1a552ec7f328e38d0604999002bcacb31f560f7322939e96a67cecf85002a4"),
 	];
 }

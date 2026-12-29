@@ -18,7 +18,7 @@ namespace MudSharp.Economy;
 public partial class EconomicZone
 {
 	private sealed record ShopPeriodAssessment(long ShopId, decimal GrossRevenue, decimal NetRevenue, decimal SalesTax,
-		decimal ProfitTax, decimal OutstandingProfitTax, decimal TaxCredit, decimal TaxAssessed);
+		decimal ProfitTax, decimal OutstandingProfitTax, decimal TaxCredit, decimal TaxAssessed, decimal OutstandingSalesTax);
 
 	private bool _closingFinancialPeriod;
 
@@ -85,6 +85,7 @@ public partial class EconomicZone
 			MudPeriodEnd = nextMudEnd.GetDateTimeString()
 		};
 
+		var office = RevenueOffice?.Copy();
 		var hotelStates = new List<(RuntimeProperty Property, string Accounting, decimal Tax)>();
 		List<ShopPeriodAssessment> shops = [];
 		decimal totalTax = 0.0M;
@@ -111,10 +112,12 @@ public partial class EconomicZone
 
 			var oldRow = db.FinancialPeriods.Find(oldPeriod.Id) ??
 			             throw new InvalidOperationException($"Financial period #{oldPeriod.Id} is missing from the database.");
+			ArchiveSettlements(db, office);
 			var lendingProfit = LoanService.ShopProfit(this, start, end, PermitTaxableLosses);
 			foreach (var shop in Gameworld.Shops.Where(x => x.EconomicZone == this))
 			{
-				shops.Add(AssessShopPeriod(shop, start, end, lendingProfit.GetValueOrDefault(shop.Id)));
+				var result = AssessShopPeriod(shop, start, end, lendingProfit.GetValueOrDefault(shop.Id));
+				shops.Add(StageReturn(db, office, result, oldPeriod, end, mudEnd));
 			}
 
 			totalTax = shops.Sum(x => x.TaxAssessed);
@@ -140,6 +143,7 @@ public partial class EconomicZone
 			oldRow.MudPeriodEnd = mudEnd.GetDateTimeString();
 			db.FinancialPeriods.Add(successorRow);
 			zoneRow.CurrentFinancialPeriod = successorRow;
+			zoneRow.SalesTaxOffice = office?.Save();
 			StageShopTaxBalances(zoneRow, shops);
 			StageShopPeriodReports(zoneRow, successorRow, shops, expiredIds);
 			db.EconomicZoneRevenues.Add(new EconomicZoneRevenue
@@ -172,8 +176,10 @@ public partial class EconomicZone
 		oldPeriod.FinancialPeriodEndMUD = mudEnd;
 		_financialPeriods.Add(successor);
 		CurrentFinancialPeriod = successor;
+		RevenueOffice = office;
 		foreach (var shop in shops)
 		{
+			_shopsOutstandingSalesTaxes[shop.ShopId] = shop.OutstandingSalesTax;
 			_shopsOutstandingProfitTaxes[shop.ShopId] = shop.OutstandingProfitTax;
 			_shopsTaxesInCredit[shop.ShopId] = shop.TaxCredit;
 			_shopsPreviousFinancialPeriodResults.Add(shop.ShopId,
@@ -291,9 +297,9 @@ public partial class EconomicZone
 			credit -= appliedCredit;
 		}
 
-		// Sales tax was already added to the balance at checkout. Include it in the report only.
+		// Immediate tax has already accrued. StageReturn replaces deferred tax with the assessment.
 		return new ShopPeriodAssessment(shop.Id, grossRevenue, netRevenue, salesTax, profitTax, outstanding, credit,
-			salesTax + profitTax - lossCredit);
+			salesTax + profitTax - lossCredit, _shopsOutstandingSalesTaxes.GetValueOrDefault(shop.Id));
 	}
 
 	private void StageShopTaxBalances(DbZone zone, IEnumerable<ShopPeriodAssessment> assessments)
@@ -311,7 +317,7 @@ public partial class EconomicZone
 
 			var assessment = byShop.GetValueOrDefault(shopId);
 			row.OutstandingProfitTaxes = assessment?.OutstandingProfitTax ?? _shopsOutstandingProfitTaxes.GetValueOrDefault(shopId);
-			row.OutstandingSalesTaxes = _shopsOutstandingSalesTaxes.GetValueOrDefault(shopId);
+			row.OutstandingSalesTaxes = assessment?.OutstandingSalesTax ?? _shopsOutstandingSalesTaxes.GetValueOrDefault(shopId);
 			row.TaxesInCredits = assessment?.TaxCredit ?? _shopsTaxesInCredit.GetValueOrDefault(shopId);
 		}
 

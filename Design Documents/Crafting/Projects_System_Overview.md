@@ -275,6 +275,8 @@ When the last phase completes:
 - the runtime active project is destroyed
 - the project is removed from the character or cell container
 
+A job's personal assignment is created once at hire. Its finish prog runs while the job can still be identified. Removing the finished project clears the job's project link and leaves employment intact. For checkpointed completion the link and project are cleared in the same transaction. A later resignation only cancels a remaining linked assignment. For [repeatable optional shifts](../Builder%20Guides/Projects_System_Builder_Workflows.md#pay-for-each-completed-shift), start a fresh instance of a separate finite template each time.
+
 ### Interrupted phase completion
 
 A final refund must settle before phase effects begin. A pending refund still uses the automatic payment retry path. Once a phase has actions, a final hook or a registered influence outcome, the engine saves completed progress and records the next step before invoking it. The ordered plan includes each action ID and type, the configured prog IDs and the final hook when applicable. An influence shift or personal lesson keeps its worker assigned through verification. The active project ID identifies the receipt so resuming a confirmed step cannot grant the benefit twice. A confirmed discovery marker survives interruption so a later sample remains conditional on a successful discovery. Confirming a step flushes queued effects first. Acknowledging an uncertain discovery leaves its marker unconfirmed.

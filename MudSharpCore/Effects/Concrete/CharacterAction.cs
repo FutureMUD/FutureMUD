@@ -5,6 +5,7 @@ namespace MudSharp.Effects.Concrete;
 public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffect
 {
     public virtual string CancelEmoteString { get; init; }
+    protected string CancellationClause => CancelEmoteString?.TrimEnd().TrimEnd('.');
     public virtual string WhyCannotMoveEmoteString { get; init; }
     public Action<IPerceivable> OnStopAction { get; set; }
     public ICharacter CharacterOwner { get; init; }
@@ -170,22 +171,22 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
 
     protected virtual void TargetDeleted(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because #0 are|is no longer there.");
+        InterruptAction($"{CancellationClause} because #0 are|is no longer there.");
     }
 
     protected virtual void TargetQuit(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because #0 are|is no longer there.");
+        InterruptAction($"{CancellationClause} because #0 are|is no longer there.");
     }
 
     protected virtual void TargetDied(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because #0 have|has died.");
+        InterruptAction($"{CancellationClause} because #0 have|has died.");
     }
 
     protected virtual void TargetMoved(object sender, MoveEventArgs args)
     {
-        InterruptAction($"{CancelEmoteString} because #0 are|is no longer there.");
+        InterruptAction($"{CancellationClause} because #0 are|is no longer there.");
     }
 
     protected virtual void TargetWantsToMove(IPerceivable perceivable, PerceivableRejectionResponse response)
@@ -198,12 +199,12 @@ public abstract class CharacterAction : Effect, IActionEffect, ILDescSuffixEffec
 
     protected virtual void TargetEngagedInMelee(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because #0 have|has been engaged in melee!");
+        InterruptAction($"{CancellationClause} because #0 have|has been engaged in melee!");
     }
 
     protected virtual void OwnerStateChanged(IPerceivable perceivable)
     {
-        InterruptAction($"{CancelEmoteString} because #0 are|is now {CharacterOwner.State.Describe()}.");
+        InterruptAction($"{CancellationClause} because #0 are|is now {CharacterOwner.State.Describe().ToLowerInvariant()}.");
     }
 
     #endregion

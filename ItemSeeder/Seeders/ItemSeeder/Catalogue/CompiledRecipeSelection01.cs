@@ -26,6 +26,7 @@ internal static partial class CompiledRecipeCatalogue
 		yield return Recipes01Stock.LeathermakingMakeLeatherWorkshopBellows();
 		yield return Recipes01Stock.CookingLightLitWorkshopHearth();
 		yield return Recipes01Stock.CookingLightLitUpdraftKiln();
+		yield return Recipes01Stock.PotteryFireUpdraftKiln();
 		yield return Recipes01Stock.CookingLightLitClayOilLamp();
 		yield return Recipes01Stock.PrimaryProductionProspectingAssayIronOreSample();
 		yield return Recipes01Stock.PrimaryProductionOrePreparationBreakRawIronOre();

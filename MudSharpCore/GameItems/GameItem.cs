@@ -9,6 +9,7 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Database;
 using MudSharp.Economy;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Currency;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
@@ -90,7 +91,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public bool CheckPrototypeForUpdate()
     {
-		if (HasSupersedingInstance || SpellCreationOrigin?.IsTemporary == true) return false;
+		if (HasSupersedingInstance || SpellCreationOrigin?.IsTemporary == true || ProtectsRegisteredRemains) return false;
 		if (GetItemType<ICorpse>() is not null && Gameworld.SpellOwnedCorpseAnimations?.IsBorrowedCorpse(Id) == true) return false;
         if (Prototype.Status == RevisionStatus.Obsolete || Prototype.Status == RevisionStatus.Revised)
         {
@@ -2041,8 +2042,20 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 	private HashSet<IGameItemComponent>? _deletedComponents;
 
 
+	// A permanent ossuary has one receipt per physical body. Recursive container
+	// deletion and item replacement must not erase or scatter those bodies.
+	private bool ProtectsRegisteredRemains =>
+		GetItemType<OssuaryGameItemComponent>()?.Contents.Any() == true ||
+		IsItemType<ICorpse>() && (ContainedIn?.IsItemType<OssuaryGameItemComponent>() == true ||
+			DeathReturnService.IsWalkingBody(this));
+
     public void Delete()
     {
+		if (ProtectsRegisteredRemains || GetItemType<GraveGameItemComponent>() is { } grave && grave.Contents.Any())
+		{
+			return;
+		}
+
 		DeleteCore(null);
     }
 
@@ -2734,6 +2747,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     {
         if (ReferenceEquals(this, otherItem)) return false;
 		if (SpellCreationOrigin?.IsTemporary == true || otherItem.SpellCreationOrigin?.IsTemporary == true) return false;
+		if (Economy.Commerce.CommercialBoard.InCustody(this) || Economy.Commerce.CommercialBoard.InCustody(otherItem)) return false;
 		if (Economy.Lending.LoanService.IsRetainedPawn(this) || Economy.Lending.LoanService.IsRetainedPawn(otherItem)) return false;
         if (Deleted || Destroyed || otherItem.Deleted || otherItem.Destroyed ||
 			GetItemType<IStackable>() is { Quantity: <= 0 } || otherItem.GetItemType<IStackable>() is { Quantity: <= 0 })
@@ -2785,6 +2799,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public void Merge(IGameItem otherItem)
     {
+		if (Economy.Commerce.CommercialBoard.InCustody(this) || Economy.Commerce.CommercialBoard.InCustody(otherItem))
+			throw new InvalidOperationException("Entrusted lots must retain their identity.");
 		SpellOwnedItemValuePolicy.RequireOrdinaryValue(this, "merging");
 		SpellOwnedItemValuePolicy.RequireOrdinaryValue(otherItem, "merging");
 		ForeignCustodyTransferContext.EnsureItem(this, destructive: true);
@@ -2921,8 +2937,15 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     #region IGameItem Inventory-Related Members
 
+	public bool IsInProtectedCustody => CivilProtection.IsHeld(this);
+
     public ItemGetResponse CanGet(ItemCanGetIgnore ignoreFlags = ItemCanGetIgnore.None)
     {
+		if (IsInProtectedCustody)
+		{
+			return ItemGetResponse.Unpositionable;
+		}
+
 		if (Deleted || Destroyed || GetItemType<IStackable>() is { Quantity: <= 0 })
 		{
 			return ItemGetResponse.Unpositionable;
@@ -3116,6 +3139,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public IGameItem DropByWeight(IRoom location, double weight)
     {
+		if (Economy.Commerce.CommercialBoard.SplitsLot(this, weight))
+			throw new InvalidOperationException(Economy.Commerce.CommercialBoard.KeepLot);
 		if (!DropsWholeByWeight(weight)) SpellOwnedItemValuePolicy.RequireOrdinaryValue(this, "splitting");
 		ForeignCustodyTransferContext.EnsureItem(this, destructive: !DropsWholeByWeight(weight));
         if (DropsWholeByWeight(weight))
@@ -3145,6 +3170,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     public IGameItem GetByWeight(IBody getter, double weight)
     {
+		if (Economy.Commerce.CommercialBoard.SplitsLot(this, weight))
+			throw new InvalidOperationException(Economy.Commerce.CommercialBoard.KeepLot);
 		if (!DropsWholeByWeight(weight)) SpellOwnedItemValuePolicy.RequireOrdinaryValue(this, "splitting");
 		ForeignCustodyTransferContext.EnsureItem(this, destructive: !DropsWholeByWeight(weight));
         if (DropsWholeByWeight(weight))
@@ -3523,7 +3550,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 
     private void Morph(IGameItem _)
     {
-        if (!CanStartReplacement) return;
+        if (!CanStartReplacement || ProtectsRegisteredRemains) return;
         _replacing = true;
         try
         {

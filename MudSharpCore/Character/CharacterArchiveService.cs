@@ -54,6 +54,11 @@ public sealed partial class CharacterArchiveService : ICharacterArchiveService
 	public bool TryArchiveNpc(Guid lifecycleId, long expectedVersion, ICharacter character, DateTime nowUtc,
 		out string diagnostic)
 	{
+		if (character is null || Economy.Wages.WageService.BlocksRetirement(character))
+		{
+			diagnostic = "Reconcile the household pay mandate, balance and outstanding claims before retirement.";
+			return false;
+		}
 		var result = ArchiveNpc(lifecycleId, expectedVersion, character, nowUtc);
 		diagnostic = result.Diagnostic;
 		return result.Success;

@@ -5,6 +5,7 @@ using MudSharp.Effects.Concrete;
 using MudSharp.Magic;
 using MudSharp.Magic.Gathering;
 using MudSharp.Magic.Vancian;
+using MudSharp.RPG.Influences;
 using Org.BouncyCastle.Asn1.Sec;
 
 namespace MudSharp.Commands.Modules;
@@ -90,6 +91,14 @@ The syntax is:
     public static bool MagicFilterFunction(object actorObject, string commandWord)
     {
         ICharacter actor = (ICharacter)actorObject;
+		return HasMagicAccess(actor, commandWord) ||
+		       actor.Gameworld is IInfluenceMinistryRegistry && actor.Gameworld.Influences is InfluenceService service &&
+		       actor.Gameworld.MagicSchools.Any(s => s.SchoolVerb.EqualTo(commandWord) &&
+		           service.SchoolRites(actor, s.Id).Any(x => InfluenceService.IsMinistry(x.Rite)));
+	}
+
+	private static bool HasMagicAccess(ICharacter actor, string commandWord)
+	{
         if (actor.Capabilities.Any(x => x.School.SchoolVerb.EqualTo(commandWord)))
         {
             return true;
@@ -122,6 +131,42 @@ The syntax is:
             actor.OutputHandler.Send("Something went wrong with this command.");
             return;
         }
+
+		// An office can grant a narrow ministry before the first lesson in this school.
+		// Do not let that authority open the spell, power or concentration commands.
+		var ministryOnly = actor.Gameworld is IInfluenceMinistryRegistry && !HasMagicAccess(actor, school.SchoolVerb);
+		if ((ministryOnly || cmdText.EqualToAny("rite", "?", "help")) && actor.Gameworld.Influences is InfluenceService influence &&
+		    influence.SchoolRites(actor, school.Id).ToArray() is { Length: > 0 } rites)
+		{
+			if (cmdText.EqualTo("rite") || ministryOnly)
+			{
+				if (ss.IsFinished || !cmdText.EqualTo("rite"))
+				{
+					actor.OutputHandler.Send(string.Join("\n", rites.Select(x =>
+						$"{($"{school.SchoolVerb} rite {x.Key}").ColourCommand()}  {InfluenceService.DescribeRite(x.Rite, actor)}")));
+					return;
+				}
+
+				var key = ss.PopSpeech();
+				var matches = rites.Where(x => x.Key.EqualTo(key)).ToArray();
+				if (matches.Length != 1)
+				{
+					actor.OutputHandler.Send("Choose a known rite. For an ambiguous name, use " +
+					                         "rite <scale> <rite> <target>".ColourCommand() + ".");
+					return;
+				}
+
+				// Reuse the native command's state, combat, delay and target checks.
+				var match = matches[0];
+				actor.CommandTree.Commands.Execute(actor, $"rite \"{match.ScaleName}\" {match.Key} {ss.RemainingArgument}",
+					actor.State, actor.PermissionLevel, actor.OutputHandler);
+				return;
+			}
+
+			if (ss.IsFinished)
+				actor.OutputHandler.Send($"{($"{invoked} rite [<rite> <target>]").ColourCommand()} lists or performs a known rite.");
+		}
+		if (ministryOnly) return;
 
         if (IsImplicitCastCommand(school.SchoolVerb, cmdText))
         {

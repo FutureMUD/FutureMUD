@@ -17,6 +17,46 @@ This document is intentionally current-state focused. Where it includes forward-
 
 ## Layered Shape
 
+### Ongoing jobs and service pay
+
+`jobs` and `job preview` display the starting clan pay scale separately from any direct job wage. A post funded entirely through its rank or appointment shows the clan scale alone. The preview uses the same effective rank and grade as a new hire, shows the next clan payday and explains collection. The clan pays each held position once, including when a member takes another job.
+
+The eligibility prog must return true. Browsing, applying and confirming can each evaluate it. After a successful hire, `ActiveOngoingJob.BeginJob` raises `CharacterStartedJob` on the employee with the employee, listing ID and active job ID. The listing, character and gameworld already hold the new job. Loading a saved job does not run `BeginJob`.
+
+`startjob(character, listingId)` is the immediate hire path for a script that has already obtained consent. It requires a persistent character in one of the listing zone's job finding rooms and a positive integral listing ID. It rejects missing, unposted and archived listings and duplicate active hires, then calls the normal eligibility check and `ApplyForJob`. The hire supplies the same membership, project and start event as a confirmed application. A rejected call returns false.
+
+A job that supplies a clan position uses the effective rank, including an appointment's minimum rank. First hire and rehire take an explicit compatible grade or the lowest paying grade at that rank. An unpaid rank can have no grade. Rehire uses the archived record, retaining debts and payroll history. An existing independent member keeps their original join date and appointments. When several current contracts grant the same membership or appointment, only the last grant ending can remove it. Dismissal by a clan official releases the job's claim over a later independent reinstatement. Archived records confer no active membership or privileges and accrue no new salary or appointment pay. Only the former member can claim their own outstanding balance via `payday`.
+
+Supplementary pay records a debt. For a clan, a successful credit adds a payroll accrual and respects the full backpay cap. For an ongoing job it adds to `BackpayOwed` in the listing currency. The job heartbeat draws available listing funds first, then draws up to the available limit of an active account in that currency. It persists both the reduced funding balance and the worker's reserved `RevenueEarned`. A worker can collect that balance via `job payday` even after leaving. Outstanding debt keeps a completed job on file. Late funding restarts its ordinary collection window without changing the original end date.
+
+### Commercial advances
+
+A permanent shop can opt into employee purchase advances. `CommercialAdvancePolicies` holds one limit, currency, skill and mode per shop. A drawing snapshots currency and skill. The shop and worker can have one unsettled account together. An offer reserves no money. Collection rechecks authority, the deadline, policy and working cash after task reservations. It debits the virtual working balance and places actual currency with the employee or on the floor if necessary. Returning coins credits the working balance. Both use the guarded cash settlement path. Spending the coins is ordinary gameplay.
+
+`CommercialAdvances` stores the revision-checked statement, retained versions, dates and review journal. A sale by another shop in the same currency to that character since collection can supply a slip. Attaching it permanently consumes that sale reference in `CommercialCounterfoils`, even after withdrawal. The value includes transaction tax. The goods label comes from the merchandise listing at attachment. This proves the recorded sale value, not the means of payment, delivery, purpose or ultimate disposition. Free declarations have no supplier record. A submission must reconcile principal to actual returns plus active declarations. Neither filing nor acceptance transfers value or adjusts tax, payroll, lending, stock or trade records.
+
+Ordinary participants see statements and decisions. Staff history also includes private revisions and actor IDs. Alteration and concealment require current employment and positive skill. A saved difficulty prevents repeated examinations by the same reviewer from rerolling the evidence. A discovered hidden slip can be checked against the supplier, including after acceptance. Review creates evidence only. No offence or penalty is generated. Preserve the issuing and supplying shops for historical review. Changing the issuing currency requires staff reconciliation.
+
+### Documentary evidence and repayment
+
+An opted-in [court](Law_System_Runtime.md#documentary-proceedings) can take authenticated extracts from these accounts. `IDocumentaryEvidenceSource` projects the selected public submission and observed comparisons. Signatures preserve the acting character, role, contract where applicable, time and place. A return can have different preparers, signers and messengers. A sale shared by exhibits is a single underlying transaction. A later correction leaves existing exhibits intact. The court cannot read hidden revisions, check difficulty or the staff journal through this interface.
+
+Advances use a stable `advance/<id>` cash reference. A separate till extract checks the debit and all credits against that account, including when the employee never submitted a statement. A genuine cash movement establishes payment only. Older accounts without a verifiable signature or matching cash entries remain readable but cannot supply the missing proof.
+
+After acceptance or a final court order, `advance repay` accepts accessible coin from the recipient at the issuing shop, even after dismissal. Actual returns and repayments share a running credit. The most a final order can recover is the principal less the court's permitted expenses and everything already returned, with a floor of zero. A provisional order moves no money. The cash transfer, change, ledger credit and advance revision share the existing settlement boundary. An embezzlement fine belongs to the legal authority. Tax assessments, credits and payments continue to belong to the shop.
+
+### Sales tax declarations
+
+A zone can use self-assessment for selected permanent shops. The [operator workflow](Economy_System_Workflows_and_Integration.md#filing-and-reviewing-sales-tax-returns) explains enrolment and powers. A null `EconomicZones.SalesTaxOffice` retains immediate assessment. The office stores filing terms, appointment posts, shop policies, contract delegations and due-date allocations. The allocations identify parts of the ordinary outstanding sales balance. Never add them to that balance.
+
+* **Checkout.** An enrolled sale or recognised refund still books its actual consideration and signed tax. The transaction's nullable `SalesTaxEvidence` retains the merchandise wording and classification at checkout. A positive charge is taxable. An available quote distinguishes an exempt sale from an applicable duty rounded to zero. Without that evidence a zero charge is unclassified. The booked amount, including original rounding, is authoritative. The zone defers assessment for participating checkouts. Existing debts, immediate sales and non-sales taxes continue through their usual paths.
+* **Close.** In the financial close transaction, copy marked receipts in the same half-open UTC interval into one revision-checked `SalesTaxReturns` row per zone, shop and closing period. Existing sales before enrolment remain immediate. This copy survives transaction summarisation and period pruning. Internal commercial reports retain actual sales tax. Public zone revenue includes assessed duty only. The close creates either a standing honest return or an unfiled draft. A filing window, payment date, review expiry and skill are frozen using the zone's game calendar. Terms apply at close. Due dates are measured from the closing boundary.
+* **Filing.** The books stay unchanged. Each filing keeps its preparer, signed schedule, signatory and lodgement. Edits invalidate a signature. Unfiled drafts are superseded by the original figures at the deadline, checked on the calendar day tick, the hourly tax sweep and access. A filing creates an assessment, never a second sale or cash transfer. Each return distinguishes cash remitted, credits applied, duty forgiven and credits issued. A loss credit left after profit tax, or a refund after a shop suspends filing, covers the oldest sales liabilities first. It clears any covered instalments even in a period with no new assessment. The zone saves new allocations with the tax balance and folds them into the return at the next period close. A downward revision cancels unpaid duty and forgiveness before releasing any previously settled value as a credit. A queried correction awaits an explicit decision. An unresolved query does not suspend the existing debt or extend the limitation period.
+* **Settlement.** Only the assessment delta changes the ordinary tax balance and a retained revenue summary. Payments use the usual manual, employment and automatic paths. Previous liabilities settle before dated instalments. Downward adjustments extinguish that instalment first, then offset other sales debt and carry remaining credit. They cannot draw money from the zone treasury. A claimed allowance or omitted receipt cannot create a negative assessment beyond a recorded net refund. The sales tax assessment is independent of the shop's existing profit tax computation.
+* **Evidence.** Filing versions and private revisions are stored separately from the ordinary civic view. An examiner gets a saved result per submission. Falsification leaves a persistent difficulty per source line. Actual discrepancies are visible after authorised inspection. An advance-linked counterfoil is available at the purchasing shop to an inspecting officer. A mismatch, unanswered request or late payment records no crime. Staff can inspect the private journal.
+
+The issuing zone and shop must remain available to service and review the returns. Suspension stops new deferrals and retains the filing and payment history. Currency conversions, calendar resets, shop moves and destruction are guarded where they would invalidate those records.
+
 ### Institutional lending
 
 When loan servicing needs a missing economic zone or currency, the diagnostic identifies the missing record by ID. The engine does not substitute a different zone, calendar or currency.
@@ -337,6 +377,7 @@ Verified current parts:
 - `ShopperBase`
 - `SimpleShopper`
 - `PopulationShopper`
+- `WageShopper`
 
 The current model works roughly like this:
 
@@ -639,18 +680,33 @@ Clan payroll history is persisted separately from the employment/job subsystem. 
 
 Unified clan employment is separate from this legacy clan payroll history. Clan-host contracts, openings, task boards, scheduled rules, manager goals, employment ledgers, and payroll liabilities live in the unified employment-host model; clan rank/appointment payroll remains the existing clan payday system.
 
+### NPC wages and funded retail
+
+`WageService` adds a standing collection instruction to a named NPC's monthly clan payroll. A game without an approved group keeps its existing payroll and shops. No member can inherit a wage account by obtaining a job, replacing an office holder or sharing an NPC template. The first adapter covers rank and appointment pay in a single zone currency. PC payday, municipal commissions, employment contracts, projects and job listings retain their existing settlement paths.
+
+1. The clan listener posts each actual increase in native backpay once. The approval identifies the member, grade, rate and optional appointment. An award creates a claim, with no spendable balance. Rewinding the calendar cannot reissue that payroll. A shortfall, a changed grade or a bonus remains visible.
+2. The game heartbeat checks only the registered groups and desks. The game calendar determines the delay and daily retry limit. A functioning desk, fixture, authorised banking arrangements and any required chest must still exist. Ordinary claims require a permanent, autonomous NPC. Offstage, stasis, possession and a conflicting lease suspend collection. Frozen estate claims use the recorded identity.
+3. Each desk protects the approved floor, relevant budget commitments and other claimants. It projects renewed allowances even when no one has opened the budget. A budget with a separate bank can still draw on shared virtual float, so payroll preserves the exposed float and can use the payroll bank for the difference. It draws treasury coin with exact change, then virtual float, then eligible deposits without a withdrawal fee. It pays older claims first and divides one date's shortage proportionally in spendable units, rotating ties. Existing debt remains attached to the original member through departure. Ordinary payday cannot collect the same earmarked debt.
+4. Only an enabled, named income line can generate money. Verified current service qualifies up to the desk's monthly ceiling after measured receipts and previous support. Funds are measured against the last reconciled treasury total. An unexplained drop requires staff review. Older debt, vacancies and frozen accounts cannot use this allowance. A supplement goes straight into the qualifying gross settlement.
+5. A payment reduces backpay, records payroll history, handles salary withholding once and credits net pay to the character's virtual balance under `Wage:<zone id>`. Local funds, savings, fractional rounding reserves and exceptional arrears are restrictions on that one balance. Unrepresented domestic costs are an explicit sink. Unused balances do not expire. While a regular payment is overdue, optional shopping stops and essentials may use a limited amount of savings.
+6. A `WageShopper` pays the public tax-inclusive price from one eligible household. Each person may buy once per local game day. Staple priority reserves a willing purchaser without removing any stock. Longest wait and a persisted tie cursor determine the buyer. The shop checks the shelf, original priced portion, current quote and reserve again at settlement. A successful transaction consumes one safe item or portion, credits the till once and records the buyer and tax. Replenishment and item cleanup follow commit. No goods, private coins or travel are required of the NPC.
+
+Groups, desk books, household allocations, cursors, immutable receipts, staff amendments and commit markers use the versioned civil registry. The shopper row stores its pairing, interval, appointment, last slot and stress sample. The existing cash ledger owns the money. The guarded settlement saves the affected native records together and verifies an ambiguous commit against an independent read. Staff can retry an interrupted visit on its original game day with `shopper run`. A purchase or recorded skip closes it. Pausing closes outstanding visits. Pairing starts only after a funded collection, leaves the next ordinary appointment in place and alternates at the former cadence. Restoring the ordinary schedule keeps transactions and starts at the first unconsumed date.
+
+See [the setup and recovery guide](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages) and [wage probate](Estate_Probate_and_Item_Ownership.md#household-wages).
+
 ### Estates
 Estates are now a live persisted subsystem.
 
 Verified current runtime behavior:
 
-- death creates or reuses one open estate per economic zone that receives captured assets, but only when the zone has estates enabled
-- zones that receive no captured assets do not create empty estates
+- enabled zones open probate for captured assets and qualifying loan obligations
+- an optional [race-based probate office](Estate_Probate_and_Item_Ownership.md#optional-human-probate-policy) also records empty cases, links each case to the final death and can cover otherwise unassigned physical zones
 - guests never produce estates even though they are characters
-- NPC estates are gated by the game-wide `NpcEstateProg` static configuration and default to not producing estates when the configuration is missing or invalid
+- outside civil eligibility, the game-wide `NpcEstateProg` determines NPC eligibility and defaults to false when missing or invalid
 - living characters can create zone-local `EstateWill` records in advance and populate them with approved bequests before death
 - estates advance from `Undiscovered` to `ClaimPhase` on the zone discovery timer or immediately through `estate open <id>`
-- estate managers can manually move an estate into `Liquidating` with `estate liquidate <id>`
+- managers can request liquidation with `estate liquidate <id>`. The civil policy blocks unresolved claims and holds, uses available balances first and schedules one eligible sale at a time
 - all non-admin player-facing estate interaction is gated to probate-office cells configured on the economic zone
 - claims, assessment, liquidation, auction integration, and finalisation all persist through the database layer
 - item ownership is part of the runtime path for estate transfer and morgue recovery rather than a missing prerequisite
@@ -675,7 +731,7 @@ Verified current claim and finalisation behavior:
 - targeted claims default to the current assumed value of the referenced asset
 - targeted non-secured claims can be resolved by transferring the claimed asset in kind instead of liquidating the whole estate
 - duplicate approved targeted claims against the same asset are blocked
-- line-of-credit debt alone no longer creates a new estate; it only attaches to an estate that already exists because assets were captured
+- line-of-credit debt attaches to an existing estate and cannot create one on its own
 - partial property ownership held by the deceased is inherited in kind and is not eligible for estate liquidation
 - will bequests are represented as pre-approved targeted claims and are revalidated against the real captured asset set at death
 
@@ -685,7 +741,9 @@ Economic zones now expose a two-room morgue model:
 - morgue office for public command interaction
 - morgue storage for corpse and belongings custody
 
-This integrates economy and legal runtime behavior:
+A [civil mortuary](Civil_Mortuary_and_Court_Custody.md) can assign collection to a pair of civilian bearers in the designated authority's area. Direct intake, volunteer transport and bearer transport share one receipt. Funeral release is independent of estate distribution. Investigative holds and revival review block release.
+
+The default patrol workflow remains available elsewhere.
 
 - `report body <corpse>` creates a legal-authority corpse-recovery job for the local enforcement zone
 - patrol dispatch prefers patrol routes configured with the dedicated `CorpseRecovery` strategy when one exists
@@ -778,7 +836,7 @@ Verified current active behavior:
 - an opt-in population shopper checks current stress to limit discretionary units after buying essentials. It reads the population's existing stress without settling savings again. A visit can only use the selected market's shops in the shopper's zone
 - the population shopper rechecks eligible physical stock, the reserve and the tax-inclusive quote at checkout. A sale uses the shop's usual virtual sale, tax and restocking records. One-shot visits pause at the appointment even if nothing is bought
 
-An administrator can use `shopper run <id|exact name>` to request one additional visit. The shopper uses its normal eligibility and budget checks. Paused shoppers refuse. The extra visit leaves the scheduled listener, next date, interval and pending one-shot pause intact. The log identifies the staff character. A simple shopper uses the actual total charged for a stack or a whole commodity pile. A population shopper buys one item or one complete priced portion of a commodity at a time. The stored portion must still match the merchandise. A partial sale leaves the remainder of the original pile on display.
+An administrator can use `shopper run <id|exact name>` to request one additional simple or population visit. For a wage shopper this command can only retry an interrupted same-day opportunity. The shopper uses its normal eligibility and budget checks. Paused shoppers refuse. The extra visit leaves the scheduled listener, next date, interval and pending one-shot pause intact. The log identifies the staff character. A simple shopper uses the actual total charged for a stack or a whole commodity pile. A population shopper buys one item or one complete priced portion of a commodity at a time. The stored portion must still match the merchandise. A partial sale leaves the remainder of the original pile on display.
 
 ### Verified current market-price and income calculation shape
 - category price multipliers are now calculated as the market formula result plus the summed flat percentage price adjustments for that category, clamped to zero or above
@@ -982,3 +1040,29 @@ The game checks enabled mandates approximately once per real minute against the 
 An unresolved failure appears on the statement, when the failure reason changes for an online borrower, and on login while a payment remains due. Paying all arrears clears the failure. Death, probate and collateral recovery stop automatic withdrawals. An accepted refinance carries the mandate onto the replacement loan. Mandates, retry dates and failure reasons are stored with the loan's signed terms and survive restart.
 
 In-game and Discord administrators share two background search slots per game world and one slot per account. The game thread polls for completed work on its second heartbeat and checks the recipient before delivery. Name resolution, receipt queries and aggregation run on the worker's private database connection. Administrative cross-book transaction search uses dated journal, bank, shop and virtual cash receipts. New bank postings capture the owner ID and framework type alongside booking currency and UTC before deferred persistence. The lookup and aggregation contract is documented in [Administrator transaction investigations](Economy_System_Workflows_and_Integration.md#administrator-transaction-investigations).
+
+## Municipal accounts and payroll
+
+A configured [municipal charter](Municipal_Finance_Runtime.md) keeps three institutional accounts and separate court deposits. The payroll service reserves accepted terms and outstanding claims. It transfers collected taxes before assessing any configured background activity. A council appropriation changes the available budget for purchases. A reserve release or levy requires its own recorded approval. The appointed NPC custodian may settle current approvals at the treasury station. The monthly boundary uses the configured day and hour on the economic zone calendar.
+
+## Independent supply settlement
+
+An approved manager purchase can carry one `PublicSupplyOffer` in the task provenance. Its signed calendar seconds, source clock and calendar, specification, claimant, release and item receipt round-trip with the task. Only pending live options reserve cash and exclude staff dispatch. No separate expiry scheduler is required. Scope is permanent shop purchases with a configured margin. Approved worker plans remain the fallback.
+
+The public payment uses uncommitted working cash. Checkout validates current authority, need, seller, item custody, exact weight or count and condition. A guarded transaction debits the ledger, records a shop purchase, moves the actual item and prepares cash for the seller. Completion stores the accepted item ID. A lost commit response is checked against the locked terminal task before undo. The completed plan represents fulfilled procurement. It has no second employee checkout.
+
+## Commercial accounts
+
+The separate advances ledger stores shop policies, individual advances and supplier counterfoils. A buyer can inspect purchase slips, return surplus coins and submit a statement. Issuing a policy does not grant shop membership. The shop may require a manager's offer for each advance. An employee cannot treat supplier payment as proof of delivery.
+
+A purchase on commission checks the lot before spending. The delivery check applies the same condition and damage standards, including the full number of portions for edible items. A change of stockroom, workshop, counter or merchandise profile can prevent handover after the supplier has been paid. The commission retains the goods and spending record for reconciliation. Virtual and physical purchases both exclude sealed goods and entrusted stock.
+
+When `CommercialContractsEnabled` is true, eligible public purchase tasks can take an account-backed agent or an independent supplier. Both paths use one task and one commission ID. A pending commission excludes worker dispatch even if its calendar is temporarily unavailable. A funded claim replaces the provisional task reservation. The original scheduler may resume unspent work only after the commercial account releases the task. Purchased or disputed goods remain in recovery. Standalone private and institutional calls do not need an employment task.
+
+`CommercialContracts` stores a versioned definition, immutable accepted terms and indexed routing fields with an optimistic revision. `CommercialJournal` records every revision and a commit key. `CommercialCargo` indexes current item claims, `CommercialReceipts` consumes a unique sale, and `CommercialRelationships` keeps one record per principal type, principal ID, character and currency. Receipt validation also checks the existing advances counterfoils. The only simultaneous use is reconciliation of that exact linked advance. After full court restitution, the principal can reconcile a delivered purchase against the original supplier record and permitted expenditure. A disputed loss that fails those checks can be closed with recorded reasons and no purchase fee. Open accounts reload on startup. Closed journals remain queryable.
+
+The game thread publishes account changes after a guarded transaction. A locked journal lookup resolves uncertain commit responses. Supplier payment commits before stock handover. A paid checkout interrupted before custody confirmation enters recovery. Direct purchases preserve item identity. Guarded delivery checks actual title, condition, quantity, original specification and destination, then transfers goods and settles or records the need for review. Sink items remain detached and encumbered until deletion is verified. Removal is retryable without issuing another payment.
+
+The employment minute tick evaluates commercial deadlines first. Offers use the financial calendar and clock IDs, including negative instants. The scheduler skips missed intervals without a catch-up burst. Each call consumes a lot and its maximum authority from the rolling period, including expired or returned calls. A later renewal retains current commitments. A published, renewable automatic schedule can sign one supplier, then reopen on the original terms without creating a second budget. A signed scheduled call is an obligation even offline. A demand-based agreement can instead require an online supplier before giving first refusal.
+
+An optional `recordcommercialdiscovery` FutureProg function acknowledges the same completed shop sale once. Only confirmed, undisclosed overstatement belongs here. A knowing incident holds new work pending a separate manager's recorded resolution. Unwitting incidents influence negotiations. Neither changes the history of any other buyer. See the [commercial contracts guide](../Builder%20Guides/Commercial_Contracts_Builder_Guide.md#review-and-recover) for the handoff and command contract.

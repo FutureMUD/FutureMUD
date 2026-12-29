@@ -1,5 +1,19 @@
 # CombatSeeder
 
+## Shared skill names
+
+The skill package calls the tracking skill `Tracking` in both naming styles. Combat setup looks up each skill by both names before creating it. Ride and Riding, Drive and Driving, Block and Blocking, Dodge and Dodging, Ward and Warding, and Subdue and Wrestling each represent one skill. The existing ID, group and cap stay in use. Parry and dual wielding follow the same rule. The legacy weapon list remains independent of this choice.
+
+On a world that already has both names, check character values, NPC packages and template XML, shields, expressions and scripts before consolidating them. The generic installer leaves existing pairs intact because builders may have assigned them different purposes.
+
+## Escape and pursuit
+
+Fresh stock installs bind both melee escape checks and all four mounted and unmounted movement checks to Running, Run or Athletics and to Veterancy. The second operand is a trait reference. A bare database ID would add the same bonus for everyone. The default `CombatMovementSpeedExpression` reduces elapsed time on a pass.
+
+The ordinary combat foundation refresh recognises the old literal-ID formula only on a matching, unshared stock check with the original name, template, skill IDs and no separate parameter bindings. It also corrects the exact old timing default. Edited formulas and alternate settings keep their values. The separate Armageddon preservation path continues to own its bindings.
+
+New stock `StruggleFreeFromGrapple` and `BreakoutCheck` formulas use the greater of 10 and the grappling skill. Existing worlds can opt in by changing those two expressions alone. Keep the opposition checks unchanged. See [combat strategy and escape resolution](../../Combat/Combat_Strategy_Runtime.md#fleeing-and-pursuit).
+
 Fresh installs and reruns add missing unconditional defaults for Magic Power Attack, Couched Lance Attack and Mounted Weapon Attack. These low-priority messages cover every outcome, respect the selected message style, and leave existing unrestricted defaults and attack-specific messages intact. The Armageddon preservation path performs this additive repair without refreshing weapon data or player values.
 
 Fresh combat installs seed the `Blind Fighting` skill and its ordinary trait-expression check. General skill seeders defer this check to combat setup. Existing constant or custom blind-fighting checks and existing skill configuration are preserved; this is not permission to rerun the whole foundational combat package. `BlindFightingEnabled` defaults off for existing worlds and missing-setting upgrades; fresh CoreDataSeeder bootstrap sets it on only when absent, preserving explicit values. CombatSeeder does not change this setting. Worlds upgrading without seeding retain a missing-check formula of `100`; if enabled, this removes the skill cap up to 100 but retains the sight difficulty floor. The enable setting supplies the complete bypass independently of the formula. See [Blind Fighting](../../Combat/Blind_Fighting.md).
@@ -36,6 +50,12 @@ Named entry: CombatSeeder.RangedWeapons.SeedDataGuns constructs RangedWeaponType
 All named fields and calls above are authored source. The addition steps are static instructions; this documentation task did not add content or execute them. Preserve existing identities, supply all constructor/helper arguments from the adjacent entry, and trace every referenced body, material, trait, tag, component, prog or model to its owning prerequisite. A new unsupported runtime type requires its implementation and registration as well as a source row.
 
 **Existing-world integration matters.** `SeedDataGuns` is a first-install path, or runs when `HasModernFirearms` is false. Adding a new gun block there does not install it on worlds already recognized as having modern firearms. A worked additional pistol must also extend the supported `EnsureModernFirearmSamples` reconciliation path and its dependency/readiness checks; follow the complete ranged type plus component pair, not only its display name. Verify both a fresh gun-enabled fixture and an existing modern-firearms fixture.
+
+### Muzzle-loading weapons
+
+The seven stock flintlocks resolve their ranged type and melee profile from the current world. The [firearm profile helpers](../../../DatabaseSeeder/Seeders/CombatSeeder/CombatSeeder.FirearmProfiles.cs) copy the matching bore's load settings into era variants. Long guns use Muskets to shoot and pistols use Pistols. The lock family supplies the operating skill for loading and clearing jams. Matchlocks have a separate operating skill even in a world that already has Flintlocks.
+
+Era dependency completion recognises the stock legacy numeric links and inherited long-gun values on derived pistols. It repairs fields that still match those defaults while retaining other values, existing IDs and customised profiles. Verify both the XML component links and the ranged type's skill IDs when adding a variant.
 
 ## Declared rerun and ownership contract
 

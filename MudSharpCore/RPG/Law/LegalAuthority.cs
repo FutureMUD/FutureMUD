@@ -1,3 +1,5 @@
+using MudSharp.Economy.Lending;
+using MudSharp.Economy.Civil;
 using MoreLinq.Extensions;
 using MudSharp.Character.Name;
 using MudSharp.Construction;
@@ -363,6 +365,8 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
     private void SentencingHeartbeat(MudDateTime now)
     {
+        // Municipal hearings own this authority's findings and custody deadlines.
+        if (MunicipalService.ControlsJustice(Gameworld, this)) return;
         if (AutomaticallyConvict)
         {
             // If we have a judge on duty, use the judge
@@ -426,9 +430,45 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
     public void ConvictCrime(ICharacter criminal, ICrime crime, PunishmentResult result)
     {
-		(crime as Crime)?.CancelPendingWitnessReports();
+		LoanService.AfterCommit(() => (crime as Crime)?.CancelPendingWitnessReports());
         MudDateTime now = EnforcementZones.FirstOrDefault()?.DateTime() ?? Gameworld.Calendars.First().CurrentDateTime;
         var criminalIdentityId = CharacterInstanceIdentityComparer.IdentityId(criminal);
+        if (LoanService.GuardingSettlement)
+        {
+            var wasKnown = _knownCrimes.Contains(crime);
+            var wasResolved = _resolvedCrimes.Contains(crime);
+            var oldFine = _finesOwed[criminalIdentityId];
+            var wasDirty = _changedFineBalances.Contains(criminalIdentityId);
+            var hadDue = _finePaymentDueDates.TryGetValue(criminalIdentityId, out var oldDue);
+            var oldSentence = criminal.EffectsOfType<ServingCustodialSentence>(x => x.LegalAuthority == this).FirstOrDefault();
+            var oldLength = oldSentence?.TotalTime ?? TimeSpan.Zero;
+            var oldRelease = oldSentence?.ReleaseDate;
+            var oldBond = criminal.EffectsOfType<GoodBehaviourBond>(x => x.Authority == this).FirstOrDefault();
+            var oldBondLength = oldBond?.OriginalLength;
+            var oldBondUntil = oldBond?.DateUntil;
+            var oldExecution = criminal.EffectsOfType<AwaitingExecution>(x => x.LegalAuthority == this).FirstOrDefault();
+            LoanService.OnRollback(() =>
+            {
+                if (wasKnown) { _knownCrimes.Add(crime); _knownCrimesLookup.Add(criminalIdentityId, crime); }
+                if (!wasResolved) { _resolvedCrimes.Remove(crime); _resolvedCrimesLookup.Remove(criminalIdentityId, crime); }
+                _finesOwed[criminalIdentityId] = oldFine;
+                if (wasDirty) _changedFineBalances.Add(criminalIdentityId); else _changedFineBalances.Remove(criminalIdentityId);
+                if (hadDue) _finePaymentDueDates[criminalIdentityId] = oldDue; else _finePaymentDueDates.Remove(criminalIdentityId);
+                foreach (var effect in criminal.EffectsOfType<ServingCustodialSentence>(x => x.LegalAuthority == this).ToArray())
+                {
+                    if (!ReferenceEquals(effect, oldSentence)) criminal.RemoveEffect(effect, true);
+                    else if (oldRelease is not null) { effect.TotalTime = oldLength; effect.ReleaseDate = oldRelease; effect.Changed = true; }
+                }
+                foreach (var effect in criminal.EffectsOfType<GoodBehaviourBond>(x => x.Authority == this).ToArray())
+                {
+                    if (!ReferenceEquals(effect, oldBond)) criminal.RemoveEffect(effect, true);
+                    else if (oldBondLength is not null && oldBondUntil is not null) effect.RestoreLength(oldBondLength, oldBondUntil);
+                }
+                foreach (var effect in criminal.EffectsOfType<AwaitingExecution>(x => x.LegalAuthority == this).ToArray())
+                    if (!ReferenceEquals(effect, oldExecution)) criminal.RemoveEffect(effect, true);
+                Changed = true;
+            });
+        }
         _knownCrimes.Remove(crime);
         _knownCrimesLookup.Remove(criminalIdentityId, crime);
         _resolvedCrimes.Add(crime);
@@ -490,8 +530,9 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
     public void ConvictAllKnownCrimes(ICharacter criminal, ICharacter judge)
     {
-
+        if (MunicipalService.ControlsJustice(Gameworld, this)) return;
         List<ICrime> crimes = KnownCrimesForIndividual(criminal).ToList();
+        if (crimes.Any(DocumentaryRegistry.ManualOnly)) return;
         PunishmentResult result = new();
         foreach (ICrime crime in crimes)
         {
@@ -507,7 +548,8 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
     public void CheckCharacterForCustodyChanges(ICharacter criminal)
     {
         AwaitingSentencing effect = criminal.EffectsOfType<AwaitingSentencing>(x => x.LegalAuthority == this).FirstOrDefault();
-        if (effect is not null && !KnownCrimesForIndividual(criminal).Any(x => x.CanSupportRemand()) &&
+        if (effect is not null && !KnownCrimesForIndividual(criminal).Any(x => x.CanSupportRemand() &&
+                !MunicipalService.IsReleasedOnSummons(Gameworld, x)) &&
             !criminal.AffectedBy<OnTrial>(this) && !criminal.AffectedBy<OnBail>(this))
         {
             criminal.RemoveEffect(effect, true);
@@ -517,8 +559,9 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
     public void IncarcerateCriminal(ICharacter criminal)
     {
-        var charges = KnownCrimesForIndividual(criminal).Where(x => x.CanSupportRemand()).ToList();
-        if (charges.Count == 0)
+        var charges = KnownCrimesForIndividual(criminal).Where(x => x.CanSupportRemand() &&
+            !MunicipalService.IsReleasedOnSummons(Gameworld, x)).ToList();
+        if (charges.Count == 0 || !MunicipalService.BeginJusticeCustody(Gameworld, this, criminal))
         {
             return;
         }
@@ -782,7 +825,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
         List<ICrime> crimes = new();
         foreach (ILaw law in _lawLookup[crime])
         {
-            if (!law.CanBeAppliedAutomatically)
+            if (!law.CanBeAppliedAutomatically || DocumentaryRegistry.Manages(law))
             {
                 continue;
             }
@@ -905,7 +948,7 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
         foreach (ILaw law in _lawLookup[crime])
         {
-            if (!law.CanBeAppliedAutomatically)
+            if (!law.CanBeAppliedAutomatically || DocumentaryRegistry.Manages(law))
             {
                 continue;
             }
@@ -977,19 +1020,27 @@ public partial class LegalAuthority : SaveableItem, ILegalAuthority
 
     public void ReportCrime(ICrime crime, ICharacter witness, bool identityKnown, double reliability)
     {
-		if (_resolvedCrimes.Contains(crime) || crime.HasBeenFinalised) return;
+		if (_resolvedCrimes.Contains(crime) || crime.HasBeenFinalised ||
+		    DocumentaryRegistry.Manages(crime.Law) && !_knownCrimes.Contains(crime)) return;
 		if (witness is not null && crime.WitnessMemories.Any(x => x.Kind == CrimeWitnessSourceKind.Character &&
 		    x.SourceId == CharacterInstanceIdentityComparer.IdentityId(witness) && !x.CanRecall(RuntimeClock.UtcNow))) return;
 		ReportCrimeCore(crime, witness, identityKnown, reliability);
 		if (witness is not null)
 		{
 			foreach (var memory in crime.WitnessMemories.Where(x => x.Kind == CrimeWitnessSourceKind.Character &&
-			         x.SourceId == CharacterInstanceIdentityComparer.IdentityId(witness))) memory.ReportDelivered = true;
+			         x.SourceId == CharacterInstanceIdentityComparer.IdentityId(witness)))
+			{
+				memory.ReportDelivered = true;
+				memory.IdentityKnown |= identityKnown;
+				memory.Reliability = Math.Max(memory.Reliability, Math.Clamp(reliability, 0.0, 1.0));
+				crime.Changed = true;
+			}
 		}
 	}
 
 	public void ReportVirtualCrime(ICrime crime, CrimeWitnessMemory source)
 	{
+		if (DocumentaryRegistry.Manages(crime.Law) && !_knownCrimes.Contains(crime)) return;
 		if (source.Kind != CrimeWitnessSourceKind.Virtual || !crime.WitnessMemories.Contains(source) ||
 		    source.ReportDelivered || !source.CanRecall(RuntimeClock.UtcNow) || crime.HasBeenFinalised) return;
 		ReportCrimeCore(crime, null, source.IdentityKnown, source.Reliability);

@@ -25,7 +25,25 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
     public long? BoundRoomId { get; set; }
 	internal Guid? EmploymentTaskId { get; set; }
 	internal CraftEmploymentSelection EmploymentSelection { get; set; }
+	internal long? GraveTargetId { get; set; }
+	internal bool GraveIllicit { get; set; }
+	internal long? GraveIllicitWorkerId { get; set; }
+	private readonly HashSet<long> _completedProducts = new();
 	internal bool AwaitingRelease { get; private set; }
+	internal bool FinalPhasePending { get; private set; }
+	internal bool PhaseInProgress { get; private set; }
+	internal TimeSpan PendingPhaseDuration { get; private set; }
+	private readonly List<(long ToolId, long ItemId, int Phase)> _graveTools = new();
+	internal IReadOnlyList<(long ToolId, long ItemId, int Phase)> GraveTools => _graveTools;
+	internal void RecordGraveTools(int phase, IEnumerable<(long ToolId, long ItemId)> tools)
+	{
+		foreach (var (toolId, itemId) in tools)
+		{
+			_graveTools.RemoveAll(x => x.ToolId == toolId);
+			_graveTools.Add((toolId, itemId, phase));
+		}
+		Changed = true;
+	}
 	private readonly HashSet<long> _completedInputs = new();
     private int _phase = 1;
 
@@ -123,7 +141,15 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         Craft = rhs.Craft;
         BoundRoomId = rhs.BoundRoomId;
 		EmploymentTaskId = rhs.EmploymentTaskId;
+		GraveTargetId = rhs.GraveTargetId;
+		GraveIllicit = rhs.GraveIllicit;
+		GraveIllicitWorkerId = rhs.GraveIllicitWorkerId;
+		_completedProducts.UnionWith(rhs._completedProducts);
 		AwaitingRelease = rhs.AwaitingRelease;
+		FinalPhasePending = rhs.FinalPhasePending;
+		PhaseInProgress = rhs.PhaseInProgress;
+		PendingPhaseDuration = rhs.PendingPhaseDuration;
+		_graveTools.AddRange(rhs._graveTools);
 		_completedInputs.UnionWith(rhs._completedInputs);
         _phase = rhs.Phase;
         _checkOutcome = rhs._checkOutcome;
@@ -149,7 +175,16 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 
         BoundRoomId = long.TryParse(root.Element("BoundRoomId")?.Value, out var roomId) ? roomId : null;
 		EmploymentTaskId = Guid.TryParse(root.Element("EmploymentTask")?.Value, out var taskId) ? taskId : null;
+		GraveTargetId = (long?)root.Element("GraveTargetId");
+		GraveIllicit = (bool?)root.Element("GraveIllicit") ?? false;
+		GraveIllicitWorkerId = (long?)root.Element("GraveIllicitWorkerId");
+		foreach (var id in root.Elements("CompletedProduct")) _completedProducts.Add((long)id);
 		AwaitingRelease = (bool?)root.Element("AwaitingRelease") ?? false;
+		FinalPhasePending = (bool?)root.Element("FinalPhasePending") ?? false;
+		PhaseInProgress = (bool?)root.Element("PhaseInProgress") ?? FinalPhasePending;
+		PendingPhaseDuration = TimeSpan.FromTicks((long?)root.Element("PendingPhaseTicks") ?? 0);
+		foreach (var tool in root.Elements("GraveTool"))
+			_graveTools.Add(((long)tool.Attribute("tool")!, (long)tool.Attribute("item")!, (int)tool.Attribute("phase")!));
 		foreach (var id in root.Elements("CompletedInput"))
 			_completedInputs.Add((long)id);
 		foreach (var stored in root.Elements("Produced"))
@@ -198,7 +233,15 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             new XElement("Phase", Phase),
             BoundRoomId.HasValue ? new XElement("BoundRoomId", BoundRoomId.Value) : null,
 			EmploymentTaskId.HasValue ? new XElement("EmploymentTask", EmploymentTaskId.Value) : null,
+			GraveTargetId.HasValue ? new XElement("GraveTargetId", GraveTargetId.Value) : null,
+			GraveIllicit ? new XElement("GraveIllicit", true) : null,
+			GraveIllicitWorkerId.HasValue ? new XElement("GraveIllicitWorkerId", GraveIllicitWorkerId.Value) : null,
+			_completedProducts.Select(x => new XElement("CompletedProduct", x)),
 			AwaitingRelease ? new XElement("AwaitingRelease", true) : null,
+			FinalPhasePending ? new XElement("FinalPhasePending", true) : null,
+			PhaseInProgress ? new XElement("PhaseInProgress", true) : null,
+			PhaseInProgress ? new XElement("PendingPhaseTicks", PendingPhaseDuration.Ticks) : null,
+			_graveTools.Select(x => new XElement("GraveTool", new XAttribute("tool", x.ToolId), new XAttribute("item", x.ItemId), new XAttribute("phase", x.Phase))),
 			_completedInputs.Select(x => new XElement("CompletedInput", x)),
 			BoundRoomId.HasValue || AwaitingRelease
 				? ProducedProducts.Select(x => new XElement("Produced", new XAttribute("id", x.Key.Id), x.Value.SaveToXml()))
@@ -322,6 +365,19 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
     {
 		if (HasFinished) return (true, true);
 		var actor = effect.CharacterOwner;
+		if (PhaseInProgress)
+		{
+			PhaseInProgress = false;
+			Changed = true;
+		}
+		if (FinalPhasePending)
+		{
+			// The scheduled final phase has now elapsed. A resumed workpiece schedules
+			// the full saved duration again before reaching this point.
+			FinalPhasePending = false;
+			AwaitingRelease = true;
+			Changed = true;
+		}
 		if (!AwaitingRelease)
 		{
 			if (!Craft.HandleCraftPhase(actor, effect, this, Phase))
@@ -329,13 +385,26 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 				effect.CancelEffect();
 				return (false, false);
 			}
+			var deferred = !HasFailed && Craft.Products.Any(x => x is ICraftProductOnSuccessfulCompletion);
+			if (deferred)
+			{
+				PhaseInProgress = true;
+				PendingPhaseDuration = effect.NextPhaseDuration;
+			}
 			if (Phase < Craft.LastPhase)
 			{
 				Phase++;
 				Changed = true;
 				return (true, false);
 			}
+			if (deferred)
+			{
+				FinalPhasePending = true;
+				Changed = true;
+				return (true, false);
+			}
 			AwaitingRelease = true;
+			Changed = true;
 		}
 
 		// A product or input can execute game code. A hold here must never replay paid work.
@@ -355,6 +424,13 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 				return false;
 			}
 
+			if (Craft is MudSharp.Work.Crafts.Craft concrete &&
+			    !_completedProducts.Any() && !concrete.ValidateGraveWork(actor, this, out var graveReason))
+			{
+				actor.Send(graveReason);
+				effect.CancelEffect();
+				return false;
+			}
 			var check = InfluenceWorkChecks.Craft(Craft, actor, false, BoundRoomId);
 			if (check.Allowed) return true;
 			Changed = true;
@@ -375,6 +451,22 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 		}
 
 		if (!CanRelease()) return (false, false);
+		if (!HasFailed)
+		{
+			foreach (var (product, data) in ProducedProducts)
+			{
+				if (product is not ICraftProductOnSuccessfulCompletion completion || _completedProducts.Contains(product.Id)) continue;
+				if (!CanRelease()) return (false, false);
+				if (!completion.CompleteProduct(actor, this, data, out var reason))
+				{
+					actor.Send(reason);
+					effect.CancelEffect();
+					return (false, false);
+				}
+				_completedProducts.Add(product.Id);
+				Changed = true;
+			}
+		}
 		var notify = effect.OnProductsReleased;
 		var registered = !HasFailed && !EmploymentTaskId.HasValue && Gameworld.Influences?.TracesProducts(Craft.Id) == true;
 		var released = notify is null && !registered ? null : new List<IGameItem>();

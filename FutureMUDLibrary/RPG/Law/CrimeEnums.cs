@@ -87,6 +87,7 @@ namespace MudSharp.RPG.Law
         BoobyTrapping,
         SkippingBill,
         // A builder-defined offence charged by name, without a built-in action hook.
-        Custom
+        Custom,
+        GraveDisturbance
     }
 }

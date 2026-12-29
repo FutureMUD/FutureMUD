@@ -18,6 +18,9 @@ namespace MudSharp.GameItems.Prototypes;
 
 public class MusketGameItemComponentProto : GameItemComponentProto, IJammableWeaponPrototype, IBeltPrototype, IMeleeWeaponPrototype, IEmplaceableRangedWeaponPrototype, IConditionDegradingComponentPrototype
 {
+	private const string DefaultStartUnjam = "$0 work|works at the jam in $1 with $2.";
+	private const string DefaultFailUnjam = "$0 fail|fails to dislodge the blockage in $1 and try|tries again.";
+
 	public const string GunpowderMaterialName = "gunpowder";
 	public const string WadTagName = "Musket Wadding";
 	public const string RamrodTagName = "Musket Ramrod";
@@ -59,9 +62,9 @@ public class MusketGameItemComponentProto : GameItemComponentProto, IJammableWea
         ReadyEmote = "$0 pull|pulls the cock into the fire position on $1.";
 		UnloadEmote = "@ empty|empties the barrel of $1 and recover|recovers $2.";
         UnreadyEmote = "$0 gently lower|lowers the cock of $1 out of the firing position.";
-        StartUnjamEmote = "$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.";
+		StartUnjamEmote = DefaultStartUnjam;
         FinishUnjamEmote = "$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.";
-        FailUnjamEmote = "$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.";
+		FailUnjamEmote = DefaultFailUnjam;
         FireEmote = "@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1.";
         FireEmoteJam = "@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1, with a larger than usual kick.";
         FireEmoteMisfire = "@ squeeze|squeezes the trigger on $2 and it misfires, discharging its ammunition harmlessly and ineffectively with a thunderous blast of smoke.";
@@ -90,9 +93,17 @@ public class MusketGameItemComponentProto : GameItemComponentProto, IJammableWea
         ReadyEmote = root.Element("ReadyEmote").Value;
         UnloadEmote = root.Element("UnloadEmote").Value;
         UnreadyEmote = root.Element("UnreadyEmote").Value;
-        StartUnjamEmote = root.Element("StartUnjamEmote")?.Value ?? "$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.";
+		StartUnjamEmote = root.Element("StartUnjamEmote")?.Value switch
+		{
+			null or "$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam." => DefaultStartUnjam,
+			var custom => custom
+		};
         FinishUnjamEmote = root.Element("FinishUnjamEmote")?.Value ?? "$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.";
-        FailUnjamEmote = root.Element("FailUnjamEmote")?.Value ?? "$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.";
+		FailUnjamEmote = root.Element("FailUnjamEmote")?.Value switch
+		{
+			null or "$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts." => DefaultFailUnjam,
+			var custom => custom
+		};
 
         FireEmote = root.Element("FireEmote").Value;
         FireEmoteJam = root.Element("FireEmoteJam").Value;
@@ -190,7 +201,7 @@ public class MusketGameItemComponentProto : GameItemComponentProto, IJammableWea
         manager.AddDatabaseLoader("Musket", (proto, gameworld) => new MusketGameItemComponentProto(proto, gameworld));
         manager.AddTypeHelpInfo(
             "Musket",
-            $"A musket is a muzzle-loaded firearm which uses either a wheellock or a flintlock to fire",
+            "A musket is a muzzle-loaded firearm with a matchlock, wheellock or flintlock.",
             BuildingHelpText
         );
     }

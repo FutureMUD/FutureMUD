@@ -406,8 +406,9 @@ public class EconomicZoneTests
 		return gameworld;
 	}
 
-	private static RuntimeEconomicZone CreateEconomicZone(IFuturemud gameworld, ICalendar oldCalendar,
-		MudSharp.Models.FinancialPeriod? openingPeriod = null, int closedPeriodsToKeep = 50)
+	internal static RuntimeEconomicZone CreateEconomicZone(IFuturemud gameworld, ICalendar oldCalendar,
+		MudSharp.Models.FinancialPeriod? openingPeriod = null, int closedPeriodsToKeep = 50,
+		bool permitTaxableLosses = false)
 	{
 		return new RuntimeEconomicZone(new DbEconomicZone
 		{
@@ -425,7 +426,7 @@ public class EconomicZoneTests
 			IntervalModifier = 0,
 			PreviousFinancialPeriodsToKeep = closedPeriodsToKeep,
 			EstatesEnabled = true,
-			PermitTaxableLosses = false
+			PermitTaxableLosses = permitTaxableLosses
 		}, gameworld);
 	}
 

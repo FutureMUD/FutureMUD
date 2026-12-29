@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using MudSharp.Economy.Commerce;
 using DatabaseSeeder.Seeders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -141,6 +143,9 @@ public class CoreDataSeederStaticSettingsTests
 			// These keys are inserted by AddEconomyAnalytics and shipped in the blank snapshot.
 			// Deliberately use non-default values to also protect existing configuration.
 			context.StaticConfigurations.AddRange(
+				new StaticConfiguration { SettingName = "PublicSupplyFirstMinutes", Definition = "0" },
+				new StaticConfiguration { SettingName = "CommercialContractsEnabled", Definition = "true" },
+				new StaticConfiguration { SettingName = "CommercialTemplates", Definition = "[]" },
 				new StaticConfiguration { SettingName = "EconomyAnalyticsSnapshotsEnabled", Definition = "false" },
 				new StaticConfiguration { SettingName = "EconomyAnalyticsSnapshotIntervalMinutes", Definition = "720" },
 				new StaticConfiguration { SettingName = "EconomyAnalyticsRolloverSnapshotsEnabled", Definition = "false" });
@@ -166,6 +171,19 @@ public class CoreDataSeederStaticSettingsTests
 		context.ChangeTracker.Clear();
 
 		var settings = context.StaticConfigurations.ToDictionary(x => x.SettingName, x => x.Definition);
+		Assert.AreEqual(prepopulateSettings ? "0" : "60", settings["PublicSupplyFirstMinutes"]);
+		Assert.AreEqual("120", settings["PublicSupplyClaimMinutes"]);
+		Assert.AreEqual(prepopulateSettings ? "true" : "false", settings["CommercialContractsEnabled"]);
+		var terms = JsonSerializer.Deserialize<CommercialTemplate[]>(settings["CommercialTemplates"])!;
+		if (prepopulateSettings) Assert.IsEmpty(terms);
+		else
+		{
+			Assert.IsTrue(terms.Any(x => x.Standing && x.IntervalDays > 0 && x.Work == CommercialWork.Supply));
+			Assert.IsTrue(terms.Any(x => !x.Standing && x.Work == CommercialWork.Purchase &&
+			                              x.Funding == CommercialFunding.Account));
+			Assert.IsTrue(terms.All(x => x.DeliveryMinutes > 0 && (!x.Standing || x.DurationDays > 0)));
+			Assert.AreEqual(terms.Length, terms.Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+		}
 		foreach (var key in DefaultStaticSettings.DefaultStaticConfigurations.Keys
 			.Where(x => x != DualWieldCoordinationSeederHelper.EnabledSetting))
 		{

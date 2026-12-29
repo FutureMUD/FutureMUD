@@ -1,5 +1,19 @@
 # FutureMUD Economy System: Seeder State and Gaps
 
+## Documentary justice
+
+The Economy package adds **Financial Complaints** only when the topic is missing. The [Law package](../Seeding/Seeders/LawSeeder.md) creates manual embezzlement and tax evasion offences. Existing courts and shops keep their configuration. There are no new installer questions or default enrolments. Builders [select the authority, businesses, laws and deadlines](../Builder%20Guides/Justice_System_Builder_Guide.md#enable-financial-complaints). The register uses the existing civil records and structured commercial journals.
+
+## Sales tax declarations
+
+The `SalesTaxDeclarations` migration adds optional checkout evidence and zone settings plus the `SalesTaxReturns` table. The refreshed installer snapshot includes the migration. Existing shops retain immediate accrual until enrolled. No offices, appointments, tax rates or exemptions are assumed by the engine.
+
+Both skill packages seed improving variable-trait Commercial Examination and Commercial Falsification checks. The Economy package adds missing checks when the standard skill template is present and adds the Sales Tax Returns help topic without replacing builder edits. Select the local skill at the [revenue office](Economy_System_Workflows_and_Integration.md#filing-and-reviewing-sales-tax-returns). The same checks support commercial advances. An upgraded world without the checks keeps a skill-based fallback until configured. No new installer questions or replay selections are required.
+
+## Commercial advances
+
+The Economy package adds the **Commercial Advances** player help topic if absent and preserves edited topics on rerun. The blank snapshot includes the commercial advance migration. No shop is enrolled or funded by default. Choose an existing skill, a funded permanent shop and an appropriate limit using the [employee purchase workflow](Economy_System_Workflows_and_Integration.md#employee-purchase-advances). Existing worlds can apply the migration and configure shops independently of package installation.
+
 ## Existing-world accounting coverage
 
 Sales tax limits live in the existing tax definition XML. Older VAT and flat rules load with all three limits off. New shop sales use the currency's change coins without a migration or seeder rerun. Existing transactions, unpaid balances and past remittances retain their original precision. Reconcile them against the original payments before making any historical adjustment.
@@ -228,6 +242,7 @@ Feasible seed content:
 - income-focused templates that target specific household archetypes without changing supply or demand
 - sample populations representing commoners, merchants, martial households, priestly households, monastic households, literate middling households in later eras, and elites across multiple historical eras
 - reusable `SimpleShopper` templates seeded as live stock shoppers with scale-adjusted budgets
+- `WageShopper` uses local named salaries and shop lines. It is disabled by default. Configure opted-in monthly rolls, floors, optional income ceilings and shop schedules through [the wage group workflow](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages). No new schema, starting cash, default roster or implicit wage schedule is required
 - the optional `PopulationShopper` is configured after installation against actual local shops and merchandise. Seeding populations does not enable these buyers or change existing simple shoppers into population shoppers. Adding a commodity line captures its pricing weight. Shops also opt into spoilage retries separately on each suitable production goal. Existing goals default to zero retries.
 
 Why they are seed-friendly now:
@@ -236,7 +251,7 @@ Why they are seed-friendly now:
 - market category composition is serialized data, so aggregate baskets can be shipped without special code
 - a world can combine timed supply reserves with independently removable shortages and stock shops against the resulting prices. Each world's starting deadlines, household budgets, merchant inventories and production losses belong in its local setup. Installing the template does not start a shortage or grant a shop inventory
 - market population needs, stress thresholds, and flicker thresholds are already serialized data
-- shopper behavior is explicitly configured through progs rather than baked into code paths
+- simple shoppers support selection progs. Population and wage shoppers use configured lines, budgets and stock protections
 
 Current stock package limits:
 
@@ -366,7 +381,7 @@ Important adjacent implications:
 The subsystem is now live enough for ordinary runtime use:
 
 - estate creation can be disabled per economic zone when a world does not want probate at all
-- deaths with no captured assets no longer create empty estates
+- the stock workflow skips empty estates. An enabled [civil probate policy](Estate_Probate_and_Item_Ownership.md#optional-human-probate-policy) records eligible deaths even without assets
 - guests are always excluded from estate creation, and NPC estate creation is now controlled by a game-wide static prog setting
 - asset valuation now follows current sale state, bank balance, and local market price inference
 - claims can target individual estate assets and can sometimes be resolved by in-kind transfer instead of liquidation
@@ -445,6 +460,12 @@ The Armageddon worldfile package additionally authors command progs for three so
 
 Zero-paying clan grades and appointments require no seeder or migration changes. Existing zero accruals remain available for attribution and count toward payroll history. Future zero awards add no rows. Collection events continue to drive income analytics.
 
+No migration or stock project is required for completion bonuses. Existing active jobs read optional `FinalPayAvailable` and `AlreadyHadClanAppointment` attributes on the `Pays` element of `RevenueEarned`. Earlier active contracts lack independent appointment history and keep their previous dismissal rule. Older completed jobs use `JobEnded` until late funding occurs. Review outstanding historical debts before deployment. The engine preserves recorded balances and cannot identify which old accruals were erroneous. It does not infer missing job grades on already active hires or create job markets, paymasters, registers or bonus progs for a world.
+
+`CharacterStartedJob` uses existing event hooks and needs no migration. Games that use recruitment offers supply the eligibility prog and hook. Install the hook on existing employees and prospective recruits as well as in the defaults for new characters.
+
+The engine registers `startjob` without a migration or seeder switch. Each game supplies its own posted listings, hiring locations, consent text, eligibility rules and optional first-entry call. Installing the engine alone leaves existing offers and character starts unchanged.
+
 Employment-market and PC-income analytics extend the existing integer snapshot metrics and semantic activity ledger without a migration, new seeder settings or blank-database snapshot changes. New captures include employment counts and rolling real-day PC job/project/clan income. Existing captures are retained without invented employment history. Legacy job collection and clan payday hooks begin recording on deployment; an older overall ledger coverage date does not establish complete payroll coverage before those hooks were installed. Free specialist counts depend on the world's loaded employment-worker NPCs and their configured capabilities; no generic NPC population is seeded for these reports.
 
 The economic settlement migration adds the reference/time index, nullable net pay for historical host payables, a zero default for withholding, and nullable hotel accounting state. Existing cash, title and tax history is preserved. New detailed issuance coverage begins when analytics first initialises after upgrade. An existing zone acquires a salary or hotel profit policy when a builder creates one.
@@ -469,3 +490,17 @@ The worldfile importer also activates the four attached flat-fee wagon-storage a
 Merchandise load arguments are backed by the `MerchandiseLoadArguments` migration, which gives existing records an empty payload. The blank database snapshot must include that migration. Garment fitting itself uses existing component XML and adds no per-item database rows or size foreign keys.
 
 Economic transaction search requires the participant lookup indexes and nullable bank owner-at-booking fields. The migration preserves unknown owners on existing postings. No seeder choices or historical ownership backfill are required.
+
+## Optional municipal authority
+
+Municipalities require local choices about jurisdiction, clans, office holders, court procedure, on-duty substitutes, public desks, bank accounts and prices. The [municipal authority guide](../Builder%20Guides/Municipal_Authority_Builder_Guide.md) describes the setup. Existing worlds retain their ordinary payroll unless configured. A game that uses background taxation must choose a turnover estimate and a rate. The municipal service only exempts its explicit in-kind roster from cash accrual. Other NPC wage spending remains a separate design decision.
+
+## Optional public supply
+
+Core static configuration seeds `PublicSupplyFirstMinutes` (60) and `PublicSupplyClaimMinutes` (120) in game minutes, preserving existing values. Zero in either disables new offers. Existing windows keep their stored deadlines. Shops remain employee-only until a builder opts in on an eligible manager goal. World-specific prices, cash transfers, demand, recipients and reserves belong to the game configuration.
+
+## Optional commercial contracting
+
+The core static configuration includes `CommercialContractsEnabled` (false) and `CommercialTemplates`. The eleven starter templates cover purchases, reimbursement, delivery, sale, brokerage, independent supply, preferred supply, purchasing agency, consignment, scheduled supply and carriage. Existing values survive reruns. Templates create no commitments. The blank snapshot includes the contracts, journal, cargo, receipts and relationship tables and their indexes.
+
+World builders supply the shops, eligible authorities, rates, inventory thresholds, lots, locations, coinage, funds and schedules. Use the [commercial contracts guide](../Builder%20Guides/Commercial_Contracts_Builder_Guide.md) to enable and exercise the feature. A virtual payer requires an explicitly authorised clan schedule. The seeder does not simulate end consumers, open an unlimited exchange or authorise automatic warehouse withdrawals.

@@ -173,7 +173,7 @@ Each concrete power type then adds its own subtype commands in its overridden `B
 
 ### Bind a ministry
 
-Use `magic power edit new ministry <school> "<name>" <scale> <rite key>` with a character ministry, item ministry or surety rite assigned to that school. Each binding identifies one scale and rite. The key becomes the default verb. Change it with `magic power set verb <word>`. Grant the power through the normal capability or learning path.
+Use `magic power edit new ministry <school> "<name>" <scale> <rite key>` with a character ministry, item ministry or surety rite assigned to that school. Each binding identifies one scale and rite. The key becomes the default verb. Choose a key and verb that leave school commands such as `cast` and `rite` available. The latter lists any unbound rites in the school. Change the power verb with `magic power set verb <word>`. Grant the power through the normal capability or learning path.
 
 The [influence service](../Features/Influence_Scales_System.md) owns site checks, participant consent where required, timing, the specific case and any exchange of standing. The power rechecks eligibility when the action finishes or the recipient accepts. The editor refuses an extra power price or a change of school. The ordinary rite command accepts the old spelling through the same power and omits it from the general rite list. Unbound rites retain their original behaviour.
 

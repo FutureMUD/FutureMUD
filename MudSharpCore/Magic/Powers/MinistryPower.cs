@@ -63,7 +63,7 @@ public sealed partial class MinistryPower : MagicPowerBase
 	}
 
 	private static bool ValidVerb(string verb) => verb.Length > 0 && verb.All(c => char.IsLetterOrDigit(c) || c == '-') &&
-		!verb.EqualToAny("cast", "spells", "spell", "spellhelp", "powers", "help", "gather", "vancian",
+		!verb.EqualToAny("cast", "rite", "spells", "spell", "spellhelp", "powers", "help", "gather", "vancian",
 			"practice", "area", "quiet", "formula");
 
 	private static bool Supports(InfluenceRite rite, IMagicSchool school) =>

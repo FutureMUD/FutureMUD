@@ -327,8 +327,18 @@ public partial class MagicEngineV4Tests
 		Assert.IsEmpty(power.SnapshotEchoes(30).Steps);
 		Assert.IsTrue(power.AllowInNoMagicRooms);
 		Assert.IsEmpty(power.InvocationCosts);
-		Assert.IsFalse(power.IsVisibleTo(CreateCharacter(1, game.Object).Object), "An unbound ministry must be unavailable.");
-		model.Definition = model.Definition.Replace("<Verb>aid</Verb>", "<Verb>cast</Verb>");
-		Assert.ThrowsExactly<FormatException>(() => MagicPowerFactory.LoadPower(model, game.Object));
+		var actor = CreateCharacter(1, game.Object);
+		actor.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		Assert.IsFalse(power.IsVisibleTo(actor.Object), "An unbound ministry must be unavailable.");
+
+		// A mixed school can still have the legacy "rite <key>" command.
+		var original = model.Definition;
+		foreach (var reserved in new[] { "cast", "rite" })
+		{
+			Assert.IsFalse(power.BuildingCommand(actor.Object, new StringStack($"verb {reserved}")));
+			Assert.AreEqual("aid", power.Verb);
+			model.Definition = original.Replace("<Verb>aid</Verb>", $"<Verb>{reserved}</Verb>");
+			Assert.ThrowsExactly<FormatException>(() => MagicPowerFactory.LoadPower(model, game.Object));
+		}
 	}
 }

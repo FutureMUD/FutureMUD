@@ -1,8 +1,6 @@
 using MudSharp.Body;
 using MudSharp.Body.Traits;
-using MudSharp.Character.Heritage;
 using MudSharp.Effects.Concrete;
-using MudSharp.GameItems;
 using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
 using System.Text.RegularExpressions;
@@ -60,13 +58,11 @@ public class BreakoutMove : CombatMoveBase
                 ("limbs", Assailant.CombinedEffectsOfType<ILimbIneffectiveEffect>()
                     .Count(x => x.Reason == LimbIneffectiveReason.Grappling)));
 
-        SizeCategory attackerSize = Assailant.CurrentContextualSize(SizeContext.GrappleAttack);
-        SizeCategory defenderSize = Assailant.CurrentContextualSize(SizeContext.GrappleDefense);
-
         double offset =
             (attackerStrength - defenderStrength) * Gameworld.GetStaticDouble("BreakoutOffsetPerStrengthDifference") +
-            (attackerSize - defenderSize) * Gameworld.GetStaticDouble("BreakoutOffsetPerSizeDifference");
-        return (Difficulty.Normal.ApplyBonus(offset), Difficulty.Normal.ApplyBonus(-1 * offset));
+			GrappleCombat.SizeBonus(Assailant, grappler, "BreakoutOffsetPerSizeDifference");
+		return (GrappleCombat.Adjust(Gameworld, Difficulty.Normal, offset),
+			GrappleCombat.Adjust(Gameworld, Difficulty.Normal, -offset));
     }
 
     public override CombatMoveResult ResolveMove(ICombatMove defenderMove)

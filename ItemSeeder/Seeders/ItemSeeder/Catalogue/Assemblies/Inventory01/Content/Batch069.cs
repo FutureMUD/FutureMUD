@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_cultured_milk_clabber", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "35d55170043c7bc153b6526a0d839523e7d4b8ccf200aaa0aa23887b7f2ccce3"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Condiment_preindustrial_food_cacao_spice_relish", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "617ea5171510e07e378bec9da7b694f33591f8cccf825a4c3fff1787be32a042"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Fruit_preindustrial_food_baked_quince", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6732a2281a7e5c4b0e14c53e23336824c35d317ece0287023006b6875e5ea920"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Soup_preindustrial_food_famine_husk_gruel", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb3787f03c9a2a9a3072f786f402d72c08f5d95bba4c7af8af282245407ee4bc"),

@@ -1665,6 +1665,11 @@
         "Component Type":  "Dice"
     },
     {
+        "Component Name":  "Dice_Triple_d6",
+        "Component Description":  "A set of three independently rolled six-sided dice.",
+        "Component Type":  "Dice"
+    },
+    {
         "Component Name":  "Door_Admin",
         "Component Description":  "This is a door that cannot be removed or smashed by players",
         "Component Type":  "Door"
@@ -2808,6 +2813,21 @@
         "Component Name":  "Gag",
         "Component Description":  "Makes an item a gag when worn over the mouth",
         "Component Type":  "Gag"
+    },
+    {
+        "Component Name":  "GameRules_Flusso",
+        "Component Description":  "Flusso, a three-card game scored by the best single suit.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_LastCup",
+        "Component Description":  "The Last Cup, a two-player high-card game for practice counters.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_Zara",
+        "Component Description":  "Zara, a secret call on the total of three dice.",
+        "Component Type":  "GameRules"
     },
     {
         "Component Name":  "GasContainer_Anaesthetic",
@@ -5053,6 +5073,16 @@
         "Component Name":  "Pistol_Flintlock65",
         "Component Description":  "Turns an item into a 65 Bore Flintlock Pistol",
         "Component Type":  "Musket"
+    },
+    {
+        "Component Name":  "PlayingCardPack_French",
+        "Component Description":  "A pack of fifty-two French-suited playing cards.",
+        "Component Type":  "PlayingCardPack"
+    },
+    {
+        "Component Name":  "PlayingCardPack_Italian",
+        "Component Description":  "A pack of forty Italian-suited playing cards.",
+        "Component Type":  "PlayingCardPack"
     },
     {
         "Component Name":  "PoweredProp_AlwaysOn",

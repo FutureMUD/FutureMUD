@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "industrial_transport_support_spares_0021_heavy_duty_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "06c5edd4d3ce4554ee9d0d0c9f82a12bd7f7c1634a8c9a2c395d55f486e90d9f"),
 		new("item", "industrial_weapons_police_military_0020_weatherproof_signal", "industrial", ["industrial"], ["item:industrial_weapons_police_military_0001_institutional_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "b08f1128c11f0d3781b01ffef4b01e4abfa130a30a9c9f86eb615d5cc1207e93"),
 		new("item", "industrial_weapons_police_military_0023_service_baton", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba823ed7215951b537dd237d378637737bed93548e34bc9006005cfd05d19f75"),
 		new("item", "industrialised_agriculture_forestry_fishing_0055_portable_spade", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "527cec8a0fa99129cf0b92b78393381ef783d674c4d7e2afa134512ae128d42c"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0245_countertop_boots", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "9faa09706799e5d0d98ad14ea7b535d22596445b746b5990c24e7ba31c87118c"),
 		new("item", "industrialised_clothing_footwear_uniforms_0272_travel_apron", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c04c665103e1ca8944f2e250ce6931e27e8f7d0fa44d564845a3d2b8f1ecb7a4"),
 		new("item", "industrialised_clothing_footwear_uniforms_0284_travel_coat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "711eae27810430b664522eea9c51e532089381420c3990a8044114609b2dd8ec"),
-		new("item", "industrialised_clothing_footwear_uniforms_0291_utility_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f89174f5af27662dc2e965180327b66d3bd472504323979145cfe9e47fe69da"),
 	];
 }

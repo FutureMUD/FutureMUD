@@ -1,9 +1,10 @@
 ﻿using MudSharp.GameItems.Prototypes;
+using MudSharp.GameItems.Cards;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.GameItems.Components;
 
-public class DiceGameItemComponent : GameItemComponent, IDice
+public partial class DiceGameItemComponent : CardComponent, IDice
 {
     protected DiceGameItemComponentProto _prototype;
     public override IGameItemComponentProto Prototype => _prototype;
@@ -30,6 +31,11 @@ public class DiceGameItemComponent : GameItemComponent, IDice
         switch (type)
         {
             case DescriptionType.Full:
+                if (InPlay)
+                {
+                    description += "\nThese dice are in play. Use game status to see the table.";
+                }
+
                 var faces = _prototype.Faces.Select(x => x.ColourValue()).ListToString();
                 return DicePerItem == 1
                     ? $"{description}\nThis die has the following faces: {faces}."
@@ -96,6 +102,7 @@ public class DiceGameItemComponent : GameItemComponent, IDice
     {
         _prototype = proto;
         _noSave = true;
+        SavedDefinition = component.Definition;
         LoadFromXml(XElement.Parse(component.Definition));
         _noSave = false;
     }
@@ -108,7 +115,12 @@ public class DiceGameItemComponent : GameItemComponent, IDice
 
     protected void LoadFromXml(XElement root)
     {
-        // TODO
+        Table = root.Element("Table") is { } table ? CardTable.Load(table) : null;
+		_returnTo = (long?)root.Attribute("returnTo") ?? 0;
+		if (_returnTo < 0 || _returnTo > 0 && Table is not null)
+		{
+			throw new InvalidOperationException("Inconsistent dice loan.");
+		}
     }
 
     public override IGameItemComponent Copy(IGameItem newParent, bool temporary = false)
@@ -122,7 +134,7 @@ public class DiceGameItemComponent : GameItemComponent, IDice
 
     protected override string SaveToXml()
     {
-        return new XElement("Definition").ToString();
+        return SavedDefinition;
     }
 
     #endregion

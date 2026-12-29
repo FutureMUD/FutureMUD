@@ -468,6 +468,32 @@ public static class VirtualCashLedger
 		}
 	}
 
+	/// <summary>Enlist an immutable payee in the caller's serializable settlement. The caller owns both
+	/// the unique receipt and the commit, even when control of the business has changed since funding.</summary>
+	internal static void StageReceipt(FuturemudDatabaseContext db, string ownerType, long ownerId,
+		long currencyId, decimal amount, string source, string reason, string reference, string gameTime, DateTime now)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+		var balance = db.VirtualCashBalances.SingleOrDefault(x =>
+			x.OwnerType == ownerType && x.OwnerId == ownerId && x.CurrencyId == currencyId);
+		if (balance is null)
+		{
+			balance = new MudSharp.Models.VirtualCashBalance
+			{
+				OwnerType = ownerType, OwnerId = ownerId, CurrencyId = currencyId
+			};
+			db.VirtualCashBalances.Add(balance);
+		}
+
+		balance.Balance += amount;
+		db.VirtualCashLedgerEntries.Add(new MudSharp.Models.VirtualCashLedgerEntry
+		{
+			OwnerType = ownerType, OwnerId = ownerId, CurrencyId = currencyId, Amount = amount,
+			RealDateTime = now, MudDateTime = gameTime, BalanceAfter = balance.Balance,
+			SourceKind = source, DestinationKind = "VirtualCash", Reference = reference, Reason = reason
+		});
+	}
+
 	public static decimal Credit(
 		IFrameworkItem owner,
 		ICurrency currency,

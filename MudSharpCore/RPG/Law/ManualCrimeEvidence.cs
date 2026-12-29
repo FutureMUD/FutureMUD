@@ -6,11 +6,12 @@ using MudSharp.GameItems;
 namespace MudSharp.RPG.Law;
 
 /// <summary>The contemporaneous evidence survives even if a seized item later changes or is destroyed.</summary>
-internal sealed record ManualCrimeEvidence(long? ItemId, long? PrototypeId, int? Revision, string? ItemName, string? Reason)
+internal sealed record ManualCrimeEvidence(long? ItemId, long? PrototypeId, int? Revision, string? ItemName,
+	string? Reason, string? GamingIncident = null)
 {
 	private const string Prefix = "manual-evidence=";
 
-	internal static string? Capture(IGameItem? item, string? reason)
+	internal static string? Capture(IGameItem? item, string? reason, string? gamingIncident = null)
 	{
 		if (item is null && string.IsNullOrWhiteSpace(reason))
 		{
@@ -18,28 +19,33 @@ internal sealed record ManualCrimeEvidence(long? ItemId, long? PrototypeId, int?
 		}
 
 		var evidence = new ManualCrimeEvidence(item?.Id, item?.Prototype.Id, item?.Prototype.RevisionNumber,
-			item?.Name, reason);
+			item?.Name, reason, gamingIncident);
 		return Prefix + JsonSerializer.Serialize(evidence);
 	}
 
-	internal static string? Describe(string text, ICharacter viewer)
+	private static ManualCrimeEvidence? Read(string? text)
 	{
-		if (!text.StartsWith(Prefix, StringComparison.Ordinal))
+		if (text is null || !text.StartsWith(Prefix, StringComparison.Ordinal))
 		{
 			return null;
 		}
 
-		ManualCrimeEvidence? evidence;
 		try
 		{
-			evidence = JsonSerializer.Deserialize<ManualCrimeEvidence>(text[Prefix.Length..]);
+			return JsonSerializer.Deserialize<ManualCrimeEvidence>(text[Prefix.Length..]);
 		}
 		catch (JsonException)
 		{
 			return null;
 		}
 
-		if (evidence is null)
+	}
+
+	internal static string? Incident(string? text) => Read(text)?.GamingIncident;
+
+	internal static string? Describe(string text, ICharacter viewer)
+	{
+		if (Read(text) is not { } evidence)
 		{
 			return null;
 		}

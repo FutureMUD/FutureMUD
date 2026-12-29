@@ -2,6 +2,16 @@
 
 **Master design and supported runtime boundary, reconciled 17 November 2026.** The host/contract/opening/task/goal framework described here exists. Earlier first-slice wording and the dated delivery ledger below record design evolution; they must not be read as proof that every proposed extension or durability requirement shipped. Use [economy workflows](Economy_System_Workflows_and_Integration.md) for the command surface and the [roadmap](Employment_Roadmap.md) for unfinished work.
 
+### Recurring watches
+
+Use [facility security](Facility_Security.md) for door, floor, patrol, response, table and keeper duties. The `StandWatch` step occupies a worker until relief or the end of a shift. The board persists the instruction and assignment. Coverage depends on the worker actually being present. PC employees use their Job and report for duty directly. Both paths use the same post, incident and withdrawal rules.
+
+### Historical calendars
+
+`EmploymentClockOffsetDays` defaults to zero. [EmploymentClock](../../MudSharpCore/Economy/Employment/EmploymentClock.cs) encodes a signed game instant in a date column by adding this many 86,400-second days and subtracts them on conversion back. Use it for games dated before the calendar epoch, where clamping to the earliest stored date would otherwise freeze pay periods. Keep the encoded dates positive and earlier than 1900, which separates game time from legacy real timestamps. A clan can use its own calendar or the economic zone of its premises, including its lease.
+
+Choose the offset before creating contracts. Back up and audit existing contracts, payables, task dates and goals before changing it on a running world. Rebase encoded deadlines together. Values clamped at the minimum date cannot recover their original dates. Absolute game instants in manager goals retain their meaning. This option does not change the world clock, rent dates or PC Job intervals.
+
 ### Supported restart contract
 
 Active-task provenance, plan-bound approvals, automation approvers, priority and lifecycle timestamps now persist. Missing legacy authority is not inferred; unsupported or malformed evidence stays quarantined. Use the [restart and recovery guide](Employment_Restart_and_Recovery.md) for exact commands, explicit-retry requirements, provider/live evidence and remaining physical-custody limits. The 16 November runtime-only boundary is superseded by merged PR #871.

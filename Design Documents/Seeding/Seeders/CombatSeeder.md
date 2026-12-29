@@ -1,5 +1,9 @@
 # CombatSeeder
 
+## Unarmed control
+
+The humanoid unarmed package supplies Hand Control to initiate a grapple, Arm Hold and Leg Hold to extend it and Open Hand Shove for contested exit movement. These are actual hand attacks in addition to their combat messages. Existing worlds with local combat customisations should inspect available natural attacks, usable positions and availability progs before updating. A trip attack with “push” in its name cannot move someone through an exit. See [facility escorts](../../Combat/Combat_Strategy_Runtime.md#facility-escorts).
+
 ## Shared skill names
 
 The skill package calls the tracking skill `Tracking` in both naming styles. Combat setup looks up each skill by both names before creating it. Ride and Riding, Drive and Driving, Block and Blocking, Dodge and Dodging, Ward and Warding, and Subdue and Wrestling each represent one skill. The existing ID, group and cap stay in use. Parry and dual wielding follow the same rule. The legacy weapon list remains independent of this choice.

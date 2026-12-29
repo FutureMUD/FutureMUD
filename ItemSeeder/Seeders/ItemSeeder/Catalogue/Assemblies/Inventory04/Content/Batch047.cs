@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_sports_recreation_music_0022_compact_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1424dd75b62f6579090261e483928047f30a12af75f4092fe084032398d27bb"),
 		new("item", "industrialised_sports_recreation_music_0035_heavy_duty_club", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_sports_recreation_music_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "443c7667cff79cf774344ec0eaf5be8b3c885506d8e58bf5bfa6bac94cf75825"),
 		new("item", "industrialised_sports_recreation_music_0045_folding_club", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_sports_recreation_music_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "31f6af70cadcb4e25c48fc5da233beca3e47f7d5d7e03b1427b162abf40ed37c"),
 		new("item", "industrialised_sports_recreation_music_0050_folding_skate", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_sports_recreation_music_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "7c7cd71b9a49b1dad351ecaab146c8ec0f5564fd5ee384a103b42a315c251715"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "industrialised_tools_repair_machinery_0140_economy_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "7b2c5018578262462a3ee549597784aa83df4dbdaacd0705e13a1ecc40e100b9"),
 		new("item", "industrialised_tools_repair_machinery_0142_economy_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "802828589222fb01f9e7841061baabbb90138beea71d8b02e74a64d987a2e931"),
 		new("item", "industrialised_tools_repair_machinery_0167_ventilated_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "19b1ccad63d918085e754fd505bcad4571c305e95b6b125dba63c9503d34584d"),
-		new("item", "industrialised_tools_repair_machinery_0168_ventilated_grinder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "72b2d8d7b18f0c587c19a4b992d5363f6816308a2dde961afa43196677d460b5"),
 	];
 }

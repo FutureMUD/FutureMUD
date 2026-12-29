@@ -9,8 +9,8 @@ namespace MudSharp.Economy.Employment;
 
 /// <summary>
 /// Conditions and payroll use the established employment timestamp. For goal cadence
-/// keep the signed game instant as well, since dates before the calendar epoch all
-/// map to DateTime.MinValue in that timestamp.
+/// keep the signed game instant as well, including in worlds whose original
+/// employment timestamps were clamped at DateTime.MinValue.
 /// </summary>
 internal readonly record struct ManagerGoalTime(DateTimeOffset Timestamp, MudInstant? Instant)
 {
@@ -20,18 +20,21 @@ internal readonly record struct ManagerGoalTime(DateTimeOffset Timestamp, MudIns
 		if (current?.Date is null) return new(now, null);
 
 		var gameTime = MudInstant.FromMudDateTime(current);
-		return new(now, gameTime.HasSourceContext && EmploymentClock.FromInstant(gameTime) == now
+		return new(now, gameTime.HasSourceContext &&
+			EmploymentClock.FromInstant(gameTime, EmploymentClock.OffsetDays(current.Calendar)) == now
 			? gameTime
 			: null);
 	}
 
-	internal static ManagerGoalTime? Load(DateTimeOffset? timestamp, string? storedInstant)
+	internal static ManagerGoalTime? Load(DateTimeOffset? timestamp, string? storedInstant, IEmploymentHost? host = null)
 	{
 		if (timestamp is null) return null;
 
 		return new ManagerGoalTime(timestamp.Value,
 			MudInstant.TryParse(storedInstant, out var instant) && instant.HasSourceContext &&
-			instant.Epoch == MudInstant.CurrentEpoch && EmploymentClock.FromInstant(instant) == timestamp
+			instant.Epoch == MudInstant.CurrentEpoch && (EmploymentClock.FromInstant(instant) == timestamp ||
+				host is not null && EmploymentClock.FromInstant(instant,
+					EmploymentClock.OffsetDays(EmploymentClock.CurrentDateTime(host)?.Calendar)) == timestamp)
 				? instant
 				: null);
 	}

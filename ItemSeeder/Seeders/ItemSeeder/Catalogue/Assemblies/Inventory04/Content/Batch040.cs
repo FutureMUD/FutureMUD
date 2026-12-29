@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrial_emergency_rescue_civic_0002_lined_hose", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "375e0a73395a95501ae6fecaf2a6afce76d644758366f87c64241eeed7988ca3"),
 		new("item", "industrial_food_drink_packaged_0016_field_cake", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7f250b99327e5c38f33a028710e4d0e0f4450da4df00e7f480890faa39558e4a"),
 		new("item", "industrial_household_furniture_storage_0001_lined_bedstead", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "06827f8dccbdbc81a9b855d6fad28dfc628a19b92180fd1b39bb292d4ee442ab"),
 		new("item", "industrial_household_furniture_storage_0017_ventilated_chest", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "83c4baf09dcf73331f67c8166edf25ccb38497ac9158fb23adc6a55ff2cbcc00"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "industrialised_automation_access_control_0024_compact_relay", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "075a743a6b16b0024f5680a68806e127231be65d2c9c4fda74c48086ef7c22a4"),
 		new("item", "industrialised_automation_access_control_0055_portable_alarm", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_automation_access_control_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "8b3841ca1cbf066b3006fb6353d672300dfacc1009fb729627f69c43b8b17cb1"),
 		new("item", "industrialised_automation_access_control_0075_institutional_alarm", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_automation_access_control_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "288c1bfa4ff3a773d103b81526b6e5de9961b6267f71b5349a44f1514fb7314a"),
-		new("item", "industrialised_automation_access_control_0093_service_reader", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "96362bafe6df3b73fae5d173bf1a5850670b2a2d2d6b14d2e7c759485b738290"),
 	];
 }

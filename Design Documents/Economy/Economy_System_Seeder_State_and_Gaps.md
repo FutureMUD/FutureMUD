@@ -55,6 +55,14 @@ Industrialised ItemSeeder content pricing is governed separately by the [histori
 
 ## Current Seeder Reality
 
+### Table games
+
+[Kickstart](../Seeding/Seeders/UsefulSeeder.md) offers practice rules, physical equipment components and three optional NPC policies. A fresh database has empty gaming licence and wager tables. A world builder supplies the NPCs and their purses, decides local access and [licenses specific games](../Items/Playing_Cards_Proposal.md#licensing-a-game) if money should change hands. The optional AI examples add one disabled [Example Games Room](../Items/Playing_Cards_Proposal.md#set-up-a-room). It has no furniture, keeper, calendar, employee, shop or fee. Enabling a venue and authorising stakes are separate builder decisions.
+
+The same examples add one disabled [Example Private Game](../Items/Playing_Cards_Proposal.md#configuring-a-private-game) with no active rule, table, law or keeper. A builder can separately permit a player to keep an invitation-only unlicensed game. The seeder leaves all receipts and observations empty.
+
+The optional AI examples also include a disabled `Example Gaming House` and a separate `Example Facility` with civil posts. No post grants power to use force. Employers, contracts, Jobs, property, opening hours, guest rules, surfaces, law and funds are world choices. Follow [facility security](Facility_Security.md) to bind them and test relief before enabling wagers.
+
 ### Employment task approval persistence
 
 Automatic employment scheduling uses existing rule, task, approval, wage and register rows. The queue is transient and the contract-period uniqueness constraint already exists. The original queue change needed no migration. It does not backfill historical gaps. See [employment recovery](Employment_Restart_and_Recovery.md#scheduled-tasks-and-wage-accrual).

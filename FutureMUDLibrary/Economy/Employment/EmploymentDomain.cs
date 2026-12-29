@@ -223,7 +223,8 @@ public enum EmploymentAICapability
 	CanManageHotelRooms,
 	CanPerformMedicalServices,
 	CanPrepareHospitalSupplies,
-	CanManageEmploymentHost
+	CanManageEmploymentHost,
+	CanStandWatch
 }
 
 public sealed record MoneyAmount(ICurrency Currency, decimal Amount)
@@ -262,27 +263,20 @@ public sealed record WorkSchedule(string Description, TimeSpan? StartsAt = null,
 			return periodEnd - periodStart;
 		}
 
-		var total = TimeSpan.Zero;
-		var startDate = periodStart.Date.AddDays(-1.0);
-		var endDate = periodEnd.Date.AddDays(1.0);
-		for (var date = startDate; date <= endDate; date = date.AddDays(1.0))
-		{
-			var scheduledStart = new DateTimeOffset(date + StartsAt!.Value, periodStart.Offset);
-			var scheduledEnd = new DateTimeOffset(date + EndsAt!.Value, periodStart.Offset);
-			if (scheduledEnd <= scheduledStart)
-			{
-				scheduledEnd = scheduledEnd.AddDays(1.0);
-			}
-
-			var overlapStart = scheduledStart > periodStart ? scheduledStart : periodStart;
-			var overlapEnd = scheduledEnd < periodEnd ? scheduledEnd : periodEnd;
-			if (overlapEnd > overlapStart)
-			{
-				total += overlapEnd - overlapStart;
-			}
-		}
-
-		return total;
+		// Count time relative to the last opening. An overnight shift may begin before
+		// DateTimeOffset.MinValue when a historical calendar is at the encoding boundary.
+		const long day = TimeSpan.TicksPerDay;
+		// Authored and legacy TimeSpans can include a day component. Only their
+		// positions on the repeating clock determine the daily window.
+		static long ClockTicks(TimeSpan time) => (time.Ticks % day + day) % day;
+		var start = ClockTicks(StartsAt!.Value);
+		var length = ClockTicks(EndsAt!.Value) - start;
+		if (length <= 0) length += day;
+		var elapsedAtStart = (periodStart.TimeOfDay.Ticks - start + day) % day;
+		var elapsedAtEnd = elapsedAtStart + (periodEnd - periodStart).Ticks;
+		var ticks = elapsedAtEnd / day * length + Math.Min(length, elapsedAtEnd % day) -
+		            Math.Min(length, elapsedAtStart);
+		return TimeSpan.FromTicks(ticks);
 	}
 }
 

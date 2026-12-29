@@ -34,6 +34,10 @@ Opt-in very shallow water and silt distinguish loose bottom items from floating,
 
 ## Physical manipulation and reach
 
+[Playing cards](Playing_Cards_Proposal.md) use an ordinary pack placed in the room, optionally positioned on a table. A seat belongs to one character instance and body. A deal can land face down at an occupied seat with no available grip. Lifting the private hand occupies one working grip with a temporary fan. Laying it down, dropping it or playing the last card releases that grip. The pack and supporting surface stay reserved during play. Walking out folds the seat's remaining cards and leaves the pack behind.
+
+A [defined game](Playing_Cards_Proposal.md#recovery-and-custody) occupies a layout on either the hosting pack or a set of dice. The accepted revision, roster, turn, lender, optional terms and public result travel together in the host component definition. A single edit commits the decision and its consequences before sending output. A dice session has seats and no card groups. The separate wager ledger preserves monetary claims after the host is released.
+
 FoldedPocket is a spell-bound native container. Its frozen instance binding
 supplies capacity, maximum size and Bearer/Creator access; prototype container
 limits do not replace those values. Stored contents contribute their full native

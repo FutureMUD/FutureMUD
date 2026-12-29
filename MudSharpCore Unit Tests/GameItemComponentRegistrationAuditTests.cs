@@ -16,10 +16,15 @@ public class GameItemComponentRegistrationAuditTests
 		var manager = new GameItemComponentManager();
 		var entries = manager.RegistrationAuditEntries;
 
-		Assert.AreEqual(260, entries.Count);
+		Assert.AreEqual(263, entries.Count);
 		Assert.AreEqual(109, entries.Count(x => x.Technology == GameItemComponentTypeTechnology.Modern));
 		Assert.AreEqual(18, entries.Count(x => x.Technology == GameItemComponentTypeTechnology.Futuristic));
-		Assert.AreEqual(133, entries.Count(x => x.Technology == GameItemComponentTypeTechnology.None));
+		Assert.AreEqual(136, entries.Count(x => x.Technology == GameItemComponentTypeTechnology.None));
+		foreach (var type in new[] { "PlayingCard", "PlayingCardPack", "GameRules" })
+		{
+			Assert.AreEqual(GameItemComponentTypeTechnology.None,
+				entries.Single(e => e.CanonicalDatabaseType == type).Technology);
+		}
 		Assert.AreEqual(entries.Count,
 			entries.Select(x => x.CanonicalDatabaseType).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 		Assert.IsTrue(entries.All(x => x.HasDatabaseLoader));

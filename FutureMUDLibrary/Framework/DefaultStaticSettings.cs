@@ -117,6 +117,7 @@ public static class DefaultStaticSettings
             { "DefaultNonCardinalExitForDwellings", "1"},
             { "DisableCraftQualityCalculation", "false"},
             { "EmploymentCraftReservationDurationMinutes", "30"},
+            { "EmploymentClockOffsetDays", "0" },
             { "EmploymentCraftStationReservationCapacity", "1"},
             { "VehicleAccessPresets", "passenger=board:1;operator=board:1,control:2;mechanic=board:1,service:2,repair:2;hitcher=board:1,hitch:2;crew=board:1,control:2,service:2,hitch:2;owner=all:3"},
             { "VehicleTowStressWarningRatio", "0.90"},

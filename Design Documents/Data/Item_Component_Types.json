@@ -3106,6 +3106,32 @@
     "Has Help": true
   },
   {
+    "Component Type Name": "GameRules",
+    "Component Type Description": "Publish rules for a practice game of cards or dice.",
+    "Technology": "General",
+    "Builder Primary Type": "gamerules",
+    "Builder Aliases": [
+      "gamerules"
+    ],
+    "Prototype Class": "MudSharp.GameItems.Prototypes.GameRulesGameItemComponentProto",
+    "Component Capabilities": [],
+    "Exclusive Types": [],
+    "Required Sibling Types": [],
+    "Runtime Component Class": "MudSharp.GameItems.Components.GameRulesGameItemComponent",
+    "Has Prototype XML Load": true,
+    "Has Prototype XML Save": true,
+    "Has Create Path": true,
+    "Has Component Load Path": true,
+    "Has Revision Copy Path": true,
+    "Has Builder Command Path": true,
+    "Has Runtime Copy Path": true,
+    "Has Context-Dependent Requirements": false,
+    "Prevents Manual Load": false,
+    "Has Builder Loader": true,
+    "Has Database Loader": true,
+    "Has Help": true
+  },
+  {
     "Component Type Name": "GasContainer",
     "Component Type Description": "A \u001B[1;32m[gas container]\u001B[0;39m that is \u001B[1;34m[connectable]\u001B[0;39m to other gas consumers",
     "Technology": "Modern",
@@ -6078,6 +6104,64 @@
     "Has Builder Command Path": true,
     "Has Runtime Copy Path": true,
     "Has Context-Dependent Requirements": false,
+    "Prevents Manual Load": false,
+    "Has Builder Loader": true,
+    "Has Database Loader": true,
+    "Has Help": true
+  },
+  {
+    "Component Type Name": "PlayingCard",
+    "Component Type Description": "A system-generated fan or detached playing card.",
+    "Technology": "General",
+    "Builder Primary Type": null,
+    "Builder Aliases": [],
+    "Prototype Class": "MudSharp.GameItems.Prototypes.PlayingCardGameItemComponentProto",
+    "Component Capabilities": [
+      "IPlayingCard"
+    ],
+    "Exclusive Types": [
+      "IPlayingCard"
+    ],
+    "Required Sibling Types": [],
+    "Runtime Component Class": "MudSharp.GameItems.Components.PlayingCardGameItemComponent",
+    "Has Prototype XML Load": true,
+    "Has Prototype XML Save": true,
+    "Has Create Path": true,
+    "Has Component Load Path": true,
+    "Has Revision Copy Path": true,
+    "Has Builder Command Path": true,
+    "Has Runtime Copy Path": true,
+    "Has Context-Dependent Requirements": false,
+    "Prevents Manual Load": true,
+    "Has Builder Loader": false,
+    "Has Database Loader": true,
+    "Has Help": true
+  },
+  {
+    "Component Type Name": "PlayingCardPack",
+    "Component Type Description": "A pack of playing cards for dealing, shuffling and free play.",
+    "Technology": "General",
+    "Builder Primary Type": "playingcardpack",
+    "Builder Aliases": [
+      "playingcardpack"
+    ],
+    "Prototype Class": "MudSharp.GameItems.Prototypes.PlayingCardPackGameItemComponentProto",
+    "Component Capabilities": [
+      "IPlayingCardPack"
+    ],
+    "Exclusive Types": [
+      "IPlayingCardPack"
+    ],
+    "Required Sibling Types": [],
+    "Runtime Component Class": "MudSharp.GameItems.Components.PlayingCardPackGameItemComponent",
+    "Has Prototype XML Load": true,
+    "Has Prototype XML Save": true,
+    "Has Create Path": true,
+    "Has Component Load Path": true,
+    "Has Revision Copy Path": true,
+    "Has Builder Command Path": true,
+    "Has Runtime Copy Path": true,
+    "Has Context-Dependent Requirements": true,
     "Prevents Manual Load": false,
     "Has Builder Loader": true,
     "Has Database Loader": true,

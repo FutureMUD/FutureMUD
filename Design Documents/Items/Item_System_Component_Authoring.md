@@ -36,6 +36,14 @@ Use `ItemManipulationGuard.CanManipulate` in actorful feasibility, diagnostic an
 
 A null actor retains system/load/morph operations. Raw transfer and signal primitives remain available to those operations. Telekinesis supplies an internal actor-specific eligibility scope and revalidates on execution; body inventory requirements still apply. Neural control of internal implants installed in the actor remains non-manual; external endpoints are not exempt. Configured zero-hand instruments, scans of the actor's configured biometric part, projectile resolution and breath-operated blowgun firing use their own capability rules. See [the audit ledger](Physical_Manipulation_Audit.md).
 
+## Playing cards
+
+Attach one `PlayingCardPack` to a single holdable, non-stackable item. The [card guide](Playing_Cards_Proposal.md#building-a-pack) covers templates, copies, individual ranks, suits, artwork, wear and the disconnect timer. The component and the seeder share [PlayingCardPattern](../../FutureMUDLibrary/GameItems/Prototypes/PlayingCardPattern.cs). The printing supplies new packs only. Physical copies of a closed pack receive fresh identities for the cards actually present, retaining wear and shortages.
+
+The engine creates the read-only `PlayingCard` support prototype at startup. A new instance starts empty. [CardSession](../../MudSharpCore/GameItems/Cards/CardSession.cs) can bind one to a seated hand, or use an empty one for a committed extraction. Manual load is disabled. A loose card has a face and back of its own and survives ordinary inventory transfers.
+
+Use a `GameRules` component to [publish a game](Playing_Cards_Proposal.md#creating-a-variant). Its current revision supplies the rule catalogue. An optional copy on a physical item shows the rules when examined. A card or dice item needs only its usual holdable and play components. Games start with free counters. Configure [regulars](Playing_Cards_Proposal.md#configuring-a-regular) and [licences](Playing_Cards_Proposal.md#licensing-a-game) separately.
+
 ## Single dice and sets
 
 Use the `dice` component for both loose dice and inseparable sets. For a pair of ordinary dice use `template d6` followed by `count 2`. The template replaces the faces and resets their weights. It accepts d4 through d100 and leaves the count alone. The optional `DicePerItem` attribute on `Definition` defaults to 1 and accepts 1 through 100. A stack of three pairs therefore rolls six dice. Use separate items when players should be able to pass one die around.

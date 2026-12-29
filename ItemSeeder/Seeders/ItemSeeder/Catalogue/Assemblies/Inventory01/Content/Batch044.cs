@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_ppe_ballistic_0048_folding_visor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c03a767d58a163ddf0cb1e72cc46fed039f27d7cc3210863e74e8d512844cff"),
 		new("item", "industrialised_ppe_ballistic_0072_institutional_apron", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6e882b81bea98b404802c3678d4a5187eb7e33737002eaa9affcdf4df99fb90"),
 		new("item", "industrialised_ppe_ballistic_0075_institutional_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0001_plain_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "894c7cb504a4d0b74f2447831501cd7fe1cb8e91ee98d4b6ea910ce74b8ab74c"),
 		new("item", "industrialised_ppe_ballistic_0123_lined_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ac43249c75053e308aeee4658bf5a91ff19a8eac05fe4f0b307fd7db69a52ca"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "industrialised_science_education_0065_workshop_beaker", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_science_education_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "0d24218dc2e8a5da399a2b6eac81953ff980cfa215a593b4312c5446ce8cfaa2"),
 		new("item", "industrialised_science_education_0101_precision_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7d439905592e16bee4c8afe0b896e403812f5dff167794107f81da669de803b"),
 		new("item", "industrialised_sports_recreation_music_0031_heavy_duty_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbd5b627e742851aa037a5e27f976ea3b73912bc959625345962eb10c52e4b4a"),
-		new("item", "industrialised_sports_recreation_music_0033_heavy_duty_bat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "02fe92c35694b8024fdbb0e1627b013335e5bcee4b8fb9fa36b484ff9e0961ec"),
 	];
 }

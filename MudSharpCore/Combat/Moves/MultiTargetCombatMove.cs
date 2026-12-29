@@ -33,7 +33,7 @@ public class MultiTargetCombatMove : CombatMoveBase
 		}
 	}
 
-	private ICombatMove PrimaryMove => _moves[0];
+	internal ICombatMove PrimaryMove => _moves[0];
 	internal IReadOnlyList<MultiTargetCombatResolution> Resolutions => _resolutions;
 
 	public override string Description => $"{PrimaryMove.Description} against multiple opponents";

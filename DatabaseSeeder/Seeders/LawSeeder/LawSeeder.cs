@@ -1748,6 +1748,7 @@ return true",
             name,
             "Default",
             BuildDefaultApplicabilityComment(name),
+            type == CrimeTypes.Gambling ? "return gamingkeeper(@criminal, @item, @lawId)" :
             IsContraband(type) ? ContrabandCondition(_contrabandTagId) : "return true");
         CreateLawCore(name, type, enforcement, victims, offenders, context, defaultProg);
     }

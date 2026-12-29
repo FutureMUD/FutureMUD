@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Database;
 using MudSharp.Models;
+using MudSharp.NPC.AI;
+using System.Xml.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -137,6 +139,9 @@ public class UsefulSeederAiPackageTests
         }));
         context.SaveChanges();
 
+        Assert.AreEqual(ShouldSeedResult.ExtraPackagesAvailable, UsefulSeeder.ClassifyAiPackagePresence(context));
+        SeedAiPrerequisites(context);
+        new UsefulSeeder().SeedAIExamplesForTesting(context);
         Assert.AreEqual(ShouldSeedResult.MayAlreadyBeInstalled, UsefulSeeder.ClassifyAiPackagePresence(context));
     }
 
@@ -155,6 +160,134 @@ public class UsefulSeederAiPackageTests
             Assert.AreEqual(1, context.ArtificialIntelligences.Count(x => x.Name == name), $"Expected a single stock AI named {name}.");
         }
     }
+
+	[TestMethod]
+	public void SeedAIExamples_UpgradeFromVenueOnly_PlansDormantOperationAndPreservesLocalPolicy()
+	{
+		using var context = BuildContext();
+		SeedAiPrerequisites(context);
+		var seeder = new UsefulSeeder();
+		seeder.SeedAIExamplesForTesting(context);
+		context.GamingOperations.Remove(context.GamingOperations.Single(x => !x.Professional));
+		context.SaveChanges();
+		Assert.AreEqual(ShouldSeedResult.ExtraPackagesAvailable, UsefulSeeder.ClassifyAiPackagePresence(context));
+		seeder.SeedAIExamplesForTesting(context);
+		var draft = context.GamingOperations.Single(x => !x.Professional);
+		Assert.IsFalse(draft.Enabled || draft.AllowNpcs);
+		Assert.IsNull(draft.SurfaceId);
+		Assert.IsNull(draft.CalendarId);
+		Assert.IsNull(draft.LawId);
+		Assert.IsNull(draft.KeeperId);
+		Assert.AreEqual(0m, draft.MaximumUnit);
+		draft.KeeperProgId = 21;
+		draft.LawId = 22;
+		draft.SurfaceId = 23;
+		draft.Enabled = true;
+		context.SaveChanges();
+		seeder.SeedAIExamplesForTesting(context);
+		context.ChangeTracker.Clear();
+		var retained = context.GamingOperations.Single(x => !x.Professional);
+		Assert.AreEqual(draft.Id, retained.Id);
+		Assert.AreEqual(21L, retained.KeeperProgId);
+		Assert.AreEqual(22L, retained.LawId);
+		Assert.AreEqual(23L, retained.SurfaceId);
+		Assert.IsTrue(retained.Enabled);
+		Assert.IsFalse(context.TableGameLicences.Any() || context.TableGameWagers.Any() ||
+		               context.GamingRounds.Any() || context.GamingObservations.Any());
+	}
+
+	[TestMethod]
+	public void SeedAIExamples_MissingHouse_DoesNotBindOrResetLocalSecurity()
+	{
+		using var context = BuildContext();
+		SeedAiPrerequisites(context);
+		var seeder = new UsefulSeeder();
+		seeder.SeedAIExamplesForTesting(context);
+		var site = context.SecuritySites.Single();
+		Assert.IsFalse(site.Enabled);
+		Assert.IsNull(site.HostId);
+		Assert.AreEqual(0, site.Orders);
+		Assert.IsTrue(site.Posts.Any() && site.Posts.All(x =>
+			x.RoomId is null && x.WorkerId is null && x.JobListingId is null && x.Orders == 0));
+		var post = site.Posts.First();
+		site.HostId = 973;
+		post.RoomId = 182;
+		post.Name = "Custom door";
+		context.GamingOperations.Remove(context.GamingOperations.Single(x => x.Professional));
+		context.SaveChanges();
+		Assert.AreEqual(ShouldSeedResult.ExtraPackagesAvailable, UsefulSeeder.ClassifyAiPackagePresence(context));
+
+		seeder.SeedAIExamplesForTesting(context);
+		context.ChangeTracker.Clear();
+		var house = context.GamingOperations.Single(x => x.Professional);
+		Assert.IsFalse(house.Enabled || house.AllowNpcs);
+		Assert.IsNull(house.SecuritySiteId);
+		Assert.IsNull(house.SurfaceId);
+		Assert.AreEqual(0M, house.HouseFee);
+		Assert.AreEqual(973L, context.SecuritySites.Single().HostId);
+		Assert.AreEqual(182L, context.SecurityPosts.Single(x => x.Name == "Custom door").RoomId);
+		Assert.IsFalse(context.SecurityRecords.Any());
+	}
+
+	[TestMethod]
+	public void SeedAIExamples_MissingVenue_IsInertAndPreservesSubsequentBuilderEdits()
+	{
+		using var context = BuildContext();
+		SeedAiPrerequisites(context);
+		var seeder = new UsefulSeeder();
+		seeder.SeedAIExamplesForTesting(context);
+		var venue = context.GamingVenues.Single();
+		Assert.IsFalse(venue.Enabled);
+		Assert.IsNull(venue.CalendarId);
+		Assert.IsNull(venue.ShopId);
+		Assert.IsNull(venue.JobListingId);
+		Assert.AreEqual(0m, venue.Fee);
+		Assert.IsFalse(context.GamingTables.Any());
+		Assert.IsFalse(context.GamingBookings.Any());
+		venue.LessonPrompt = "Bring your own three dice.";
+		venue.Enabled = true;
+		venue.Opens = 15;
+		context.SaveChanges();
+
+		seeder.SeedAIExamplesForTesting(context);
+		context.ChangeTracker.Clear();
+		var saved = context.GamingVenues.Single();
+		Assert.AreEqual(venue.Id, saved.Id);
+		Assert.AreEqual("Bring your own three dice.", saved.LessonPrompt);
+		Assert.AreEqual(15, saved.Opens);
+		Assert.IsTrue(saved.Enabled);
+		Assert.IsFalse(context.TableGameLicences.Any());
+	}
+
+	[TestMethod]
+	public void SeedAIExamples_AddingOpponentsPreservesCustomisedPoliciesAndNeverGrantsMoney()
+	{
+		using var context = BuildContext();
+		SeedAiPrerequisites(context);
+		var seeder = new UsefulSeeder();
+		seeder.SeedAIExamplesForTesting(context);
+		var opponents = context.ArtificialIntelligences.Where(x => x.Type == "GamePlayer").ToList();
+		Assert.IsTrue(opponents.Count >= 2);
+		foreach (var opponent in opponents)
+		{
+			var profile = GamePlayerProfile.FromXml(XElement.Parse(opponent.Definition));
+			Assert.IsFalse(profile.WillWager(1, 1));
+		}
+
+		var custom = (new GamePlayerProfile { Currency = 7, UnitLimit = 2, LossLimit = 3 }).ToXml().ToString();
+		opponents[0].Definition = custom;
+		var other = context.ArtificialIntelligences.First(x => x.Type != "GamePlayer");
+		other.Definition = "<Custom/>";
+		context.ArtificialIntelligences.Remove(opponents[1]);
+		context.SaveChanges();
+		seeder.SeedAIExamplesForTesting(context);
+		context.ChangeTracker.Clear();
+		Assert.AreEqual(custom, context.ArtificialIntelligences.Find(opponents[0].Id)!.Definition);
+		Assert.AreEqual("<Custom/>", context.ArtificialIntelligences.Find(other.Id)!.Definition);
+		Assert.AreEqual(opponents.Count, context.ArtificialIntelligences.Count(x => x.Type == "GamePlayer"));
+		Assert.IsFalse(context.TableGameLicences.Any());
+		Assert.IsFalse(context.TableGameWagers.Any());
+	}
 
     [TestMethod]
     public void SeedAIExamplesForTesting_InstallsBasicMountRuntimeAi()

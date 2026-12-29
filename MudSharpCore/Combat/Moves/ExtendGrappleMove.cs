@@ -1,5 +1,4 @@
 using MudSharp.Body;
-using MudSharp.Character.Heritage;
 using MudSharp.Combat;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
@@ -76,10 +75,8 @@ public class ExtendGrappleMove : NaturalAttackMove
 		var targetLimb = potentialLimbs.GetRandomElement();
 		if (targetLimb is null) return CombatMoveResult.Irrelevant;
 
-		var attackerSize = Assailant.CurrentContextualSize(SizeContext.GrappleAttack);
-		var defenderSize = Assailant.CurrentContextualSize(SizeContext.GrappleDefense);
-		double offset = (attackerSize - defenderSize) * Gameworld.GetStaticDouble("InitiateGrappleOffsetPerSizeDifference");
-		Difficulty baseDifficulty = CheckDifficulty.ApplyBonus(offset);
+		var offset = GrappleCombat.SizeBonus(Assailant, CharacterTarget, "ExtendGrappleOffsetPerSizeDifference");
+		var baseDifficulty = GrappleCombat.Adjust(Gameworld, CheckDifficulty, offset);
 		var attackRoll = Gameworld.GetCheck(Check)
 			.CheckAgainstAllDifficulties(Assailant, baseDifficulty, null, CharacterTarget, Assailant.OffensiveAdvantage);
 		string attackEmote = string.Format(
@@ -115,7 +112,7 @@ public class ExtendGrappleMove : NaturalAttackMove
 		IReadOnlyDictionary<Difficulty, CheckOutcome> attackRoll, string attackEmote, ILimb targetLimb, double offset,
 		Difficulty attackerDifficulty)
 	{
-		Difficulty defenseDifficulty = Attack.Profile.BaseParryDifficulty.ApplyBonus(-1 * offset);
+		var defenseDifficulty = GrappleCombat.Adjust(Gameworld, Attack.Profile.BaseParryDifficulty, -offset);
 		var counterCheck = Gameworld.GetCheck(defenderMove.Check)
 			.CheckAgainstAllDifficulties(CharacterTarget, defenseDifficulty, null, Assailant,
 				CharacterTarget.DefensiveAdvantage - GetPositionPenalty(Assailant.GetFacingFor(CharacterTarget)));
@@ -192,7 +189,7 @@ public class ExtendGrappleMove : NaturalAttackMove
 		IReadOnlyDictionary<Difficulty, CheckOutcome> attackRoll, string attackEmote, ILimb targetLimb, double offset,
 		Difficulty attackerDifficulty)
 	{
-		Difficulty defenseDifficulty = Attack.Profile.BaseDodgeDifficulty.ApplyBonus(-1 * offset);
+		var defenseDifficulty = GrappleCombat.Adjust(Gameworld, Attack.Profile.BaseDodgeDifficulty, -offset);
 		var result = Gameworld.GetCheck(CheckType.DodgeCheck)
 			.CheckAgainstAllDifficulties(CharacterTarget, defenseDifficulty, null, Assailant, CharacterTarget.DefensiveAdvantage);
 		var opposed = new OpposedOutcome(attackRoll, result, attackerDifficulty, defenseDifficulty);

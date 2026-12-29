@@ -498,6 +498,7 @@ The syntax is as follows:
     {
         public CheckOutcome ActorOutcome { get; set; } = CheckOutcome.NotTested(CheckType.None);
         public List<ICharacter> Noticers { get; } = new();
+        public List<ICharacter> ClearNoticers { get; } = new();
         public bool VictimStopped { get; set; }
         public bool ActorSucceeded => ActorOutcome.IsPass();
     }
@@ -1382,7 +1383,7 @@ The syntax is as follows:
     }
 
     private static StealthDetectionResult ResolveStealthDetection(ICharacter actor, ICharacter victim,
-        IGameItem focusItem, CheckType check)
+        IGameItem focusItem, CheckType check, Func<ICharacter, bool> eligibleObserver = null)
     {
         IPerceivable checkTarget = victim is not null ? victim : focusItem;
         var result = new StealthDetectionResult
@@ -1392,10 +1393,12 @@ The syntax is as follows:
 
         var observers = actor.Location.LayerCharacters(actor.RoomLayer)
                             .Where(x => x != actor)
+                            .Where(x => eligibleObserver?.Invoke(x) != false)
                             .Where(x => x.CanSee(actor))
                             .Distinct()
                             .ToList();
-        if (victim is not null && victim != actor && !observers.Contains(victim) && victim.CanSee(actor))
+        if (victim is not null && victim != actor && !observers.Contains(victim) &&
+            eligibleObserver?.Invoke(victim) != false && victim.CanSee(actor))
         {
             observers.Add(victim);
         }
@@ -1413,6 +1416,10 @@ The syntax is as follows:
             }
 
             result.Noticers.Add(observer);
+            if (ClearCardObservation(result.ActorOutcome.Outcome, observerOutcome.Outcome))
+            {
+                result.ClearNoticers.Add(observer);
+            }
             if (observer == victim && result.ActorOutcome.IsPass() &&
                 opposed.Outcome == OpposedOutcomeDirection.Opponent &&
                 opposed.Degree >= OpposedOutcomeDegree.Major)

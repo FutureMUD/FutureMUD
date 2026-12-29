@@ -8,7 +8,8 @@ namespace MudSharp.Effects.Concrete;
 public class Dragging : Effect, IDragging, INoQuitEffect
 {
 	internal static bool AllowsItemMovement(ICharacter actor, IGameItem item) =>
-		!item.IsInProtectedCustody && item.EffectsOfType<IItemTakeInterdictionEffect>().All(x => x.AllowsTake(actor));
+		!item.IsInProtectedCustody && !PlayingCardCustody.InUse(item) &&
+		item.EffectsOfType<IItemTakeInterdictionEffect>().All(x => x.AllowsTake(actor));
 
     public class DragHelper : Effect, ILDescSuffixEffect, IDragParticipant
     {

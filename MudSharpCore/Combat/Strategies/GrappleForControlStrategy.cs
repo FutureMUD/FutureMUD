@@ -14,6 +14,9 @@ public class GrappleForControlStrategy : ClinchStrategy
 
     public new static GrappleForControlStrategy Instance { get; } = new();
 
+	internal bool ShouldRecoverPosition(ICharacter actor) =>
+		!actor.CombatSettings.ManualPositionManagement && ShouldCharacterStand(actor);
+
     protected override ICombatMove AttemptClinchAttack(ICharacter ch)
     {
         return AttemptGrapple(ch) ?? base.AttemptClinchAttack(ch);
@@ -22,7 +25,7 @@ public class GrappleForControlStrategy : ClinchStrategy
     public ICombatMove AttemptGrappleForControlOnly(ICharacter ch)
     {
 		if (ch.CombatTarget is not ICharacter target) return null;
-		if (GrappleCombat.GetHold(ch, target) is not null) return AttemptGrapple(ch);
+		if (GrappleCombat.GetHold(ch, target) is not null) return AttemptGrapple(ch, true);
         ICombatMove move;
         if ((move = AttemptStartClinch(ch, false)) != null)
         {
@@ -59,6 +62,12 @@ public class GrappleForControlStrategy : ClinchStrategy
             }
         }
 
+        return ExtendHold(ch, grapple, limbStates);
+    }
+
+    private static ICombatMove ExtendHold(ICharacter ch, IGrappling grapple,
+        IEnumerable<(ILimb Limb, bool Grappled)> limbStates)
+    {
         List<ILimb> potentialLimbs = limbStates.Where(x => !x.Grappled).Select(x => x.Limb).ToList();
         if (!potentialLimbs.Any())
         {
@@ -85,7 +94,7 @@ public class GrappleForControlStrategy : ClinchStrategy
         return new ExtendGrappleMove(ch, attacks.GetWeightedRandom(x => x.Attack.Weighting), grapple.Target);
     }
 
-    protected ICombatMove AttemptGrapple(ICharacter ch)
+    protected ICombatMove AttemptGrapple(ICharacter ch, bool controlOnly = false)
     {
         if (!(ch.CombatTarget is ICharacter tch))
         {
@@ -104,7 +113,8 @@ public class GrappleForControlStrategy : ClinchStrategy
                                         .ToList();
             if (potentialLimbs.Any(x => !x.Grappled))
             {
-                return AttemptGrappleInProgress(ch, grapple, potentialLimbs);
+                return controlOnly ? ExtendHold(ch, grapple, potentialLimbs) :
+                    AttemptGrappleInProgress(ch, grapple, potentialLimbs);
             }
 
             return null;

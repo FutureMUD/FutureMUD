@@ -85,6 +85,8 @@ The Mirandola collection includes twenty workshop maintenance recipes. They use 
 
 The pre-industrial and early modern pairs of bone dice use the shared `Dice_Pair_d6` prototype. The historical catalogue creates it on demand with `DicePerItem="2"`. Each pair stays together as one item. Loose six-sided dice continue to use `Dice_d6`. Retain the managed component and item identities on rerun and check for builder edits before changing existing links.
 
+The Early Modern household selection adds `earlymodern_household_bone_dice_trio` alongside the Italian pack. The [three-die set](../../../ItemSeeder/Seeders/ItemSeeder/Catalogue/Assemblies/HistoricalSpecs01/Content/Batch001.cs) uses `Dice_Triple_d6` from UsefulSeeder. This single item works for ordinary rolls and [Zara](../../Items/Playing_Cards_Proposal.md#stock-games). The existing pair keeps its two-die component.
+
 Eligible utility, fighting, boarding and hunting knives carry the `Functions / Separation / Cutting / Knife` tag. This lets a held or wielded knife satisfy the default `CutPurseToolTagName` check. The check uses the tag hierarchy, independently of the item's name and weapon classification. Games can select a different tool tag in their own configuration.
 
 ## Recipe difficulty and training
@@ -118,7 +120,7 @@ The historical prefixes `Residual Stock/` and `General craftwork/` remain part o
 
 ## Inventory, distribution and verification
 
-`Seeded_Item_Manifest.json` is an inspection and provenance export. The compiled inventory spans all supported eras. It includes 44,623 identities across 23,624 items, 14,192 crafts, 2,615 components, 1,931 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
+`Seeded_Item_Manifest.json` is an inspection and provenance export. The compiled inventory spans all supported eras. It includes 44,625 identities across 23,626 items, 14,192 crafts, 2,615 components, 1,931 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
 
 Cooks and potters can light an updraft kiln through separate recipes. Both require Historic Workshop Foundations, an unlit kiln and 600 g of oak. The Cooking recipe checks Cooking (or Cookery) at 10. The Pottery recipe checks Pottery at 15. Each rolls against its own skill and returns the unlit kiln on failure.
 

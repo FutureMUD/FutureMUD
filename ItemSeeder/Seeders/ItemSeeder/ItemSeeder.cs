@@ -2119,5 +2119,14 @@ What is your choice? ",
 				SeedDocumentedClothingOutfitManifests(eras);
 			});
 		}
+
+		// Add new standalone variants after the existing item allocations. Several craft definitions
+		// still embed numeric prototype references in the manifest captured against a blank catalogue.
+		if (eras.Contains("earlymodern", StringComparison.InvariantCultureIgnoreCase))
+		{
+			using var manifestModule = UseManifestModule("earlymodern", "earlymodern");
+			InstallCatalogueItem(HistoricalSpecs01Stock.EarlymodernHouseholdItalianCards());
+			InstallCatalogueItem(HistoricalSpecs01Stock.EarlymodernHouseholdBoneDiceTrio());
+		}
 	}
 }

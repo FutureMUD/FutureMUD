@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_accessory_leather_cartridge_box_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b6890ca6a2254e08ef0696879e3355eb88f88aee8b1a179b3ce1ee1c39c73cd"),
 		new("item", "earlymodern_military_accessory_mail_sorting_tray", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7d2b5452804c7bee81b83d168874b34258f1fd055811f7e9dbb05b7043056d6a"),
 		new("item", "earlymodern_military_accessory_metal_field_canteen_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "748e0ddd982976bcc5a5040bbb99c304aec40131dcd13e91ac7659501f0e33b4"),
 		new("item", "earlymodern_military_accessory_pistol_travelling_case_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "05c2e36b5a8d1f053ced9a71f9752d067574e9393f31c59eb39b5348aa8d7fdf"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "earlymodern_military_armour_plate_flanchards_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8242a56fcea55fb370cfb650b4bda4cc3a2b49def583c2b0972e74302f6d06eb"),
 		new("item", "earlymodern_military_armour_plate_flanchards_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "72bd018114955c5d9e4507873fd17d84f94c4ae09c1a22d694072ebee3930aa1"),
 		new("item", "earlymodern_military_armour_plate_rerebraces_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "faaab42042cb66f21798027ba3deec80a2c92f7bd4717986e1bb945fa509871d"),
-		new("item", "earlymodern_military_armour_plate_rerebraces_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1499919baec30222ec86c999ce0157d2306c0278514006962d9911de2ad91d3"),
 	];
 }

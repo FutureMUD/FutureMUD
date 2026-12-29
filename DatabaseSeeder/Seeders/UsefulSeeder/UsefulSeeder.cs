@@ -2,6 +2,7 @@ using MudSharp.Body;
 using MudSharp.Body.Traits;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Economy.Employment;
 using MudSharp.Form.Characteristics;
 using MudSharp.Form.Material;
 using MudSharp.Form.Shape;
@@ -11,6 +12,7 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
 using MudSharp.Models;
+using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
 using System;
 using System.Collections.Generic;
@@ -26,6 +28,13 @@ namespace DatabaseSeeder.Seeders;
 
 public partial class UsefulSeeder : IFoundationSeeder
 {
+	private static readonly (string Name, GamePlayerProfile Profile)[] GamePlayers =
+	[
+		("TeachingGamePlayer", new GamePlayerProfile { Invite = true, Sociability = 60 }),
+		("CautiousGamePlayer", new GamePlayerProfile { Teach = false, Caution = 80, Aggression = 25, Deception = 5 }),
+		("BoldGamePlayer", new GamePlayerProfile { Teach = false, Ability = 80, Aggression = 75, Caution = 30, Deception = 35 })
+	];
+
     private static readonly string[] StockAiExampleNames =
     [
         "CommandableOwner",
@@ -42,7 +51,8 @@ public partial class UsefulSeeder : IFoundationSeeder
         "ExampleArenaParticipant",
         "ExampleArborealWanderer",
         "ExampleDenBuilder",
-        "ExampleLairScavenger"
+        "ExampleLairScavenger",
+		.. GamePlayers.Select(x => x.Name)
     ];
 
     private static readonly string[] StockItemMarkers =
@@ -67,6 +77,12 @@ public partial class UsefulSeeder : IFoundationSeeder
         "Infinite_PublicTroughWaterSource",
         "Infinite_PublicCisternWaterSource",
         "Dice_Antiquity_Knucklebones",
+        "Dice_Triple_d6",
+        "PlayingCardPack_French",
+        "PlayingCardPack_Italian",
+        "GameRules_LastCup",
+        "GameRules_Flusso",
+        "GameRules_Zara",
         "DragAid_Antiquity_FieldStretcher",
         "Latch_Container_Hook",
         "Latch_Container_Hasp",
@@ -289,6 +305,8 @@ private static readonly string[] StockRangedCoverPackageMarkers =
                 #6This package installs:#0
                   #3-#0 commandable-owner and clan-rank command examples
                   #3-#0 door guard, sparring, aggression, rescue and self-care behaviours
+                  #3-#0 teaching, cautious and bold card and dice opponents for free practice
+                  #3-#0 a disabled gaming venue to configure with your own tables and hosts
                   #3-#0 wandering, tracking, scavenging and mount behaviours
                   #3-#0 arena participant, arboreal wanderer, den-builder and lair-scavenger examples
 
@@ -326,7 +344,8 @@ private static readonly string[] StockRangedCoverPackageMarkers =
                   #3-#0 writing surfaces and implements, seals, measuring instruments, tables and chairs
                   #3-#0 clothing insulation, glasses, identity obscurers, worn expansions and trait changers
                   #3-#0 destroyable items, variables, ranged-cover items, medical items and prosthetics
-                  #3-#0 dice, lighting, water sources, smokeables, drag aids, timepieces and repair kits
+                  #3-#0 dice, playing cards and practice games for free counters
+                  #3-#0 lighting, water sources, smokeables, drag aids, timepieces and repair kits
                   #3-#0 market stalls, market-good weights, offerings, incense, and Antiquity and medieval builder components
                   #3-#0 general tools for blacksmithing, armouring, weaponsmithing, woodcrafting, textiles, leatherwork,
                       parchmentmaking, papermaking, bookbinding, pottery, masonry, glassblowing, lapidary, jewellery,
@@ -535,10 +554,19 @@ These options are not required by the engine. Install the packages that suit you
 
     private Dictionary<string, GameItemComponentProto> _itemProtos = new(StringComparer.OrdinalIgnoreCase);
 
+    private const string ExampleVenueName = "Example Games Room";
+	private const string ExampleOperationName = "Example Private Game";
+	private const string ExampleHouseName = "Example Gaming House";
+	private const string ExampleSiteName = "Example Facility";
+
     internal static ShouldSeedResult ClassifyAiPackagePresence(FuturemudDatabaseContext context)
     {
         return SeederRepeatabilityHelper.ClassifyByPresence(
-            StockAiExampleNames.Select(name => context.ArtificialIntelligences.Any(x => x.Name == name)));
+            StockAiExampleNames.Select(name => context.ArtificialIntelligences.Any(x => x.Name == name))
+                .Append(context.GamingVenues.Any(x => x.Name == ExampleVenueName))
+                .Append(context.GamingOperations.Any(x => x.Name == ExampleOperationName))
+                .Append(context.GamingOperations.Any(x => x.Name == ExampleHouseName))
+                .Append(context.SecuritySites.Any(x => x.Name == ExampleSiteName)));
     }
 
     internal static IReadOnlyCollection<string> StockAiExampleNamesForTesting => StockAiExampleNames;
@@ -800,6 +828,57 @@ These options are not required by the engine. Install the packages that suit you
                 "Could not seed AI examples because the prerequisite AlwaysTrue or AlwaysFalse FutureProg was missing.");
             return;
         }
+
+		// Deliberately unbound. Only a builder may choose an employer, fee, keeper, room or licence.
+		if (!context.GamingVenues.Any(x => x.Name == ExampleVenueName))
+		{
+			context.GamingVenues.Add(new GamingVenue
+			{
+				Name = ExampleVenueName, Opens = 18, Closes = 0,
+				LessonPrompt = "A guest asks how to recognise an incomplete pack. Invite them to check the pieces with you before the first hand."
+			});
+		}
+
+		if (!context.GamingOperations.Any(x => x.Name == ExampleOperationName))
+		{
+			context.GamingOperations.Add(new GamingOperation { Name = ExampleOperationName });
+		}
+
+		// Templates are deliberately independent. Adding a missing house can never attach
+		// it to an existing local employer, treasury, or staffed post.
+		if (!context.GamingOperations.Any(x => x.Name == ExampleHouseName))
+		{
+			context.GamingOperations.Add(new GamingOperation { Name = ExampleHouseName, Professional = true });
+		}
+		if (!context.SecuritySites.Any(x => x.Name == ExampleSiteName))
+		{
+			context.SecuritySites.Add(new SecuritySite
+			{
+				Name = ExampleSiteName, InvitationOnly = true, Orders = (int)FacilityOrders.Civil,
+				Posts =
+				{
+					new SecurityPost { Name = "Entrance", Duty = (int)FacilityDuty.Door, Required = true },
+					new SecurityPost { Name = "Table watch", Duty = (int)FacilityDuty.Table },
+					new SecurityPost { Name = "Keeper", Duty = (int)FacilityDuty.Keeper, Required = true }
+				}
+			});
+		}
+
+		foreach (var (name, profile) in GamePlayers)
+		{
+			if (!context.ArtificialIntelligences.Any(x => x.Name == name))
+			{
+				EnsureArtificialIntelligence(context, name, "GamePlayer", profile.ToXml().ToString());
+			}
+		}
+
+		// Updating a complete older package for the new examples must not rewrite its custom AIs or progs.
+		if (StockAiExampleNames.Except(GamePlayers.Select(x => x.Name))
+		    .All(name => context.ArtificialIntelligences.Any(x => x.Name == name)))
+		{
+			context.SaveChanges();
+			return;
+		}
 
         EnsureVariableDefinition(context, ProgVariableTypes.Character, "npcownerid", ProgVariableTypes.Number);
         EnsureVariableDefault(context, ProgVariableTypes.Character, "npcownerid", "<var>0</var>");

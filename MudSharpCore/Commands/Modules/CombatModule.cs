@@ -493,6 +493,13 @@ The syntax is one of the following:
 	#3surrender <target>#0 - try to surrender to a particular person", AutoHelp.HelpArg)]
     protected static void Surrender(ICharacter actor, string command)
     {
+        var requested = new StringStack(command.RemoveFirstWord());
+        if (requested.IsFinished)
+        {
+            if (MudSharp.Economy.Employment.FacilitySecurity.Yield(actor, null)) return;
+        }
+        else if (actor.TargetActor(requested.PopSpeech(), PerceiveIgnoreFlags.IgnoreSelf) is { } recipient &&
+                 MudSharp.Economy.Employment.FacilitySecurity.Yield(actor, recipient)) return;
         List<IEffect> blockingEffects = actor.CombinedEffectsOfType<IEffect>()
                                    .Where(x => x.IsBlockingEffect("general") && !x.CanBeStoppedByPlayer).ToList();
         if (blockingEffects.Any())

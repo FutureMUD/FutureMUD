@@ -316,6 +316,15 @@ public class JobBackpayTests
 	}
 
 	[TestMethod]
+	public void DescribeStartingPay_ShowsSingleBookingFeeWithoutPromisingAnExtraPayday()
+	{
+		const string terms = "4 coins per completed booking at the inn";
+		Assert.AreEqual(terms, OngoingJobListing.DescribeStartingPay(_currency.Object, 0, 0, "daily", "", terms));
+		Assert.AreEqual($"weekly wage (clan scale) plus {terms}",
+			OngoingJobListing.DescribeStartingPay(_currency.Object, 0, 0, "daily", "weekly wage", terms));
+	}
+
+	[TestMethod]
 	public void IsEligibleForJob_RequiresAnAffirmativeReplyOnEachCheck()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };

@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229032021_SalesTaxDeclarations";
+    public override string LastMigrationId => "20261229032754_StaffedGamingAndFacilitySecurity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -14193,6 +14193,487 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("gameitemeditingview");
             });
 
+        modelBuilder.Entity("MudSharp.Models.GamingBooking", b =>
+            {
+                var id = b.Property<string>("Id")
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(id, "ascii");
+
+                b.Property<long?>("ActiveHostId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("CheckedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime?>("CollectedAt")
+                    .HasColumnType("datetime(6)");
+
+                var collectionKey = b.Property<string>("CollectionKey")
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(collectionKey, "ascii");
+
+                b.Property<long?>("ContractId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("EarnedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<decimal>("Fee")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long?>("GuestId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("HostId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("JobId")
+                    .HasColumnType("bigint");
+
+                b.Property<ulong>("Lesson")
+                    .HasColumnType("bit(1)");
+
+                var lessonKey = b.Property<string>("LessonKey")
+                    .HasMaxLength(48)
+                    .HasColumnType("varchar(48)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(lessonKey, "ascii");
+
+                b.Property<DateTime?>("PlayedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime?>("ReleasedAt")
+                    .HasColumnType("datetime(6)");
+
+                var roundKey = b.Property<string>("RoundKey")
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(roundKey, "ascii");
+
+                b.Property<long>("ShopId")
+                    .HasColumnType("bigint");
+
+                var slotKey = b.Property<string>("SlotKey")
+                    .HasMaxLength(48)
+                    .HasColumnType("varchar(48)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(slotKey, "ascii");
+
+                b.Property<DateTime>("StartedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long>("SurfaceId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("VenueId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("Window")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("WitnessedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("ActiveHostId")
+                    .IsUnique();
+
+                b.HasIndex("LessonKey")
+                    .IsUnique();
+
+                b.HasIndex("SlotKey")
+                    .IsUnique();
+
+                b.HasIndex("HostId", "CollectedAt");
+
+                b.HasIndex("SurfaceId", "RoundKey");
+
+                b.HasIndex("VenueId", "EarnedAt", "ReleasedAt");
+
+                b.ToTable("GamingBookings");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingObservation", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                var account = b.Property<string>("Account")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(account, "utf8mb4");
+
+                b.Property<long>("AuthorityId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("KeeperId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime>("ObservedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<ulong>("Recognised")
+                    .HasColumnType("bit(1)");
+
+                b.Property<DateTime?>("ReportedAt")
+                    .IsConcurrencyToken()
+                    .HasColumnType("datetime(6)");
+
+                var reporter = b.Property<string>("Reporter")
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(reporter, "utf8mb4");
+
+                var roundKey = b.Property<string>("RoundKey")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(roundKey, "ascii");
+
+                var sittingKey = b.Property<string>("SittingKey")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(sittingKey, "ascii");
+
+                b.Property<long>("WitnessId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("RoundKey");
+
+                b.HasIndex("AuthorityId", "ReportedAt");
+
+                b.HasIndex("WitnessId", "ReportedAt", "ObservedAt");
+
+                b.HasIndex("SittingKey", "KeeperId", "AuthorityId", "WitnessId")
+                    .IsUnique();
+
+                b.ToTable("GamingObservations");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingOperation", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long?>("AdmissionProgId")
+                    .HasColumnType("bigint");
+
+                b.Property<ulong>("AllowNpcs")
+                    .HasColumnType("bit(1)");
+
+                b.Property<long?>("CalendarId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Closes")
+                    .HasColumnType("int");
+
+                b.Property<long?>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                b.Property<ulong>("Enabled")
+                    .HasColumnType("bit(1)");
+
+                b.Property<decimal>("HouseFee")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long?>("KeeperId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("KeeperProgId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("LawId")
+                    .HasColumnType("bigint");
+
+                b.Property<decimal>("MaximumUnit")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                var name = b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("varchar(160)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(name, "utf8mb4");
+
+                b.Property<int>("Opens")
+                    .HasColumnType("int");
+
+                b.Property<ulong>("Professional")
+                    .HasColumnType("bit(1)");
+
+                b.Property<long?>("PropertyId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("int");
+
+                b.Property<long?>("RoomId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("RulesId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("SecuritySiteId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("SurfaceId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.HasIndex("SecuritySiteId");
+
+                b.HasIndex("SurfaceId", "RulesId")
+                    .IsUnique();
+
+                b.ToTable("GamingOperations");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingRound", b =>
+            {
+                var roundKey = b.Property<string>("RoundKey")
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(roundKey, "ascii");
+
+                b.Property<long?>("AuthorityId")
+                    .HasColumnType("bigint");
+
+                var equipment = b.Property<string>("Equipment")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(equipment, "ascii");
+
+                b.Property<DateTime>("FundedAt")
+                    .HasColumnType("datetime(6)");
+
+                var gameTime = b.Property<string>("GameTime")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(gameTime, "utf8mb4");
+
+                b.Property<decimal?>("HouseEarnings")
+                    .IsConcurrencyToken()
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long?>("KeeperId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("LawId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("LicenceId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("OperationId")
+                    .HasColumnType("bigint");
+
+                b.Property<int?>("OperationVersion")
+                    .HasColumnType("int");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("int");
+
+                b.Property<long>("RoomId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("RulesId")
+                    .HasColumnType("bigint");
+
+                var sittingKey = b.Property<string>("SittingKey")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(sittingKey, "ascii");
+
+                b.Property<long>("SurfaceId")
+                    .HasColumnType("bigint");
+
+                var terms = b.Property<string>("Terms")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(terms, "utf8mb4");
+
+                var title = b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(title, "utf8mb4");
+
+                b.HasKey("RoundKey")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("OperationId", "FundedAt");
+
+                b.HasIndex("SittingKey", "KeeperId", "AuthorityId");
+
+                b.ToTable("GamingRounds");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingTable", b =>
+            {
+                b.Property<long>("SurfaceId")
+                    .HasColumnType("bigint");
+
+                var label = b.Property<string>("Label")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("varchar(80)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(label, "utf8mb4");
+
+                b.Property<decimal>("MinimumUnit")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long?>("RegularId")
+                    .HasColumnType("bigint");
+
+                b.Property<ulong>("RegularSponsors")
+                    .HasColumnType("bit(1)");
+
+                b.Property<long>("RoomId")
+                    .HasColumnType("bigint");
+
+                b.Property<ulong>("ScheduledRegular")
+                    .HasColumnType("bit(1)");
+
+                var service = b.Property<string>("Service")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("varchar(16)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(service, "ascii");
+
+                b.Property<long?>("SponsorClanId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("VenueId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("SurfaceId")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("VenueId");
+
+                b.HasIndex("RoomId", "Label")
+                    .IsUnique();
+
+                b.ToTable("GamingTables");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingTableGame", b =>
+            {
+                b.Property<long>("SurfaceId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("RulesId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("SurfaceId", "RulesId")
+                    .HasName("PRIMARY");
+
+                b.ToTable("GamingTableGames");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingVenue", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long?>("CalendarId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Closes")
+                    .HasColumnType("int");
+
+                b.Property<ulong>("Enabled")
+                    .HasColumnType("bit(1)");
+
+                b.Property<decimal>("Fee")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long?>("HostProgId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("JobListingId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("KeeperId")
+                    .HasColumnType("bigint");
+
+                var lessonPrompt = b.Property<string>("LessonPrompt")
+                    .HasMaxLength(1000)
+                    .HasColumnType("varchar(1000)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(lessonPrompt, "utf8mb4");
+
+                var name = b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("varchar(160)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(name, "utf8mb4");
+
+                b.Property<int>("Opens")
+                    .HasColumnType("int");
+
+                b.Property<long?>("ShopId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("GamingVenues");
+            });
+
         modelBuilder.Entity("MudSharp.Models.Gas", b =>
             {
                 var id = b.Property<long>("Id")
@@ -24039,6 +24520,195 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("Seasons");
             });
 
+        modelBuilder.Entity("MudSharp.Models.SecurityPost", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<ulong>("AcceptWorkers")
+                    .HasColumnType("bit(1)");
+
+                b.Property<int>("Duty")
+                    .HasColumnType("int");
+
+                b.Property<long?>("JobListingId")
+                    .HasColumnType("bigint");
+
+                var name = b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("varchar(80)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(name, "utf8mb4");
+
+                b.Property<int>("Orders")
+                    .HasColumnType("int");
+
+                b.Property<ulong>("Required")
+                    .HasColumnType("bit(1)");
+
+                b.Property<long?>("RoomId")
+                    .HasColumnType("bigint");
+
+                var route = b.Property<string>("Route")
+                    .IsRequired()
+                    .HasMaxLength(800)
+                    .HasColumnType("varchar(800)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(route, "ascii");
+
+                b.Property<long>("SiteId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("SurfaceId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("WorkerId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("JobListingId");
+
+                b.HasIndex("RoomId");
+
+                b.HasIndex("SiteId", "Name")
+                    .IsUnique();
+
+                b.ToTable("SecurityPosts");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.SecurityRecord", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long>("ActorId")
+                    .HasColumnType("bigint");
+
+                var detail = b.Property<string>("Detail")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(detail, "utf8mb4");
+
+                b.Property<DateTime?>("ExpiresAt")
+                    .HasColumnType("datetime(6)");
+
+                var kind = b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(kind, "ascii");
+
+                b.Property<DateTime>("RecordedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long?>("RoomId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("Shift")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("SiteId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("SiteVersion")
+                    .HasColumnType("int");
+
+                b.Property<long?>("SubjectId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("SiteId", "RecordedAt");
+
+                b.HasIndex("SiteId", "SubjectId", "Kind", "ExpiresAt");
+
+                b.ToTable("SecurityRecords");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.SecuritySite", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long?>("AdmissionProgId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("CalendarId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Closes")
+                    .HasColumnType("int");
+
+                b.Property<long?>("ConsentProgId")
+                    .HasColumnType("bigint");
+
+                b.Property<ulong>("Enabled")
+                    .HasColumnType("bit(1)");
+
+                b.Property<long?>("EntranceId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("HostId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("HostType")
+                    .HasColumnType("int");
+
+                b.Property<ulong>("InvitationOnly")
+                    .HasColumnType("bit(1)");
+
+                var name = b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("varchar(160)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(name, "utf8mb4");
+
+                b.Property<int>("Opens")
+                    .HasColumnType("int");
+
+                b.Property<int>("Orders")
+                    .HasColumnType("int");
+
+                b.Property<long?>("PrincipalId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("PropertyId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("StreetId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.HasIndex("HostType", "HostId");
+
+                b.ToTable("SecuritySites");
+            });
+
         modelBuilder.Entity("MudSharp.Models.SeederChoice", b =>
             {
                 var id = b.Property<long>("Id")
@@ -25588,6 +26258,143 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("FK_SurgicalProcedurePhases_FutureProgs_OnPhaseProg_idx");
 
                 b.ToTable("SurgicalProcedurePhases");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.TableGameLicence", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(id);
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("EligibilityProgId")
+                    .HasColumnType("bigint");
+
+                b.Property<ulong>("InvitationOnly")
+                    .HasColumnType("bit(1)");
+
+                var keeper = b.Property<string>("Keeper")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("varchar(200)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(keeper, "utf8mb4");
+
+                b.Property<decimal>("MaximumUnit")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("int");
+
+                b.Property<long>("RoomId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("RulesId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("SurfaceId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("RoomId", "SurfaceId", "RulesId")
+                    .IsUnique();
+
+                b.ToTable("TableGameLicences");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.TableGameWager", b =>
+            {
+                var roundKey = b.Property<string>("RoundKey")
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(roundKey, "ascii");
+
+                b.Property<int>("Seat")
+                    .HasColumnType("int");
+
+                b.Property<decimal?>("Award")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("BodyId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("CollectedAt")
+                    .HasColumnType("datetime(6)");
+
+                var collectionKey = b.Property<string>("CollectionKey")
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(collectionKey, "ascii");
+
+                b.Property<decimal>("Committed")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<long>("ComponentId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("CurrencyId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime>("FundedAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long?>("LicenceId")
+                    .HasColumnType("bigint");
+
+                b.Property<decimal>("Quantum")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.Property<decimal>("Reserved")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                var result = b.Property<string>("Result")
+                    .HasMaxLength(80)
+                    .HasColumnType("varchar(80)");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(result, "ascii");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("int");
+
+                b.Property<long>("RulesId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("SettledAt")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<decimal>("Unit")
+                    .HasPrecision(58, 29)
+                    .HasColumnType("decimal(58,29)");
+
+                b.HasKey("RoundKey", "Seat")
+                    .HasName("PRIMARY");
+
+                b.HasIndex("CharacterId", "FundedAt");
+
+                b.HasIndex("RoundKey", "CharacterId")
+                    .IsUnique();
+
+                b.HasIndex("SettledAt", "ComponentId");
+
+                b.HasIndex("CharacterId", "CollectedAt", "CurrencyId");
+
+                b.ToTable("TableGameWagers");
             });
 
         modelBuilder.Entity("MudSharp.Models.Tag", b =>
@@ -35107,6 +35914,45 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("EditableItem");
             });
 
+        modelBuilder.Entity("MudSharp.Models.GamingObservation", b =>
+            {
+                b.HasOne("MudSharp.Models.GamingRound", null)
+                    .WithMany()
+                    .HasForeignKey("RoundKey")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingOperation", b =>
+            {
+                b.HasOne("MudSharp.Models.SecuritySite", null)
+                    .WithMany()
+                    .HasForeignKey("SecuritySiteId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingTable", b =>
+            {
+                b.HasOne("MudSharp.Models.GamingVenue", "Venue")
+                    .WithMany("Tables")
+                    .HasForeignKey("VenueId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Venue");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingTableGame", b =>
+            {
+                b.HasOne("MudSharp.Models.GamingTable", "Table")
+                    .WithMany("Games")
+                    .HasForeignKey("SurfaceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Table");
+            });
+
         modelBuilder.Entity("MudSharp.Models.Gas", b =>
             {
                 b.HasOne("MudSharp.Models.Gas", "CountAs")
@@ -38834,6 +39680,26 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("Celestial");
             });
 
+        modelBuilder.Entity("MudSharp.Models.SecurityPost", b =>
+            {
+                b.HasOne("MudSharp.Models.SecuritySite", "Site")
+                    .WithMany("Posts")
+                    .HasForeignKey("SiteId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Site");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.SecurityRecord", b =>
+            {
+                b.HasOne("MudSharp.Models.SecuritySite", null)
+                    .WithMany()
+                    .HasForeignKey("SiteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MudSharp.Models.Shard", b =>
             {
                 b.HasOne("MudSharp.Models.SkyDescriptionTemplate", "SkyDescriptionTemplate")
@@ -42364,6 +43230,16 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("Ranks");
             });
 
+        modelBuilder.Entity("MudSharp.Models.GamingTable", b =>
+            {
+                b.Navigation("Games");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.GamingVenue", b =>
+            {
+                b.Navigation("Tables");
+            });
+
         modelBuilder.Entity("MudSharp.Models.Gas", b =>
             {
                 b.Navigation("GasesTags");
@@ -43012,6 +43888,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Navigation("RegionalClimatesSeasons");
 
                 b.Navigation("WeatherControllers");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.SecuritySite", b =>
+            {
+                b.Navigation("Posts");
             });
 
         modelBuilder.Entity("MudSharp.Models.Shard", b =>

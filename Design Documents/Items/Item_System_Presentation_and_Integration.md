@@ -108,6 +108,12 @@ Explosive trigger components decorate their parent item rather than replacing it
 
 The commands that change this state accept optional parenthesised player emotes and emit an explicit action echo. New trigger profiles let builders author that echo. `pullpin` must always communicate that its countdown is irreversible; `disarm` must fail clearly when the trigger profile forbids it.
 
+### Playing cards
+
+Use `help cards` for [free play and sleight of hand](Playing_Cards_Proposal.md). A fan shows only a generic description. The holder can see numbered faces with `cards hand`. Use `cards show 2 to <person>` for a private reveal. A loose card also keeps a generic short description and public keywords. Its holder can inspect its face, while other viewers see the back. A face-down pile exposes its top back including recognisable marks. Checks for covert handling and glimpses use the existing individual stealth observations. A witness who notices a suspicious motion learns no hidden face from that notice.
+
+Use `help game` for [rules, NPC opponents and licensed games](Playing_Cards_Proposal.md#defining-a-game). `game actions` gives a personal prompt. `game watch` follows public choices nearby. A spectator sees who has locked a call but learns the total only when the dice are cast. Only the owner can inspect an active hand. A contested showdown reveals the hands still competing. A quote identifies the keeper, coin per counter, ante and maximum risk. The result shows each player's return. Only the payee sees their collection messages.
+
 ### Dice
 
 `look` shows the face labels and identifies a set containing multiple dice. `roll` draws one independent result for each die in each held item, including stacks and the contents of a bundle. The command takes the count before moving the items so that a stack already on the table cannot add results.

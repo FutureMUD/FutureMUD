@@ -2284,6 +2284,13 @@ internal static class EmploymentFinanceService
 		reason = string.Empty;
 		return true;
 	}
+
+	// A transactional credit must go to the employer's spendable ledger in its own currency.
+	// An arena has a separate, in-memory purse and cannot participate in an EF settlement.
+	internal static IFrameworkItem? VirtualCashPayee(IEmploymentHost host, ICurrency currency) =>
+		TryResolveFinanceHost(host, new MoneyAmount(currency, 1m), out var finance, out _) &&
+		finance.Owner is not ICombatArena ? finance.Owner : null;
+
 	private static bool TryResolveFinanceHost(IEmploymentHost host, MoneyAmount? amount, out FinanceHost finance,
 		out string reason)
 	{

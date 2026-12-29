@@ -1414,10 +1414,12 @@ public partial class UsefulSeeder
 
         GameItemComponentProto component;
 
-        GameItemComponentProto CreateDice(ref long id, string name, string description, IReadOnlyList<(string Face, double Probability)> faces)
+        GameItemComponentProto CreateDice(ref long id, string name, string description,
+            IReadOnlyList<(string Face, double Probability)> faces, int dicePerItem = 1)
         {
             return CreateComponent(context, ref id, dbaccount, now, "Dice", name, description,
                 new XElement("Definition",
+                    dicePerItem == 1 ? null : new XAttribute("DicePerItem", dicePerItem),
                     new XElement("Faces",
                         from face in faces
                         select new XElement("Face", new XCData(face.Face))),
@@ -1945,6 +1947,8 @@ public partial class UsefulSeeder
                 ("Journey", 1.0),
                 ("Conflict", 1.0)
             ]);
+        CreateDice(ref nextId, "Dice_Triple_d6", "A set of three independently rolled six-sided dice.",
+            [("1", 1.0), ("2", 1.0), ("3", 1.0), ("4", 1.0), ("5", 1.0), ("6", 1.0)], 3);
         context.SaveChanges();
 
         #endregion

@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_military_training_mace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eea4786b6d6e684e48e85660669e99cf48cac80263ecf4445330b0de5752a665"),
 		new("item", "medieval_military_wooden_crossbow_bolt_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "98c5f80e38b330d8e71f4e42740b71b2fd886e0efdb331e26ee0a421752dba1c"),
 		new("item", "medieval_military_worn_hand_axe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca256b6fa86c5c102263a4a94b736c585fce39f6fdffcd1648a1baefccbd9530"),
 		new("item", "medieval_mounted_trader_coat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae42c228eb03fadb60920458e276def7d69229e708591b045536f61a5fb511ee"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "medieval_tool_oil_press", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b321f1377acc464b6669906df87137d394fcc9cc17df5a40c83bec57540d35c"),
 		new("item", "medieval_tool_weaving_reed", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b444c08dd346bfd37a26d14af6dfc93b6aba5dfb65882f2248a8d1b27304eb91"),
 		new("item", "medieval_tool_wood_file", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "54e9ca24bfb72e7407ee58be916ef45a13190fd3490e803a5f3aa97d94a727c1"),
-		new("item", "medieval_trade_folded_cloth_bale", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e09f4dfe2d46c78743151c2650f040d4579a7341a9837009ae51014374545b4c"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_jewish_tallit_katan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "474507dadf2a83443e9403a71da25ec0402b4c95b8c0861ceb9a69ea6138b71b"),
 		new("item", "medieval_layered_uchigi_set", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a7240bdcd26bd82fc8dcfa1c45770ceca0cbc82bea712936e6e185c6091d0f7"),
 		new("item", "medieval_light_birch_bark_torch", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b112117a904da43335559828a696347f7faa1ce0157b1c591ae1146fe38e55f8"),
 		new("item", "medieval_light_clay_saucer_lamp", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa62813abb3e05df9b5d1d038e934cd4f70b936a48991dea553ec402f20a76e4"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "medieval_military_short_sword_waster", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ecfd6afea61b8afeba236a834094a5347a71188daf2cf3b599fd0ab3ea8e56b"),
 		new("item", "medieval_military_sinew_bowstring_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e630a64c8cf210398472c7139e0b2681ab2841d2d68c6b1c842392b205457b1"),
 		new("item", "medieval_military_spiked_steel_flail", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f0001863872d7c512c652926837d08a6a0fdd73e3a7eb3b1b7b05c62ec850c3"),
-		new("item", "medieval_military_training_mace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eea4786b6d6e684e48e85660669e99cf48cac80263ecf4445330b0de5752a665"),
 	];
 }

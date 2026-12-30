@@ -54,7 +54,6 @@ builder.Services.AddOptions<FutureMudWebOptions>()
 	.Validate(options => !string.IsNullOrWhiteSpace(options.ContentRoot), "FutureMUD:ContentRoot is required.")
 	.Validate(options => options.MinimumFreeBytes >= 0, "FutureMUD:MinimumFreeBytes cannot be negative.")
 	.Validate(options => options.DraftLifetime > TimeSpan.Zero, "FutureMUD:DraftLifetime must be positive.")
-	.Validate(options => options.PreviousReleaseLifetime > TimeSpan.Zero, "FutureMUD:PreviousReleaseLifetime must be positive.")
 	.Validate(options =>
 		string.IsNullOrEmpty(options.PublishingTokenSha256) ||
 		(options.PublishingTokenSha256.Length == 64 && options.PublishingTokenSha256.All(Uri.IsHexDigit)),

@@ -10,9 +10,18 @@ namespace MudSharp.Work.Crafts.Products;
 
 public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 {
+	private CounterfeitFinish _finish;
+
+	internal void ApplyFinish(ICharacter actor, IEnumerable<IGameItem> products)
+	{
+		if (_finish is null) return;
+		foreach (var item in products) _finish.Apply(item, actor, Craft);
+	}
+
     protected SimpleProduct(CraftProduct product, ICraft craft, IFuturemud gameworld) : base(product, craft, gameworld)
     {
         XElement root = XElement.Parse(product.Definition);
+		if (GetType() == typeof(SimpleProduct)) _finish = CounterfeitFinish.Read(root.Element("Counterfeit"));
         Quantity = int.Parse(root.Element("Quantity")?.Value ?? "1");
         ProductProducedId = long.Parse(root.Element("ProductProducedId").Value);
         Skin = gameworld.ItemSkins.Get(long.Parse(root.Element("Skin")?.Value ?? "0"));
@@ -35,7 +44,7 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 
     // Derived variable/prog products must opt in with their own output constraints.
     public override bool MatchesForAnalysis(IGameItem item) =>
-        GetType() == typeof(SimpleProduct) && !MaterialDefiningInputIndex.HasValue &&
+        GetType() == typeof(SimpleProduct) && _finish is null && !MaterialDefiningInputIndex.HasValue &&
         IsItem(item) && item.Material == Gameworld.ItemProtos.Get(ProductProducedId)?.Material;
 
     /// <inheritdoc />
@@ -108,7 +117,8 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
         return new XElement("Definition",
             new XElement("ProductProducedId", ProductProducedId),
             new XElement("Quantity", Quantity),
-            new XElement("Skin", Skin?.Id ?? 0)
+            new XElement("Skin", Skin?.Id ?? 0),
+			_finish?.Save()
         ).ToString();
     }
 
@@ -127,6 +137,9 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 
     public override string HowSeen(IPerceiver voyeur)
     {
+		if (_finish is not null && voyeur is ICharacter admin && admin.IsAdministrator())
+			return $"{Name}, {_finish.Describe(voyeur)}";
+
         if (Skin is not null && voyeur is ICharacter ch && ch.IsAdministrator())
         {
             return
@@ -141,12 +154,28 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 	#3item <id|name>#0 - sets the item prototype to be loaded
 	#3skin <id|name>#0 - sets a skin to go with the item prototype
 	#3skin clear#0 - clears the skin
+	#3counterfeit <quality> <difficulty> [<outward skin id> [<revealed skin id>]]#0 - dresses a simple product
+	#3counterfeit clear#0 - clears the finish
 	#3quantity <amount>#0 - sets the quantity of that item to be loaded";
 
     public override bool BuildingCommand(ICharacter actor, StringStack command)
     {
         switch (command.PopSpeech().ToLowerInvariant())
         {
+			case "counterfeit" when GetType() == typeof(SimpleProduct):
+				if (command.PeekSpeech().EqualTo("clear"))
+				{
+					_finish = null;
+					ProductChanged = true;
+					actor.OutputHandler.Send("This product no longer has a counterfeit finish.");
+					return true;
+				}
+
+				var finish = CounterfeitFinish.Parse(actor, command, ProductProducedId);
+				if (finish is null) return false;
+				_finish = finish;
+				ProductChanged = true;
+				return true;
             case "item":
                 return BuildingCommandItem(actor, command);
             case "quantity":
@@ -250,6 +279,7 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
         }
 
         ProductProducedId = proto.Id;
+		_finish = null;
         Skin = null;
         ProductChanged = true;
         actor.OutputHandler.Send(
@@ -259,11 +289,12 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 
     public override bool IsValid()
     {
-        return ProductProducedId != 0;
+        return ProductProducedId != 0 && (_finish?.Valid(Gameworld, ProductProducedId) ?? true);
     }
 
     public override string WhyNotValid()
     {
-        return "You must first set an item prototype for this product to load.";
+		return ProductProducedId == 0 ? "You must first set an item prototype for this product to load." :
+			"Select current counterfeit skins compatible with the product.";
     }
 }

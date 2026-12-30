@@ -78,7 +78,11 @@ public partial class CombatSeeder
         return skills;
     }
 
-    private IReadOnlyDictionary<string, TraitDefinition> SeedUniversalSkills(FuturemudDatabaseContext context,
+	private static bool UsesAttributeSkillCaps(FuturemudDatabaseContext context) =>
+		!context.TraitDefinitions.Any(x => x.Type == (int)TraitType.Skill &&
+			(x.Name == "Armour Use" || x.Name == "Carrying") && x.Expression != null && x.Expression.Expression == "70");
+
+    internal IReadOnlyDictionary<string, TraitDefinition> SeedUniversalSkills(FuturemudDatabaseContext context,
         IReadOnlyDictionary<string, string> questionAnswers)
     {
         if (questionAnswers.TryGetValue("skilloption", out var skillOption) &&
@@ -90,9 +94,10 @@ public partial class CombatSeeder
             skills[skill.Name] = skill;
         }
 
-        bool gerund =
-            context.TraitDefinitions.FirstOrDefault(x => x.Name == "Track" || x.Name == "Tracking")?.Name ==
-            "Tracking";
+		// Both ordinary skill packages call the skill Tracking. Keep the legacy weapon
+		// inventory decision separate from the spelling of a missing combat skill.
+		var legacyWeapons = !skills.ContainsKey("Tracking");
+		var gerund = skills.ContainsKey("Dodging") || (!skills.ContainsKey("Dodge") && !legacyWeapons);
         Dictionary<string, TraitDefinition> attributes = context.TraitDefinitions.Where(x => x.Type == 1 || x.Type == 3)
             .ToDictionary(x => x.Name, x => x, StringComparer.OrdinalIgnoreCase);
         TraitDefinition strength =
@@ -105,8 +110,7 @@ public partial class CombatSeeder
             attributes.GetValueOrDefault("Agility") ??
             attributes.GetValueOrDefault("Speed") ??
             attributes["Body"];
-        TraitDefinition? armourUseSkill = context.TraitDefinitions.FirstOrDefault(x => x.Name == "Armour Use");
-        bool useStats = armourUseSkill?.Expression.Expression != "70";
+		var useStats = UsesAttributeSkillCaps(context);
 
         TraitDefinition EnsureSkill(string name, string decorator = "General Skill")
         {
@@ -145,31 +149,36 @@ public partial class CombatSeeder
             return skill;
         }
 
-        EnsureSkill(gerund ? "Blocking" : "Block");
-        EnsureSkill(gerund ? "Dodging" : "Dodge");
-        EnsureSkill(gerund ? "Brawling" : "Brawling");
-        EnsureSkill(gerund ? "Wrestling" : "Subdue");
-        EnsureSkill(gerund ? "Warding" : "Ward");
-        EnsureSkill(gerund ? "Throwing" : "Throwing");
-		// Every weapon package needs coordination; SOI's later weapon pass reuses this same skill.
-		var coordinationName = gerund ? "Dual-Wielding" : "Dual-Wield";
-		skills[coordinationName] = skills.GetValueOrDefault(coordinationName) ??
-			skills.GetValueOrDefault("Dual-Wielding") ?? skills.GetValueOrDefault("Dual-Wield") ??
-			EnsureSkill(coordinationName);
-		EnsureSkill("Gunnery");
-		EnsureSkill(gerund ? "Riding" : "Ride");
-		EnsureSkill(gerund ? "Driving" : "Drive");
-		EnsureSkill("Seafaring");
-        EnsureSkill(gerund ? "Veterancy" : "Veterancy", "Veterancy Skill");
-        if (questionAnswers["parryoption"].ToLowerInvariant().EqualToAny("yes", "y"))
-        {
-            EnsureSkill(gerund ? "Parrying" : "Parry");
-        }
+		void EnsureVariant(string gerundName, string imperativeName)
+		{
+			if (!skills.ContainsKey(gerundName) && !skills.ContainsKey(imperativeName))
+			{
+				EnsureSkill(gerund ? gerundName : imperativeName);
+			}
+		}
 
-        if (!gerund)
+		EnsureVariant("Blocking", "Block");
+		EnsureVariant("Dodging", "Dodge");
+		EnsureSkill("Brawling");
+		EnsureVariant("Wrestling", "Subdue");
+		EnsureVariant("Warding", "Ward");
+		EnsureSkill("Throwing");
+		EnsureVariant("Dual-Wielding", "Dual-Wield");
+		EnsureSkill("Gunnery");
+		EnsureVariant("Riding", "Ride");
+		EnsureVariant("Driving", "Drive");
+		EnsureSkill("Seafaring");
+		EnsureSkill("Veterancy", "Veterancy Skill");
+		if (questionAnswers["parryoption"].EqualToAny("yes", "y"))
+		{
+			EnsureVariant("Parrying", "Parry");
+		}
+
+        if (legacyWeapons)
         {
             foreach (var skillName in RpiLegacyCombatSkillNames)
             {
+				if (skillName == "Dual-Wield") continue;
                 EnsureSkill(skillName);
             }
         }
@@ -178,7 +187,7 @@ public partial class CombatSeeder
     }
 
 
-    private void SeedChecks(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> questionAnswers,
+    internal void SeedChecks(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> questionAnswers,
         IReadOnlyDictionary<string, TraitDefinition> skills)
     {
         void AddCheck(CheckType type, TraitExpression expression, long templateId,
@@ -286,31 +295,14 @@ public partial class CombatSeeder
                         template.Id, Difficulty.Impossible);
                     continue;
                 case CheckType.FleeMeleeCheck:
-                    AddCheck(check,
-                        new TraitExpression
-                        {
-                            Expression =
-                                $"running:{(skills.GetValueOrDefault("Running") ?? skills.GetValueOrDefault("Run") ?? skills["Athletics"]).Id} + (0.5 * {skills["Veterancy"].Id})"
-                        }, template.Id, Difficulty.Impossible);
-                    continue;
                 case CheckType.OpposeFleeMeleeCheck:
-                    AddCheck(check,
-                        new TraitExpression
-                        {
-                            Expression =
-                                $"running:{(skills.GetValueOrDefault("Running") ?? skills.GetValueOrDefault("Run") ?? skills["Athletics"]).Id} + (0.5 * {skills["Veterancy"].Id})"
-                        }, template.Id, Difficulty.Impossible);
-                    continue;
                 case CheckType.FleeMovementUnmountedCheck:
                 case CheckType.FleeMovementMountedCheck:
                 case CheckType.PursuitMovementUnmountedCheck:
                 case CheckType.PursuitMovementMountedCheck:
-                    AddCheck(check,
-                        new TraitExpression
-                        {
-                            Expression =
-                                $"running:{(skills.GetValueOrDefault("Running") ?? skills.GetValueOrDefault("Run") ?? skills["Athletics"]).Id} + (0.5 * {skills["Veterancy"].Id})"
-                        }, template.Id, Difficulty.Impossible);
+                    var running = skills.GetValueOrDefault("Running") ?? skills.GetValueOrDefault("Run") ?? skills["Athletics"];
+                    AddCheck(check, new TraitExpression { Expression = EscapeFormula(running.Id, skills["Veterancy"].Id) },
+                        template.Id, Difficulty.Impossible);
                     continue;
                 case CheckType.Ward:
                     AddCheck(check,
@@ -480,10 +472,11 @@ public partial class CombatSeeder
                         }, template.Id, Difficulty.Impossible);
                     continue;
                 case CheckType.StruggleFreeFromGrapple:
+                case CheckType.BreakoutCheck:
                     AddCheck(check,
                         new TraitExpression
                         {
-                            Expression = $"wrestle:{(skills.GetValueOrDefault("Wrestling") ?? skills.GetValueOrDefault("Subdue") ?? skills["Wrestle"]).Id}"
+                            Expression = $"max(10,wrestle:{(skills.GetValueOrDefault("Wrestling") ?? skills.GetValueOrDefault("Subdue") ?? skills["Wrestle"]).Id})"
                         }, template.Id, Difficulty.Impossible);
                     continue;
                 case CheckType.OpposeStruggleFreeFromGrapple:
@@ -528,13 +521,6 @@ public partial class CombatSeeder
                         }, template.Id, Difficulty.Impossible);
                     continue;
                 case CheckType.TakedownCheck:
-                    AddCheck(check,
-                        new TraitExpression
-                        {
-                            Expression = $"wrestle:{(skills.GetValueOrDefault("Wrestling") ?? skills.GetValueOrDefault("Subdue") ?? skills["Wrestle"]).Id}"
-                        }, template.Id, Difficulty.Impossible);
-                    continue;
-                case CheckType.BreakoutCheck:
                     AddCheck(check,
                         new TraitExpression
                         {

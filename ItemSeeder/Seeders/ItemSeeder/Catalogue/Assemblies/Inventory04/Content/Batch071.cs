@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch071() =>
 	[
+		new("prog", "CrWhyKAncMetVes39TSil-2415", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c601a4d138534135fdb50018d9abf7e82b6f2072f3bc47038706536fe423e204"),
 		new("prog", "CrWhyKAncProandMobAid32TCar-320", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "efead385c78949c1fffb4afc1e5c55ceff18e18d46efcca0cb169eb7f6d6b20d"),
 		new("prog", "CrWhyKAncSurIns33TBla-425", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "01da520cda751b8f76aa60f5cb1f80a80341d05e9bc930178ab623b929781604"),
 		new("prog", "CrWhyKAncToo17TCar-316", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "90de26e6ecb6fb0bb8094e2c06d56f813e10e12fe63360b770000e75e39f9400"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Porridge_preindustrial_food_palm_oil_porridge", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6cc6f16a15608058ed8f327c67f22fc59d447efc57a757a5df891afd803ffa2e"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Shellfish_preindustrial_food_baked_stuffed_clams", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc66cb05c7ca39c697ecc901cf071a5e1c60e452988b6a132bec413ca8fc0103"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Vegetable_preindustrial_food_asparagus_and_herb_mash", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "291c06df4a70b1c6201cc15a6007594b124699c0a7fc4073abc86d95239d3e06"),
-		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Dairy", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "eff39ed37fb63417f3fc2f42b17dbdc0a551e45a1c9552106d54f17f376c453d"),
 	];
 }

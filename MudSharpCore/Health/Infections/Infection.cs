@@ -12,6 +12,9 @@ public abstract class Infection : LateInitialisingItem, IInfection
 {
     public sealed override string FrameworkItemType => "Infection";
     protected double _intensity;
+	private bool _active;
+	private bool _initialisationQueued;
+	private bool _deleted;
 
     protected Infection(Difficulty virulenceDifficulty, double intensity, IBody owner, IWound wound,
         IBodypart bodypart, double virulence)
@@ -23,7 +26,6 @@ public abstract class Infection : LateInitialisingItem, IInfection
         Wound = wound;
         Bodypart = bodypart;
         Virulence = virulence;
-        Gameworld.SaveManager.AddInitialisation(this);
     }
 
     protected Infection(MudSharp.Models.Infection infection, IBody owner, IWound wound, IBodypart bodypart)
@@ -42,12 +44,56 @@ public abstract class Infection : LateInitialisingItem, IInfection
 
     public IBody Owner { get; set; }
 
+	// A candidate is inert until its body or wound actually takes ownership.
+	internal void Activate()
+	{
+		if (_active || _deleted)
+		{
+			return;
+		}
+
+		_active = true;
+		if (!IdInitialised && !_initialisationQueued)
+		{
+			_initialisationQueued = true;
+			Gameworld.SaveManager.AddInitialisation(this);
+		}
+
+		HandleInfectionSideEffects();
+	}
+
+	internal void Suspend()
+	{
+		if (!_active)
+		{
+			return;
+		}
+
+		_active = false;
+		RemoveInfectionSideEffects();
+	}
+
+	protected virtual void RemoveInfectionSideEffects()
+	{
+	}
+
     public void Delete()
     {
+		if (_deleted)
+		{
+			return;
+		}
+
+		Suspend();
         Changed = false;
         OnDelete();
         Gameworld.SaveManager.Abort(this);
-        if (_id == 0) return;
+		if (_id == 0)
+		{
+			_deleted = true;
+			return;
+		}
+
         using (new FMDB())
         {
             if (_id != 0)
@@ -60,6 +106,7 @@ public abstract class Infection : LateInitialisingItem, IInfection
                 }
             }
         }
+		_deleted = true;
     }
 
     public override void Save()
@@ -89,10 +136,16 @@ public abstract class Infection : LateInitialisingItem, IInfection
 
     public void RemapTo(IBody newOwner, IWound newWound, IBodypart newBodypart)
     {
-        Owner = newOwner;
-        Wound = newWound;
-        Bodypart = newBodypart;
-        Changed = true;
+		var reactivate = _active;
+		Suspend();
+		Owner = newOwner;
+		Wound = newWound;
+		Bodypart = newBodypart;
+		Changed = true;
+		if (reactivate && newOwner is not null)
+		{
+			Activate();
+		}
     }
 
     public double Intensity
@@ -100,8 +153,11 @@ public abstract class Infection : LateInitialisingItem, IInfection
         get => _intensity;
         set
         {
-            _intensity = value;
-            Changed = true;
+			_intensity = value;
+			if (_active || IdInitialised)
+			{
+				Changed = true;
+			}
         }
     }
 
@@ -112,8 +168,11 @@ public abstract class Infection : LateInitialisingItem, IInfection
         get => _immunity;
         set
         {
-            _immunity = value;
-            Changed = true;
+			_immunity = value;
+			if (_active || IdInitialised)
+			{
+				Changed = true;
+			}
         }
     }
 
@@ -248,9 +307,23 @@ public abstract class Infection : LateInitialisingItem, IInfection
 
     public static IInfection LoadInfection(MudSharp.Models.Infection infection, IBody body)
     {
-        IWound wound = body.Wounds.FirstOrDefault(x => x.Id == (infection.WoundId ?? 0));
-        IBodypart bodypart = body.Bodyparts.FirstOrDefault(x => x.Id == (infection.BodypartId ?? 0)) ??
-                       body.Organs.FirstOrDefault(x => x.Id == (infection.BodypartId ?? 0));
+		var wound = infection.WoundId is { } woundId ? body.Wounds.FirstOrDefault(x => x.Id == woundId) : null;
+		var part = infection.BodypartId is { } partId
+			? body.Bodyparts.Concat(body.Organs).Concat(body.Bones).FirstOrDefault(x => x.Id == partId)
+			: null;
+		return LoadInfection(infection, body, wound, part);
+	}
+
+	internal static IInfection LoadInfection(MudSharp.Models.Infection infection, IBody body, IWound wound, IBodypart bodypart)
+	{
+		// Missing explicit targets must never fall through to a whole-body infection.
+		if (infection.SeveredItemId.HasValue || infection.WoundId != wound?.Id || infection.BodypartId != bodypart?.Id ||
+		    wound is not null && (wound.Infection is not null || wound.Bodypart?.Id != infection.BodypartId) ||
+		    (InfectionType)infection.InfectionType == InfectionType.Configured && (wound is not null || bodypart is not null))
+		{
+			return null;
+		}
+
         switch ((InfectionType)infection.InfectionType)
         {
             case InfectionType.Configured:
@@ -441,8 +514,7 @@ public abstract class Infection : LateInitialisingItem, IInfection
 
                 // Could spread to any organ
                 IOrganProto organ =
-                    Owner.Bodyparts.SelectMany(x => x.Organs)
-                         .Distinct()
+                    Owner.Organs
                          .Where(x => Owner.PartInfections.All(y => y.Bodypart != x))
                          .GetWeightedRandom(x =>
                              x.RelativeInfectability *
@@ -460,6 +532,7 @@ public abstract class Infection : LateInitialisingItem, IInfection
                 // Spreads to organs on the same bodypart
                 organ = Bodypart.OrganInfo
                                 .Select(x => x.Key)
+								.Where(Owner.Organs.Contains)
                                 .Where(x => !Owner.PartInfections.Any(y => y.Bodypart == x && y.InfectionType == InfectionType))
                                 .GetWeightedRandom(x => x.RelativeInfectability);
                 if (organ == null)
@@ -528,8 +601,7 @@ public abstract class Infection : LateInitialisingItem, IInfection
 
                 // Could spread to any organ
                 IOrganProto organ =
-                    Owner.Bodyparts.SelectMany(x => x.Organs)
-                         .Distinct()
+                    Owner.Organs
                          .Where(x => Owner.PartInfections.All(y => y.Bodypart != x))
                          .GetWeightedRandom(x => x.RelativeInfectability);
                 if (organ == null)
@@ -545,6 +617,8 @@ public abstract class Infection : LateInitialisingItem, IInfection
                              .SelectMany(x => x.OrganInfo)
                              .Select(x => x.Key)
                              .Distinct()
+							 .Where(x => x != Bodypart && Owner.Organs.Contains(x))
+							 .Where(x => Owner.PartInfections.All(y => y.Bodypart != x || y.InfectionType != InfectionType))
                              .GetWeightedRandom(x => x.RelativeInfectability);
                 if (organ == null)
                 {
@@ -591,8 +665,7 @@ public abstract class Infection : LateInitialisingItem, IInfection
             case Outcome.Fail:
                 // Could spread to any organ
                 IOrganProto organ =
-                    Owner.Bodyparts.SelectMany(x => x.Organs)
-                         .Distinct()
+                    Owner.Organs
                          .Where(x => Owner.PartInfections.All(y => y.Bodypart != x || y.InfectionType != InfectionType))
                          .GetWeightedRandom(x => x.RelativeInfectability);
                 if (organ == null)

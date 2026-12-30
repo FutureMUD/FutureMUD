@@ -16,11 +16,15 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [FutureMUD Item System Presentation and Integration](Item_System_Presentation_and_Integration.md)
 - [FutureMUD Item System Runtime Model](Item_System_Runtime_Model.md)
 - [Item and component lifecycle](Item_Lifecycle.md)
+- [Playing cards, hands and sleight of hand](Playing_Cards_Proposal.md)
+- [Game definitions, practice and NPC opponents](Playing_Cards_Proposal.md#defining-a-game)
+- [Licensed stakes, payouts and recovery](Playing_Cards_Proposal.md#playing-for-coin)
 - [ItemSeeder AddCraft Authoring Guide](ItemSeeder_AddCraft_Guide.md)
 
 ## Proposed work
 
 - [Item lifecycle remediation roadmap](Item_Lifecycle_Remediation_Roadmap.md)
+- [Further game designs](Playing_Cards_Proposal.md#further-game-designs)
 
 ## Dated reviews and verification records
 

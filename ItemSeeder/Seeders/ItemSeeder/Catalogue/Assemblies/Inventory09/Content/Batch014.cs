@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch014() =>
 	[
+		new("craft", "Jewellery and devotional work/make flower-head carnelian ring pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_mea_signet_ring_332"], ItemSeederOwnershipPolicy.StockAggregate, "541f0a5fa4997f94ae00385edba5507ef69cfb1f73761535719200252afc6e41"),
 		new("craft", "Jewellery and devotional work/make flower-head glass badge", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_nl_badge_37"], ItemSeederOwnershipPolicy.StockAggregate, "7d4d308113613a0cd7f02aac638367115065b5031d939f41ff6228c60cab04db"),
 		new("craft", "Jewellery and devotional work/make flower-head glass pin", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_qing_pin_311"], ItemSeederOwnershipPolicy.StockAggregate, "ee09f0893c5dcb09d44ca6fd75cbba2996b5bfe9a4c8a32594c8ea2c25c28b4a"),
 		new("craft", "Jewellery and devotional work/make flower-head gold waist chain", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_nac_waist_chain_675"], ItemSeederOwnershipPolicy.StockAggregate, "1590ebc3b06b3a27a73873ea6fedb5374a18c5297b9bfbd11c96ec014a183124"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Jewellery and devotional work/make rosette gold pin", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_and_pin_671"], ItemSeederOwnershipPolicy.StockAggregate, "30a6b80d646e2be257041e6be09ba31f70e802d66263625bcb0854de0c2b30cb"),
 		new("craft", "Jewellery and devotional work/make rosette linen prayer cord", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_col_prayer_cord_714"], ItemSeederOwnershipPolicy.StockAggregate, "ac677eb748ff79590b1cb8af8375c80acc0651a3697cffacd1a0041adedba501"),
 		new("craft", "Jewellery and devotional work/make rosette pewter pendant pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_stp_pendant_423"], ItemSeederOwnershipPolicy.StockAggregate, "0c53a640956f76fa80584e710280511c3de9a441a63c324be8e76fab9a6a6a13"),
-		new("craft", "Jewellery and devotional work/make shell agate brooch", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_gmt_brooch_710"], ItemSeederOwnershipPolicy.StockAggregate, "7157f616d9737f0bca78072ded74f05827bda0aece69b9394c71f51b7f10d5fa"),
 	];
 }

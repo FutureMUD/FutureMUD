@@ -130,6 +130,8 @@ internal static partial class GNHProgram
 				{
 					"Food" => typeof(FoodGameItemComponentProto), "Wearable" => typeof(WearableGameItemComponentProto),
 					"Prog Light" or "ProgLight" => typeof(ProgLightGameItemComponentProto), "LiquidContainer" => typeof(LiquidContainerGameItemComponentProto),
+					"Cannula" => typeof(CannulaGameItemComponentProto), "Prosthetic" => typeof(ProstheticGameItemComponentProto),
+					"ImplantBase" => typeof(ImplantBaseGameItemComponentProto),
 					"Corpse" => typeof(CorpseGameItemComponentProto), "Container" => typeof(ContainerGameItemComponentProto),
 					"Holdable" => typeof(HoldableGameItemComponentProto), "Belt" => typeof(BeltGameItemComponentProto),
 					"MeleeWeapon" => typeof(MeleeWeaponGameItemComponentProto), "Salvageable" => typeof(SalvageableGameItemComponentProto),
@@ -176,7 +178,7 @@ internal static partial class GNHProgram
 		return new(native, roots, service, store, scheduler, heartbeats, items, prototypes);
 	}
 
-	private static void SeedRetirementPrototypes(TestDatabase database, long material)
+	private static void SeedRetirementPrototypes(TestDatabase database, long material, long? equipmentPartId = null, long? equipmentBodyId = null)
 	{
 		using var db = NewIndependentContext(database.ConnectionString);
 		var componentId = db.GameItemComponentProtos.Max(x => (long?)x.Id) ?? 0;
@@ -209,6 +211,11 @@ internal static partial class GNHProgram
 		}
 		Prototype("corpse", 240, corpse); Prototype("bag", 0, hold, container); Prototype("belt", 0, hold, belt);
 		Prototype("goods", 0, hold, beltable); Prototype("stack", 0, hold, stackable); Prototype("lock", 0, hold, simpleLock);
+		if (equipmentPartId is not { } partId || equipmentBodyId is not { } bodyId) return;
+		Prototype("cannula", 0, hold, Component("Cannula", "<Definition><ExternalDescription>a cannula</ExternalDescription></Definition>"));
+		Prototype("implant", 0, hold, Component("ImplantBase",
+			"<Definition><ImplantDamageFunctionGrace>0.1</ImplantDamageFunctionGrace><PowerConsumptionInWatts>0</PowerConsumptionInWatts></Definition>"));
+		Prototype("prosthetic", 0, hold, Component("Prosthetic", $"<Definition><TargetBody>{bodyId}</TargetBody><TargetBodypart>{partId}</TargetBodypart></Definition>"));
 	}
 
 	private static int RunSpellOwnedNpcRetirementChecks()
@@ -599,7 +606,7 @@ internal static partial class GNHProgram
 			};
 			faulted.Body.OnInventoryChange += savePending;
 			clock.Advance(TimeSpan.FromSeconds(61));
-			using (var db = NewIndependentContext(database.ConnectionString)) db.Database.ExecuteSqlRaw("CREATE TRIGGER arm03b2b_evacuation_refusal BEFORE INSERT ON Cells_GameItems FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ARM03B2B evacuation rollback fixture'");
+			using (var db = NewIndependentContext(database.ConnectionString)) db.Database.ExecuteSqlRaw("CREATE TRIGGER arm03b2b_evacuation_refusal BEFORE INSERT ON Rooms_GameItems FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ARM03B2B evacuation rollback fixture'");
 			try { host.Service.ReconcileRetirements(RuntimeClock.UtcNow); }
 			finally { faulted.Body.OnInventoryChange -= savePending; using var db = NewIndependentContext(database.ConnectionString); db.Database.ExecuteSqlRaw("DROP TRIGGER arm03b2b_evacuation_refusal"); }
 			using (var db = NewIndependentContext(database.ConnectionString))

@@ -26,13 +26,31 @@ public sealed record ShopPurchaseWeight(long MaterialId, long? TagId, double Tar
 
 /// <summary>One capped order for counted or weighed goods. Only permanent shops have a private input store.</summary>
 public sealed record ShopStockPurchaseCondition(long MerchandiseId, long PrototypeId, long SupplierId, long CurrencyId,
-	int Target, decimal Maximum, long? IngredientRoomId = null, ShopPurchaseWeight? Weight = null) : IEmploymentTaskCondition
+	int Target, decimal Maximum, long? IngredientRoomId = null, ShopPurchaseWeight? Weight = null,
+	double? ReorderAt = null, int? CountBatch = null) : IEmploymentTaskCondition
 {
 	public EmploymentTaskConditionType ConditionType => EmploymentTaskConditionType.ShopStockPurchase;
 	public EmploymentAuthoritySet RequiredAuthority => new(EmploymentAuthority.ManageStockRules |
 		EmploymentAuthority.ApprovePurchases | EmploymentAuthority.ManageDeliveryRoutes);
 
-	internal string Key => Weight is { } weight
+	// Keep legacy conditions byte-for-byte unless a buyer opts into bulk purchasing.
+	internal string Key => ReorderAt.HasValue || CountBatch.HasValue
+		? FormattableString.Invariant($"lot:v1:{ReorderAt ?? -1:R}:{CountBatch ?? 0}:{OriginalKey}")
+		: OriginalKey;
+
+	internal bool ValidLot => (CountBatch == null || Weight == null && CountBatch > 0 && CountBatch <= Target) &&
+		(ReorderAt is null || ReorderAt >= 0 && ReorderAt < (Weight?.Target ?? Target) &&
+		 (Weight != null || ReorderAt == Math.Truncate(ReorderAt.Value)) &&
+		 ReorderAt + (Weight?.Batch ?? CountBatch ?? 0) <= (Weight?.Target ?? Target));
+
+	internal double OrderSize(double current)
+	{
+		if (!ValidLot || !double.IsFinite(current) || current < 0 || current > ReorderAt) return 0;
+		var target = Weight?.Target ?? Target;
+		return Math.Clamp(target - current, 0.0, Weight?.Batch ?? CountBatch ?? Target);
+	}
+
+	private string OriginalKey => Weight is { } weight
 		? FormattableString.Invariant($"buyweight:v1:{MerchandiseId}:{PrototypeId}:{SupplierId}:{CurrencyId}:{IngredientRoomId ?? 0}:{weight.MaterialId}:{weight.TagId ?? 0}:{weight.Target:R}:{weight.Batch:R}")
 		: IngredientRoomId is { } room
 		? FormattableString.Invariant($"buyinputs:v1:{MerchandiseId}:{PrototypeId}:{SupplierId}:{CurrencyId}:{room}")
@@ -44,6 +62,18 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 			long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;
 
 		var parts = key?.Split(':') ?? [];
+		if (parts is ["lot", "v1", var trigger, var count, "buystock" or "buyinputs" or "buyweight", ..] &&
+		    double.TryParse(trigger, NumberStyles.Float, CultureInfo.InvariantCulture, out var reorder) &&
+		    (reorder == -1 || reorder >= 0) && int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out var lot) &&
+		    lot >= 0 && (reorder >= 0 || lot > 0))
+		{
+			var rule = FromRecord(string.Join(":", parts[4..]), target, maximum) with
+			{
+				ReorderAt = reorder < 0 ? null : reorder, CountBatch = lot == 0 ? null : lot
+			};
+			return rule.ValidLot ? rule : new ShopStockPurchaseCondition(0, 0, 0, 0, 0, 0M);
+		}
+
 		long roomId = 0;
 		if ((parts is ["buystock", "v1", _, _, _, _] ||
 		     parts is ["buyinputs", "v1", _, _, _, _, var room] && ReadId(room, out roomId)) &&
@@ -91,7 +121,7 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 		quantity = 0;
 		merchandise = null!;
 		reason = InvalidConfiguration;
-		if (employer is not IShop shop || shop.Currency.Id != CurrencyId || SupplierId <= 0 ||
+		if (!ValidLot || employer is not IShop shop || shop.Currency.Id != CurrencyId || SupplierId <= 0 ||
 		    SupplierId == shop.Id || Maximum <= 0M || PrototypeId <= 0 ||
 		    (Weight is null ? Target <= 0 : Target != 0) ||
 		    shop.Merchandises.FirstOrDefault(MatchesLine) is not { } line ||
@@ -131,11 +161,12 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 		}
 
 		var target = Weight?.Target ?? Target;
-		quantity = Math.Clamp(target - current, 0.0, Weight?.Batch ?? Target);
+		quantity = OrderSize(current);
 		if (quantity <= 0)
 		{
 			var label = IngredientRoomId.HasValue ? "Stockroom quantity" : "Stock";
-			reason = $"{label} for {line.Name} is {DescribeAmount(shop, current)}. The target is {DescribeAmount(shop, target)}.";
+			reason = $"{label} for {line.Name} is {DescribeAmount(shop, current)}. The target is {DescribeAmount(shop, target)}." +
+			         (ReorderAt is { } point ? $" Reorder at {DescribeAmount(shop, point)}." : "");
 			return false;
 		}
 
@@ -171,6 +202,13 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 		{
 			return false;
 		}
+
+		// Legacy public handovers take one item. Commissioned lots support a set of separate items.
+		var publicFirst = shop is IPermanentShop && !line.WillBuy && goal.Policy.RiskLimits.PublicSupplyFee is > 0M &&
+		                  shop.Gameworld.GetStaticInt("PublicSupplyFirstMinutes") > 0 &&
+		                  shop.Gameworld.GetStaticInt("PublicSupplyClaimMinutes") > 0;
+		if (publicFirst && rule.Weight is null &&
+		    (rule.CountBatch == null || !Commerce.CommercialBoard.Enabled(shop.Gameworld))) quantity = 1;
 
 		var destination = rule.IngredientRoomId.HasValue
 			? (shop as IPermanentShop)?.StockroomRoom
@@ -215,8 +253,18 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 			return false;
 		}
 
-		// Reserve only the quote. A more expensive checkout needs a new approval even if under the original cap.
-		var cost = new MoneyAmount(shop.Currency, quote.Price);
+		// A public carrier margin must fit the configured ceiling and be authorised up front.
+		var ceiling = quote.Price;
+		if (publicFirst && goal.Policy.RiskLimits.PublicSupplyFee is { } fee)
+		{
+			var budget = goal.Policy.BudgetLimits.FirstOrDefault(x => x.Currency.Id == shop.Currency.Id);
+			var limit = Math.Min(rule.Maximum, budget?.Amount ?? rule.Maximum);
+			var proposed = quote.Price + Math.Min(limit - quote.Price, fee);
+			if (proposed > quote.Price && EmploymentFinanceService.CanFundSupply(shop, Guid.Empty, proposed))
+				ceiling = proposed;
+		}
+
+		var cost = new MoneyAmount(shop.Currency, ceiling);
 		// A dry ledger should defer this line until the next evaluation, leaving the
 		// worker available for other work. The reserve step checks again when assigned.
 		if (!EmploymentFinanceService.CanReserveFunds(concrete, cost, out reason))

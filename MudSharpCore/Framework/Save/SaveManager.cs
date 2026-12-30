@@ -160,6 +160,8 @@ public class SaveManager : ISaveManager
     private bool _flushingQueue;
     public bool Flushing => _flushingQueue;
 
+	internal bool HasPendingWrites => _initialisationQueue.Count > 0 || _saveStack.Count > 0 || _delayedSaveStack.Count > 0;
+
     public void Flush()
     {
 		ForeignCustodyTransferContext.EnsureFlushOutsideTransfer();

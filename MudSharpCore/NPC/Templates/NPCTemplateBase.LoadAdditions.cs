@@ -218,6 +218,7 @@ public abstract partial class NPCTemplateBase
     {
         var sb = new StringBuilder();
         sb.AppendLine();
+        sb.AppendLine($"Dead NPC cleanup: {CleanupPolicy.DescribeEnum().ColourName()}");
         sb.AppendLine("Load-Time Additions:");
 
         sb.AppendLine("\tClan Memberships:");

@@ -145,7 +145,6 @@ public sealed partial class EconomyAnalyticsService : IEconomyAnalyticsService
 		}
 
 		_gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += CheckSnapshotSchedule;
-		_gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += CheckRetentionSchedule;
 		_initialised = true;
 		if (SnapshotsEnabled && LastSnapshotUtc is null)
 		{

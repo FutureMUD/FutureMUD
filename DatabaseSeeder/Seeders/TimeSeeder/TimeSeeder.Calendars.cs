@@ -3265,7 +3265,7 @@ The Tranquility Calendar originally appeared in the July 1989 (Mendel 19 A.T.) i
   <plane>earth</plane>
   <feedclock>0</feedclock>
   <epochyear>2010</epochyear>
-  <weekdayatepoch>4</weekdayatepoch>
+  <weekdayatepoch>3</weekdayatepoch>
   <ancienterashortstring>BC</ancienterashortstring>
   <ancienteralongstring>before Christ</ancienteralongstring>
   <modernerashortstring>AD</modernerashortstring>

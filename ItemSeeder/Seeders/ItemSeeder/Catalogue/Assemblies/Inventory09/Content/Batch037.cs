@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_steppe_noble_regalia", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a932a586b6df166335559c9540b41881e18eea9b05029ad09f0a538a18a61149"),
 		new("item", "earlymodern_swahili_military_service_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e038ae83bd146c31bacba917cea494e4980b55d1ed7a95d000004d32663dcb1f"),
 		new("item", "earlymodern_westafrican_military_sleeveless_overrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0823b2660af686a4280b4b76ac67f73ccab6d0dbac4e964efa34c20690959cb9"),
 		new("item", "earlymodern_westafrican_military_stripwoven_war_tunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e496aca6ef8bed9d590da8ce8e1b3a37bc70fb2bfd780af6fdaa4b1a2574de10"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrial_office_school_mail_payment_0032_plain_register", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "74925a1d1899b305812718032b7236dc62cd04e76a0927604d2ea07f830fcb80"),
 		new("item", "industrial_ppe_ballistic_0013_countertop_gloves", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "039b4ed194ffa8587801acecdc1d846d31a33cfadc70dc5ce44bc978b5b4eb35"),
 		new("item", "industrial_ppe_ballistic_0032_travel_apron", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "53f583bc202dd02842db5a63cdf2044ba34e58c5160bd50c1e60253e90160b09"),
-		new("item", "industrial_raw_materials_chemicals_waste_0012_field_ingot", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9056cb7e99d0ef0e8355234c7e32150589f4a8b7eb4d719ac1ea772f2c17cd3"),
 	];
 }

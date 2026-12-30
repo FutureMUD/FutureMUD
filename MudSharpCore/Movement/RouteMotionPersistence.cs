@@ -132,9 +132,9 @@ public interface IRouteMotionPersistence
 /// </summary>
 public sealed class DatabaseRouteMotionPersistence : IRouteMotionPersistence
 {
-	private const int CharacterMoverType = 0;
+	internal const int CharacterMoverType = 0;
 	private const int ActiveStatus = 0;
-	private const int CharacterResourceOwnerType = 0;
+	internal const int CharacterResourceOwnerType = 0;
 	private const int StaminaResourceType = 0;
 	private const int CommittedLedgerStatus = 1;
 

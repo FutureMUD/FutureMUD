@@ -2,8 +2,10 @@ using MudSharp.Community;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Economy.Banking;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Lending;
 using MudSharp.Economy.Property;
+using MudSharp.Economy.Wages;
 using MudSharp.Framework.Save;
 using MudSharp.GameItems;
 using MudSharp.TimeAndDate;
@@ -18,8 +20,78 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         bool PresumedOwnership,
         decimal OwnershipShare);
 
-    public static IEnumerable<IEstate> CreateEstatesForCharacterDeath(ICharacter character)
+    public static IEnumerable<IEstate> CreateEstatesForCharacterDeath(ICharacter character, long corpseId = 0)
     {
+        var civil = OfficeForDeath(character) != null || HasCivilOwnedAssets(character) ||
+                    CivilRegistry.For(character.Gameworld).All<CivilDeathCase>("DeathCase")
+                        .Any(x => x.CharacterId == CharacterInstanceIdentityComparer.IdentityId(character) &&
+                                  !x.RevivalRecorded && (corpseId > 0 ? x.CorpseId == corpseId : !x.HeldForRevival));
+        if (!civil && !LoanService.GuardingSettlement && WageService.EstateZones(character).FirstOrDefault() is { } wageZone)
+        {
+            return WageService.Atomic(character.Gameworld, wageZone.Id, $"death:{character.Id}",
+                () => CreateEstatesForCharacterDeathCore(character, corpseId).ToList());
+        }
+        if (!civil || LoanService.GuardingSettlement)
+        {
+            return CreateEstatesForCharacterDeathCore(character, corpseId);
+        }
+
+        var receipt = Guid.NewGuid().ToString("N");
+        return LoanService.GuardedTransaction(character.Gameworld, () =>
+        {
+            var estates = CreateEstatesForCharacterDeathCore(character, corpseId).ToList();
+            foreach (var estate in estates.Where(x => CivilCase(x) != null))
+            {
+                var record = CivilCase(estate)!;
+                record.TransactionReceipt = receipt;
+                SaveCivilCase(estate, record);
+            }
+
+            return estates;
+        }, estates =>
+        {
+            using var independent = FMDB.BeginIndependentScope(requireWrites: true);
+            using var handle = new FMDB();
+            return estates.Where(x => CivilCase(x) != null).Any(x =>
+                CivilRegistry.For(character.Gameworld).GetFresh<CivilDeathCase>(x.EconomicZone.Id, "DeathCase",
+                    x.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))?.TransactionReceipt == receipt);
+        });
+    }
+
+    private static IEnumerable<IEstate> CreateEstatesForCharacterDeathCore(ICharacter character, long corpseId)
+    {
+        WageService.Freeze(character);
+        MunicipalService.FreezeMunicipalEstatePay(character.Gameworld, CharacterInstanceIdentityComparer.IdentityId(character));
+        var office = OfficeForDeath(character);
+        var registry = MudSharp.Economy.Civil.CivilRegistry.For(character.Gameworld);
+        var civil = office != null || HasCivilOwnedAssets(character) ||
+                    registry.All<CivilDeathCase>("DeathCase").Any(x =>
+                        x.CharacterId == CharacterInstanceIdentityComparer.IdentityId(character) &&
+                        !x.RevivalRecorded && (corpseId > 0 ? x.CorpseId == corpseId : !x.HeldForRevival));
+        var identityId = CharacterInstanceIdentityComparer.IdentityId(character);
+        var existingCases = !civil
+            ? new List<CivilDeathCase>()
+            : registry.All<CivilDeathCase>("DeathCase").Where(x => x.CharacterId == identityId).ToList();
+        var matchingCases = existingCases
+            .Where(x => !x.RevivalRecorded &&
+                        (corpseId > 0 ? x.CorpseId == corpseId || x.CorpseId == 0 && !x.HeldForRevival : !x.HeldForRevival))
+            .Where(x => character.Gameworld.Estates.Get(x.EstateId)?.EstateStatus != EstateStatus.EstateWill)
+            .ToList();
+        if (matchingCases.Count > 0)
+        {
+            foreach (var record in matchingCases)
+            {
+                if (corpseId > 0 && record.CorpseId == 0 &&
+                    character.Gameworld.Estates.Get(record.EstateId) is { } linked)
+                {
+                    record.CorpseId = corpseId;
+                    SaveCivilCase(linked, record);
+                }
+            }
+
+            return matchingCases.Select(x => character.Gameworld.Estates.Get(x.EstateId)).OfType<IEstate>().ToList();
+        }
+
         if (!ShouldProduceEstate(character))
         {
             LoanService.RecordDeath(character, false);
@@ -27,13 +99,26 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         }
 
         Dictionary<long, Estate> estates = character.Gameworld.Estates
-            .Where(x => x.Character == character &&
+            .Where(x => CharacterInstanceIdentityComparer.SameIdentity(x.Character, character) &&
                         x.EstateStatus != EstateStatus.Finalised &&
                         x.EstateStatus != EstateStatus.Cancelled)
+            .Where(x => !civil || x.EstateStatus == EstateStatus.EstateWill ||
+                        matchingCases.Any(y => y.EstateId == x.Id))
             .OfType<Estate>()
             .GroupBy(x => x.EconomicZone.Id)
             .ToDictionary(x => x.Key, x => x.OrderBy(y => y.EstateStartTime).First());
-        Dictionary<long, List<EstateAssetSnapshot>> capturedAssets = CaptureAssetsForCharacter(character)
+        if (LoanService.GuardingSettlement)
+        {
+            foreach (var existing in estates.Values)
+            {
+                LoanService.OnRollback(existing.CaptureCivilRollback());
+            }
+        }
+
+        var municipalZones = MunicipalService.MunicipalEstateZones(character.Gameworld, identityId);
+        var wageZones = WageService.EstateZones(character);
+        var fallbackZone = office == null ? municipalZones.FirstOrDefault() ?? wageZones.FirstOrDefault() : character.Gameworld.EconomicZones.Get(office.ZoneId);
+        Dictionary<long, List<EstateAssetSnapshot>> capturedAssets = CaptureAssetsForCharacter(character, fallbackZone)
             .GroupBy(x => x.Zone.Id)
             .ToDictionary(x => x.Key, x => x.ToList());
 
@@ -52,6 +137,11 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
             else if (estate?.EstateStatus == EstateStatus.EstateWill)
             {
                 estate.ActivateWill(character.EstateHeir);
+            }
+
+            if (estate != null && CivilZoneForCharacter(zone, character) && CivilCase(estate) == null)
+            {
+                LinkDeath(estate, character, corpseId);
             }
 
             return estate;
@@ -94,15 +184,23 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
                 targetItem));
         }
 
-        static void SyncEstateAssets(Estate estate, IEnumerable<EstateAssetSnapshot> assets)
+        void SyncEstateAssets(Estate estate, IEnumerable<EstateAssetSnapshot> assets)
         {
             if (estate == null)
             {
                 return;
             }
 
-            estate.SynchroniseAssets(assets);
+            estate.SynchroniseAssets(assets, matchingCases.Count > 0);
         }
+
+        // Open a record even when the person leaves no property or debts.
+        if (fallbackZone != null)
+        {
+            GetEstate(fallbackZone);
+        }
+        foreach (var zone in municipalZones) GetEstate(zone);
+        foreach (var zone in wageZones) WageService.Bind(character, GetEstate(zone));
 
         foreach (KeyValuePair<long, List<EstateAssetSnapshot>> zoneAssets in capturedAssets)
         {
@@ -138,6 +236,10 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         foreach (ILineOfCreditAccount loc in character.Gameworld.LineOfCreditAccounts.Where(x => x.IsAccountOwner(character)))
         {
             IEconomicZone zone = character.Location == null ? null : DetermineZone(character.Gameworld, character.Location);
+            if (zone?.EstatesEnabled != true && fallbackZone != null)
+            {
+                zone = fallbackZone;
+            }
             if (zone == null || !estates.TryGetValue(zone.Id, out Estate estate))
             {
                 continue;
@@ -153,16 +255,45 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         LoanService.CreateEstateClaims(character, GetEstate);
         LoanService.RecordDeath(character, true);
 
+        if (civil)
+        {
+            foreach (var estate in estates.Values)
+            {
+                if (CivilCase(estate) is not { Initialised: false } record)
+                {
+                    continue;
+                }
+
+                if (corpseId > 0)
+                {
+                    record.CorpseId = corpseId;
+                }
+
+                record.Initialised = true;
+                SaveCivilCase(estate, record);
+                var recipients = estate.Claims.Where(x => x.Status == ClaimStatus.Approved && !x.IsSecured)
+                    .Select(x => x.Claimant).Append(estate.Inheritor).OfType<ICharacter>()
+                    .GroupBy(CharacterInstanceIdentityComparer.IdentityId).Select(x => x.First());
+                foreach (var recipient in recipients)
+                {
+                    NotifyCivilParty(estate, recipient, $"A probate case #{estate.Id} has been opened naming you as a beneficiary. Visit the probate office for information.");
+                }
+            }
+        }
+
         return estates.Values;
     }
 
-    private static IEnumerable<EstateAssetSnapshot> CaptureAssetsForCharacter(ICharacter character)
+    private static IEnumerable<EstateAssetSnapshot> CaptureAssetsForCharacter(ICharacter character, IEconomicZone fallbackZone = null)
     {
+        bool IsCharacterOwner(IFrameworkItem owner) =>
+            owner is ICharacter person && CharacterInstanceIdentityComparer.SameIdentity(person, character);
+
         foreach (IProperty property in character.Gameworld.Properties
-                     .Where(x => x.PropertyOwners.Any(y => y.Owner == character)))
+                     .Where(x => x.PropertyOwners.Any(y => IsCharacterOwner(y.Owner))))
         {
             decimal share = property.PropertyOwners
-                .Where(x => x.Owner == character)
+                .Where(x => IsCharacterOwner(x.Owner))
                 .Sum(x => x.ShareOfOwnership);
             if (share <= 0.0M)
             {
@@ -187,14 +318,26 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         }
 
         IEconomicZone itemZone = character.Location == null ? null : DetermineZone(character.Gameworld, character.Location);
+        if (itemZone?.EstatesEnabled != true && fallbackZone != null)
+        {
+            itemZone = fallbackZone;
+        }
         if (itemZone == null)
         {
             yield break;
         }
 
-        foreach (IGameItem item in character.Body.AllItems.Distinct())
+        IEnumerable<IGameItem> roots = character.Body.AllItems;
+        if (fallbackZone != null)
         {
-            if (item.HasOwner && item.Owner != character)
+            roots = roots.Concat(MudSharp.Economy.Civil.CivilProtection.RemainingRemandItems(character));
+        }
+
+        foreach (IGameItem item in roots.SelectMany(x => x.DeepItems).Distinct())
+        {
+            if (item.HasOwner && !item.Owner.FrameworkItemEquals(
+                    CharacterInstanceIdentityComparer.IdentityId(character), character.FrameworkItemType) ||
+                fallbackZone != null && MudSharp.Economy.Civil.CivilProtection.IsCourtHeld(item))
             {
                 continue;
             }
@@ -205,9 +348,15 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
 
     private static bool ShouldProduceEstate(ICharacter character)
     {
-        if (character.IsGuest)
+        if (character.IsGuest || !character.IsPrimaryInstance)
         {
             return false;
+        }
+
+        if (OfficeForDeath(character) != null || HasCivilOwnedAssets(character) || WageService.EstateZones(character).Length > 0 ||
+            MunicipalService.MunicipalEstateZones(character.Gameworld, CharacterInstanceIdentityComparer.IdentityId(character)).Length > 0)
+        {
+            return true;
         }
 
         if (character.IsPlayerCharacter)
@@ -320,6 +469,20 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
 
         Gameworld.Add(this);
         EconomicZone.AddEstate(this);
+        if (LoanService.GuardingSettlement)
+        {
+            LoanService.OnRollback(() =>
+            {
+                foreach (var child in _assets.Cast<object>().Concat(_claims).Concat(_payouts).OfType<SaveableItem>())
+                {
+                    Gameworld.SaveManager.Abort(child);
+                    child.Changed = false;
+                }
+                Gameworld.SaveManager.Abort(this);
+                Gameworld.Destroy(this);
+                EconomicZone.RemoveEstate(this);
+            });
+        }
     }
 
     public override string FrameworkItemType => "Estate";
@@ -452,7 +615,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         Changed = true;
     }
 
-    private void SynchroniseAssets(IEnumerable<EstateAssetSnapshot> assets)
+    private void SynchroniseAssets(IEnumerable<EstateAssetSnapshot> assets, bool preserveExisting = false)
     {
         List<EstateAssetSnapshot> snapshots = assets.ToList();
         foreach (EstateAssetSnapshot snapshot in snapshots)
@@ -470,7 +633,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
             UpdateClaimsForAsset(existing.Asset, existing.AssumedValue);
         }
 
-        List<EstateAsset> staleAssets = Assets
+        List<EstateAsset> staleAssets = preserveExisting ? new List<EstateAsset>() : Assets
             .OfType<EstateAsset>()
             .Where(x => !x.IsTransferred && !x.IsLiquidated)
             .Where(x => x.Asset is not IGameItem item || item.Owner != this)
@@ -488,7 +651,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
 
     public bool OpenProbate()
     {
-        if (EstateStatus != EstateStatus.Undiscovered && EstateStatus != EstateStatus.EstateWill)
+        if (CivilCase(this) is { Initialised: false } or { HeldForRevival: true } || EstateStatus != EstateStatus.Undiscovered)
         {
             return false;
         }
@@ -508,10 +671,16 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
             return false;
         }
 
+        RefreshCivilCollateral();
         if (EstateStatus == EstateStatus.ClaimPhase)
         {
             if (EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime >= FinalisationDate)
             {
+                if (CivilCase(this) != null && CivilReviewBlocked())
+                {
+                    return false;
+                }
+
                 if (Claims.Any(x => x.Status == ClaimStatus.Approved && ClaimRequiresLiquidation(x)))
                 {
                     StartLiquidation();
@@ -520,7 +689,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
                 {
                     Finalise();
                 }
-                return true;
+                return EstateStatus != EstateStatus.ClaimPhase;
             }
 
             return false;
@@ -528,10 +697,20 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
 
         if (EstateStatus == EstateStatus.Liquidating)
         {
+            if (CivilCase(this) != null)
+            {
+                if (CivilReviewBlocked())
+                {
+                    return false;
+                }
+
+                AdvanceCivilLiquidation();
+            }
+
             if (CanFinaliseLiquidation())
             {
                 Finalise();
-                return true;
+                return EstateStatus == EstateStatus.Finalised;
             }
 
             return false;
@@ -549,6 +728,18 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
 
     public bool StartLiquidation()
     {
+        if (CivilCase(this) != null && !LoanService.GuardingSettlement)
+        {
+            return CivilTransaction(StartLiquidation);
+        }
+
+        if (CivilCase(this) != null && (CivilReviewBlocked() ||
+            EstateStatus != EstateStatus.ClaimPhase ||
+            EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime < FinalisationDate))
+        {
+            return false;
+        }
+
         if (!LoanService.GuardingSettlement) return LoanService.EstateTransaction(this, () => StartLiquidationCore());
         return StartLiquidationCore();
     }
@@ -556,6 +747,15 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
     private bool StartLiquidationCore()
     {
         if (LoanService.GuardingSettlement) LoanService.OnRollback(CaptureLendingRollback());
+        if (CivilCase(this) != null)
+        {
+            EstateStatus = EstateStatus.Liquidating;
+            FinalisationDate = null;
+            Changed = true;
+            AdvanceCivilLiquidation();
+            return true;
+        }
+
         EstateStatus = EstateStatus.Liquidating;
         FinalisationDate = null;
         Changed = true;
@@ -608,6 +808,17 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
     public bool TryCreateAuctionListing(IAuctionHouse auctionHouse, IEstateAsset asset, decimal reservePrice,
         decimal? buyoutPrice)
     {
+        if (CivilCase(this) != null && !LoanService.GuardingSettlement)
+        {
+            return CivilTransaction(() => TryCreateAuctionListing(auctionHouse, asset, reservePrice, buyoutPrice));
+        }
+
+        if (CivilCase(this) != null &&
+            (CivilReviewBlocked() || !CivilCanList(asset)))
+        {
+            return false;
+        }
+
         if (!LoanService.GuardingSettlement && LoanService.EstateLoanId(this).HasValue)
             return LoanService.EstateTransaction(this, () => TryCreateAuctionListing(auctionHouse, asset, reservePrice, buyoutPrice));
         if (LoanService.GuardingSettlement) LoanService.OnRollback(CaptureLendingRollback());
@@ -617,6 +828,13 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         }
 
         if (auctionHouse.EconomicZone != EconomicZone || !CanCreateAuctionListing(asset, auctionHouse))
+        {
+            return false;
+        }
+
+        if (CivilCase(this) != null && asset.Asset is IGameItem heldItem &&
+            CivilProtection.CanReleaseForEstate(this, heldItem) &&
+            !CivilProtection.ReleaseForEstate(this, heldItem))
         {
             return false;
         }
@@ -690,14 +908,82 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
              x.AuctionItem.IsSeller(this) &&
              x.WinningBid == null));
 
+    private sealed class MunicipalEstatePaymentDeferredException : Exception { }
+
     public void Finalise()
     {
+        try { FinaliseWithMunicipalPay(); }
+        catch (MunicipalEstatePaymentDeferredException) { /* The treasury must be available before distribution. */ }
+    }
+
+    private void FinaliseWithMunicipalPay()
+    {
+        if (CivilCase(this) != null && !LoanService.GuardingSettlement)
+        {
+            CivilTransaction(() =>
+            {
+                FinaliseCore();
+                return true;
+            });
+            return;
+        }
+
+        if (!LoanService.GuardingSettlement && WageService.HasEstate(this))
+        {
+            WageService.Atomic(Gameworld, EconomicZone.Id, $"final:{Id}", () =>
+            {
+                LoanService.OnRollback(CaptureCivilRollback());
+                FinaliseCore();
+                return true;
+            });
+            return;
+        }
+
+        if (MunicipalService.HasEstatePayables(this) && !LoanService.GuardingSettlement)
+        {
+            try
+            {
+                MunicipalService.MunicipalEstateTransaction(this, () =>
+                {
+                    LoanService.OnRollback(CaptureCivilRollback());
+                    FinaliseCore();
+                    return true;
+                });
+            }
+            catch (Exception failure) when (LoanService.IsDatabaseFailure(failure))
+            {
+                MudSharp.Server.ExceptionReporter.WriteFallback(null, MudSharp.Server.ExceptionReporter.Format(failure, "Municipal estate settlement deferred", false));
+            }
+            return;
+        }
+
         LoanService.EstateTransaction(this, () => { FinaliseCore(); return 0; });
+    }
+
+    private bool TryCollectAllEstateSurplus(out decimal total)
+    {
+        total = 0M;
+        if (!LoanService.TryCollectEstateSurplus(this, out var loanSurplus)) return false;
+        if (!MunicipalService.TryCollectMunicipalEstatePay(this, out var municipalPay))
+            throw new MunicipalEstatePaymentDeferredException();
+        total = loanSurplus + municipalPay + WageService.CollectEstate(this, ResolveInheritor());
+        return true;
     }
 
     private void FinaliseCore()
     {
         if (LoanService.GuardingSettlement) LoanService.OnRollback(CaptureLendingRollback());
+        RefreshCivilCollateral();
+        if (CivilCase(this) != null &&
+            (CivilReviewBlocked() || !CivilInheritorValid() || !CivilCanTransferAll() ||
+             EstateStatus == EstateStatus.Undiscovered || EstateStatus == EstateStatus.EstateWill ||
+             EstateStatus == EstateStatus.ClaimPhase &&
+             EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime < FinalisationDate ||
+             EstateStatus == EstateStatus.Liquidating && !CivilLiquidationReady()))
+        {
+            return;
+        }
+
         if (LoanService.HasPendingRecoveryAuctions(this))
         {
             return;
@@ -709,7 +995,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         List<IEstateClaim> approvedClaims = Claims.Where(x => x.Status == ClaimStatus.Approved).ToList();
         if (!approvedClaims.Any() && EstateStatus != EstateStatus.Liquidating)
         {
-            if (!LoanService.TryCollectEstateSurplus(this, out var surplusCash)) return;
+            if (!TryCollectAllEstateSurplus(out var surplusCash)) return;
             foreach (IEstateAsset asset in Assets.Where(x => !x.IsTransferred && !x.IsLiquidated))
             {
                 TransferAsset(asset, inheritor);
@@ -733,7 +1019,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
                     return;
                 }
 
-                if (!LoanService.TryCollectEstateSurplus(this, out var surplusCash)) return;
+                if (!TryCollectAllEstateSurplus(out var surplusCash)) return;
 
                 decimal distributableCash = Assets.OfType<EstateAsset>()
                     .Where(x => x.IsLiquidated && x.LiquidatedValue.HasValue)
@@ -780,10 +1066,25 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
                     paidClaims += payout;
                 }
 
+                if (paidClaims >= approvedClaims.Where(ClaimRequiresLiquidation).Sum(c => c.Amount))
+                    WageService.RecordClaimsCovered(this);
+
                 decimal residual = distributableCash - paidClaims;
                 if (residual > 0.0M)
                 {
                     RouteResidual(residual, inheritor);
+                }
+
+                if (CivilCase(this) != null)
+                {
+                    foreach (IEstateClaim claim in approvedClaims.Where(ClaimTransfersSpecificAsset))
+                    {
+                        IEstateAsset asset = FindAsset(claim.TargetItem);
+                        if (asset != null && !asset.IsTransferred && !asset.IsLiquidated)
+                        {
+                            TransferAsset(asset, claim.Claimant);
+                        }
+                    }
                 }
 
                 foreach (IEstateAsset asset in Assets.Where(x => !x.IsTransferred && !x.IsLiquidated))
@@ -793,7 +1094,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
             }
             else
             {
-                if (!LoanService.TryCollectEstateSurplus(this, out var surplusCash)) return;
+                if (!TryCollectAllEstateSurplus(out var surplusCash)) return;
                 foreach (IEstateClaim claim in approvedClaims
                              .Where(ClaimTransfersSpecificAsset)
                              .OrderByDescending(x => x.IsSecured)
@@ -821,6 +1122,14 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         EstateStatus = EstateStatus.Finalised;
         FinalisationDate = EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime;
         Changed = true;
+        if (CivilCase(this) != null)
+        {
+            foreach (var recipient in approvedClaims.Select(x => x.Claimant).Append(inheritor)
+                         .OfType<ICharacter>().DistinctBy(CharacterInstanceIdentityComparer.IdentityId))
+            {
+                NotifyCivilParty(this, recipient, $"Estate #{Id} has been settled. Visit the probate office for any collection or ruling.");
+            }
+        }
     }
 
     private void SetInheritor(IFrameworkItem inheritor)
@@ -833,6 +1142,12 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
 
     private IFrameworkItem ResolveInheritor()
     {
+        if (CivilCase(this) is { } && Inheritor == null &&
+            OfficeForZone(EconomicZone)?.FallbackClanId is { } clanId)
+        {
+            return Gameworld.Clans.Get(clanId);
+        }
+
         return Inheritor ?? EconomicZone.ControllingClan;
     }
 
@@ -940,6 +1255,7 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
                !auctionHouse.UnclaimedItems.Any(x =>
                    x.AuctionItem.IsSeller(this) &&
                    x.AuctionItem.Asset.FrameworkItemEquals(asset.Asset.Id, asset.Asset.FrameworkItemType)) &&
+               !auctionHouse.HasExpiredEstateResult(Id, asset.Asset, false) &&
                !auctionHouse.AuctionResults.Any(x =>
                    x.SellerId == Id &&
                    x.SellerType.EqualTo(FrameworkItemType) &&
@@ -974,6 +1290,11 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
 
     private bool CanFinaliseLiquidation()
     {
+        if (CivilCase(this) != null)
+        {
+            return CivilLiquidationReady() && CivilCanTransferAll() && CivilInheritorValid();
+        }
+
         if (HasPendingLiquidationLots || Gameworld.AuctionHouses.Any(x => x.OwesSeller(this)))
         {
             return false;
@@ -1050,6 +1371,39 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
         }
     }
 
+    internal bool TryRestoreOrdinaryWages()
+    {
+        if (!LoanService.GuardingSettlement || CivilCase(this) != null ||
+            EstateStatus is EstateStatus.EstateWill or EstateStatus.Liquidating)
+            return false;
+        if (EstateStatus is not (EstateStatus.Cancelled or EstateStatus.Finalised))
+        {
+            // Never unwind another creditor's settlement or a title transfer here.
+            if (Assets.Any() || Claims.Any() || Payouts.Any() || HasPendingLiquidationLots ||
+                Gameworld.AuctionHouses.Any(x => x.OwesSeller(this))) return false;
+            LoanService.OnRollback(CaptureCivilRollback());
+            EstateStatus = EstateStatus.Cancelled;
+            FinalisationDate = EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime;
+            Changed = true;
+        }
+        return WageService.ReconcileRevival(this);
+    }
+
+    internal bool TryRouteLateWages(string type, long id, decimal amount, bool claimsCovered)
+    {
+        if (!LoanService.GuardingSettlement || EstateStatus != EstateStatus.Finalised ||
+            !claimsCovered && Claims.Any(x => x.Status == ClaimStatus.Approved && ClaimRequiresLiquidation(x)) ||
+            !CivilInheritorValid() || ResolveInheritor() is not { } recipient ||
+            recipient.Id != id || recipient.FrameworkItemType != type)
+        {
+            return false;
+        }
+
+        LoanService.OnRollback(CaptureCivilRollback());
+        RouteFunds(amount, recipient, $"Late pay for estate #{Id}");
+        return true;
+    }
+
     private void RouteResidual(decimal residual, IFrameworkItem inheritor)
     {
         RouteFunds(residual, inheritor, $"Estate residue for character {Character.Id}");
@@ -1085,7 +1439,8 @@ public partial class Estate : SaveableItem, IEstate, ILazyLoadDuringIdleTime
                         return;
                     }
 
-                    if (frameworkItem is ICharacter)
+                    if (frameworkItem is ICharacter ||
+                        CivilCase(this) != null && frameworkItem is IClan)
                     {
                         AddPayout(new EstatePayout(this, frameworkItem, amount, reference));
                         return;

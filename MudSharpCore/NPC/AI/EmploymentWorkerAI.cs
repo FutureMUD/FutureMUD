@@ -355,6 +355,11 @@ public class EmploymentWorkerAI : PathingAIBase
 	{
 		switch (text.CollapseString().ToLowerInvariant())
 		{
+			case "security":
+			case "guard":
+			case "watch":
+				capability = EmploymentAICapability.CanStandWatch;
+				return true;
 			case "manager":
 			case "manage":
 			case "management":
@@ -507,6 +512,12 @@ public class EmploymentWorkerAI : PathingAIBase
 		if (host is null)
 		{
 			return false;
+		}
+
+		if (_capabilities.Contains(EmploymentAICapability.CanStandWatch) &&
+		    FacilitySecurity.For(character.Gameworld).HasWork(host, character))
+		{
+			return TryClaimOrAdvanceTask(character, host);
 		}
 
 		if (host is RestaurantShop restaurant)
@@ -775,7 +786,8 @@ public class EmploymentWorkerAI : PathingAIBase
 		if (task is null)
 		{
 			var pendingTasks = host.TaskBoard.ActiveTasks
-			                       .Where(x => x.Status == EmploymentTaskStatus.Pending)
+			                       .Where(x => x.Status == EmploymentTaskStatus.Pending && !PublicSupply.Held(x) &&
+			                                   CanConsider(worker, x))
 			                       .OrderByDescending(x => x.Priority)
 			                       .ThenBy(x => x.DueAt ?? DateTimeOffset.MaxValue)
 			                       .ThenBy(x => x.CreatedAt)
@@ -825,6 +837,18 @@ public class EmploymentWorkerAI : PathingAIBase
 				return acted;
 			}
 
+			// An attended watch is deliberately long-running. Rehydrate on restart, then leave
+			// incident movement to the watch and avoid writing a step checkpoint every tick.
+			if (task.ActionPlan.Steps is [StandWatchActionStep watch])
+			{
+				var security = FacilitySecurity.For(worker.Gameworld);
+				// A changed duty roster is a handover. Leave release and requeue to the
+				// security heartbeat instead of failing the task at the next step check.
+				if (!security.MayClaim(host, worker, watch.Instruction) ||
+				    task.Status == EmploymentTaskStatus.InProgress && security.Resume(worker, task, watch.Instruction))
+					return true;
+			}
+
 			var hintedLocation = NextStepLocation(task, context, worker);
 			if (hintedLocation is not null && !SameRoom(hintedLocation, worker.Location))
 			{
@@ -854,6 +878,11 @@ public class EmploymentWorkerAI : PathingAIBase
 			// another operation on this employee after a handoff, partial step or purchase.
 			if (task.AssignedEmployee is null)
 			{
+				if (task.Status == EmploymentTaskStatus.Pending)
+				{
+					RemoveOwnedPathingEffects(worker);
+				}
+
 				RemoveTaskContext(worker, host, task);
 				return true;
 			}
@@ -890,7 +919,7 @@ public class EmploymentWorkerAI : PathingAIBase
 			}
 
 			var hasAssignedWork = HasAssignedWork(worker, host);
-			var pending = TaskingEnabled ? HighestPriorityPendingTask(host) : null;
+			var pending = TaskingEnabled ? HighestPriorityPendingTask(worker, host) : null;
 			if (bestHost is not null && !IsBetterHostCandidate(
 				    host, hasAssignedWork, pending, bestHost, bestHasAssignedWork, bestPending))
 			{
@@ -951,12 +980,20 @@ public class EmploymentWorkerAI : PathingAIBase
 			x.Status is EmploymentTaskStatus.Assigned or EmploymentTaskStatus.InProgress or EmploymentTaskStatus.Blocked);
 	}
 
-	private static IEmploymentActiveTask? HighestPriorityPendingTask(IEmploymentHost host)
+	// Relief leaves the recurring task pending so the worker can return. A covered post
+	// must not keep winning host selection or create a new task context on every tick.
+	private static bool CanConsider(ICharacter worker, IEmploymentActiveTask task) =>
+		task.ActionPlan.Steps is not [StandWatchActionStep watch] ||
+		FacilitySecurity.For(worker.Gameworld).MayClaim(task.Employer, worker, watch.Instruction);
+
+	private static IEmploymentActiveTask? HighestPriorityPendingTask(ICharacter worker, IEmploymentHost host)
 	{
 		IEmploymentActiveTask? best = null;
 		foreach (var task in host.TaskBoard.ActiveTasks)
 		{
-			if (task.Status != EmploymentTaskStatus.Pending || best is not null && !IsHigherPriorityTask(task, best))
+			if (task.Status != EmploymentTaskStatus.Pending || PublicSupply.Held(task) ||
+			    best is not null && !IsHigherPriorityTask(task, best) ||
+			    !CanConsider(worker, task))
 			{
 				continue;
 			}
@@ -1152,6 +1189,13 @@ public class EmploymentWorkerAI : PathingAIBase
 		}
 
 		if (task.ActionPlan.Steps[index] is not IEmploymentActionStepLocationHint hint)
+		{
+			return null;
+		}
+
+		// Let the dispatcher release this order here, before starting or continuing
+		// a route to the supplier. Paid deliveries keep their normal destination.
+		if (hint is PurchaseActionStep && EmploymentTaskDispatcher.ClosedSupplier(concrete, context) is not null)
 		{
 			return null;
 		}

@@ -50,13 +50,15 @@ public class SimpleNPCTemplate : NPCTemplateBase
         }
     }
 
-    public SimpleNPCTemplate(IFuturemud gameworld, IAccount originator, ICharacterTemplate template, string name, string builderNotes = null) :
+    public SimpleNPCTemplate(IFuturemud gameworld, IAccount originator, ICharacterTemplate template, string name, string builderNotes = null,
+        NpcCleanupPolicy cleanupPolicy = NpcCleanupPolicy.Archive) :
         base(
             gameworld, originator, "Simple")
     {
         Initialise();
         _name = string.IsNullOrEmpty(name) ? template.SelectedName.GetName(NameStyle.FullName) : name;
         BuilderNotes = string.IsNullOrWhiteSpace(builderNotes) ? null : builderNotes;
+        CleanupPolicy = cleanupPolicy;
         SelectedGender = template.SelectedGender;
 		SelectedNativeLanguage = template.SelectedNativeLanguage;
         SelectedAccents = template.SelectedAccents.ToList();
@@ -72,6 +74,7 @@ public class SimpleNPCTemplate : NPCTemplateBase
         SelectedWeight = template.SelectedWeight;
         SelectedName = template.SelectedName;
         SelectedMerits = template.SelectedMerits.ToList();
+		SelectedKnowledges = template.SelectedKnowledges?.ToList() ?? [];
         SelectedRace = template.SelectedRace;
         SelectedRoles = template.SelectedRoles.ToList();
         SkillValues = template.SkillValues.ToList();
@@ -83,6 +86,7 @@ public class SimpleNPCTemplate : NPCTemplateBase
             dbitem.EditableItem.RevisionStatus = (int)RevisionStatus.Current;
             dbitem.EditableItem.ReviewerAccountId = originator.Id;
             dbitem.EditableItem.ReviewerDate = date;
+			dbitem.Name = _name;
             dbitem.BuilderNotes = BuilderNotes;
             dbitem.Definition = SaveDefinition();
             FMDB.Context.SaveChanges();
@@ -95,12 +99,12 @@ public class SimpleNPCTemplate : NPCTemplateBase
 
     public override INPCTemplate Clone(ICharacter builder)
     {
-        return new SimpleNPCTemplate(Gameworld, builder.Account, GetCharacterTemplate(null), Name, BuilderNotes);
+        return new SimpleNPCTemplate(Gameworld, builder.Account, GetCharacterTemplate(null), Name, BuilderNotes, CleanupPolicy);
     }
 
     internal INPCTemplate CloneWithName(ICharacter builder, string name)
     {
-        var clone = new SimpleNPCTemplate(Gameworld, builder.Account, GetCharacterTemplate(null), name, BuilderNotes);
+        var clone = new SimpleNPCTemplate(Gameworld, builder.Account, GetCharacterTemplate(null), name, BuilderNotes, CleanupPolicy);
         clone.SetNameFromValidatedBulkRename(name);
         return clone;
     }
@@ -161,6 +165,7 @@ public class SimpleNPCTemplate : NPCTemplateBase
     }
 
     public override string HelpText => @"You can use the following options with this command:
+	#3cleanup keep|archive|delete#0 - sets the policy for dead NPCs from this revision. Delete preserves identity where history exists.
 
 	#3race <race>#0 - sets the race of this NPC
 	#3native <language|none>#0 - sets an optional native-language override
@@ -780,6 +785,7 @@ public class SimpleNPCTemplate : NPCTemplateBase
                 new XElement("OnLoadProg", OnLoadProg?.Id ?? 0),
                 new XElement("HealthStrategy", HealthStrategy?.Id ?? 0L),
                 new XElement("DefaultCombatSetting", DefaultCombatSetting?.Id ?? 0L),
+                new XElement("DeadNpcCleanup", CleanupPolicy),
                 SaveTemplateLoadAdditions(),
                 new XElement("SelectedSdesc", new XCData(SelectedSdesc ?? "")),
                 new XElement("SelectedFullDesc", new XCData(SelectedFullDesc ?? "")),

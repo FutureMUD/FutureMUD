@@ -682,13 +682,13 @@ The syntax is:
     }
 
     [PlayerCommand("Petition", "petition")]
-    [HelpInfo("petition", @"The petition command is used to send a message to staff. This will also send the message to a staff discord, in case nobody is on, and log it to a board that they can read in game.
+    [HelpInfo("petition", @"Use #3petition#0 to ask staff for help. Keep your message under 350 characters.
 
-The syntax for this command is as follows:
+	#3petition all <message>#0 - send a message to all staff
+	#3petition guides <message>#0 - contact online guides and staff, if you're a new player, guide or staff member
+	#3petition <account> <message>#0 - contact an available staff member using the account name shown by #3who#0
 
-	#3petition all <message>#0 - petition all staff
-	#3petition guides <message>#0 - petition all staff and guides
-	#3petition <who> <message>#0 - send a message to a specific visible online staff member", AutoHelp.HelpArgOrNoArg)]
+Only #3petition all#0 can notify staff on Discord. If no staff are online, it also leaves a message on the game's petitions board if one is configured.", AutoHelp.HelpArgOrNoArg)]
     protected static void Petition(ICharacter actor, string input)
     {
         StringStack ss = new(input.RemoveFirstWord());
@@ -2231,7 +2231,7 @@ To rinse liquid off your body, use #3spill <vessel> self [<amount>]#0.", AutoHel
                 {
                     //empty effectQueue means current item has no more cleanable effects
                     actor.OutputHandler.Handle(
-                        new EmoteOutput(new Emote("@ have|has finished cleaning $0.", actor, gitem)));
+                        new EmoteOutput(new Emote("@ have|has finished cleaning $1=0.", actor, actor, gitem)));
                     if (itemQueue.Any())
                     {
                         //if we have any cleanable items left, queue up the next one
@@ -2371,14 +2371,14 @@ To rinse liquid off your body, use #3spill <vessel> self [<amount>]#0.", AutoHel
                         new CharacterActionWithTarget(actor, gitem,
                                 CleanAction(gitem, actor, effectQueue, itemQueue),
                                 $"cleaning {gitem.Name}",
-                                "@ $0|stop|stops cleaning $1.",
-                                "@ cannot move because $0 $0|are|is cleaning $1.",
+                                "@ $0|stop|stops cleaning $1=0.",
+                                "@ cannot move because $0 $0|are|is cleaning $1=0.",
                                 new[] { "general", "movement" }, "cleaning an item"),
                         effectQueue.Peek().BaseCleanTime);
                 return;
             }
 
-            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ have|has finished cleaning $0.", actor, gitem)));
+            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ have|has finished cleaning $1=0.", actor, actor, gitem)));
 
             if (itemQueue.Any())
             {
@@ -2512,8 +2512,8 @@ To rinse liquid off your body, use #3spill <vessel> self [<amount>]#0.", AutoHel
                 new CharacterActionWithTarget(actor, target,
                         CleanAction(target, actor, effectQueue, new Queue<IPerceivable>()),
                         $"cleaning {target.Name}",
-                        "@ $0|stop|stops cleaning $1.",
-                        "@ cannot move because $0 $0|are|is cleaning $1.",
+                        "@ $0|stop|stops cleaning $1=0.",
+                        "@ cannot move because $0 $0|are|is cleaning $1=0.",
                         new[] { "general", "movement" }, "cleaning an item"),
                 effectQueue.Peek().BaseCleanTime);
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(effectQueue.Peek().EmoteBeginClean, actor, target)));

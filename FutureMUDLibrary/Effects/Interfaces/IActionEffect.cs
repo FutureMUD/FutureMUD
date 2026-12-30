@@ -7,5 +7,7 @@ namespace MudSharp.Effects.Interfaces
     {
         string ActionDescription { get; }
         Action<IPerceivable> Action { get; }
+		/// <summary>The action supplies its own cancellation narration, including for STOP.</summary>
+		bool HasOwnStopEmote => false;
     }
 }

@@ -61,6 +61,8 @@ An interrupted task that already has a terminal status releases lingering equipm
 
 ## Hospital bookings
 
+The founder-only [hospital history job](../Core/Server_Maintenance.md#hospital-requests-and-employment) starts disabled. Expiry can remove a settled request, its completed single-use host task, private action plan and step states together. This ends detailed task and request inspection. Register entries and financial ledgers survive. A request with an active claim, unresolved recovery, uncertain approval, retryable task or shared plan stays. The request index is separate from the signed plan fields. It can be populated on older steps without granting new authority or invalidating approvals.
+
 A new hospital request, its immediate payment or patient debt, action plan, active task and `ActiveTaskCreated` register entry commit together. The hospital and staff register publish the new work after commit. An unanswered treatment offer is transient and creates none of those records. A failed booking can be retried with a fresh offer.
 
 For an interrupted **accepted** booking, check `hospital requestshow <id>`, the linked task, the ledger and the patient's account before arranging more treatment. The task ID links the request to the task's public ID. The task correlation ID identifies the register entry. The engine uses the request ID and task ID together to verify a missing commit reply. This check does not replay a procedure or refund a completed payment. See [Harbour General's failure and retry evidence](../Core/Engine_Maturity_Audit_20261114.md#harbour-general-third-party-consent-and-payment-13-december).

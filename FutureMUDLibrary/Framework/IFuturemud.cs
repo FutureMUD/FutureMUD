@@ -1,4 +1,5 @@
 using MudSharp.Accounts;
+using System.Linq;
 using MudSharp.Arenas;
 using MudSharp.Body;
 using MudSharp.Body.Disfigurements;
@@ -97,6 +98,7 @@ namespace MudSharp.Framework
     public interface IFuturemud
     {
 #nullable enable annotations
+		IServerMaintenance? ServerMaintenance => null;
 		MudSharp.RPG.Influences.IInfluenceService? Influences => null;
 		MudSharp.Magic.Environment.IEnvironmentalMagicService? EnvironmentalMagic => null;
 		MudSharp.Magic.IMagicGatheringService? MagicGathering => null;
@@ -240,6 +242,9 @@ namespace MudSharp.Framework
         IUneditableAll<ITemporalListener> Listeners { get; }
         IUneditableAll<IMagicSchool> MagicSchools { get; }
         IUneditableAll<IMagicCapability> MagicCapabilities { get; }
+		IEnumerable<IMagicCapability> MagicCapabilitiesForRank(long rankId) =>
+			MagicCapabilities.Where(capability => capability.GrantingRankIds.Contains(rankId));
+		void RefreshMagicCapabilityRanks() { }
         IUneditableAll<IMagicPower> MagicPowers { get; }
         IUneditableAll<IMagicResource> MagicResources { get; }
         IUneditableAll<IMagicResourceRegenerator> MagicResourceRegenerators { get; }

@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch054() =>
 	[
+		new("item", "medieval_shared_heavy_steward_keyring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "308f2f87826c10e8f83740b69eab9fb0a5802d69e29e6f5241e0537a427ff9b6"),
 		new("item", "medieval_shared_plain_warded_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d80aac3e33fea23d3ad848efe4c5bc6282aa257b85ba1f1a2c3f34c534b1ba2b"),
 		new("item", "medieval_shared_staple_plate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c469dafb147b633e491fc79707d50b04dd11173fc170402d83bd79c011c202c1"),
 		new("item", "medieval_shared_trunk_hasp_latch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "76e180a898253db4a6238cd1745b83569c051071a076977464ee749830aef2bf"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_tool_spokeshave", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "528d441abe4f07368f8381d19da2defccd2d8776676527bec01219fed679a454"),
 		new("item", "medieval_tool_sword_vise", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a96cd90671a6edef405a2687a75d748ed8bb450b184aaa66ea7f11c28a09efe5"),
 		new("item", "medieval_tool_warping_board", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb6c3a181fcd9f2eb542f397623fc983225764a607301f496530134bffe01e6c"),
-		new("item", "medieval_tool_weaving_bodkin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1916beca3e2ea45a9a2a99a58be3ffdc9cc95689bb0cdc4f8fb5ca494e0ff083"),
 	];
 }

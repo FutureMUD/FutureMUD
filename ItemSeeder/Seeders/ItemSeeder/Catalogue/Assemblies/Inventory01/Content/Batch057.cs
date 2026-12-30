@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_trade_wool_fleece_sack", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebbd06f719e8661ab81f507a96bca9be987629ad0b0b878b44dd136eab404cbc"),
 		new("item", "preindustrial_water_irrigation_channel_outlet", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0fc21d1cd3312995af06ca09d1908c97286f99910fb7f1c2eb0391a09e0a681f"),
 		new("item", "preindustrial_workshop_smelting_furnace", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "23738ad0423b58c7f5f5deb5c821d86f8179c523bf28f1af637a943b99e1a3a7"),
 		new("item", "preindustrial_writing_bronze_stylus", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8b3e7c3cf1bc5375fceb9511e95f18a52980bdace07c113eb11cbdc239756d6"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "renaissance_domestic_tavern_inn_plate", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b2a409cf7fd4c5cd727d47ab88e94ed90d2dc937c8d0adbf47a46384c799f91"),
 		new("item", "renaissance_domestic_urban_kitchen_wooden_plate", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "83f69187c11607ac78da543677a844ecb965a0fa88098ad6bbbb9eb7fbc07027"),
 		new("item", "renaissance_domestic_western_counting_house_venetian_beaker", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "80e7bdee46e2cc934317d9f9ed3d39358f8165b12da3cca9b2e3fdc9af622f1c"),
-		new("item", "renaissance_door_aca_door_latch_441", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d31bbe727f219143e9c845f8da4bf2476c0c310f4ebcbb6e0edfc08d16eaead"),
 	];
 }

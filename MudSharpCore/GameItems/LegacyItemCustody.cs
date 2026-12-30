@@ -8,6 +8,31 @@ namespace MudSharp.GameItems;
 
 internal static class LegacyItemCustody
 {
+	internal static IEnumerable<XElement> ChildReferences(string type, XElement definition) =>
+		type switch
+		{
+			"AmmoClip" => definition.Element("Contents")?.Elements("Item") ?? [],
+			"Bodypart" => (definition.Element("Contents")?.Elements("Item") ?? [])
+				.Concat(definition.Element("Implants")?.Elements("Implant") ?? []),
+			"Gun" or "BoltAction" => definition.Elements("Magazine").Concat(definition.Elements("ChamberedRound"))
+				.Concat(definition.Element("Attachments")?.Elements("Attachment") ?? []),
+			"InternalMagazineGun" => (definition.Element("RoundsInMagazine")?.Elements("Round") ?? [])
+				.Concat(definition.Elements("ChamberedRound")).Concat(definition.Elements("ChamberedCasing"))
+				.Concat(definition.Element("Attachments")?.Elements("Attachment") ?? []),
+			"Sheath" => definition.Element("Contents") is { } sheathContents
+				? sheathContents.Elements("Content")
+				: definition.Elements("Content"),
+			"Belt" => definition.Elements("Connected"),
+			"Table" => definition.Elements("Chair"),
+			"Container" or "LockingContainer" or "Automation Housing" or "BatteryPowered" or "BatteryCharger" or
+				"ImplantContainer" or "ImplantRefrigerator" or "Refrigerator" or "Dryer" or "FoldedPocket" or
+				"CashRegister" or "LockingCashRegister" or "WashingMachine" or "FaxMachine" or "Photocopier" or "ShopStall" => definition.Elements("Contained")
+				.Concat(definition.Element("Locks")?.Elements("Lock") ?? []),
+			"Fuel Generator" => definition.Element("Locks")?.Elements("Lock") ?? [],
+			"Pile" => definition.Elements("Contained"),
+			_ => []
+		};
+
 	internal static IReadOnlySet<long> FindAmbiguousChildren(IEnumerable<ItemRow> items,
 		IReadOnlyDictionary<(long Id, int Revision), string> componentTypes, Action<string> report)
 	{
@@ -37,30 +62,7 @@ internal static class LegacyItemCustody
 					continue;
 				}
 
-				var references = type switch
-				{
-					"AmmoClip" => definition.Element("Contents")?.Elements("Item") ?? [],
-					"Bodypart" => (definition.Element("Contents")?.Elements("Item") ?? [])
-						.Concat(definition.Element("Implants")?.Elements("Implant") ?? []),
-					"Gun" or "BoltAction" => definition.Elements("Magazine").Concat(definition.Elements("ChamberedRound"))
-						.Concat(definition.Element("Attachments")?.Elements("Attachment") ?? []),
-					"InternalMagazineGun" => (definition.Element("RoundsInMagazine")?.Elements("Round") ?? [])
-						.Concat(definition.Elements("ChamberedRound")).Concat(definition.Elements("ChamberedCasing"))
-						.Concat(definition.Element("Attachments")?.Elements("Attachment") ?? []),
-					"Sheath" => definition.Element("Contents") is { } sheathContents
-						? sheathContents.Elements("Content")
-						: definition.Elements("Content"),
-					"Belt" => definition.Elements("Connected"),
-					"Table" => definition.Elements("Chair"),
-					"Container" or "LockingContainer" or "Automation Housing" or "BatteryPowered" or "BatteryCharger" or
-						"ImplantContainer" or "ImplantRefrigerator" or "Refrigerator" or "Dryer" or "FoldedPocket" or
-						"CashRegister" or "LockingCashRegister" or "WashingMachine" or "FaxMachine" or "Photocopier" or "ShopStall" => definition.Elements("Contained")
-						.Concat(definition.Element("Locks")?.Elements("Lock") ?? []),
-					"Fuel Generator" => definition.Element("Locks")?.Elements("Lock") ?? [],
-					"Pile" => definition.Elements("Contained"),
-					_ => []
-				};
-				foreach (var reference in references)
+				foreach (var reference in ChildReferences(type, definition))
 				{
 					if (!long.TryParse(reference.Value, out var childId) || childId == item.Id ||
 					    !candidates.Contains(childId)) continue;

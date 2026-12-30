@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MudSharp.Character.Name;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Analytics;
 using MudSharp.TimeAndDate;
 
@@ -17,6 +18,7 @@ public static class VirtualCashLedger
 	private static readonly object InMemoryLock = new();
 	private static readonly Dictionary<(string OwnerType, long OwnerId, long CurrencyId), decimal> InMemoryBalances = new();
 	private static readonly List<MudSharp.Models.VirtualCashLedgerEntry> InMemoryLedger = new();
+	private static long _lastInMemoryId;
 
 	private static bool UseInMemoryLedger => string.IsNullOrWhiteSpace(FMDB.ConnectionString);
 
@@ -26,6 +28,7 @@ public static class VirtualCashLedger
 		{
 			InMemoryBalances.Clear();
 			InMemoryLedger.Clear();
+			_lastInMemoryId = 0;
 		}
 	}
 
@@ -386,7 +389,7 @@ public static class VirtualCashLedger
 			{
 				AppendInMemory(new MudSharp.Models.VirtualCashLedgerEntry
 				{
-					Id = InMemoryLedger.Count + 1,
+					Id = ++_lastInMemoryId,
 					OwnerType = owner.FrameworkItemType,
 					OwnerId = ownerId,
 					CurrencyId = currency.Id,
@@ -439,6 +442,58 @@ public static class VirtualCashLedger
 		}
 	}
 
+	// Read credits after a durable watermark, including the in-memory test ledger.
+	internal static (long LastId, decimal Amount) ReadCreditsSince(IFrameworkItem owner, ICurrency currency,
+		long after, IReadOnlyCollection<string> kinds)
+	{
+		var ownerId = FrameworkItemId(owner);
+		if (UseInMemoryLedger)
+		{
+			lock (InMemoryLock)
+			{
+				var rows = InMemoryLedger.Where(x => x.OwnerType == owner.FrameworkItemType &&
+					x.OwnerId == ownerId && x.CurrencyId == currency.Id && x.Id > after).ToArray();
+				return (rows.Select(x => x.Id).DefaultIfEmpty(after).Max(),
+					rows.Where(x => kinds.Contains(x.SourceKind)).Sum(x => x.Amount));
+			}
+		}
+
+		using (new FMDB())
+		{
+			var rows = FMDB.Context.VirtualCashLedgerEntries.AsNoTracking()
+				.Where(x => x.OwnerType == owner.FrameworkItemType && x.OwnerId == ownerId &&
+				            x.CurrencyId == currency.Id && x.Id > after);
+			return (rows.Select(x => (long?)x.Id).Max() ?? after,
+				rows.Where(x => kinds.Contains(x.SourceKind)).Select(x => (decimal?)x.Amount).Sum() ?? 0M);
+		}
+	}
+
+	/// <summary>Enlist an immutable payee in the caller's serializable settlement. The caller owns both
+	/// the unique receipt and the commit, even when control of the business has changed since funding.</summary>
+	internal static void StageReceipt(FuturemudDatabaseContext db, string ownerType, long ownerId,
+		long currencyId, decimal amount, string source, string reason, string reference, string gameTime, DateTime now)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+		var balance = db.VirtualCashBalances.SingleOrDefault(x =>
+			x.OwnerType == ownerType && x.OwnerId == ownerId && x.CurrencyId == currencyId);
+		if (balance is null)
+		{
+			balance = new MudSharp.Models.VirtualCashBalance
+			{
+				OwnerType = ownerType, OwnerId = ownerId, CurrencyId = currencyId
+			};
+			db.VirtualCashBalances.Add(balance);
+		}
+
+		balance.Balance += amount;
+		db.VirtualCashLedgerEntries.Add(new MudSharp.Models.VirtualCashLedgerEntry
+		{
+			OwnerType = ownerType, OwnerId = ownerId, CurrencyId = currencyId, Amount = amount,
+			RealDateTime = now, MudDateTime = gameTime, BalanceAfter = balance.Balance,
+			SourceKind = source, DestinationKind = "VirtualCash", Reference = reference, Reason = reason
+		});
+	}
+
 	public static decimal Credit(
 		IFrameworkItem owner,
 		ICurrency currency,
@@ -450,6 +505,25 @@ public static class VirtualCashLedger
 		MudDateTime? mudDateTime = null,
 		IFrameworkItem? reference = null,
 		string? referenceText = null)
+	{
+		var balance = CreditCore(owner, currency, amount, actor, counterparty, sourceKind, reason,
+			mudDateTime, reference, referenceText);
+		if (amount > 0 && owner is IEconomicZone zone && zone.Gameworld is { } world)
+			MunicipalService.ObserveTaxCredit(world, zone, currency.Id, sourceKind);
+		return balance;
+	}
+
+	private static decimal CreditCore(
+		IFrameworkItem owner,
+		ICurrency currency,
+		decimal amount,
+		ICharacter? actor,
+		IFrameworkItem? counterparty,
+		string sourceKind,
+		string reason,
+		MudDateTime? mudDateTime,
+		IFrameworkItem? reference,
+		string? referenceText)
 	{
 		if (amount <= 0.0M)
 		{
@@ -468,7 +542,7 @@ public static class VirtualCashLedger
 				var balanceAfter = InMemoryBalances.GetValueOrDefault(key) + amount;
 				AppendInMemory(new MudSharp.Models.VirtualCashLedgerEntry
 				{
-					Id = InMemoryLedger.Count + 1,
+					Id = ++_lastInMemoryId,
 					OwnerType = owner.FrameworkItemType,
 					OwnerId = ownerId,
 					CurrencyId = currency.Id,
@@ -565,9 +639,33 @@ public static class VirtualCashLedger
 		MudDateTime? mudDateTime,
 		out string error,
 		IFrameworkItem? reference = null,
+		string? referenceText = null) =>
+		DebitWithReserve(owner, currency, amount, 0M, actor, counterparty, destinationKind, reason,
+			bankAccount, mudDateTime, out error, reference, referenceText);
+
+	// Some clan budgets can draw the shared float but cannot draw from the payroll
+	// bank. Leave that cash in place even when a wage can use the bank instead.
+	internal static bool DebitWithReserve(
+		IFrameworkItem owner,
+		ICurrency currency,
+		decimal amount,
+		decimal reservedFloat,
+		ICharacter? actor,
+		IFrameworkItem? counterparty,
+		string destinationKind,
+		string reason,
+		IBankAccount? bankAccount,
+		MudDateTime? mudDateTime,
+		out string error,
+		IFrameworkItem? reference = null,
 		string? referenceText = null)
 	{
-		if (!CanDebit(owner, currency, amount, bankAccount, out error))
+		if (reservedFloat < 0M || reservedFloat > 0M && Balance(owner, currency) < reservedFloat)
+		{
+			error = "The protected treasury balance is unavailable.";
+			return false;
+		}
+		if (!CanDebit(owner, currency, amount + reservedFloat, bankAccount, out error))
 		{
 			return false;
 		}
@@ -590,7 +688,7 @@ public static class VirtualCashLedger
 			{
 				var key = (owner.FrameworkItemType, ownerId, currency.Id);
 				var balance = InMemoryBalances.GetValueOrDefault(key);
-				var virtualAmount = Math.Min(balance, amount);
+				var virtualAmount = Math.Min(balance - reservedFloat, amount);
 				bankAmount = amount - virtualAmount;
 				if (bankAmount > 0.0M && bankAccount is Banking.BankAccount)
 				{
@@ -600,7 +698,7 @@ public static class VirtualCashLedger
 				balanceAfter = balance - virtualAmount;
 				AppendInMemory(new MudSharp.Models.VirtualCashLedgerEntry
 				{
-					Id = InMemoryLedger.Count + 1,
+					Id = ++_lastInMemoryId,
 					OwnerType = owner.FrameworkItemType,
 					OwnerId = ownerId,
 					CurrencyId = currency.Id,
@@ -630,7 +728,7 @@ public static class VirtualCashLedger
 		using (new FMDB())
 		{
 			var record = BalanceRecord(owner.FrameworkItemType, ownerId, currency);
-			var virtualAmount = Math.Min(record.Balance, amount);
+			var virtualAmount = Math.Min(record.Balance - reservedFloat, amount);
 			bankAmount = amount - virtualAmount;
 			if (bankAmount > 0.0M && bankAccount is Banking.BankAccount)
 			{

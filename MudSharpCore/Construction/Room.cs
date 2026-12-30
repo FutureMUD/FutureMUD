@@ -858,6 +858,11 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
         {
             MudSharp.Economy.Employment.EmploymentHiringPass.ForgetDormant(loginCharacter);
         }
+		if (loginCharacter.RemoveAllEffects<ScheduledNpcAbsence>())
+		{
+			MudSharp.NPC.NpcAbsences.For(loginCharacter.Gameworld).Forget(loginCharacter);
+		}
+
         loginCharacter.State &= ~CharacterState.Stasis;
         loginCharacter.LastMinutesUpdate = System.DateTime.UtcNow;
         loginCharacter.LoginDateTime = System.DateTime.UtcNow;
@@ -1111,6 +1116,13 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 		if (receipt is not null && !receipt.Continue()) return;
 		if (!_isCombatSimulationRoom) Gameworld?.Influences?.Leave(movingCharacter, this);
 		if (receipt is not null && !receipt.Continue()) return;
+		// Stasis anchors are exposed only while physically present. Charge the old
+		// room's interval before removal makes the anchor look like an offline lookup.
+		if (!_isCombatSimulationRoom && movingCharacter.State.HasFlag(CharacterState.Stasis))
+		{
+			EnvironmentalExposureService.SettleExisting(movingCharacter);
+			if (receipt is not null && !receipt.Continue()) return;
+		}
         base.Leave(movingCharacter);
 		RouteSpatialService.Instance.UntrackPerceivable(movingCharacter);
 		if (!_isCombatSimulationRoom)
@@ -1279,12 +1291,12 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 				}
 
                 member.HandleEvent(EventType.CharacterEnterRoom, member, this, move.Exit);
-                foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member))
+                foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                 {
                     witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
                 }
 
-                foreach (IGameItem witness in member.Body.ExternalItems)
+                foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                 {
                     witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
                 }
@@ -1300,12 +1312,12 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 				}
 
                 member.HandleEvent(EventType.CharacterBeginMovement, member, this, move.Exit);
-                foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member))
+                foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                 {
                     witness.HandleEvent(EventType.CharacterBeginMovementWitness, member, this, move.Exit, witness, move);
                 }
 
-                foreach (IGameItem witness in member.Body.ExternalItems)
+                foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                 {
                     witness.HandleEvent(EventType.CharacterBeginMovementWitness, member, this, move.Exit, witness, move);
                 }
@@ -1329,13 +1341,13 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 					}
 
                     member.HandleEvent(EventType.CharacterEnterRoomFinish, member, this, move.Exit);
-                    foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member))
+                    foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                     {
                         witness.HandleEvent(EventType.CharacterEnterRoomFinishWitness, member, this, move.Exit,
                             witness);
                     }
 
-                    foreach (IGameItem witness in member.Body.ExternalItems)
+                    foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                     {
                         witness.HandleEvent(EventType.CharacterEnterRoomFinishWitness, member, this, move.Exit,
                             witness);
@@ -1352,12 +1364,12 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 					}
 
                     member.HandleEvent(EventType.CharacterEnterRoom, member, this, move.Exit);
-                    foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member))
+                    foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                     {
                         witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
                     }
 
-                    foreach (IGameItem witness in member.Body.ExternalItems)
+                    foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                     {
                         witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
                     }
@@ -2336,6 +2348,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 
         NoiseEmission.RaiseEvent(this, source, volume, noiseType, audioText);
 
+		var notifyHollows = MudSharp.NPC.AI.HollowAI.HasLegacyListeners(Gameworld);
 		if (RouteRoomAudioPropagation.Instance.RequiresSpatialPropagation(this, volume))
 		{
 			// Any bounded audio graph that touches RouteRoom topology uses the spatial audio
@@ -2348,7 +2361,8 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 				volume,
 				source,
 				originalLayer,
-				ignoreOriginLayer);
+				ignoreOriginLayer,
+				noiseType);
 			return;
 		}
 
@@ -2365,11 +2379,20 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 
             List<IRoomExit> directions = location.ExitsBetween(this, 10).ToList();
             AudioVolume adjustedVolume = volume.StageDown((uint)Math.Max(0, directions.Count - 1));
+			if (notifyHollows)
+			{
+				MudSharp.NPC.AI.HollowAI.NotifyLegacyNoise(location, this, source, adjustedVolume, noiseType);
+			}
             location.Handle(new AudioOutput(
                 new Emote(string.Format(audioText, directions.DescribeDirectionsToFrom(), adjustedVolume.DescribeEnum(true)), source),
                 adjustedVolume,
                 flags: OutputFlags.PurelyAudible | OutputFlags.IgnoreWatchers));
         }
+
+		if (notifyHollows)
+		{
+			MudSharp.NPC.AI.HollowAI.NotifyLegacyNoise(this, this, source, volume, noiseType);
+		}
 
         foreach (RoomLayer layer in Terrain(null).TerrainLayers)
         {

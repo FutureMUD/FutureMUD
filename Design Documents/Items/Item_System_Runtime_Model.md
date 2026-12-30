@@ -34,6 +34,10 @@ Opt-in very shallow water and silt distinguish loose bottom items from floating,
 
 ## Physical manipulation and reach
 
+[Playing cards](Playing_Cards_Proposal.md) use an ordinary pack placed in the room, optionally positioned on a table. A seat belongs to one character instance and body. A deal can land face down at an occupied seat with no available grip. Lifting the private hand occupies one working grip with a temporary fan. Laying it down, dropping it or playing the last card releases that grip. The pack and supporting surface stay reserved during play. Walking out folds the seat's remaining cards and leaves the pack behind.
+
+A [defined game](Playing_Cards_Proposal.md#recovery-and-custody) occupies a layout on either the hosting pack or a set of dice. The accepted revision, roster, turn, lender, optional terms and public result travel together in the host component definition. A single edit commits the decision and its consequences before sending output. A dice session has seats and no card groups. The separate wager ledger preserves monetary claims after the host is released.
+
 FoldedPocket is a spell-bound native container. Its frozen instance binding
 supplies capacity, maximum size and Bearer/Creator access; prototype container
 limits do not replace those values. Stored contents contribute their full native
@@ -221,7 +225,13 @@ The artillery loading stage is backed by persisted physical contents: a measured
 
 Musket loading is one continuous timed action across its remaining stages. Its action effect blocks other general commands and movement until the next stage has completed, preventing a second manual `load` from moving the weapon out from under the active inventory plan. Asking to load an already completed weapon returns an ordinary state message rather than treating the player command as an unreachable engine state.
 
-Black powder contains its own oxidiser, so a closed flint- or wheel-ignited musket charge may discharge without an atmosphere, but no firearm audio propagates in vacuum. Underwater layers and liquid atmospheres block loading, readying, and firing. Heavy precipitation blocks exposed loose-powder handling and open match/linstock ignition; null weather is treated as zero precipitation. Matchlocks and the current linstock-fired artillery implementation require a gaseous atmosphere.
+The timed loading and jam-clearing checks use the ranged type's operating trait. The shooting check uses its firing trait. An arquebus can therefore teach matchlock handling separately from long-gun accuracy. A successful ready fits a physical cord before lighting a matchlock.
+
+If fitting a cord fails after splitting a stack, an unclaimed cord falls at the loader's position. An item already claimed by another action stays with its new owner. A musket resolves one discharge per shot. The first projectile uses the original outcome and later pellets retain their spread penalty.
+
+The powder stage records whether the charge is blank. Resuming an interrupted load honours that choice. The loader retrieves a single bundle with the free hand and detaches the whole bundle before separating the wad and optional ball. This prevents a collapsing pile from putting the ball back in the hand or leaving an empty pile after a blank. Splits clear their inherited room. Reloading a saved weapon restores unclaimed contents and ignition parts through the callback-free ownership helpers.
+
+Black powder contains its own oxidiser, so a closed flint- or wheel-ignited musket charge may discharge in vacuum. Vacuum suppresses firearm sounds. Underwater layers and liquid atmospheres block loading, readying and firing. Matchlocks and linstock-fired artillery require a gaseous atmosphere. Outdoors and in climate-exposed interiors, falling rain, snow or sleet blocks exposed powder and open ignition. The normal rainfall shelter rule protects a character positioned under a sufficiently large object. Sheltered rooms, missing weather, parched, dry and humid air give zero precipitation exposure. Musket fault formulas use this same exposure, retaining the gunpowder intensity scale for falling precipitation. Actual wet powder remains a separate input.
 - does this item have an `IImplant`?
 
 ### `IGameItemComponentProto`
@@ -362,6 +372,8 @@ Writing component builders accept only defined implement types, including histor
 Seals and measuring tools follow the same interface-first composition model. A `SealStamp` item implements `ISealStamp` and exposes design, issuer, owner, office/clan, material, forgery difficulty, and authority-prog metadata. A `Sealable` item implements `ISealable` separately from any container or writing component; it stores the active seal snapshot in live XML so a sealed envelope, scroll, tablet, jar, or chest can retain tamper evidence without duplicating state in each of those component families. Opening, reading, writing, drawing, or retitling a sealed item breaks the seal and then continues the requested action only when the actor can manipulate the item; visible-but-unreachable sealed items remain readable only after an authorized actor physically breaks or opens the seal.
 
 `MeasuringInstrument` implements `IMeasuringInstrument` for physical weight and fluid-volume tools. The live component stores use-based calibration drift, stable drift direction, quality-scaled drift accumulation, honest calibration state, and optional deliberate wrong-calibration bias. The stock wooden measuring rod is intentionally a static prop and is not waiting on a length-measurement mode.
+
+A new instrument uses its prototype to choose the initial drift direction while its parent item is awaiting registration. Asking for the item ID during construction would force an early save, including when an outfit supplies the instrument. Saved instruments keep their recorded direction.
 
 `OfferingReceiver` stores contained item offerings plus a bounded liquid-libation summary in component XML: total count and volume, the last offerer's durable identity/name, the last liquid description and volume, and the UTC time. It does not retain an unbounded provenance log or store poured liquid. Fresh copies reset both contained offerings and liquid summary state. Prototype XML controls item admission/consumption separately from optional liquid admission, tag rules, volume bounds, emotes, and FutureProg integrations, so old definitions remain item-only by default.
 
@@ -667,20 +679,9 @@ The builder-facing `comp update` workflow exists to force these update passes ac
 
 ## Staff maintenance and canonical NPC retention
 
-`debug cleanupcorpses` still identifies superfluous final-death corpses through their
-resolved owner/body and existing decay policy. Its subsequent dead-NPC pass retains and
-reports unqualified identities instead of deleting their bodies alone. Only an exact
-creation-proven retiring lifecycle with correlated native death can reach the guarded
-NPC archive service. Foreign goods, serialized remains, historical and runtime references
-retain the graph; failed archival attempts are reported separately from retained or
-successfully archived NPCs. See [spell-owned lifecycle boundaries](../Magic/Spell_Owned_Lifecycle.md).
+Founders use [server maintenance](../Core/Server_Maintenance.md) to preview, run and schedule bounded passes. `impdebug cleanupcorpses` still combines a corpse pass with guarded archival of creation-proven spell NPCs. The separate `ordinarynpcs` task follows the saved NPC template revision. Both archival paths check incoming physical references and retain identities for history. See [spell-owned lifecycle boundaries](../Magic/Spell_Owned_Lifecycle.md).
 
-The active `debug orphans` report and corpse maintenance both guarantee cleanup of the
-temporary offline PCs they acquired, including partial preload failures. Every temporary
-PC receives a quit attempt, statistics recording resumes in `finally`, and cleanup
-failure remains visible. The disabled destructive orphan-item cleanup is not re-enabled.
-Existing corpse inventory deletion is not qualified for foreign-goods evacuation by
-these changes; native summon creation/remains/decay/evacuation adapters remain pending.
+Corpse cleanup requires an exact loaded owner and body, a loose unpreserved item and matching saved evidence. Only a skeletal dead NPC or an obsolete corpse of a confirmed living owner qualifies. Recoverable equipment moves first. Unknown custody, unsupported attachments or a changed location preserve the remains. The [orphan report](../Core/Server_Maintenance.md#orphan-items-and-process-ownership) uses native item, component and process records to exclude known claims. It advances by scanned item ID. Use `maintenance report orphans` to page through the full set of candidate IDs for the current range. A component slot is evidence of possible custody and does not assign a new owner. Neither scan loads every offline player, and the report has no deletion action.
 
 ## Morphing, Destruction, and Replacement
 ### Morphing
@@ -748,6 +749,11 @@ resurrection and arena cleanup scans skip missing-owner corpses safely.
 Persisted severed-part wounds can still be inspected without their original body or owner.
 Descriptions do not borrow a surviving owner's activity, and admin treatment indicators
 read only the exact part body when it resolves. Inspection preserves stored bleeding state.
+
+Newly detached local infections follow the exact severed item across saves. Wound-linked
+infections use the wound's existing ownership. Surgery validates the transfer before
+consuming the item. Discarding it removes only the infections it still owns. See the
+[severed bodypart lifecycle](../Health/Health_Adjacencies_and_Items.md#severed-bodyparts).
 
 ## Real Example: Container
 `ContainerGameItemComponentProto` is a representative example of a typical editable component proto:
@@ -871,6 +877,8 @@ An active `Instrument` performance is a non-saving, character-exclusive effect. 
 Physical hand requirements use functioning `IWield` body locations rather than `IGrab` inventory locations. This distinction matters for inventory-model bodies, whose carried items share one non-unary grab location while their physical hands remain separate wielding locations. A location occupied by the item being used still counts toward that item's requirement; a location occupied by another item or disabled by injury does not. Ranged readying, ammunition manipulation, instruments, and signal instruments all use this shared rule.
 
 `SignalInstrument` shares the same physical-use and skill rules. A per-character, per-item cooldown effect prevents repeated calls. Failed calls use neutral garbled audio and suppress `OnSignalProg`.
+
+The Boolean FutureProg function `soundsignal(performer, instrument, pattern)` attempts one ordinary signal on the specified item. Use it from a conditional item command hook so a staged trigger and a character at the instrument share the same checks. It requires a stationary performer outside combat who can manipulate the item. The component still checks the pattern, use mode, available hands, authority, cooldown and stamina. A failed attempt can cost stamina and produce an audible failure even though the function returns false.
 
 `MilitaryStandard` instance XML stores optional identity/design/association overrides, planted state, custody, and capture count. Copies retain identity overrides but reset planted state and capture history. Durable ownership remains on the item: an authorised carrier produces `Friendly` custody, an unauthorised carrier produces one `Captured` transition and count increment, and hostile-to-hostile transfers do not increment again. An authorised recovery returns the state to `Friendly`; dropping or planting preserves custody.
 

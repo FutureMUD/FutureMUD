@@ -10,7 +10,6 @@ using MudSharp.TimeAndDate;
 using MudSharp.Framework.Units;
 using MudSharp.Vehicles;
 using System.IO;
-using System.Threading;
 
 #nullable enable
 namespace MudSharp.Movement;
@@ -233,40 +232,44 @@ public class Track : LateInitialisingItem, ITrack
         _id = ((MudSharp.Models.Track)dbitem).Id;
     }
 
-    public static void CreateGlobalHeartbeatEvent()
-    {
-        IFuturemud gameworld = Futuremud.Games.First();
-        gameworld.HeartbeatManager.FuzzyHourHeartbeat += () =>
-        {
-            int delete = gameworld.Tracks.Count - gameworld.GetStaticInt("MaximumTrackCount");
-            if (delete > 0)
-            {
-                ITrack[] toDeleteTracks = gameworld.Tracks
-                                              .OrderBy(x => x.MudDateTime)
-                                              .Take(delete)
-                                              .ToArray();
-                HashSet<long> toDelete = toDeleteTracks
-                                        .Select(x => x.Id)
-                                        .ToHashSet();
-                using (new FMDB())
-                {
-                    FMDB.Context.Tracks
-                        .Where(x => toDelete.Contains(x.Id))
-                        .ExecuteDelete();
-                }
+	internal static int ExcessCount(IFuturemud world)
+	{
+		var maximum = world.GetStaticInt("MaximumTrackCount");
+		if (maximum < 0) throw new InvalidOperationException("MaximumTrackCount cannot be negative.");
+		return Math.Max(0, world.Tracks.Count - maximum);
+	}
 
-                foreach (ITrack? track in toDeleteTracks)
-                {
-                    track.Deleted = true;
-                    track.Room.RemoveTrack(track);
-                    gameworld.Destroy(track);
-                    gameworld.SaveManager.Abort(track);
-                }
+	internal static ITrack[] OldestTracks(IEnumerable<ITrack> tracks, int limit) =>
+		tracks.Where(x => !x.Deleted && x is not ILateInitialisingItem { IdHasBeenRegistered: false } && x.Id > 0)
+			.OrderBy(x => x.Id)
+			.Take(limit)
+			.ToArray();
 
-                gameworld.DebugMessage($"Destroyed {delete.ToString("N0").ColourValue()} tracks to maintain target maximum count.");
-            }
-        };
-    }
+	internal static int TrimExcess(IFuturemud world, int limit)
+	{
+		var count = Math.Min(limit, ExcessCount(world));
+		if (count == 0) return 0;
+		// Calendar and clock IDs sort before the date in MudDateTime. Persisted IDs give all
+		// calendars a common insertion order and avoid resolving every track's date.
+		var tracks = OldestTracks(world.Tracks, count);
+		if (tracks.Length == 0) return 0;
+		var ids = tracks.Select(x => x.Id).ToArray();
+		using (var session = FMDB.BeginIndependentScope(requireWrites: true))
+		using (new FMDB())
+		{
+			FMDB.Context.Tracks.Where(x => ids.Contains(x.Id)).ExecuteDelete();
+		}
+
+		foreach (var track in tracks)
+		{
+			track.Deleted = true;
+			track.Room.RemoveTrack(track);
+			world.Destroy(track);
+			world.SaveManager.Abort(track);
+		}
+
+		return tracks.Length;
+	}
 
 	private readonly long? _characterId;
 	public long? CharacterId => _characterId;

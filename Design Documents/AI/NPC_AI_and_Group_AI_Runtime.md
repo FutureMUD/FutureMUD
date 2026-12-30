@@ -15,7 +15,55 @@ This is the primary AI reference. The companion document [Event_System_for_AI_an
 
 The `aicontrolled` type supports a builder-authored role, permitted rooms, reference documents, optional memories, independent thinking levels and a per-body spending allowance. A purely conversational character can have a separate pathing AI. An embodied character requires one owner for each behaviour. Resolve competing movement, pursuit or animal behaviour before enabling it. Group AI membership blocks embodied control. The Animal AI's embodied helper mode can supply its native schedules, checks and selected activities while leaving initiative to the model. See the [builder guide](../Builder%20Guides/AI_Controlled_NPC_Builder_Guide.md) and [controller](Embodied_NPC_Controller.md).
 
+### Hollow AI
+
+The optional `hollow` individual AI responds to audible sound, local speech and alerts. It remembers the room where a sound occurred for a bounded time and attempts one ordinary movement step after each delay. It never opens doors, takes fall exits or follows a moving character outside the sound memory. Route rooms are excluded from room-only investigation because their coordinates cannot be represented by this memory.
+
+A `signal` from a signal instrument in the configured family takes priority over ordinary sounds. The default family is `Church bell`. Hearing and movement use the native checks. A local sound may draw attention to a visible player. The AI also periodically considers local players and warns them before engaging. It only initiates attacks against active, embodied, primary player characters. It excludes link-dead players, helpless targets and all NPCs, including other Hollows. Three or more visible, active non-Hollow bystanders suppress new attacks. The target, crowd, room, peaceful effects and native combat admission are checked again after the warning delay.
+
+An audible bell interrupts an attack that is still being telegraphed. It does not break an established grapple or force disengagement from combat. Sound attracts the NPC to the source room. A player who leaves quietly can avoid it.
+
+Use `ai edit new hollow <name>` and `ai set` with the following options.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `bellfamily <family\|none>` | Church bell | Signal instrument family to prioritise, or none |
+| `volume <1-7>` | 3 | Minimum received AudioVolume |
+| `range <1-8>` | 4 | Maximum investigation distance in exits |
+| `memory <10-600>` | 90 | Sound memory lifetime in seconds |
+| `movedelay <2-60>` | 8 | Seconds before each movement attempt |
+| `attackdelay <3-60>` | 8 | Seconds of visible warning before engagement |
+| `movechance <0-100>` | 65 | Percent chance of a step at an opportunity |
+| `attackchance <0-100>` | 20 | Percent chance of a local attack at an opportunity |
+
+Attach the definition with `npc set ai add <name>`. Use a suitable native melee combat setting and race with the desired natural attacks. With `GrappleForKill`, a Hollow prefers a usable strangle attack during a grapple. Other combatants retain the ordinary strategy. The definition contains configuration only. Sound memories and pending actions are temporary effects on each NPC and are discarded on restart.
+
 ## Scope
+
+### Table game opponents
+
+Attach [GamePlayer](../../MudSharpCore/NPC/AI/GamePlayerAI.cs) to an individual NPC. The [profile](../../FutureMUDLibrary/NPC/AI/IGamePlayerAI.cs) supplies builder settings shared by any NPCs using the definition. The live session owns invitations, delayed decisions and observations of public betting. The [strategy](../../MudSharpCore/GameItems/Cards/GameStrategy.cs) receives only the regular's own hand and public information. The same validated decisions advance human and NPC turns. A paused, controlled, busy or incapacitated regular cannot act autonomously.
+
+#### Dishonest play and attention
+
+GamePlayer separates tactical bluffing (`deception`) from physical tricks. Existing definitions have no preferred tricks and a zero trick chance. To opt in, set `ai set tricks glimpse mark switch favour` in preferred order and `ai set trickchance 35`. `ai set tricks none` removes the list. Only actions allowed by the agreed game and available to the character can be attempted. A switch requires a real loose card held and visible to the NPC that improves the hand. The NPC cannot select a card from an unseen pack. Favour applies only to the named caster. Glimpses are queued before readiness, and physical card actions occur on the first decision. A failed attempt consumes the same opportunity as it does for a player.
+
+`ai set risk 60` controls willingness to attempt a trick under stakes or after a concern. `ai set focus 40` gives a chance to focus on a visible opponent before the deal instead of attempting a trick. Focus and tricks share the game's ordinary restrictions. A willing teacher with `teach` enabled may attempt one glimpse when a visitor focuses on them in a voluntary demonstration. The teacher can fail the normal check.
+
+`ai set suspicion 50` controls how readily the NPC treats observed handling as concerning. `ai set challenge 25` permits an optional public dispute after a clear observation. An uncertain sight or a public allegation does not establish a completed act. `ai set refusal 70` sets the chance of declining a future opponent after a sufficient concern, with the choice retained for that memory. `ai set memory 30` sets its lifetime in real minutes. Each NPC retains at most eight concerns during the current server session. A public challenge can make the challenger a source of friction without telling the accused whether the challenger saw anything. The NPC can focus on a concerning opponent and can inspect equipment in its custody when a public discrepancy warrants it. Inspection uses the ordinary checks and is attempted at most once per NPC per round.
+
+The shared AI definition contains policy only. The session supplies the NPC's own hand, public actions and legitimately remembered glimpses. A glimpse may be stale after handling. No opponent's private hand, concealed intention or hidden equipment state is supplied to the strategy. Existing purse, willingness, licence and loss checks still apply. The optional reaction prog can receive `challenged` for a public dispute.
+
+
+A regular can [lend equipment or join a player's game](../Items/Playing_Cards_Proposal.md#playing-a-regular). Teachers may offer a free game to an arriving player. NPCs only consent to stakes with a configured purse and their own spendable coin. Outstanding liabilities and recent losses follow the individual, including across restart. See [builder settings](../Items/Playing_Cards_Proposal.md#configuring-a-regular). A regular can also [host a game](../Items/Playing_Cards_Proposal.md#teach-a-hand-and-earn-a-fee) as a duty of an active employment contract with the venue shop. The guest initiates it with `game host ask <employee>` and vouches or objects after play. An NPC must sit out a wager they supervise. Neither accepting a challenge nor acting as a witness creates employment.
+
+An invited regular at a [private table](../Items/Playing_Cards_Proposal.md#configuring-a-private-game) needs both an operation allowing NPCs and a profile with `ai set illicit` enabled. The playing keeper must be a PC. Existing profiles default to declining these stakes and share their ordinary retained purse and rolling loss budget across all games. `ai set report never|afterloss|always` lets a willing guest give an account after settlement when an appropriate officer is present. Afterloss compares the award with the reserved coin. A refund does not count as a loss. The regular needs a personal observation and cannot create a charge.
+
+### Keeping a house and standing watch
+
+Use [EmploymentWorkerAI](../../MudSharpCore/NPC/AI/EmploymentWorkerAI.cs) with the watch capability for a contracted doorman, floor attendant, patrol, watcher or keeper. Give the employer a [security site and posts](../Economy/Facility_Security.md). The roster checks the employee, shift and location before counting a post as covered. A designated principal can keep the house in person. A professional keeper stays out of the game. The table can operate without a game opponent AI.
+
+Watchers use the same sight and stealth checks as other observers. An NPC on watch can respond to events it witnesses and to calls it hears. Site policy limits the response and a worker's ordinary combat and movement constraints still apply. A watch assignment gives no legal authority.
 
 ### Session disposition memory
 
@@ -184,6 +232,12 @@ NPC-template and live-NPC attachment are separate:
 - live NPC linkage: `NpcsArtificialIntelligences`
 
 This is why the same AI definition can be attached at template level and also attached or removed on specific live NPCs.
+
+#### Scheduled NPC absence
+
+`requestnpcabsence(character, text)` defers an opt-in departure until the next world check. The text names a Boolean character prog whose true result means stay away. The pending request is transient and tied to the primary NPC, original room and layer. The service rechecks eligibility before and after evaluating the rule. A character who is busy, injured, detained, staff-controlled, assigned to a performance, in a group or party, employed or providing an escort cannot use this feature to leave. Employment stasis and companion caching keep their own lifecycles.
+
+The ordinary NPC logout saves `ScheduledNpcAbsence` with the rule ID. The world keeps the same offline actor in its cache, registers it on boot without a room login and evaluates only outstanding requests and absences on a fuzzy five-second heartbeat. A false, missing or invalid rule releases the actor through ordinary room login. Login clears the marker and tracking. Death and archival cannot trigger a replacement. `isnpcaway(number)` looks up a tracked identity without loading any character.
 
 #### Group AI Templates
 Group AI templates persist through `GroupAiTemplate` rows:
@@ -558,6 +612,14 @@ It adds FutureProg-driven path control such as:
 - target selection
 - fallback location selection
 - waypoint routing
+
+#### Destinations and route selection
+
+`PathToLocationAI` stays put when the primary prog returns no room or the current ordinary room. The planner checks ordinary and hybrid routes to the primary before evaluating a fallback. Arriving at that fallback is sufficient. If the fallback is absent or also unreachable, the AI can seek the nearest reachable configured waypoint. The start-path prog receives the actual destination of the chosen path, including when the path ends at a waypoint.
+
+`SearchDistance` defaults to 12 and accepts 1–50 exits or the equivalent spatial cost. An optional `PathRoomProg` takes a character and a candidate location and returns a Boolean. The planner caches room decisions for one search and checks each exit separately. A zero ID leaves the map unrestricted. A stale configured ID blocks the search. Relaxed obstruction planning still respects the room rule. The rule chooses routes for this AI and has no effect on other movement.
+
+Door planning projects access from the approaching side for a door farther down the route. A key-using walker needs accessible keys for all the locked mechanisms. A walker without key use cannot count on those keys. At the door itself ordinary interaction checks still determine whether the character can unlock, open and pass through it.
 
 Its concrete AI definitions use the same persisted door, key, guard, forced-movement, and door-smashing options as `PathingAIBase`. Construction and reload restore those common options before the first path search, while older definitions that omit an option retain the legacy `false` default. The specialised FutureProg and aggression fields are still loaded only by their owning class.
 

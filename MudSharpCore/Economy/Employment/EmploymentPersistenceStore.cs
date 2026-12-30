@@ -1732,6 +1732,8 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				new MovementDeliveryActionStep(record.Description ?? "delivery", destination),
 			EmploymentActionStepType.Equipment when TryDeserializeActionPayload<EquipmentInstruction>(record.BoardText)
 				is { } instruction => new EquipmentActionStep(instruction),
+			EmploymentActionStepType.StandWatch when TryDeserializeActionPayload<WatchInstruction>(record.BoardText)
+				is { } watch => new StandWatchActionStep(watch),
 			EmploymentActionStepType.CraftTrigger =>
 				new CraftTriggerActionStep(record.Description ?? "craft", record.ExistingFinancialRecord),
 			EmploymentActionStepType.Command =>
@@ -2618,7 +2620,13 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 		var order = 0;
 		foreach (var step in actionPlan.Steps)
 		{
-			dbitem.Steps.Add(ToRecord(step, order++));
+			var record = ToRecord(step, order++);
+			record.EmploymentActionPlan = dbitem;
+			context.EmploymentActionSteps.Add(record);
+			if (HospitalStepRequest(step) is { } request)
+			{
+				context.Entry(record).Property<long?>(HospitalRequestKey).CurrentValue = request.Id;
+			}
 		}
 
 		context.SaveChanges();
@@ -2682,6 +2690,9 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 				break;
 			case EquipmentActionStep equipment:
 				record.BoardText = SerializeActionPayload(equipment.Instruction);
+				break;
+			case StandWatchActionStep watch:
+				record.BoardText = SerializeActionPayload(watch.Instruction);
 				break;
 			case CraftTriggerActionStep craft:
 				record.Description = craft.CraftDescription;
@@ -3207,7 +3218,7 @@ public sealed partial class EmploymentPersistenceStore : IEmploymentPersistenceS
 			record.Priority,
 			TimeSpan.FromTicks(record.EvaluationCadenceTicks),
 			valid ? new ManagerGoalPolicy(budgets, approval!.RiskLimits) : ManagerGoalPolicy.Default,
-			ManagerGoalTime.Load(ToNullableOffset(record.LastEvaluatedAt), record.LastEvaluationMudInstant),
+			ManagerGoalTime.Load(ToNullableOffset(record.LastEvaluatedAt), record.LastEvaluationMudInstant, _host),
 			record.LastEvaluationResult,
 			correlationId,
 			this) { AuthorisingPrincipal = valid ? approval!.Principal : null };

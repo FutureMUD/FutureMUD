@@ -83,7 +83,7 @@ public abstract class WeightedTravelEffect : IMagicSpellEffectTemplate, IMagicSp
 			return "Banishment requires one exact visible local non-staff physical traveller.";
 		if (ReferenceEquals(mover.Location, destination) || !PoolAllows(mover, mover.Location, destination, config, rune) ||
 			!mover.Location.SharesPlaneWith(destination)) return "The destination is outside this source route's permitted outdoor pool.";
-		if (RoomPolicyRules.MagicDenial(caster, [mover.Location, destination]) is { } denial) return denial;
+		if (SpellPowerInvocation.RoomDenial(caster, Spell, [mover.Location, destination]) is { } denial) return denial;
 		return SpellTravelEndpointPolicy.RelocationError(caster, mover, mover.Location, destination, Spell, mover.RoomLayer, layer);
 	}
 	private Func<bool> CaptureRune(ResolvedSpellTravelAnchor? anchor)
@@ -160,7 +160,7 @@ public abstract class WeightedTravelEffect : IMagicSpellEffectTemplate, IMagicSp
 		bool Raw() => token.Physical.Current && token.RuneRaw() && others.All(x => x.At(x.Origin, x.Layer));
 		bool Current() => Raw() && (token.Rune is null || token.Rune.IsCurrentFor(caster)) &&
 			PoolAllows(token.Mover, mover.Origin, destination, token.Config, token.Rune is not null) &&
-			RoomPolicyRules.MagicDenial(caster, [mover.Origin, destination]) is null &&
+			SpellPowerInvocation.RoomDenial(caster, Spell, [mover.Origin, destination]) is null &&
 			mover.Origin.SharesPlaneWith(destination) && SpellTravelEndpointPolicy.InFlightError(caster, token.Mover, mover.Origin,
 				destination, Spell, mover.Layer, token.Layer) is null && Raw();
 		try

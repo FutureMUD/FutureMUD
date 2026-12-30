@@ -1600,6 +1600,26 @@
         "Component Type":  "Destroyable"
     },
     {
+        "Component Name":  "Dice_Antiquity_CastingSticks",
+        "Component Description":  "Turns an item into a marked-or-unmarked casting stick die for lots, games or divination.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Antiquity_DivinationLots",
+        "Component Description":  "Turns an item into a symbolic divination lot die for temple, oracle or folk-divination use.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Antiquity_Knucklebones",
+        "Component Description":  "Turns an item into a four-faced knucklebone die with named astragaloi-style faces.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Antiquity_LoadedD6",
+        "Component Description":  "Turns an item into a six-sided die subtly weighted toward high rolls.",
+        "Component Type":  "Dice"
+    },
+    {
         "Component Name":  "Dice_d00",
         "Component Description":  "Turns an item into a fair 10-sided die marked for tens. Ideally combined with stackable.",
         "Component Type":  "Dice"
@@ -1637,6 +1657,16 @@
     {
         "Component Name":  "Dice_Fudge",
         "Component Description":  "Turns an item into a fair 6-sided die with 2 plus, 2 minus and 2 blank faces. Ideally combined with stackable.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Pair_d6",
+        "Component Description":  "A pair of independently rolled six-sided dice.",
+        "Component Type":  "Dice"
+    },
+    {
+        "Component Name":  "Dice_Triple_d6",
+        "Component Description":  "A set of three independently rolled six-sided dice.",
         "Component Type":  "Dice"
     },
     {
@@ -2783,6 +2813,51 @@
         "Component Name":  "Gag",
         "Component Description":  "Makes an item a gag when worn over the mouth",
         "Component Type":  "Gag"
+    },
+    {
+        "Component Name":  "GameRules_Flusso",
+        "Component Description":  "Flusso, a three-card game scored by the best single suit.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_GuestCastZara",
+        "Component Description":  "Zara with a guest caster and fair equipment.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_HandledFlusso",
+        "Component Description":  "Flusso with supervised physical handling and a cut.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_LastCup",
+        "Component Description":  "The Last Cup, a two-player high-card game for practice counters.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_ObservedFlusso",
+        "Component Description":  "Flusso with glimpses and close observation.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_UnverifiedZara",
+        "Component Description":  "Zara with a neutral cast and no guarantee of fair equipment.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_WatchingFlusso",
+        "Component Description":  "Practice seeing one of three cards without wagering.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_WatchingTheLastCup",
+        "Component Description":  "A voluntary one-card exercise in watching the deal.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_Zara",
+        "Component Description":  "Zara, a secret call on the total of three dice.",
+        "Component Type":  "GameRules"
     },
     {
         "Component Name":  "GasContainer_Anaesthetic",
@@ -5028,6 +5103,16 @@
         "Component Name":  "Pistol_Flintlock65",
         "Component Description":  "Turns an item into a 65 Bore Flintlock Pistol",
         "Component Type":  "Musket"
+    },
+    {
+        "Component Name":  "PlayingCardPack_French",
+        "Component Description":  "A pack of fifty-two French-suited playing cards.",
+        "Component Type":  "PlayingCardPack"
+    },
+    {
+        "Component Name":  "PlayingCardPack_Italian",
+        "Component Description":  "A pack of forty Italian-suited playing cards.",
+        "Component Type":  "PlayingCardPack"
     },
     {
         "Component Name":  "PoweredProp_AlwaysOn",

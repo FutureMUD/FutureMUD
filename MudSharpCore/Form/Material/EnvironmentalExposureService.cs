@@ -87,9 +87,20 @@ public sealed class EnvironmentalExposureService
 	private static bool AwaitingBody(IPerceivable target) =>
 		target is ICharacter { Body: null } or IBody { Actor.Body: null };
 
+	private static bool AbsentInStasis(IPerceivable target)
+	{
+		// Loading an offline character can restore a hazardous location and effects
+		// before login. A projection anchor in stasis can still be physically present.
+		var actor = target as ICharacter ?? (target as IBody)?.Actor;
+		return actor is not null && actor.State.HasFlag(CharacterState.Stasis) &&
+			actor.Location?.Characters.Contains(actor, ReferenceEqualityComparer.Instance) != true;
+	}
+
 	public IDisposable Change(IPerceivable target)
 	{
 		if (AwaitingBody(target)) return new ChangeScope(() => { });
+		// Room entry establishes membership before MoveTo updates the actor's location.
+		if (AbsentInStasis(target)) return new ChangeScope(() => Track(target));
 		Settle(target);
 		var previousLocation = target.Location;
 		var previousLayer = target.RoomLayer;
@@ -145,7 +156,8 @@ public sealed class EnvironmentalExposureService
 
 	public void Track(IPerceivable target)
 	{
-		if (target is GameItem { IsTemporaryCopy: true } || _world.SaveManager?.MudBootingMode == true || AwaitingBody(target)) return;
+		if (target is GameItem { IsTemporaryCopy: true } || _world.SaveManager?.MudBootingMode == true ||
+		    AwaitingBody(target) || AbsentInStasis(target)) return;
 		if ((target is IGameItem trackedItem ? trackedItem.LocationLevelPerceivable?.Location : target.Location) is Room physicalRoom)
 			_weatherRooms.Add(physicalRoom);
 		if (target is IGameItem remains && remains.GetItemType<ICorpse>()?.OriginalBody is { } remainsBody)
@@ -211,7 +223,7 @@ public sealed class EnvironmentalExposureService
 
 	private bool IsActive(IPerceivable target)
 	{
-		if (target is IGameItem { Deleted: true }) return false;
+		if (target is IGameItem { Deleted: true } || AbsentInStasis(target)) return false;
 		if (target is IBody ownedBody && _remains.TryGetValue(ownedBody, out _)) return false;
 		if (target is IGameItem remains && remains.GetItemType<ICorpse>()?.OriginalBody is { } corpseBody &&
 			corpseBody.SurfaceLiquidState.IsWet) return true;
@@ -276,7 +288,7 @@ public sealed class EnvironmentalExposureService
 				var puddles = new Dictionary<ISurfaceLiquidState, List<ExposurePatch>>(ReferenceEqualityComparer.Instance);
 				foreach (var target in targets)
 				{
-					if (target is IGameItem { Deleted: true }) continue;
+					if (target is IGameItem { Deleted: true } || AbsentInStasis(target)) continue;
 					if (options.Mode == EnvironmentalExposureMode.Enabled)
 					{
 						if (target is IBody body && !_remains.TryGetValue(body, out _)) AdvanceBody(body, seconds, puddles);

@@ -84,7 +84,7 @@ public static partial class Authored03Stock
 		HiddenFromPlayers = false,
 		Material = "bone",
 		Tags = ["Era / Pre-Industrial Era", "Market / Household Goods / Standard Wares"],
-		Components = ["Holdable", "Destroyable_Misc", "Dice_d6"],
+		Components = ["Holdable", "Destroyable_Misc", "Dice_Pair_d6"],
 		MorphToStableReference = null,
 		MorphEmote = null,
 		MorphSeconds = null,

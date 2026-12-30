@@ -1,4 +1,4 @@
-﻿using MudSharp.Character;
+using MudSharp.Character;
 using MudSharp.Community;
 using MudSharp.Construction;
 using MudSharp.Economy.Currency;
@@ -40,6 +40,8 @@ namespace MudSharp.Economy
         decimal OutstandingTaxesForShop(IShop shop);
         void PayTaxesForShop(IShop shop, decimal amount);
         void ForgiveTaxesForShop(IShop shop, decimal amount = 0.0M);
+        /// <summary>Whether new retail sales and refunds are accrued for a return instead of immediate collection.</summary>
+        bool UsesSalesTaxReturns(long shopId);
         void ReportSalesTaxCollected(IShop shop, decimal amount);
         decimal CalculateHotelTax(IProperty property, ICharacter patron, decimal rentalCharge);
         decimal CalculateIncomeTax(ICharacter earner, IncomeType type, decimal grossIncome);

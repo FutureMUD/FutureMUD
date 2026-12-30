@@ -418,6 +418,8 @@ shop goals draft finalise
 
 The target is three **in total**. The 3d limit covers the **whole order**, including tax. With one missing, the worker can buy one. If two are missing at 3d each, the same cap refuses the 6d order. A single supplier offer must cover the shortage, and the worker needs enough usable hands for the separate items or stacks. A closed supplier, missing stock, an excessive quote or insufficient business funds leaves the goal waiting for the next evaluation. The worker stays available for other tasks. Read `shop goals show <id>` after the next evaluation.
 
+If a named supplier closes after a capped stock or material order is issued, the unpaid order can wait for reopening. The worker can take another job. The original spending limit and any funds already reserved still apply. Check `shop tasks` before creating a replacement. If the supplier has closed permanently, review and cancel the outstanding order before switching suppliers.
+
 The shop generates an authorisation, a reservation for the quote, a native purchase and a stock transfer to the first shopfront or the approved stall. Leave the steps to the goal. A price increase or a smaller shortfall while the worker is travelling needs another check before payment. If an item goes missing after payment, inspect the existing task and recover the goods before ordering again.
 
 Use a separate `craftstock` goal for goods you make. The maker waits for ingredients. A failed craft normally needs attention unless you allowed a retry for spoilage. The shop buys only the lines you explicitly approve. Turn off automatic merchandise reordering on those profiles while testing.
@@ -491,7 +493,7 @@ Check `list` and the physical contents after delivery. A direct transfer records
 
 ### Move takings into working capital
 
-A permanent shop can leave change in its registered tills and move surplus coins to its virtual working funds. Check the till contents, tax liability and change needed at the counter. Preview first.
+A permanent shop can leave change in its registered tills and move surplus coins to its working funds. A stallholder can use the same commands for shop-owned coins directly in the linked, trading stall. The sweep leaves private money, sale goods, protected items and coins inside other containers alone. It waits while the stall is closed. Fixed register fills still require permanent premises. Check the till contents, tax liability and change needed at the counter. Preview first.
 
 ```text
 shop float
@@ -619,3 +621,11 @@ If the game enables `KeycardPaymentsEnabled` and the bank issues appropriate pay
 | A deposit or payment item is refused | Verify branch, account status, authorisation, and currency. For deposits, hold the actual coins. For payment items, check the setting, the issued item and the shop's bank link. |
 
 For region-wide setup, markets and other services, see the [economy workflows](../Economy/Economy_System_Workflows_and_Integration.md). Use the [command reference](https://futuremud.com/docs/commands) for the broader shop and banking command surfaces.
+
+## Independent supply orders
+
+Use `orders` in the buyer's zone and `orders show <id>` to inspect a lot. Use `orders claim <id>`, then bring the exact quantity in a held lot to the buyer's counter and use `orders deliver <id> <item>`. Bring your own goods in perfect condition. Partly eaten food is refused. The suggested supplier is optional. You receive the advertised cash on successful delivery. A failed inspection leaves your claim available until its deadline. Use `orders release <id>` to return the job to staff immediately. Expiry also returns it to staff. You keep any purchases.
+
+For setup see [public first refusal](../Economy/Employment_Workshop_Logistics.md#public-first-refusal). Check both the supplier's tax-inclusive quote and the buyer's budget. Test the maximum discounts in both directions before enabling buybacks. Check customer spending caps against seasonal prices, preserve protected stock and count any overlapping wage purchases only once.
+
+With commercial contracting enabled, eligible orders also offer an account-funded purchase and support multiple held articles. Use [commercial contracts](Commercial_Contracts_Builder_Guide.md) for agent fees, receipts, private sales, recurring work and institutional demand. An expired order with paid cargo goes to recovery before a replacement purchase can be authorised.

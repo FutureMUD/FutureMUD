@@ -729,6 +729,12 @@ The syntax is:
                 return;
             }
 
+            if (MudSharp.Economy.Commerce.CommercialBoard.SplitsLot(targetItem, amount))
+            {
+                actor.OutputHandler.Send(MudSharp.Economy.Commerce.CommercialBoard.KeepLot);
+                return;
+            }
+
             IGameItem item = targetItem.PeekSplitByWeight(amount);
             if (actor.Body.CanPut(item, containerItem, containerOwner, 0, false))
             {
@@ -1257,6 +1263,12 @@ On worlds enabling hostile guard challenges, #3get sword !!#0 or #3get gem chest
                 return;
             }
 
+            if (MudSharp.Economy.Commerce.CommercialBoard.SplitsLot(targetItem, amount))
+            {
+                actor.OutputHandler.Send(MudSharp.Economy.Commerce.CommercialBoard.KeepLot);
+                return;
+            }
+
             if (targetItem.DropsWholeByWeight(amount))
             {
                 if (CrimeExtensions.HandleCrimesAndLawfulActing(actor, CrimeTypes.Littering, null, targetItem))
@@ -1425,6 +1437,12 @@ On worlds enabling hostile guard challenges, #3get sword !!#0 or #3get gem chest
                     actor.Body.Give(targetItem, targetActor.Body, quantity, emote);
                 }
 
+                return;
+            }
+
+            if (MudSharp.Economy.Commerce.CommercialBoard.SplitsLot(targetItem, amount))
+            {
+                actor.OutputHandler.Send(MudSharp.Economy.Commerce.CommercialBoard.KeepLot);
                 return;
             }
 

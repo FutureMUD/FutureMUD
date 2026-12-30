@@ -5,6 +5,7 @@ using MudSharp.Character.Name;
 using MudSharp.Commands.Modules;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Economy.Civil;
 using MudSharp.Effects.Concrete;
 using MudSharp.FutureProg;
 using MudSharp.RPG.Checks;
@@ -229,6 +230,7 @@ internal sealed partial class NpcEmbodiedTools
 
 	private bool OwnHearing(OnTrial trial, ILegalAuthority court) =>
 		trial.ManualTrial && trial.PresidingInstance == _npc.InstanceId && trial.LegalAuthority == court &&
+		!trial.Crimes.Any(DocumentaryRegistry.ManualOnly) &&
 		InScope(trial.CharacterOwner, court) && trial.CharacterOwner.ColocatedWith(_npc) && _npc.CanSee(trial.CharacterOwner);
 
 	private string CourtHandle(CourtTarget target)
@@ -240,6 +242,7 @@ internal sealed partial class NpcEmbodiedTools
 
 	private bool CanSummon(ICharacter defendant, ILegalAuthority court) =>
 		!defendant.AffectedBy<OnTrial>() && !defendant.AffectedBy<OnBail>(court) &&
+		!court.KnownCrimesForIndividual(defendant).Any(DocumentaryRegistry.ManualOnly) &&
 		defendant.AffectedBy<AwaitingSentencing>(court) && (defendant.ColocatedWith(_npc) || court.IsInRemandRoom(defendant));
 
 	private static string WaitReason(OnTrial trial) => trial.Phase switch

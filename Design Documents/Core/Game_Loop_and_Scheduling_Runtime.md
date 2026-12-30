@@ -38,7 +38,11 @@ Automatic periodic events for AI-controlled characters and group ticks run in a 
 
 Static `GameItemHealthStrategy` items evaluate destruction when wounded and once during item login. They do not retain a recurring ten-second heartbeat because their status cannot change with time. Body-backed and item-component override health behaviour continues to own its existing periodic processing.
 
-Track decay remains per-cell and fuzzy-minute. A cell with no expired tracks performs no database delete, avoiding an empty EF command for every tracked cell.
+Track decay remains local to each room on the fuzzy-minute heartbeat. A room with no expired tracks issues no delete. The hourly global cap now uses the [maintenance service](Server_Maintenance.md) and the oldest registered track IDs across calendars. It leaves unregistered tracks alone.
+
+The world starts its maintenance service after loading the required subsystems. Each second it may start one due job or finish the current one. Work that changes live objects stays on the world thread. Database-only batches use their own sessions and return any world updates for the next heartbeat. Shutdown drains an outstanding batch before tearing down the world. Absolute UTC schedules survive restarts. A missed interval makes one pass due. An unfinished claim pauses the task for founder review.
+
+The [history jobs](Server_Maintenance.md#retention-settings-and-consequences) are disabled until scheduled. Their windows use real UTC dates. Command, shopper and closed-log work can run on an isolated worker. Closed-log previews use an index of engine receipts. Auction, restaurant and hospital passes recheck native state and apply committed changes on the game thread. Large auction documents and heavily used businesses can still affect tick time.
 
 ## Diagnostics
 

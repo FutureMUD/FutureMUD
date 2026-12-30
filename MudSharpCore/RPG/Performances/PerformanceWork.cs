@@ -26,6 +26,7 @@ public enum PerformanceVerb
 	Stage,
 	Unstage,
 	Wait,
+	Trigger = 12,
 	// Stored numerically in work definitions. Keep scene-only cues clear of ordinary stage actions.
 	Ask = 20,
 	EndScene = 21

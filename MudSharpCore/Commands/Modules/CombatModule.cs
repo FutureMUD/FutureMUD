@@ -493,6 +493,13 @@ The syntax is one of the following:
 	#3surrender <target>#0 - try to surrender to a particular person", AutoHelp.HelpArg)]
     protected static void Surrender(ICharacter actor, string command)
     {
+        var requested = new StringStack(command.RemoveFirstWord());
+        if (requested.IsFinished)
+        {
+            if (MudSharp.Economy.Employment.FacilitySecurity.Yield(actor, null)) return;
+        }
+        else if (actor.TargetActor(requested.PopSpeech(), PerceiveIgnoreFlags.IgnoreSelf) is { } recipient &&
+                 MudSharp.Economy.Employment.FacilitySecurity.Yield(actor, recipient)) return;
         List<IEffect> blockingEffects = actor.CombinedEffectsOfType<IEffect>()
                                    .Where(x => x.IsBlockingEffect("general") && !x.CanBeStoppedByPlayer).ToList();
         if (blockingEffects.Any())
@@ -2710,6 +2717,34 @@ The syntax is:
 
         targetWeapon.Unload(actor);
     }
+
+	[PlayerCommand("Unjam", "unjam")]
+	[RequiredCharacterState(CharacterState.Able)]
+	[NoMovementCommand]
+	[DelayBlock("general", "You must first stop {0} before you can do that.")]
+	[HelpInfo("unjam", @"Use #3unjam [<weapon>]#0 to clear a jam in a held or wielded weapon. With no target, you work on the first jammed weapon you have in hand.
+
+You need a suitable tool and a free hand. You keep working until the jam clears or you #3stop#0. Clearing a jam is harder in combat.", AutoHelp.HelpArg)]
+	protected static void Unjam(ICharacter actor, string command)
+	{
+		var ss = new StringStack(command.RemoveFirstWord());
+		var weapon = ss.IsFinished
+			? actor.Body.HeldOrWieldedItems
+				.IncludingFirearmAttachments()
+				.SelectNotNull(x => x.GetItemType<IJammableWeapon>())
+				.FirstOrDefault(x => x.IsJammed)
+			: ResolveHeldOrAttachedRangedWeapon(actor, ss.SafeRemainingArgument)?.GetItemType<IJammableWeapon>();
+
+		if (weapon is null)
+		{
+			actor.Send(ss.IsFinished
+				? "You have no jammed weapon in hand."
+				: "You have no weapon like that in hand that you can unjam.");
+			return;
+		}
+
+		weapon.Unjam(actor);
+	}
 
     [PlayerCommand("Ready", "ready")]
     [RequiredCharacterState(CharacterState.Able)]

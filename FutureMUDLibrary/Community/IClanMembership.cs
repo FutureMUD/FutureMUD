@@ -23,6 +23,8 @@ namespace MudSharp.Community
         ClanPrivilegeType NetPrivileges { get; }
         void DeleteFromDb();
         void AwardPay(ICurrency currency, decimal amount);
+		/// <summary>Credit a positive, collectible supplement in full, subject to the clan's backpay limit.</summary>
+		bool TryAddBackpay(ICurrency currency, decimal amount);
         ICharacter MemberCharacter { get; }
 
         void SetRank(IRank rank);

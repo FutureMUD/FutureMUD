@@ -19,6 +19,7 @@ AmbientScent
 AnimalHunt
 AntiInflammatoryTreatment
 AntisepticProtection
+AppraisalJudgement
 ArenaByoEquipment
 ArenaNpcParticipation
 ArenaNpcPreparation
@@ -61,6 +62,7 @@ Enforcer
 EtherealItemAffinity
 ExecutionPatrolNoQuit
 ExitHidden
+FalseQuality
 FixedInPlace
 FlareEffect
 FlightStatus
@@ -183,10 +185,12 @@ PublicTravelAnchor
 RecentlyStyled
 RecentlyUpdatedPlan
 RecentSpeechContextEffect
+RecognisedQuality
 Replanted Bodyparts
 ResidueContamination
 RoleSkillBonusClaims
 RoomWeather
+ScheduledNpcAbsence
 SecondWindExhausted
 ServingCustodialSentence
 ShopStallNoGetEffect

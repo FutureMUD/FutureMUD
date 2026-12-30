@@ -13,10 +13,12 @@ using MudSharp.Economy.Employment;
 using MudSharp.Economy.Shops;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
+using MudSharp.Form.Characteristics;
 using MudSharp.Framework;
 using MudSharp.Framework.Revision;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
+using MudSharp.Movement;
 using MudSharp.TimeAndDate.Time;
 using MudSharp.Work.Crafts;
 using MudSharp.Work.Crafts.Inputs;
@@ -55,7 +57,7 @@ public partial class UnifiedEmploymentDispatchTests
 		public readonly List<IGameItem> WorkshopItems = new();
 
 		public StockOrder(int quantity = 1, int? hands = null, int pickups = 0, TimeSpan cadence = default,
-			bool inputs = false, ShopPurchaseWeight? weight = null)
+			bool inputs = false, ShopPurchaseWeight? weight = null, ManagerGoalPolicy? policy = null)
 		{
 			VirtualCashLedger.ClearInMemoryForTests();
 			var stock = Enumerable.Range(0, quantity)
@@ -156,7 +158,7 @@ public partial class UnifiedEmploymentDispatchTests
 				3M, inputs ? Store.Id : null, weight);
 			Goal = Buyer.Object.ManagerGoalBoard.CreateGoal(new ManagerGoalDefinition(
 				ManagerGoalType.MaintainPurchasedMerchandiseStock, rule.RequiredAuthority,
-				new ManagerGoalConfiguration("Stock remedies", null, [rule]), 1, cadence), Manager.Object);
+				new ManagerGoalConfiguration("Stock remedies", null, [rule]), 1, cadence, policy), Manager.Object);
 			Context = new EmploymentTaskContext(Buyer.Object);
 		}
 
@@ -880,6 +882,178 @@ public partial class UnifiedEmploymentDispatchTests
 	}
 
 	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ShopStockOrder_ClosedSupplierWaitsWithoutTyingUpAWorkerOrRepeatingPayment(bool enRoute)
+	{
+		var shop = new StockOrder();
+		var task = enRoute ? shop.Order() : shop.Evaluate().Single();
+		shop.Supplier.SetupGet(x => x.IsTrading).Returns(false);
+		if (enRoute)
+		{
+			var wait = shop.Dispatcher.AdvanceTask(task, shop.Context);
+			Assert.IsTrue(wait.Success, wait.Message);
+			Assert.IsFalse(wait.Completed);
+		}
+
+		Assert.IsFalse(shop.Dispatcher.TryAssignTask(task, [shop.Profile], shop.Context, out var reason));
+		StringAssert.Contains(reason, "reopen");
+		Assert.IsNull(task.AssignedEmployee);
+		Assert.AreEqual(EmploymentTaskStatus.Pending, task.Status);
+		Assert.AreEqual(EmploymentActionStepStatus.Pending, task.StepStates[2]);
+		Assert.AreEqual(enRoute ? EmploymentActionStepStatus.Completed : EmploymentActionStepStatus.Pending,
+			task.StepStates[1]);
+		shop.AssertNoSale();
+		Assert.IsEmpty(shop.Evaluate());
+
+		shop.Supplier.SetupGet(x => x.IsTrading).Returns(true);
+		Assert.IsTrue(shop.Dispatcher.TryAssignTask(task, [shop.Profile], shop.Context, out reason), reason);
+		for (var step = enRoute ? 2 : 0; step <= 2; step++)
+		{
+			var next = shop.Dispatcher.AdvanceTask(task, shop.Context);
+			Assert.IsTrue(next.Success, next.Message);
+		}
+		Assert.AreEqual(1, shop.Sold);
+		Assert.AreEqual(0M, VirtualCashLedger.Balance(shop.Buyer.Object, shop.Money.Object));
+		Assert.AreEqual(3M, VirtualCashLedger.Balance(shop.Supplier.Object, shop.Money.Object));
+	}
+
+	[TestMethod]
+	public void ShopStockOrder_TravellingWorkerDropsClosedDestinationBeforeContinuingTheRoute()
+	{
+		var shop = new StockOrder();
+		var task = shop.Order();
+		shop.Worker.SetupGet(x => x.State).Returns(CharacterState.Awake);
+		shop.Worker.Setup(x => x.CanMove(It.IsAny<CanMoveFlags>())).Returns(CanMoveResponse.True);
+		shop.Worker.SetupGet(x => x.Location).Returns(shop.Store);
+		var ai = EmploymentWorkerAITests.LoadAI(shop.Worker.Object.Gameworld);
+		shop.Supplier.SetupGet(x => x.IsTrading).Returns(false);
+		shop.Supplier.Invocations.Clear();
+
+		Assert.IsNull(ai.ResolvePathTarget(shop.Worker.Object));
+		Assert.IsTrue(ai.HandleTaskTick(shop.Worker.Object));
+		shop.Supplier.VerifyGet(x => x.CurrentLocations, Times.Never);
+		Assert.AreEqual(EmploymentTaskStatus.Pending, task.Status);
+		Assert.IsNull(task.AssignedEmployee);
+		Assert.AreEqual(EmploymentActionStepStatus.Completed, task.StepStates[1]);
+		Assert.AreEqual(EmploymentActionStepStatus.Pending, task.StepStates[2]);
+		shop.AssertNoSale();
+
+		shop.Supplier.SetupGet(x => x.IsTrading).Returns(true);
+		shop.Worker.SetupGet(x => x.Location).Returns(shop.Market);
+		Assert.IsTrue(shop.Dispatcher.TryAssignTask(task, [shop.Profile], shop.Context, out var reason), reason);
+		var bought = shop.Dispatcher.AdvanceTask(task, shop.Context);
+		Assert.IsTrue(bought.Success, bought.Message);
+		Assert.AreEqual(1, shop.Sold);
+	}
+
+	[TestMethod]
+	[DataRow(false, false)]
+	[DataRow(true, false)]
+	[DataRow(false, true)]
+	public void ShopStockOrder_ExpiredQuoteReleasesTheReservationForFreshApproval(bool reassign, bool aboveGoal)
+	{
+		var shop = new StockOrder { Quote = 2M, Checkout = 2M };
+		var original = shop.Order();
+		if (reassign)
+		{
+			shop.Supplier.SetupGet(x => x.IsTrading).Returns(false);
+			Assert.IsTrue(shop.Dispatcher.AdvanceTask(original, shop.Context).Success);
+			Assert.IsNull(original.AssignedEmployee);
+			shop.Supplier.SetupGet(x => x.IsTrading).Returns(true);
+		}
+
+		shop.Quote = shop.Checkout = aboveGoal ? 4M : 3M;
+		if (reassign)
+		{
+			Assert.IsFalse(shop.Dispatcher.TryAssignTask(original, [shop.Profile], shop.Context, out _));
+		}
+		else
+		{
+			Assert.IsFalse(shop.Dispatcher.AdvanceTask(original, shop.Context).Success);
+		}
+
+		Assert.AreEqual(EmploymentTaskStatus.Cancelled, original.Status);
+		Assert.AreEqual(EmploymentActionStepStatus.Pending, original.StepStates[2]);
+		shop.AssertNoSale();
+		if (aboveGoal)
+		{
+			Assert.IsEmpty(shop.Evaluate(), "A new order must still respect the manager's maximum.");
+			shop.Quote = shop.Checkout = 3M;
+		}
+
+		var replacement = shop.Order();
+		Assert.AreNotEqual(original.Id, replacement.Id);
+		var paid = shop.Dispatcher.AdvanceTask(replacement, shop.Context);
+		Assert.IsTrue(paid.Success, paid.Message);
+		Assert.AreEqual(1, shop.Sold);
+		Assert.AreEqual(0M, VirtualCashLedger.Balance(shop.Buyer.Object, shop.Money.Object));
+		Assert.AreEqual(3M, VirtualCashLedger.Balance(shop.Supplier.Object, shop.Money.Object));
+		Assert.IsFalse(shop.Dispatcher.AdvanceTask(original, shop.Context).Success);
+		Assert.AreEqual(1, shop.Sold);
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void ShopStockOrder_ExpiredWorkerQuoteOffersFreshTermsToPublicSuppliers(bool releaseClaim)
+	{
+		var shop = new StockOrder(policy: new ManagerGoalPolicy(riskLimits:
+			new ManagerGoalRiskLimits { PublicSupplyFee = 0.5M })) { Quote = 1M, Checkout = 1M };
+		var zone = ManagerZone("1/january/1300");
+		shop.Buyer.SetupGet(x => x.EconomicZone).Returns(zone);
+		shop.Buyer.SetupGet(x => x.IsTrading).Returns(true);
+		shop.Wholesale.SetupGet(x => x.CommodityCharacteristicRequirements)
+			.Returns(new Dictionary<ICharacteristicDefinition, ICharacteristicValue>());
+		var world = Mock.Get(shop.Worker.Object.Gameworld);
+		world.Setup(x => x.GetStaticInt("PublicSupplyFirstMinutes")).Returns(1);
+		world.Setup(x => x.GetStaticInt("PublicSupplyClaimMinutes")).Returns(2);
+		var exact = true;
+		var half = Mock.Of<ICoin>(x => x.Value == 0.5M);
+		shop.Money.Setup(x => x.FindCoinsForAmount(1.5M, out exact)).Returns(new Dictionary<ICoin, int> { [half] = 3 });
+		shop.Money.Setup(x => x.FindCoinsForAmount(2.5M, out exact)).Returns(new Dictionary<ICoin, int> { [half] = 5 });
+		var clock = zone.FinancialPeriodReferenceClock;
+		void Time(int minute) =>
+			clock.SetTime(MudTime.CreatePrimaryTime(0, minute, 9, clock.PrimaryTimezone, clock));
+		Time(0);
+
+		var original = (EmploymentActiveTask)shop.Evaluate().Single();
+		Assert.IsTrue(PublicSupply.Held(original));
+		Assert.AreEqual(1.5M, original.Provenance.PublicSupply!.Payment);
+		if (releaseClaim)
+		{
+			var offer = original.Provenance.PublicSupply;
+			original.SetSupply(offer with { ClaimantId = 99, ClaimedUntil = offer.OpenUntil + 60, Released = true });
+		}
+		else
+		{
+			Time(1);
+		}
+
+		Assert.IsTrue(shop.Dispatcher.TryAssignTask(original, [shop.Profile], shop.Context, out var reason), reason);
+		for (var i = 0; i < 2; i++)
+		{
+			var step = shop.Dispatcher.AdvanceTask(original, shop.Context);
+			Assert.IsTrue(step.Success, step.Message);
+		}
+
+		Assert.AreEqual(1.5M, EmploymentFinanceService.ReservedForTasks(shop.Buyer.Object, shop.Money.Object));
+		shop.Quote = shop.Checkout = 2M;
+		Assert.IsFalse(shop.Dispatcher.AdvanceTask(original, shop.Context).Success);
+		Assert.AreEqual(EmploymentTaskStatus.Cancelled, original.Status);
+		Assert.AreEqual(0M, EmploymentFinanceService.ReservedForTasks(shop.Buyer.Object, shop.Money.Object));
+
+		var replacement = (EmploymentActiveTask)shop.Evaluate().Single();
+		Assert.AreNotEqual(original.Id, replacement.Id);
+		Assert.IsTrue(PublicSupply.Held(replacement));
+		Assert.AreEqual(2.5M, replacement.Provenance.PublicSupply!.Payment);
+		Assert.AreEqual(2.5M, EmploymentFinanceService.ReservedForTasks(shop.Buyer.Object, shop.Money.Object));
+		Assert.IsFalse(shop.Dispatcher.TryAssignTask(replacement, [shop.Profile], shop.Context, out _));
+		Assert.IsEmpty(shop.Evaluate());
+		shop.AssertNoSale();
+	}
+
+	[TestMethod]
 	public void ShopStockOrder_RetriesOnLaterCadenceWithoutSpendingOrCreatingDuplicateOrders()
 	{
 		var shop = new StockOrder { Available = false };
@@ -927,6 +1101,8 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.IsFalse(result.Success, result.Message);
 		shop.AssertNoSale();
 		Assert.IsFalse(task.StepStates[2] == EmploymentActionStepStatus.Completed);
+		Assert.AreNotEqual(EmploymentTaskStatus.Cancelled, task.Status,
+			"An unavailable item, changed checkout or failed settlement must retain the existing recovery path.");
 	}
 
 	[TestMethod]

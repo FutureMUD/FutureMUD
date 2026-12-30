@@ -116,6 +116,9 @@ internal sealed class PressurePoint : OpposedAuxiliaryEffectBase, IContextualAux
 	private readonly Dictionary<string, double> _limbDurations = new(StringComparer.InvariantCultureIgnoreCase);
 	private static bool IsLimbLocation(string location) => location is "leftarm" or "rightarm" or "leftleg" or "rightleg";
 
+	internal static ITraitDefinition? DefaultDefenseTrait(IFuturemud gameworld) =>
+		gameworld.Traits.GetByName("Dodging") ?? gameworld.Traits.GetByName("Dodge");
+
 	public static void RegisterTypeHelp()
 	{
 		AuxiliaryCombatAction.RegisterBuilderParser("pressurepoint", (action, actor, command) =>
@@ -124,11 +127,11 @@ internal sealed class PressurePoint : OpposedAuxiliaryEffectBase, IContextualAux
 				? actor.Gameworld.Traits.GetByName("Agility")
 				: actor.Gameworld.Traits.GetByIdOrName(command.PopSpeech());
 			var defenseTrait = command.IsFinished
-				? actor.Gameworld.Traits.GetByName("Dodge")
+				? DefaultDefenseTrait(actor.Gameworld)
 				: actor.Gameworld.Traits.GetByIdOrName(command.PopSpeech());
 			if (agilityTrait is null || defenseTrait is null || !command.IsFinished)
 			{
-				actor.OutputHandler.Send("Specify the agility and defense traits, or omit them to use Agility and Dodge.");
+				actor.OutputHandler.Send("Specify both traits, or omit them to use Agility and the world's Dodging or Dodge skill.");
 				return null;
 			}
 			return new PressurePoint(actor.Gameworld, agilityTrait, defenseTrait);

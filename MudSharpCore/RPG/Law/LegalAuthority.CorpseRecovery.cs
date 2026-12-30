@@ -1,5 +1,6 @@
 ﻿using MudSharp.Construction;
 using MudSharp.Economy;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Estates;
 using MudSharp.GameItems;
 
@@ -33,6 +34,12 @@ public partial class LegalAuthority
             errorMessage = "That corpse is not currently in a reportable location.";
             return null;
         }
+
+		if (MortuaryService.ForRoom(sourceRoom) is { } office && reporter is not null &&
+		    gameworld.EconomicZones.Get(office.ZoneId) is { } civicZone)
+		{
+			return MortuaryService.Report(civicZone, office, corpse, reporter, out errorMessage);
+		}
 
         ILegalAuthority authority = gameworld.LegalAuthorities.FirstOrDefault(x => x.EnforcementZones.Contains(sourceRoom.Zone));
         if (authority == null)

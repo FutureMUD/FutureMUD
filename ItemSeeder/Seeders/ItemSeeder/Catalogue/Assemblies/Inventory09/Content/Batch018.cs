@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch018() =>
 	[
+		new("craft", "Medicine/compound honey poultice stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9d244f1d2c1aeb8e96a3bac31b2703f4c35286968955df3e9227e1f6014f243"),
 		new("craft", "Medicine/prepare aloe burn salve pot", "crafts", ["antiquity"], ["item:antiquity_aloe_burn_salve_pot"], ItemSeederOwnershipPolicy.StockAggregate, "2cd7fb4a2f4f47e037db0e78449ad46ac1a6571e3d496de6f1a3e104c691edb8"),
 		new("craft", "Medicine/prepare ephedra decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "108598762f8e5e0d86d1ed932424a9610caa755946af6d9de9520584353985de"),
 		new("craft", "Medicine/prepare mandrake decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f588bd836d56bc4f55e2f7f67ae62b4eee5f0afd2785ff98a4f36cb7ff42744b"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Military Equipment/make wool-braided sling", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_wool_braided_sling"], ItemSeederOwnershipPolicy.StockAggregate, "3c0825a3c11d4c8a5a6860f5dae20bb31f0af246c4ca128fc917aa905e26cf25"),
 		new("craft", "Military Equipment/make worn infantry pike", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_worn_infantry_pike"], ItemSeederOwnershipPolicy.StockAggregate, "68205c08172c3001438c8ebd811d5daa4b2cfeab78d47e1be68a8946f188375a"),
 		new("craft", "Office, school, mail and payment/make plain leather ruler for domestic administration [craft_industrialised_office_school_mail_payment_0008_plain_ruler]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0008_plain_ruler"], ItemSeederOwnershipPolicy.StockAggregate, "256d2338f33ac2a7a0e5db9f94edf9646a5107531b76a32f6c43ce2a811a6e3f"),
-		new("craft", "Office, school, mail and payment/make plain paper pen for domestic administration [craft_industrialised_office_school_mail_payment_0009_plain_pen]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0009_plain_pen"], ItemSeederOwnershipPolicy.StockAggregate, "e1a045b79c6fa3bf6cc57985b3512e7cbc6f3786cd5a95823a14bc1ba1689008"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "medieval_domestic_tablet_woven_pouch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "39870a47693686a83931eae195336901569a29ca1044f070cd80120a813aea85"),
 		new("item", "medieval_domestic_thread_and_lace_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "abe09f7d5a4094b5a500e94c4b9ca75135478fb65797930bcfdb959d74d80026"),
 		new("item", "medieval_domestic_walnut_chest_of_drawers", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4a3da44044680e6f3332e68d7df6a480c4ff640bc1ca5e53b170828edbc3118"),
 		new("item", "medieval_domestic_weapon_rack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc5776210ce1be30720587cef676b83d45d33da71472b8918c4fdfe4725b3e50"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "medieval_furniture_plain_reading_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "726c035f566b1bf30b92b9833db1170240c576af5330a5850b7328125dd5f987"),
 		new("item", "medieval_furniture_plank_serving_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "70a7e9b20f53e3aff1361e557f9e71b206dab14bc2c1d2486fd76b88c520c8ac"),
 		new("item", "medieval_furniture_raised_sleeping_platform", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "037c78599064ab881495515df1b89d222698ad377809552adf79e26b3c48f8ee"),
-		new("item", "medieval_furniture_simple_cradle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "918032204acee1227ac003646c509febbfd37e5bc206eb3bb53651a5e78fb6d9"),
 	];
 }

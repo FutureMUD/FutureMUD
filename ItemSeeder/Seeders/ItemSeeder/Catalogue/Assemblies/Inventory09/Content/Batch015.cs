@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch015() =>
 	[
+		new("craft", "Jewellery and devotional work/make shell agate brooch", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_gmt_brooch_710"], ItemSeederOwnershipPolicy.StockAggregate, "7157f616d9737f0bca78072ded74f05827bda0aece69b9394c71f51b7f10d5fa"),
 		new("craft", "Jewellery and devotional work/make shell amber pendant", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_plh_pendant_143"], ItemSeederOwnershipPolicy.StockAggregate, "0740f805174643311f92a5fe77a63354b9374c16a4fe55e2fe423aad80b76e6f"),
 		new("craft", "Jewellery and devotional work/make shell faience bracelet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_col_bracelet_696"], ItemSeederOwnershipPolicy.StockAggregate, "f1df4dd36034b72acf78f4933e3344c3ab364410989a411ddb2a6aa46111408b"),
 		new("craft", "Jewellery and devotional work/make shell jade hairpin", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_swa_hairpin_552"], ItemSeederOwnershipPolicy.StockAggregate, "3365e372c927ee49ae8289c23da2422306d27d586d7c68a5e64b0fc39c4ef7c6"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Lacquerwork/make coloured lacquered small box", "crafts", ["antiquity"], ["item:antiquity_portable_lacquered_box"], ItemSeederOwnershipPolicy.StockAggregate, "9ffb8d7130286b87c226f6c2def96e0f02f36b68e637a300467a062d4a54def5"),
 		new("craft", "Leathermaking/cut cow hide tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7179e66119004060716ec11d53fa9dc2ae81ec8e37d3804c4176e4bb93f96778"),
 		new("craft", "Leathermaking/cut leather tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "26d98de3453df3de6705686ed3ea9ef4825812dec7c0c4eec438ec35edfcb55b"),
-		new("craft", "Leathermaking/make leather dispatch satchel", "crafts", ["antiquity"], ["item:antiquity_leather_dispatch_satchel"], ItemSeederOwnershipPolicy.StockAggregate, "f46c12c18949f74630e4c39a37497ec499265dc7702eb2daba92399710bb0a48"),
 	];
 }

@@ -115,8 +115,7 @@ internal class MudSharp
 #endif
         }
 		ExceptionReporter.Operation = "Startup: constructing game world";
-        using (FutureMUDConsoleWriter consoleWriter =
-               new($"./Console Log {DateTime.UtcNow:yyyy MMMM dd HH mm ss}.txt"))
+        using (var consoleWriter = new FutureMUDConsoleWriter())
         {
             Futuremud mud = new(new TCPServer(
 				hostIp,

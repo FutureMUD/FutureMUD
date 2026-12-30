@@ -5,6 +5,7 @@ using MudSharp.Database;
 using MudSharp.Economy.Lending;
 using MudSharp.Economy.Banking;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Estates;
 using MudSharp.Economy.Payment;
 using MudSharp.Economy.Property;
@@ -25,6 +26,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
     private XElement SaveDefinition()
     {
         return new XElement("Definition",
+            _lastCivilOperation is null ? null : new XAttribute("civiloperation", _lastCivilOperation),
             from result in AuctionResults
             select result.SaveToXml(),
             from item in ActiveAuctionItems
@@ -68,14 +70,17 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                 AuctionListingFeeRate = AuctionListingFeeRate,
                 AuctionHouseRoomId = room.Id,
                 DefaultListingTime = DefaultListingTime.TotalSeconds,
-                Definition = SaveDefinition().ToString()
+                Definition = SaveDefinition().ToString(),
+				LegacyResultsRecordedUtc = DateTime.UtcNow
             };
+			_definitionFingerprint = Fingerprint(dbitem.Definition);
             FMDB.Context.AuctionHouses.Add(dbitem);
             FMDB.Context.SaveChanges();
             _id = dbitem.Id;
         }
 
         Gameworld.HeartbeatManager.FuzzyFiveSecondHeartbeat += AuctionTick;
+        Gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += RetryReturnedEstateLots;
     }
 
     private void Room_RoomProposedForDeletion(IRoom room, ProposalRejectionResponse response)
@@ -130,6 +135,9 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                     : decimal.Parse(item.Attribute("buyout").Value),
             RecoveryContractId = long.TryParse(item.Attribute("recovery")?.Value, out var recoveryId) && recoveryId > 0
                 ? recoveryId
+                : null,
+            CivicExhibitId = long.TryParse(item.Attribute("civicexhibit")?.Value, out var exhibitId) && exhibitId > 0
+                ? exhibitId
                 : null,
             ListingDateTime = MudDateTime.FromStoredStringOrFallback(item.Attribute("list").Value, Gameworld,
                 StoredMudDateTimeFallback.CurrentDateTime, "AuctionItem", Id, Name, "ListingDateTime"),
@@ -197,13 +205,15 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
 
     private string DescribeLotPlain(AuctionItem item)
     {
-        return item.Asset switch
+        var label = CourtService.PublicLabel(item);
+        var description = item.Asset switch
         {
             IGameItem gameItem => gameItem.HowSeen(gameItem, colour: false,
                 flags: PerceiveIgnoreFlags.IgnoreCanSee | PerceiveIgnoreFlags.IgnoreLoadThings),
             IProperty property => $"{item.PropertyShare:P2} ownership share in {property.Name}",
             _ => item.Asset.Name
         };
+        return label is null ? description : $"{label}, {description}";
     }
 
     private static bool CanTransferPropertyShare(AuctionItem item)
@@ -324,6 +334,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
 
         if (payoutTarget is IBankAccount account)
         {
+            if (account.AccountStatus != BankAccountStatus.Active) return false;
             if (!VirtualCashLedger.Debit(this, EconomicZone.Currency, amount, null, account, "Bank",
                     $"Payment for successful auction of {assetDescription}",
                     ProfitsBankAccount, EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime, out _))
@@ -332,8 +343,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             }
 
             account.DepositFromTransaction(amount, $"Proceeds from a successful auction of {assetDescription} with {Name}");
-            account.Bank.CurrencyReserves[EconomicZone.Currency] += amount;
-            account.Bank.Changed = true;
+            LoanService.AdjustReserves(account.Bank, EconomicZone.Currency, amount);
             return true;
         }
 
@@ -372,8 +382,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             }
 
             payoutAccount.DepositFromTransaction(amount, $"Proceeds from a successful auction of {assetDescription} with {Name}");
-            payoutAccount.Bank.CurrencyReserves[EconomicZone.Currency] += amount;
-            payoutAccount.Bank.Changed = true;
+            LoanService.AdjustReserves(payoutAccount.Bank, EconomicZone.Currency, amount);
             return true;
         }
 
@@ -410,19 +419,129 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                 continue;
             }
 
-            if (!TryPaySellerTarget(target, payment.Value, $"deferred auction proceeds from {Name}"))
+            var pending = payment.Key.Type == "BankAccount"
+                ? CourtService.PendingPayments(Gameworld, Id, payment.Key.Id) : [];
+            if (pending.Length == 0 && target is IEstate)
             {
+                var estateOperation = Guid.NewGuid().ToString("N");
+                try
+                {
+                    LoanService.GuardedTransaction(Gameworld, () =>
+                    {
+                        EnlistLendingRollback();
+                        if (!TryPaySellerTarget(target, payment.Value, $"deferred auction proceeds from {Name}")) return false;
+                        MarkDeferredPaymentSettled(payment.Key, payment.Value);
+                        _sellerPaymentsOwed.Remove(payment.Key);
+                        _lastCivilOperation = estateOperation;
+                        Changed = true;
+                        return true;
+                    }, completed => completed && CivilOperationCommitted(estateOperation));
+                }
+                catch (Exception failure) when (failure is InvalidOperationException || LoanService.IsDatabaseFailure(failure))
+                {
+                    MudSharp.Server.ExceptionReporter.WriteFallback(null,
+                        MudSharp.Server.ExceptionReporter.Format(failure, "Estate auction payment deferred", false));
+                }
+                continue;
+            }
+            if (pending.Length == 0)
+            {
+                if (!TryPaySellerTarget(target, payment.Value, $"deferred auction proceeds from {Name}")) continue;
+                MarkDeferredPaymentSettled(payment.Key, payment.Value);
+                _sellerPaymentsOwed.Remove(payment.Key);
+                Changed = true;
                 continue;
             }
 
-            _sellerPaymentsOwed.Remove(payment.Key);
-            Changed = true;
+            var operation = Guid.NewGuid().ToString("N");
+            try
+            {
+                LoanService.GuardedTransaction(Gameworld, () =>
+                {
+                    foreach (var receipt in pending) CourtService.RequireCurrent(Gameworld, receipt);
+                    EnlistLendingRollback();
+                    if (!TryPaySellerTarget(target, payment.Value, $"deferred auction proceeds from {Name}")) return false;
+                    MarkDeferredPaymentSettled(payment.Key, payment.Value);
+                    _sellerPaymentsOwed.Remove(payment.Key);
+                    CourtService.OnPaymentSettled(Gameworld, pending, operation);
+                    Changed = true;
+                    return true;
+                }, _ => pending.All(x => CourtService.Committed(Gameworld, x, operation, "payment")));
+            }
+            catch (Exception failure) when (failure is InvalidOperationException || LoanService.IsDatabaseFailure(failure))
+            {
+                MudSharp.Server.ExceptionReporter.WriteFallback(null,
+                    MudSharp.Server.ExceptionReporter.Format(failure, "Civic payment retry deferred", false));
+            }
         }
+    }
+
+    // A durable house receipt resolves an uncertain commit for estate sales and withdrawals.
+    private bool CivilOperationCommitted(string operation)
+    {
+        using var independent = FMDB.BeginIndependentScope(requireWrites: true);
+        using var handle = new FMDB();
+        using var transaction = Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.BeginTransaction(
+            FMDB.Context.Database, System.Data.IsolationLevel.Serializable);
+        var definition = FMDB.Context.AuctionHouses.Where(x => x.Id == Id).Select(x => x.Definition).Single();
+        return XElement.Parse(definition).Attribute("civiloperation")?.Value == operation;
     }
 
     private void CompleteAuction(AuctionItem item, AuctionBid? winningBid, MudDateTime now)
     {
-        if (item.RecoveryContractId.HasValue || item.Seller is IEstate estateOwner && LoanService.EstateLoanId(estateOwner).HasValue)
+        if (!CourtService.CanSettle(Gameworld, item))
+        {
+            CancelItem(item);
+            return;
+        }
+        if (item.CivicExhibitId is { } civicId)
+        {
+            var exhibit = CourtService.Exhibit(Gameworld, civicId);
+            if (exhibit is null) return;
+            var operation = Guid.NewGuid().ToString("N");
+            try
+            {
+                LoanService.GuardedTransaction(Gameworld, () =>
+                {
+                    CourtService.RequireCurrent(Gameworld, exhibit);
+                    if (!CourtService.CanSettle(Gameworld, item)) throw new InvalidOperationException("The civic lot is held for review.");
+                    EnlistLendingRollback();
+                    CompleteAuctionCore(item, winningBid, now, operation);
+                    return true;
+                }, _ => CourtService.Committed(Gameworld, exhibit, operation, "settlement"));
+            }
+            catch (Exception failure) when (failure is InvalidOperationException || LoanService.IsDatabaseFailure(failure))
+            {
+                MudSharp.Server.ExceptionReporter.WriteFallback(null,
+                    MudSharp.Server.ExceptionReporter.Format(failure, "Civic auction settlement deferred", false));
+            }
+            return;
+        }
+        if (item.Seller is IEstate civilEstate)
+        {
+            var operation = Guid.NewGuid().ToString("N");
+            try
+            {
+                LoanService.GuardedTransaction(Gameworld, () =>
+                {
+                    if (!CourtService.CanSettle(Gameworld, item)) throw new InvalidOperationException("The estate lot is held for review.");
+                    EnlistLendingRollback();
+                    var loanId = item.RecoveryContractId ?? LoanService.EstateLoanId(civilEstate);
+                    if (loanId.HasValue) LoanService.RecordSettlement(Gameworld, loanId.Value, "Auction completion");
+                    CompleteAuctionCore(item, winningBid, now);
+                    _lastCivilOperation = operation;
+                    Changed = true;
+                    return true;
+                }, _ => CivilOperationCommitted(operation));
+            }
+            catch (Exception failure) when (failure is InvalidOperationException || LoanService.IsDatabaseFailure(failure))
+            {
+                MudSharp.Server.ExceptionReporter.WriteFallback(null,
+                    MudSharp.Server.ExceptionReporter.Format(failure, "Estate auction settlement deferred", false));
+            }
+            return;
+        }
+        if (item.RecoveryContractId.HasValue)
         {
             try
             {
@@ -445,7 +564,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         CompleteAuctionCore(item, winningBid, now);
     }
 
-    private void CompleteAuctionCore(AuctionItem item, AuctionBid? winningBid, MudDateTime now)
+    private void CompleteAuctionCore(AuctionItem item, AuctionBid? winningBid, MudDateTime now, string? civicOperation = null)
     {
         bool propertyShareUnavailable = winningBid != null &&
                                       item.Asset is IProperty &&
@@ -519,6 +638,21 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         {
             sellerEstate.RecordAuctionCompletion(item, winningBid, sellerProceeds);
         }
+        if (winningBid is not null && civicOperation is not null)
+            CourtService.OnAuctionSold(Gameworld, item, winningBid, sellerProceeds, paid, civicOperation);
+        bool civicStored = winningBid is null && item.CivicExhibitId.HasValue &&
+            CourtService.OnAuctionWithdrawn(Gameworld, item, "No bids", civicOperation);
+        if (winningBid is null && item.CivicExhibitId.HasValue && !civicStored && civicOperation is not null)
+            CourtService.OnWithdrawalPending(Gameworld, item, civicOperation);
+
+        bool estateStored = false;
+        if (winningBid is null && item.Seller is IEstate unsoldEstate && item.Item is GameItem unsoldNative)
+        {
+            EnlistEscrowRelease(unsoldNative);
+            unsoldNative.ReleaseFromAuctionEscrow();
+            estateStored = CivilProtection.StoreForEstate(unsoldEstate, unsoldNative);
+            if (!estateStored) unsoldNative.SuspendForAuctionEscrow();
+        }
 
         switch (item.Asset)
         {
@@ -549,8 +683,8 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                     WinningBid = winningBid
                 });
                 break;
-            case IGameItem when winningBid == null && item.Seller is not IEstate:
-                if (!item.RecoveryContractId.HasValue)
+            case IGameItem when winningBid == null:
+                if (!item.RecoveryContractId.HasValue && !estateStored && !civicStored)
                 {
                     _unclaimedItems.Add(new UnclaimedAuctionItem
                     {
@@ -576,9 +710,51 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                 : CharacterInstanceIdentityComparer.FrameworkItemId(item.PayoutTarget),
             PayoutTargetType = item.PayoutTarget?.FrameworkItemType,
             SoldToId = winningBid?.BidderId ?? 0L,
+			QueuedProceeds = !paid && winningBid != null && sellerProceeds > 0M ? sellerProceeds : null,
             PaidOutAtTime = paid
         });
         Changed = true;
+    }
+
+    private void RetryReturnedEstateLots()
+    {
+        // Only unsold probate goods awaiting a store are eligible for this retry.
+        foreach (var returned in _unclaimedItems.Where(x =>
+                     x.WinningBid is null && x.AuctionItem.CivicExhibitId is null &&
+                     x.AuctionItem.Seller is IEstate && x.AuctionItem.Item is GameItem).ToArray())
+        {
+            var lot = returned.AuctionItem;
+            var estate = (IEstate)lot.Seller;
+            var item = (GameItem)lot.Item!;
+            if (CivilProtection.IsRevivalHold(estate) || CivilProtection.IsCourtHeld(item) ||
+                estate.EconomicZone.MorgueStorageRoom is null || MortuaryService.Office(estate.EconomicZone) is null)
+                continue;
+
+            var operation = Guid.NewGuid().ToString("N");
+            try
+            {
+                LoanService.GuardedTransaction(Gameworld, () =>
+                {
+                    if (!_unclaimedItems.Contains(returned)) return false;
+                    EnlistLendingRollback();
+                    EnlistEscrowRelease(item);
+                    item.ReleaseFromAuctionEscrow();
+                    if (!CivilProtection.StoreForEstate(estate, item))
+                        throw new InvalidOperationException("The returned estate lot cannot reach its store.");
+                    ClaimItem(lot);
+                    if (_unclaimedItems.Contains(returned))
+                        throw new InvalidOperationException("The returned estate lot could not be removed from the house.");
+                    _lastCivilOperation = operation;
+                    Changed = true;
+                    return true;
+                }, completed => completed && CivilOperationCommitted(operation));
+            }
+            catch (Exception failure) when (failure is InvalidOperationException || LoanService.IsDatabaseFailure(failure))
+            {
+                MudSharp.Server.ExceptionReporter.WriteFallback(null,
+                    MudSharp.Server.ExceptionReporter.Format(failure, "Returned estate lot storage deferred", false));
+            }
+        }
     }
 
     private void AuctionTick()
@@ -596,6 +772,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
     {
         Gameworld = gameworld;
         Gameworld.HeartbeatManager.FuzzyFiveSecondHeartbeat += AuctionTick;
+        Gameworld.HeartbeatManager.FuzzyMinuteHeartbeat += RetryReturnedEstateLots;
         EconomicZone = Gameworld.EconomicZones.Get(dbitem.EconomicZoneId);
         _id = dbitem.Id;
         _name = dbitem.Name;
@@ -606,11 +783,16 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         AuctionListingFeeRate = dbitem.AuctionListingFeeRate;
         DefaultListingTime = TimeSpan.FromSeconds(dbitem.DefaultListingTime);
 
+		_definitionFingerprint = Fingerprint(dbitem.Definition);
+		foreach (var evidence in dbitem.EstateEvidence)
+			_estateEvidence[EvidenceKey(evidence.EstateId, evidence.AssetId, evidence.AssetType)] = evidence.HadUnsold;
         XElement definition = XElement.Parse(dbitem.Definition);
+        _lastCivilOperation = definition.Attribute("civiloperation")?.Value;
         foreach (XElement result in definition.Elements("Result"))
         {
             _auctionResults.Add(new AuctionResult
             {
+				RecordedUtc = RecordedAt(result, dbitem.LegacyResultsRecordedUtc),
                 AssetId = long.Parse(result.Attribute("assetid")?.Value ?? result.Attribute("itemid")?.Value ?? "0"),
                 AssetType = result.Attribute("assettype")?.Value ?? "GameItem",
                 Sold = bool.Parse(result.Attribute("sold").Value),
@@ -628,6 +810,8 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
                     var value => value
                 },
                 PayoutTargetType = result.Attribute("payouttype")?.Value,
+				QueuedProceeds = (decimal?)result.Attribute("queuedproceeds"),
+				DeferredPaymentSettled = (bool?)result.Attribute("paidlater") == true,
                 PaidOutAtTime = bool.Parse(result.Attribute("paid").Value)
             });
         }
@@ -717,6 +901,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         dbitem.ProfitsBankAccountId = ProfitsBankAccount?.Id;
         dbitem.DefaultListingTime = DefaultListingTime.TotalSeconds;
         dbitem.Definition = SaveDefinition().ToString();
+		_definitionFingerprint = Fingerprint(dbitem.Definition);
         Changed = false;
     }
 
@@ -744,6 +929,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
     public decimal AuctionListingFeeRate { get; set; }
     public TimeSpan DefaultListingTime { get; set; }
 
+    private string? _lastCivilOperation;
     private readonly List<AuctionResult> _auctionResults = new();
     public IEnumerable<AuctionResult> AuctionResults => _auctionResults;
 
@@ -766,6 +952,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
     private void EnlistLendingRollback()
     {
         if (!LoanService.GuardingSettlement) return;
+        var civilOperation = _lastCivilOperation;
         var active = _activeAuctionItems.ToArray();
         var results = _auctionResults.ToArray();
         var unclaimed = _unclaimedItems.ToArray();
@@ -774,6 +961,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         var bids = AuctionBids.Keys.ToDictionary(x => x, x => AuctionBids[x].ToArray(), ReferenceEqualityComparer.Instance);
         LoanService.OnRollback(() =>
         {
+            _lastCivilOperation = civilOperation;
             _activeAuctionItems.Clear(); _activeAuctionItems.AddRange(active);
             _auctionResults.Clear(); _auctionResults.AddRange(results);
             _unclaimedItems.Clear(); _unclaimedItems.AddRange(unclaimed);
@@ -790,7 +978,12 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
     public void AddAuctionItem(AuctionItem item)
     {
         EnlistLendingRollback();
-		if (item.Item is { } goods) SpellOwnedItemValuePolicy.RequireOrdinaryValue(goods, "auction listing");
+		if (item.Item is { } goods)
+		{
+			SpellOwnedItemValuePolicy.RequireOrdinaryValue(goods, "auction listing");
+			if (!item.CivicExhibitId.HasValue && CourtService.IsHeld(Gameworld, goods))
+				throw new InvalidOperationException("An item in court custody cannot be listed.");
+		}
         if (item.Item is GameItem native && (native.Deleted || _activeAuctionItems.Any(x => x.Item?.Id == native.Id) ||
             _unclaimedItems.Any(x => x.AuctionItem.Item?.Id == native.Id) || !native.SuspendForAuctionEscrow()))
             throw new InvalidOperationException($"Item {native.Id} could not enter auction escrow.");
@@ -800,6 +993,9 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
 
     public void AddBid(AuctionItem item, AuctionBid bid, string sourceKind = "Cash")
     {
+        if (!CourtService.CanBid(Gameworld, item, bid.BidderId) ||
+            item.CivicExhibitId.HasValue && bid.Bid < item.MinimumPrice)
+            throw new InvalidOperationException("This lot cannot accept that bid.");
         AuctionBid highestExistingBid = AuctionBids[item].FirstMax(x => x.Bid);
         if (highestExistingBid != null)
         {
@@ -816,12 +1012,15 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
 
     public void BuyoutItem(AuctionItem item, AuctionBid bid, string sourceKind = "Cash")
     {
+        if (item.CivicExhibitId.HasValue) throw new InvalidOperationException("A civic lot has no buyout.");
         AddBid(item, bid, sourceKind);
         CompleteAuction(item, bid, EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime);
     }
 
     public void ClaimItem(AuctionItem item)
     {
+        if (item.Seller is IEstate estate && CivilProtection.IsRevivalHold(estate)) return;
+        EnlistLendingRollback();
         if (_unclaimedItems.RemoveAll(x => x.AuctionItem == item) > 0 && item.Item is GameItem native)
             native.ReleaseFromAuctionEscrow();
         Changed = true;
@@ -843,6 +1042,11 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
         }
 
         CompleteAuction(item, CurrentAuctionBid(item), now);
+        if (_activeAuctionItems.Contains(item))
+        {
+            reason = "The auction remains active because settlement was deferred. Review its custody and retry.";
+            return false;
+        }
         reason = string.Empty;
         return true;
     }
@@ -856,7 +1060,7 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
             CompleteAuction(item, CurrentAuctionBid(item), now);
         }
 
-        return finished;
+        return finished.Where(x => !_activeAuctionItems.Contains(x)).ToArray();
     }
 
     public bool ClaimRefund(ICharacter actor)
@@ -882,8 +1086,97 @@ public partial class AuctionHouse : SaveableItem, IAuctionHouse, IPostCharacterL
 
     public void CancelItem(AuctionItem item)
     {
+        if (item.CivicExhibitId is not { } id)
+        {
+            if (item.Seller is not IEstate) { CancelItemCore(item, null); return; }
+            var estateOperation = Guid.NewGuid().ToString("N");
+            void CancelEstate()
+            {
+                if (!_activeAuctionItems.Contains(item)) return;
+                CancelItemCore(item, null);
+                _lastCivilOperation = estateOperation;
+                Changed = true;
+            }
+            if (LoanService.GuardingSettlement) { CancelEstate(); return; }
+            try
+            {
+                LoanService.GuardedTransaction(Gameworld, () => { CancelEstate(); return true; },
+                    _ => CivilOperationCommitted(estateOperation));
+            }
+            catch (Exception failure) when (failure is InvalidOperationException || LoanService.IsDatabaseFailure(failure))
+            {
+                MudSharp.Server.ExceptionReporter.WriteFallback(null,
+                    MudSharp.Server.ExceptionReporter.Format(failure, "Estate auction withdrawal deferred", false));
+            }
+            return;
+        }
+        var exhibit = CourtService.Exhibit(Gameworld, id);
+        if (exhibit is null || LoanService.GuardingSettlement) return;
+        var operation = Guid.NewGuid().ToString("N");
+        try
+        {
+            LoanService.GuardedTransaction(Gameworld, () =>
+            {
+                CourtService.RequireCurrent(Gameworld, exhibit);
+                if (!_activeAuctionItems.Contains(item)) return false;
+                CancelItemCore(item, operation);
+                return true;
+            }, _ => CourtService.Committed(Gameworld, exhibit, operation, "settlement"));
+        }
+        catch (Exception failure) when (failure is InvalidOperationException || LoanService.IsDatabaseFailure(failure))
+        {
+            MudSharp.Server.ExceptionReporter.WriteFallback(null,
+                MudSharp.Server.ExceptionReporter.Format(failure, "Civic auction withdrawal deferred", false));
+        }
+    }
+
+    internal void CancelCivicForCourt(AuctionItem item, string operation)
+    {
+        if (!LoanService.GuardingSettlement || !item.CivicExhibitId.HasValue || !_activeAuctionItems.Contains(item))
+        {
+            throw new InvalidOperationException("A current civic listing and guarded settlement are required.");
+        }
+
+        CancelItemCore(item, operation);
+    }
+
+    private static void EnlistEscrowRelease(GameItem item)
+    {
+        if (!LoanService.GuardingSettlement) return;
+        LoanService.OnRollback(() => item.SuspendForAuctionEscrow());
+        item.EnlistLendingCustody();
+    }
+
+    private void CancelItemCore(AuctionItem item, string? civicOperation)
+    {
         EnlistLendingRollback();
-        if (_activeAuctionItems.Remove(item) && item.Item is GameItem native) native.ReleaseFromAuctionEscrow();
+        if (!_activeAuctionItems.Remove(item)) return;
+        if (item.CivicExhibitId.HasValue)
+        {
+            if (!CourtService.OnAuctionWithdrawn(Gameworld, item, "Listing cancelled", civicOperation))
+            {
+                if (item.Item is GameItem civicItem && !civicItem.SuspendForAuctionEscrow())
+                    throw new InvalidOperationException("The civic item could not be retained.");
+                _unclaimedItems.Add(new UnclaimedAuctionItem { AuctionItem = item, WinningBid = null });
+                if (civicOperation is not null) CourtService.OnWithdrawalPending(Gameworld, item, civicOperation);
+            }
+        }
+        else if (item.Seller is IEstate estate)
+        {
+            estate.RecordAuctionCompletion(item, null!, 0M);
+            if (item.Item is GameItem estateItem)
+            {
+                EnlistEscrowRelease(estateItem);
+                estateItem.ReleaseFromAuctionEscrow();
+                if (!CivilProtection.StoreForEstate(estate, estateItem))
+                {
+                    if (!estateItem.SuspendForAuctionEscrow())
+                        throw new InvalidOperationException("The estate item could not be retained.");
+                    _unclaimedItems.Add(new UnclaimedAuctionItem { AuctionItem = item, WinningBid = null });
+                }
+            }
+        }
+        else if (item.Item is GameItem native) native.ReleaseFromAuctionEscrow();
         Changed = true;
         AuctionBid highestExistingBid = AuctionBids[item].FirstMax(x => x.Bid);
         if (highestExistingBid != null)

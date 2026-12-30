@@ -110,8 +110,15 @@ public abstract class SustainedMagicPower : MagicPowerBase
     private readonly List<(IMagicResource Resource, double Cost)> _sustainCostsPerMinute = new();
     public IEnumerable<(IMagicResource Resource, double Cost)> SustainCostsPerMinute => _sustainCostsPerMinute;
 
-    public void DoSustainCostsTick(ICharacter actor, double multiplier = 1.0)
+    public bool DoSustainCostsTick(ICharacter actor, double multiplier = 1.0)
     {
+		// A revoked power no longer has a player-visible end verb. Release it before charging upkeep.
+		if (!IsVisibleTo(actor))
+		{
+			ExpireSustainedEffect(actor);
+			return false;
+		}
+
         bool remove = !PayStunUpkeep(actor, multiplier);
         foreach ((IMagicResource resource, double cost) in SustainCostsPerMinute)
         {
@@ -125,6 +132,8 @@ public abstract class SustainedMagicPower : MagicPowerBase
         {
             ExpireSustainedEffect(actor);
         }
+
+		return !remove;
     }
 
     protected abstract void ExpireSustainedEffect(ICharacter actor);

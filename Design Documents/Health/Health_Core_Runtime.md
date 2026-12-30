@@ -247,7 +247,7 @@ This gives FutureMUD a deliberately procedural medical game loop instead of a fl
 
 ## Infections
 ### Runtime model
-An infection is a secondary entity tied to a wound and bodypart. It has:
+An infection can belong to a wound, a particular bodypart, organ or bone, or the whole body. The runtime tracks the following properties.
 
 - a type
 - intensity
@@ -258,7 +258,15 @@ An infection is a secondary entity tied to a wound and bodypart. It has:
 - optional direct damage output
 - wound-tag reporting for examinations
 
-Infections are advanced by infection ticks rather than only by treatment commands.
+Infection ticks advance the illness between treatments. The engine queues a new infection for saving and applies its symptoms only once a body or wound accepts it. A wound has one infection slot. Fresh local exposures of a type already present at that location are ignored, including spread back to the source or to an already infected sibling organ. Staff using `infect` receive an explanation if no eligible target is available.
+
+### Saved infections and symptoms
+
+The loader resolves the body's anatomy and wounds before activating saved infections. A whole-body infection has neither a wound ID nor a bodypart ID. An unresolved explicit target, a wound on the wrong part, an incompatible health strategy or a detached item leaves the row inactive. It cannot generate whole-body symptoms. The loader preserves stored rows, including distinct local infections that share a type and target. If several records name a single wound, the first valid row in ID order occupies its slot. Combat simulation copies retain distinct local exposures and map wound infections to the corresponding simulated wounds.
+
+The health report describes a systemic infection as affecting the whole body. The staff command `cure <target> infections` removes the active body and part infections from both memory and storage. Wound infections, detached infections and unresolved records remain untouched.
+
+Nausea and spell symptoms belong to the accepted infection instance. Suspending or removing it releases its own effects. See [severed bodyparts](Health_Adjacencies_and_Items.md#severed-bodyparts) for the transfer rules.
 
 ### Implemented infection families
 | Infection type surface | Current concrete support | Notes |
@@ -271,7 +279,7 @@ Infections are advanced by infection ticks rather than only by treatment command
 
 ### Configured infection definitions
 
-`ConfiguredInfection` is a persistent whole-body illness defined by an Infection drug-effect profile. Its symptom drug is reconciled through the native drug-effect handlers without physical dosing. Definitions select native immune progression or fixed active-play duration, and periodic or symptom-episode-triggered room transmission. The legacy terrain infection selector excludes this family because it requires a particular definition drug, rather than an enum alone. Existing infection families and their persistence remain unchanged apart from an optional metadata column. See [drug architecture](../Drugs/Drug_System_Design.md#infection-causing-drugs-and-infection-owned-symptoms) and [builder workflow](../Builder%20Guides/Drug_Builder_Guide.md#configuring-an-infection).
+`ConfiguredInfection` is a persistent whole-body illness defined by an Infection drug-effect profile. Its symptom drug is reconciled through the native drug-effect handlers without physical dosing. Definitions select native immune progression or fixed active-play duration, and periodic or symptom-episode-triggered room transmission. The legacy terrain infection selector excludes this family because it requires a particular definition drug, rather than an enum alone. See [drug architecture](../Drugs/Drug_System_Design.md#infection-causing-drugs-and-infection-owned-symptoms) and [builder workflow](../Builder%20Guides/Drug_Builder_Guide.md#configuring-an-infection).
 
 ### Infection interactions
 Infections currently interact with:

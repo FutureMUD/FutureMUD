@@ -1748,6 +1748,7 @@ return true",
             name,
             "Default",
             BuildDefaultApplicabilityComment(name),
+            type == CrimeTypes.Gambling ? "return gamingkeeper(@criminal, @item, @lawId)" :
             IsContraband(type) ? ContrabandCondition(_contrabandTagId) : "return true");
         CreateLawCore(name, type, enforcement, victims, offenders, context, defaultProg);
     }
@@ -1927,7 +1928,8 @@ return true",
                     CreateLaw(crime.DescribeEnum(true), crime, sophontVictims,
                         sophontPerps, crimeContext with
                         {
-                            Automatic = true,
+                            // An accounting discrepancy must never create an automatic financial charge.
+                            Automatic = crime is not (CrimeTypes.Embezzlement or CrimeTypes.TaxEvasion),
                             CanBeArrested = true,
                             CanBeOfferedBail = true,
                             BondLength = MudTimeSpan.FromMonths(6),

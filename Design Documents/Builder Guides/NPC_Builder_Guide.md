@@ -29,6 +29,8 @@ Junior Admins can use `npc` and manage live groups. Editing individual AIs, skil
 
 Use `npc edit new simple` for a named individual whose starting features you choose yourself. Use `npc edit new variable` for a population with authored variation. A simple template can produce any number of copies. Naming it after one official does nothing to enforce uniqueness. Use `npc clone <approved-template> [new name]` to start from an existing template of the right kind. `npc make <character>` can take a PC as the starting point for a simple template.
 
+A simple template built from a character template saves its chosen name and copies the selected knowledges, including script knowledge. Check that readers also have the appropriate language and literacy skills.
+
 | Decision | Simple template | Variable template |
 | --- | --- | --- |
 | Heritage and identity | Select race, culture, ethnicity, gender, a personal name, birthday, height, weight and handedness. | Set race and culture, choose an ethnicity or allow a compatible one to be selected. Weight the allowed genders and give each a ready random-name profile and height/weight model. Set an age range in years or racial age categories. |
@@ -40,6 +42,14 @@ Use `npc edit new simple` for a named individual whose starting features you cho
 A template's **unique name** is a stable builder and script lookup key. Set it with `npc set unique <key>`. The template name is what builders browse, the character has a personal name, and the short description is what most strangers see. Add intent or dependencies with `npc set comment <text>`. `npc list +<word>` searches the catalogue, `npc list &<ai>` finds templates using an AI, and `npc list all` includes historical revisions. Bulk `npc rename` and `npc renameunique` affect different names. Check their proposed match sets before using them.
 
 While editing, `npc edit` displays the template and outstanding submission requirements. Complete the fields, use `npc edit submit`, then have a reviewer use `npc review <id>` and `accept edit <comment>`. Load the **Current** revision with `npc load <id or unique name>`. The new character appears at your exact location. Review later revisions the same way. To retire a design, obsolete its template and revisit its population sources. Existing people, their accounts and contracts need separate decisions. [Editable content and revision review](Generic_Editable_Item_Builder_Workflows.md)
+
+### Choose what survives death
+
+Only a draft under design can change its cleanup policy. If `npc clone` or `npc make` left an approved template open, use `npc edit <id>` to open a new revision. Use `npc edit close` to leave the editor.
+
+Use `npc set cleanup keep` for an NPC that might be resurrected. Choose `npc set cleanup archive` for a historical figure whose identity and attribution should survive permanent retirement. Choose `npc set cleanup delete` for a disposable population. A delete policy falls back to an archive if history refers to the NPC. A dependency that still needs a physical character blocks both outcomes.
+
+Simple templates default to archive and Variable templates default to delete. Check the policy with `npc edit` before submission. Older NPCs receive the more protective of their original and currently published settings. Publishing Keep protects existing characters immediately. Publishing Delete cannot strip an earlier Keep or Archive. Draft, rejected and pending changes do not override older characters. Founders must enable or manually run [ordinary NPC maintenance](../Core/Server_Maintenance.md) for the policy to take effect. **Both archive and delete permanently remove the body and prevent resurrection.**
 
 ### Teach a profession to many NPCs
 
@@ -141,7 +151,13 @@ Ask a senior administrator to enable `debug performance on` and inspect `debug p
 
 ### Movement, perception and relationships
 
-Give a walker both a **destination** and a **way to reach it**. `PathToLocation` uses a Boolean pathing-enabled prog and a location-returning target prog. Returning the NPC's own room or a null location gives it nowhere new to go. A valid destination can still be unreachable because of an overlay, a one-way exit, water, an inaccessible layer, a closed door or the search range. The ordinary destination search extends up to twelve exits. Inspect the AI's door, key and guard settings before changing the map. Use separate posts for a stationary gatekeeper and a mobile watch member. Both can use the same uniform.
+Give a walker both a **destination** and a **way to reach it**. `PathToLocation` uses a Boolean pathing-enabled prog and a location-returning target prog. Returning the NPC's own ordinary room or a null location gives it nowhere new to go. A valid destination can still be unreachable because of an overlay, a one-way exit, water, an inaccessible layer, a closed door or the search range. Inspect the AI's door, key and guard settings before changing the map. Use separate posts for a stationary gatekeeper and a mobile watch member. Both can use the same uniform.
+
+The search covers twelve rooms by default. If the walk crosses a larger district, edit the AI and use `ai set distance 24` to allow a longer search. Pick the smallest useful range between 1 and 50. Longer searches can be costly when the destination is blocked.
+
+Use `ai set pathroom PublicWalk` to keep a visitor out of private corridors even when their doors are open. The Boolean prog receives the character and a proposed room. Return true for each room the character may walk through, including the destination, the fallback and any waypoints. The planner can reuse a decision during the search, so keep this prog free of side effects. A missing configured prog prevents travel. Restore it or use `ai set pathroom clear` to remove the restriction. Permissions, guards and the ability to open each door still apply when the walker gets there.
+
+Give the walker a fallback room if another place would do when the destination is unreachable. For example, someone heading to a locked hall can wait on the porch. They stay there while that remains the fallback. If neither destination can be reached, the waypoint prog can supply a collection of intermediate rooms. The nearest reachable waypoint wins. The start-path prog sees the room where that stretch of the walk ends.
 
 A path to a room does not establish that the NPC has **perceived** a character in it. Animal attention depends on senses, visibility, distance, layers and line of sight. A visible animal across a stream can be outside a ground predator's usable movement path. Pick the right relationship for a player-directed NPC. Following moves a willing character with a leader. A `Commandable` AI decides whose orders to accept and which commands are allowed. A `Mount` AI decides who may ride and who may direct movement. Companion assignment can link a character's logout and reunion to a handler. None of these grants a shop contract or a legal office.
 
@@ -154,6 +170,14 @@ Use **Monster** for a creature driven by a motive such as guarding territory, re
 Use **group AI** for decisions made together. `gait` edits the policy. `group new <policy> <name>` creates an empty live group and `group addmember <group> <nearby-npc>` enrols a character. One NPC can be in one live group. A production Wildlife policy can describe herds, packs, flocks, schools and other social arrangements. Its control scopes can include movement, feeding, threats, activity, shelter and senses. Give the group the scopes it should coordinate and let the individual handle unclaimed decisions, direct combat and urgent survival. The live group holds its leader, sentries and other roles, alertness, action and remembered places.
 
 Use `gait show <id>` to distinguish the configurable `wildlife` type from the older `wimpyherdgrazer`, `neutralherdgrazer`, `territorialherdgrazer` and `familypredator` policies. When building a new meadow herd, start with individual Animal behaviour and one Wildlife group policy so there is a single owner for coordinated movement. `group show <group>` displays live status. `gait set emote` adds behaviour descriptions that can depend on role, age, gender, target or alertness. Changes to a shared group template take effect on its live groups.
+
+### Give a resident a home beyond the map
+
+Have a permanent NPC walk to the entrance first. At that room a periodic character hook can call `requestnpcabsence(@who,"IsAtHomeOvernight")`. Supply the name of a Boolean character prog. It should read the clock, the NPC's saved home and any local controls, and return true only while the resident should stay away. Keep this rule free of side effects. It will run while the NPC is offline. Put departure-only checks such as the current activity in the hook.
+
+The first true result from the request means the request is queued. The engine rechecks it after the event. A safe departure and return use ordinary area messages. The same character keeps their inventory and comes back at the room they left. Use `isnpcaway(@identity)` to recognise that absence on a staff roll. A resident who has died, been moved or gone missing should keep their place until staff decide what happened. A population spawner that counts only active NPCs could fill that place again.
+
+Use the ordinary sleep and wake commands when people should be able to visit the sleeping character or interact with their surroundings.
 
 ## Behaviour index
 

@@ -16,14 +16,17 @@ public class ClanInviteProposal : Proposal, IProposal
     public override void Accept(string message = "")
     {
         var recruitIdentityId = CharacterInstanceIdentityComparer.IdentityId(Recruit);
-        IClanMembership archived = Clan.Memberships.FirstOrDefault(x =>
-            x.MemberId == recruitIdentityId && x.IsArchivedMembership);
-        if (archived != null)
-        {
-            archived.IsArchivedMembership = false;
-            archived.Rank = Rank;
-            archived.Changed = true;
-            Recruit.AddMembership(archived);
+		var prior = Clan.Memberships.FirstOrDefault(x => x.MemberId == recruitIdentityId);
+		if (prior is not null)
+		{
+			if (!prior.IsArchivedMembership)
+			{
+				Recruit.Send("You are already a member of that clan.");
+				return;
+			}
+
+			ClanMembership.Reactivate(prior, Recruit, Rank, Rank.Paygrades.FirstOrDefault(),
+				CharacterInstanceIdentityComparer.IdentityId(Recruiter));
         }
         else
         {

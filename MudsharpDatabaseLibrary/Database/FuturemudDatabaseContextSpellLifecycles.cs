@@ -21,6 +21,7 @@ public partial class FuturemudDatabaseContext
 			entity.Property(x => x.Diagnostic).HasMaxLength(2048).HasCharSet("utf8mb4");
 			entity.Property(x => x.Version).IsConcurrencyToken();
 			entity.HasIndex(x => new { x.State, x.DeadlineUtc });
+			entity.HasIndex(x => x.RemainsItemId);
 			entity.HasIndex(x => new { x.CreatorId, x.Family, x.State });
 		});
 		modelBuilder.Entity<MagicSpellOwnedEntity>(entity =>

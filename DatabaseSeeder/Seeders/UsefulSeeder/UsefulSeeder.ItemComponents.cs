@@ -253,6 +253,10 @@ public partial class UsefulSeeder
         long nextId = context.GameItemComponentProtos.Any() ? context.GameItemComponentProtos.Max(x => x.Id) + 1 : 1;
         SeedWaterSources(context, now, dbaccount, ref nextId);
         SeedDice(context, now, dbaccount, ref nextId);
+        SeedPlayingCards(context, now, dbaccount, ref nextId);
+		// Exercise the same ID boundary between parts 3 and 4 as a full install.
+		nextId = context.GameItemComponentProtos.Max(x => x.Id) + 1;
+		SeedLighting(context, now, dbaccount, ref nextId);
         SeedAdditionalBuilderExamples(context, now, dbaccount, ref nextId);
         SeedSealAndMeasurementComponents(context, now, dbaccount, ref nextId);
         SeedOfferingAndIncenseComponents(context, now, dbaccount, ref nextId);
@@ -344,6 +348,7 @@ public partial class UsefulSeeder
         SeedHealthRelatedItems(context, now, dbaccount, ref nextId);
         SeedProsthetics(context, now, dbaccount, ref nextId);
         SeedDice(context, now, dbaccount, ref nextId);
+        SeedPlayingCards(context, now, dbaccount, ref nextId);
     }
 
     private void SeedItemsPart4(FuturemudDatabaseContext context,

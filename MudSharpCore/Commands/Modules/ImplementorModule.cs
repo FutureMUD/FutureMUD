@@ -49,7 +49,6 @@ using System.Net.Http;
 using System.Numerics;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using System.Threading;
 
 namespace MudSharp.Commands.Modules;
 
@@ -373,7 +372,7 @@ The syntax is:
     [HelpInfo("impdebug",
         @"This command runs various routines that should generally only be done by an implementor in the course of debugging and/or maintenance. There are the following routines to choose from:
 
-	#3cleanupitems#0 - deletes all 'orphaned' items that have become disconnected from the game world
+	#3orphans#0, #3cleanupitems#0, #3cleanuporphans#0, #3cleanupthedead#0 - preview possible orphaned items without deleting them. Use #3maintenance run orphans#0 to advance the scan
 	#3sun <sun> <minutes>#0 - adds the specified number of minutes to a sun
 	#3save#0 - shows debug info about the save queue
 	#3character <id>#0 - shows debug info about a character
@@ -388,7 +387,7 @@ The syntax is:
 	#3dream <who>#0 - gives a dream to the specified PC
 	#3combatspeed <multiplier>#0 - sets a global multiplier to combat speed
 	#3progfunctions#0 - writes out all the prog function help to a file (saved to disk)
-	#3cleanupcorpses#0 - deletes all NPC corpses of skeletal decay level. Loads up all PCs to check their inventories
+	#3cleanupcorpses#0 - confirm a guarded page of corpse cleanup and dead NPC archival. See #3help maintenance#0
 	#3descriptions short|full [<person>]#0 - writes all valid descriptors for that person to a file on disk.
 	#3flare#0 - sends a flare up into the sky.
 	#3time#0 - shows the current time where you are
@@ -481,7 +480,9 @@ The syntax is:
             case "cleanupthedead":
             case "cleanuporphans":
             case "cleanupitems":
-                // DebugCleanupOrphanedItems(actor);
+            case "orphans":
+                if (!ss.IsFinished) actor.Send("Use impdebug orphans.");
+                else Maintenance(actor, "maintenance preview orphans");
                 return;
             case "sun":
                 DebugSun(actor, ss);
@@ -548,13 +549,11 @@ The syntax is:
                 DebugProgFunctions(actor);
                 return;
             case "cleanupcorpses":
-                DebugCleanupCorpses(actor);
+                if (!ss.IsFinished) actor.Send("Use impdebug cleanupcorpses.");
+                else ConfirmLegacyRemains(actor);
                 return;
             case "backup":
                 DebugBackup(actor);
-                return;
-            case "orphans":
-                DebugOrphans(actor);
                 return;
             default:
                 actor.Send("That's not a known debug routine.");
@@ -570,22 +569,55 @@ The syntax is:
             return;
         }
 
-        var count = TrapModule.AllTraps(actor.Gameworld, includeOfflineCharacters: true).Count;
-        if (count == 0)
+        if (!CanMaintain(actor)) return;
+
+        bool PrepareOffline()
         {
-            actor.OutputHandler.Send("There are no installed traps to delete.");
+            try
+            {
+                var unresolved = OfflineTrapAnchors.Prepare(actor.Gameworld);
+                if (unresolved > 0)
+                    actor.Send($"Skipped {unresolved.ToString("N0", actor)} unresolved saved anchors or malformed effect lists. They need separate review.".ColourError());
+                return true;
+            }
+            catch (Exception ex)
+            {
+                actor.Send($"Could not inspect offline trap owners ({ex.GetType().Name}). Clearing aborted.".ColourError());
+                return false;
+            }
+        }
+
+        if (!PrepareOffline()) return;
+        var accountId = actor.Account.Id;
+        var targets = TrapModule.TrapCleanupTargets(actor.Gameworld);
+        var count = targets.OfType<TrapEffect>().Count();
+        if (targets.Count == 0)
+        {
+            actor.OutputHandler.Send("There are no resolved traps or pending trap effects to delete.");
             return;
         }
 
         actor.OutputHandler.Send(
-            $"This will permanently delete {count.ToString("N0", actor).ColourValue()} installed traps throughout the game and cancel their delayed payloads and cooldowns. This cannot be undone.\n{Accept.StandardAcceptPhrasing}");
+            $"This will permanently delete {count.ToString("N0", actor).ColourValue()} resolved traps throughout the game and cancel {(targets.Count - count).ToString("N0", actor).ColourValue()} pending trap effects. This cannot be undone.\n{Accept.StandardAcceptPhrasing}");
         actor.AddEffect(new Accept(actor, new GenericProposal
         {
             DescriptionString = "Deleting all traps",
             AcceptAction = _ =>
             {
-                var deleted = TrapModule.DeleteAllTraps(actor.Gameworld);
-                actor.OutputHandler.Send($"You delete {deleted.ToString("N0", actor).ColourValue()} traps and cancel their pending trap effects.");
+                if (!CanMaintain(actor) || actor.Account.Id != accountId)
+                {
+                    actor.Send("You no longer have authority to clear these traps.".ColourError());
+                    return;
+                }
+
+                if (!PrepareOffline()) return;
+                var deleted = TrapModule.DeleteAllTraps(actor.Gameworld, targets);
+                if (deleted < 0)
+                {
+                    actor.Send("The installed traps or pending effects changed. Review them and try again.".ColourError());
+                    return;
+                }
+                actor.OutputHandler.Send($"You delete {deleted.ToString("N0", actor).ColourValue()} traps and cancel the confirmed pending trap effects.");
             },
             RejectAction = _ => actor.OutputHandler.Send("You decide not to delete the traps."),
             ExpireAction = () => actor.OutputHandler.Send("You decide not to delete the traps.")
@@ -845,113 +877,6 @@ The syntax is:
     {
         actor.Gameworld.ClockManager.FreezeTime();
         actor.OutputHandler.Send("You freeze all in-game time progression.");
-    }
-
-    private static void DebugOrphans(ICharacter actor)
-    {
-        WithAllPCsLoaded(actor.Gameworld, () => DebugOrphansLoaded(actor));
-    }
-
-    private static void DebugOrphansLoaded(ICharacter actor)
-    {
-        StringBuilder sb = new();
-        actor.OutputHandler.Send("Show items that are potentially orphans...");
-        actor.Gameworld.ForceOutgoingMessages();
-        actor.OutputHandler.Send("Ensuring that all items are loaded...");
-        actor.Gameworld.ForceOutgoingMessages();
-        List<long> ids = new();
-        using (new FMDB())
-        {
-            ids.AddRange(FMDB.Context.GameItems.Select(x => x.Id));
-        }
-
-        List<IGameItem> items = new(ids.Count);
-        foreach (long id in ids)
-        {
-            IGameItem item = actor.Gameworld.TryGetItem(id, true);
-            if (item is null)
-            {
-                continue;
-            }
-
-            items.Add(item);
-        }
-
-        actor.OutputHandler.Send("Done loading items...\nPre-calculating critical item types...");
-        actor.Gameworld.ForceOutgoingMessages();
-
-        List<IActiveCraftGameItemComponent> crafts = items.SelectNotNull(x => x.GetItemType<IActiveCraftGameItemComponent>()).ToList();
-        List<IRangedWeapon> ranged = items.SelectNotNull(x => x.GetItemType<IRangedWeapon>()).ToList();
-        List<Health.IWound> wounds = items.SelectMany(x => x.Wounds).Concat(actor.Gameworld.Characters.SelectMany(x => x.Wounds)).Where(x => x.Lodged is not null).ToList();
-
-        actor.OutputHandler.Send("Done pre-calculating...\nLooking for ophans...");
-        actor.Gameworld.ForceOutgoingMessages();
-
-        foreach (IGameItem item in items)
-        {
-            if (item.Location is not null)
-            {
-                continue;
-            }
-
-            if (item.ContainedIn is not null)
-            {
-                continue;
-            }
-
-            if (item.InInventoryOf is not null)
-            {
-                continue;
-            }
-
-            if (crafts.Any(x => x.GameItemIsPartOfCraft(item)))
-            {
-                continue;
-            }
-
-            if (actor.Gameworld.Properties.Any(x => x.PropertyKeys.Any(y => y.GameItem == item)))
-            {
-                continue;
-            }
-
-            if (item.GetItemType<IBeltable>() is { } beltable)
-            {
-                if (beltable.ConnectedTo is not null)
-                {
-                    continue;
-                }
-            }
-
-            if (item.GetItemType<IDoor>() is { } door)
-            {
-                if (door.InstalledExit is not null)
-                {
-                    continue;
-                }
-            }
-
-            if (item.GetItemType<IImplant>() is { } implant)
-            {
-                if (implant.InstalledBody is not null)
-                {
-                    continue;
-                }
-            }
-
-            if (ranged.Any(x => x.AllContainedItems.Any(y => y == item)))
-            {
-                continue;
-            }
-
-            if (wounds.Any(x => x.Lodged == item))
-            {
-                continue;
-            }
-
-            sb.AppendLine($"Item #{item.Id} ({item.HowSeen(actor, flags: PerceiveIgnoreFlags.TrueDescription)} [proto {item.Prototype.IdAndRevisionFor(actor)}] was potentially orphaned.");
-        }
-
-        actor.OutputHandler.Send(sb.ToString());
     }
 
     private static void DebugExportCrafts(ICharacter actor, StringStack ss)
@@ -1452,122 +1377,6 @@ The syntax is:
             $"Advanced all clocks by {timespan.Describe().ColourValue()}.\nOld time was {oldTime.ColourValue()} and new time is {actor.Location.DateTime().ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short).ColourValue()}.");
     }
 
-
-    private static void DebugCleanupOrphanedItems(ICharacter actor)
-    {
-        // WARNING - this command is making some serious false positives, such as items stored in crafts
-        // Do not reenable without some serious work
-
-        void DoCleanupOrphanedItems()
-        {
-            // Firstly, flush the save manager in case there is anything pending
-            actor.Gameworld.SystemMessage("Flushing the save manager...", true);
-            actor.Gameworld.SaveManager.Flush();
-            // Make sure that the messaging thread gets a chance to resume and send out echoes
-            actor.Gameworld.ForceOutgoingMessages();
-            Thread.Sleep(100);
-
-            // Next, let's load up all the offline but alive PCs so that their inventory is counted.
-            List<ICharacter> loadedPCs = new();
-            List<long> onlinePCIDs = actor.Gameworld.Characters.Select(x => x.Id).ToList();
-            actor.Gameworld.SystemMessage("Loading offline PCs so their inventory is accounted for...", true);
-            using (new FMDB())
-            {
-                IOrderedQueryable<Models.Character> PCsToLoad =
-                    FMDB.Context.Characters.Where(
-                            x => !x.NpcsCharacter.Any() && x.Guest == null && !onlinePCIDs.Contains(x.Id) &&
-                                 (x.Status == (int)CharacterStatus.Active ||
-                                  x.Status == (int)CharacterStatus.Suspended))
-                        .OrderBy(x => x.Id);
-                int i = 0;
-                while (true)
-                {
-                    bool any = false;
-                    foreach (Models.Character pc in PCsToLoad.Skip(i++ * 10).Take(10).ToList())
-                    {
-                        any = true;
-                        ICharacter character = actor.Gameworld.TryGetCharacter(pc.Id, true);
-                        character.Register(new NonPlayerOutputHandler());
-                        loadedPCs.Add(character);
-                        actor.Gameworld.Add(character, false);
-                    }
-
-                    if (!any)
-                    {
-                        break;
-                    }
-                }
-            }
-
-            actor.Gameworld.SystemMessage($"Loaded {loadedPCs.Count} offline PCs", true);
-            // Make sure that the messaging thread gets a chance to resume and send out echoes
-            actor.Gameworld.ForceOutgoingMessages();
-            Thread.Sleep(100);
-
-            // Next, we force all corpses to load their characters, so their inventories are accounted for
-            actor.Gameworld.SystemMessage("Forcing all corpses to load their characters...", true);
-            HashSet<ICharacter> corpsePCs = new();
-            foreach (ICorpse item in actor.Gameworld.Items.SelectNotNull(x => x.GetItemType<ICorpse>()).ToList())
-            {
-                corpsePCs.Add(item.OriginalCharacter);
-            }
-
-            actor.Gameworld.SystemMessage($"Loaded {corpsePCs.Count} corpses", true);
-            // Make sure that the messaging thread gets a chance to resume and send out echoes
-            actor.Gameworld.ForceOutgoingMessages();
-            Thread.Sleep(100);
-
-            // Next, we make sure all exits have been loaded so we can consider their doors
-            actor.Gameworld.ExitManager.PreloadCriticalExits();
-
-            // Next, we work out what items aren't registered in the game world. As all living PCs and NPCs should be loaded, their inventories should be in game. Also, dead but resurrectable characters on corpses would also have registered their items in game.
-            actor.Gameworld.SystemMessage("Identifying orphaned items...", true);
-            List<long> loadedItemIDs = actor.Gameworld.Items.Select(x => x.Id).ToList();
-            using (new FMDB())
-            {
-                FMDB.Context.GameItems.RemoveRange(FMDB.Context.GameItems.Where(x => !loadedItemIDs.Contains(x.Id)));
-                actor.Gameworld.SystemMessage($"Found {loadedItemIDs.Count} items, deleting...", true);
-                // Make sure that the messaging thread gets a chance to resume and send out echoes
-                actor.Gameworld.ForceOutgoingMessages();
-                Thread.Sleep(100);
-                FMDB.Context.SaveChanges();
-                actor.Gameworld.SystemMessage("Successfully removed all orphaned items...", true);
-            }
-
-            foreach (ICharacter character in loadedPCs)
-            {
-                character.Quit(true);
-            }
-        }
-
-        actor.Send(
-            "This can take a long time to complete. Are you sure you wish to do this now? Type ACCEPT to begin.");
-        actor.AddEffect(new Accept(actor, new GenericProposal(
-            text =>
-            {
-                actor.Gameworld.SystemMessage(
-                    "A maintenance task is due to begin in 30 seconds that may run for a long time, and cause the game to appear to hang.");
-                actor.Gameworld.Scheduler.AddSchedule(new Schedule(() =>
-                {
-                    actor.Gameworld.SystemMessage("The long-running maintenance task has begun.");
-                    actor.Gameworld.SaveManager.Flush();
-                    DoCleanupOrphanedItems();
-                    actor.Gameworld.SystemMessage("The long-running maintenance task has now completed.");
-                }, ScheduleType.System,
-#if DEBUG
-                    TimeSpan.FromSeconds(1),
-#else
-					TimeSpan.FromSeconds(30), 
-#endif
-                     "Cleaning Orphaned Items"));
-            },
-            text => { actor.Send("You decide against cleaning up orphaned items."); },
-            () => { actor.Send("You decide against cleaning up orphaned items."); },
-            "Cleaning up orphaned items",
-            "cleanup",
-            "items"
-        )), TimeSpan.FromSeconds(120));
-    }
 
     private static void DebugDead(ICharacter actor)
     {
@@ -2649,180 +2458,6 @@ div.function-generalhelp {
 		actor.Gameworld.ForceOutgoingMessages();
 		actor.Send("All queued saves have been flushed to the database.");
 	}
-
-    private static void CleanupAllPCsLoaded(IFuturemud gameworld, IEnumerable<ICharacter> loadedPCs)
-    {
-        List<Exception> failures = new();
-        try
-        {
-            foreach (ICharacter character in loadedPCs)
-            {
-                try
-                {
-                    if (!character.Quit(true)) failures.Add(new InvalidOperationException($"Temporary PC #{character.Id} did not quit."));
-                }
-                catch (Exception ex)
-                {
-                    failures.Add(ex);
-                }
-            }
-        }
-        finally
-        {
-            gameworld.GameStatistics.RecordPlayersPaused = false;
-        }
-
-        if (failures.Count != 0) throw new AggregateException("Temporary maintenance PC cleanup was incomplete.", failures);
-    }
-
-    private static void EnsureAllPCsAreLoaded(IFuturemud gameworld, List<ICharacter> loadedPCs)
-    {
-        gameworld.GameStatistics.RecordPlayersPaused = true;
-
-        // Firstly, flush the save manager in case there is anything pending
-        gameworld.SystemMessage("Flushing the save manager...", true);
-        gameworld.SaveManager.Flush();
-        // Make sure that the messaging thread gets a chance to resume and send out echoes
-        gameworld.ForceOutgoingMessages();
-        Thread.Sleep(100);
-
-        // Next, let's load up all the offline but alive PCs so that their inventory is counted.
-        List<long> onlinePCIDs = gameworld.Characters.Select(x => x.Id).ToList();
-        gameworld.SystemMessage("Loading offline PCs so their inventory is accounted for...", true);
-        using (new FMDB())
-        {
-            IOrderedQueryable<Models.Character> PCsToLoad =
-                FMDB.Context.Characters
-                    .Include(x => x.NpcsCharacter)
-                    .Where(
-                        x =>
-                            !x.IsArchived && x.BodyId != null &&
-                            x.NpcsCharacter.Count == 0 &&
-                            x.Guest == null &&
-                            !onlinePCIDs.Contains(x.Id) &&
-                            (x.Status == (int)CharacterStatus.Active || x.Status == (int)CharacterStatus.Suspended)
-                            )
-                    .OrderBy(x => x.Id);
-            int i = 0;
-            while (true)
-            {
-                bool any = false;
-                foreach (Models.Character pc in PCsToLoad.Skip(i++ * 10).Take(10).ToList())
-                {
-                    any = true;
-                    ICharacter character = gameworld.TryGetCharacter(pc.Id, true);
-                    if (character is null) continue;
-                    loadedPCs.Add(character);
-                    character.Register(new NonPlayerOutputHandler());
-                    gameworld.Add(character, false);
-                }
-
-                if (!any)
-                {
-                    break;
-                }
-            }
-        }
-
-        gameworld.SystemMessage($"Loaded {loadedPCs.Count} offline PCs", true);
-        // Make sure that the messaging thread gets a chance to resume and send out echoes
-        gameworld.ForceOutgoingMessages();
-        Thread.Sleep(100);
-
-        // Next, we force all corpses to load their characters, so their inventories are accounted for
-        gameworld.SystemMessage("Forcing all corpses to load their characters...", true);
-        gameworld.ForceOutgoingMessages();
-        HashSet<ICharacter> corpsePCs = new();
-        foreach (ICorpse item in gameworld.Items.SelectNotNull(x => x.GetItemType<ICorpse>()).ToList())
-        {
-            corpsePCs.Add(item.OriginalCharacter);
-        }
-
-        gameworld.SystemMessage($"Loaded {corpsePCs.Count} corpses", true);
-        // Make sure that the messaging thread gets a chance to resume and send out echoes
-        gameworld.ForceOutgoingMessages();
-        Thread.Sleep(100);
-
-        // Next, we make sure all exits have been loaded so we can consider their doors
-        gameworld.ExitManager.PreloadCriticalExits();
-
-    }
-
-    private static void DebugCleanupCorpses(ICharacter actor)
-    {
-        void DoCleanupCorpses()
-        {
-            WithAllPCsLoaded(actor.Gameworld, () =>
-            {
-                // Next we delete all corpses whose players are alive again, as well as skeletal remains of NPCs
-                int pcs = 0, npcs = 0;
-                actor.Gameworld.SystemMessage("Identifying superfluous corpses...", true);
-                List<ICorpse> corpses = actor.Gameworld.Items.Where(x => !x.Deleted).SelectNotNull(x => x.GetItemType<ICorpse>()).ToList();
-                foreach (ICorpse corpse in corpses)
-                {
-                    if (!corpse.RepresentsFinalCharacterDeath || corpse.OriginalCharacter is null || corpse.Body is null)
-                    {
-                        continue;
-                    }
-
-                    if (corpse.OriginalCharacter.Status != CharacterStatus.Deceased)
-                    {
-                        corpse.Parent.Delete();
-                        pcs += 1;
-                        continue;
-                    }
-
-                    if (corpse.Decay == DecayState.Skeletal && corpse.OriginalCharacter is INPC)
-                    {
-                        corpse.Parent.Delete();
-                        npcs += 1;
-                        continue;
-                    }
-                }
-
-                actor.Gameworld.SystemMessage($"Removed {pcs} superfluous PC Corpses and {npcs} superfluous NPC corpses.",
-                    true);
-
-                // Make sure that the messaging thread gets a chance to resume and send out echoes
-                actor.Gameworld.ForceOutgoingMessages();
-                Thread.Sleep(100);
-
-                CleanupDeadMaintenanceNpcs(actor.Gameworld);
-                // Make sure that the messaging thread gets a chance to resume and send out echoes
-                actor.Gameworld.ForceOutgoingMessages();
-                Thread.Sleep(100);
-            });
-        }
-
-        actor.Send(
-            "This can take a long time to complete. Are you sure you wish to do this now? Type ACCEPT to begin.");
-        actor.AddEffect(new Accept(actor, new GenericProposal(
-            text =>
-            {
-                actor.Gameworld.SystemMessage(
-                    "A maintenance task is due to begin in 30 seconds that may run for a long time, and cause the game to appear to hang.");
-                actor.Gameworld.Scheduler.AddSchedule(new Schedule(() =>
-                {
-                    actor.Gameworld.SystemMessage("The long-running maintenance task has begun.");
-                    actor.Gameworld.SaveManager.Flush();
-                    DoCleanupCorpses();
-                    actor.Gameworld.SystemMessage("The long-running maintenance task has now completed.");
-                }, ScheduleType.System,
-#if DEBUG
-                TimeSpan.FromSeconds(1)
-#else
-				TimeSpan.FromSeconds(30)
-#endif
-
-                , "Cleaning up corpses"));
-            },
-            text => { actor.Send("You decide against cleaning up corpses."); },
-            () => { actor.Send("You decide against cleaning up corpses."); },
-            "Cleaning up corpses",
-            "cleanup",
-            "items"
-        )), TimeSpan.FromSeconds(120));
-    }
 
     private const string GPTHelp =
         @"This command is used to create GPTThreads which can be used in progs, AI and autobuilding.

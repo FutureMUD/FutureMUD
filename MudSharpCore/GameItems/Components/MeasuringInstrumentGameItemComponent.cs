@@ -1,7 +1,9 @@
 ﻿#nullable enable
 
+using MudSharp.Framework.Save;
 using MudSharp.Framework.Units;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Economy.Appraisal;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.GameItems.Components;
@@ -66,7 +68,9 @@ public class MeasuringInstrumentGameItemComponent : GameItemComponent, IMeasurin
 
 	private int StableDriftDirection()
 	{
-		var basis = Parent.Id != 0 ? Parent.Id : Parent.Prototype?.Id ?? _prototype.Id;
+		// Reading the ID can flush the component before its parent has even been queued for insertion.
+		var id = Parent is ILateInitialisingItem { IdHasBeenRegistered: false } ? 0 : Parent.Id;
+		var basis = id != 0 ? id : Parent.Prototype?.Id ?? _prototype.Id;
 		return basis % 2 == 0 ? 1 : -1;
 	}
 
@@ -191,10 +195,7 @@ public class MeasuringInstrumentGameItemComponent : GameItemComponent, IMeasurin
 
 	public string InspectCalibration(ICharacter actor)
 	{
-		var passed = actor.IsAdministrator() ||
-		             actor.Gameworld.GetCheck(CheckType.AppraiseItemCheck)
-		                  .Check(actor, _prototype.CalibrationInspectionDifficulty, Parent)
-		                  .IsPass();
+		var passed = CommercialAppraisal.PhysicalInspection(actor, Parent, _prototype.CalibrationInspectionDifficulty, "calibration");
 		if (!passed)
 		{
 			return $"{Parent.HowSeen(actor, true)} is a {Mode.DescribeEnum().ToLowerInvariant()} measuring instrument, but you cannot determine its calibration.";
@@ -204,6 +205,16 @@ public class MeasuringInstrumentGameItemComponent : GameItemComponent, IMeasurin
 		sb.AppendLine($"{Parent.HowSeen(actor, true)} measures {Mode.DescribeEnum().ColourName()}.");
 		sb.AppendLine($"Capacity: {Gameworld.UnitManager.DescribeExact(Capacity, UnitType, actor).ColourValue()}");
 		sb.AppendLine($"Precision: {Gameworld.UnitManager.DescribeExact(Precision, UnitType, actor).ColourValue()}");
+		if (!actor.IsAdministrator() && Gameworld.GetStaticBool("AppraisalEnabled"))
+		{
+			var bias = _calibrationBiasIsPercentage ? Capacity * _calibrationBias : _calibrationBias;
+			var difference = RoundToPrecision(Math.Max(0, Capacity + CurrentDrift(Capacity) + bias)) - Capacity;
+			sb.AppendLine(Math.Abs(difference) < Math.Max(0.000001, Precision / 2)
+				? "You find no clear discrepancy at capacity."
+				: $"At capacity you estimate that it reads about {Gameworld.UnitManager.DescribeExact(Math.Abs(difference), UnitType, actor).ColourValue()} too {(difference > 0 ? "high" : "low")}.");
+			return sb.ToString();
+		}
+
 		sb.AppendLine($"Uses Since Calibration: {_usesSinceCalibration.ToString("N0", actor).ColourValue()}");
 		sb.AppendLine($"Stable Drift Direction: {(_driftDirection >= 0 ? "high" : "low").ColourValue()}");
 		sb.AppendLine($"Estimated Drift At Capacity: {Gameworld.UnitManager.DescribeExact(CurrentDrift(Capacity), UnitType, actor).ColourValue()}");
@@ -260,7 +271,10 @@ public class MeasuringInstrumentGameItemComponent : GameItemComponent, IMeasurin
 		return type switch
 		{
 			DescriptionType.Full => $"{description}\n\nIt is marked for measuring {Mode.DescribeEnum().ToLowerInvariant()}.",
-			DescriptionType.Evaluate when voyeur is ICharacter ch => InspectCalibration(ch),
+			DescriptionType.Evaluate when voyeur is ICharacter ch =>
+				Gameworld.GetStaticBool("AppraisalEnabled") && !ch.IsAdministrator()
+					? $"Use {"inspect calibration <item>".ColourCommand()} to examine its calibration."
+					: InspectCalibration(ch),
 			_ => description
 		};
 	}

@@ -128,6 +128,9 @@ public class CannulaGameItemComponent : GameItemComponent, ICannula
     private readonly List<Tuple<long, ConnectorType>> _pendingLoadTimeConnections = new();
     private readonly List<Tuple<long, ConnectorType>> _pendingDependentLoadTimeConnections = new();
 
+    internal bool CanDetachFromRemains => _pendingDependentLoadTimeConnections.Count == 0 &&
+        _pendingLoadTimeConnections.Count == 0 && !ConnectedItems.Any();
+
     internal override IEnumerable<ConnectorType> PendingPorts(long peerId, bool independent) =>
         (independent ? _pendingLoadTimeConnections : _pendingDependentLoadTimeConnections)
         .Where(x => x.Item1 == peerId).Select(x => x.Item2);

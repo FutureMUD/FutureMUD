@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_food_crushed_shellfish_crumb_mix", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e27e6c740352b9a81b4a0dc4aab8d68234bea1522e127ada243734e74313252"),
 		new("item", "preindustrial_food_cured_fatback", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9cb48fdc3dfe065774be22bde074d6af10706d62dd7f6d115fc30f74967bc93"),
 		new("item", "preindustrial_food_dried_leek_ribbons", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8be2b54e5784b11223259912ca6120b29dc114a179537ce20862855eef0fdf1f"),
 		new("item", "preindustrial_food_dried_mutton_strips", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "76f7282a615981919d6110ba57afb9ef902bc365a5d7e4529147a8c5c41cf126"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "preindustrial_food_mixed_vegetable_hash", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "167fd99f9b17b9aab11c99d998fa96cfcb37c65337bd09cfa4e6dadfad37789a"),
 		new("item", "preindustrial_food_moulded_banquet_grain_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "31fd2fc72f420d255ba00bd9b4ab6617c4080d8918b0e348e50624e900a2a13b"),
 		new("item", "preindustrial_food_mushroom_cabbage_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6b1ec08647a169c91241c8904779f264793d7e3f1221373e635c532f2f7528fd"),
-		new("item", "preindustrial_food_mushroom_omelette", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20d30101fa09d62c2e2fae10f841824774e7e5800bce5a9a5ae029e86d13d028"),
 	];
 }

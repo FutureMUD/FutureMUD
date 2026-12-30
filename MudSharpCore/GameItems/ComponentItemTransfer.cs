@@ -40,14 +40,21 @@ internal static class ComponentItemTransfer
 		{
 			if (!CanDetach(actor, source)) return null;
 			CommandExecutionScope.MarkCommitted(actor);
-			var split = stack.Split(1);
-			split.Login();
-			split.HandleEvent(EventType.ItemFinishedLoading, split);
-			return IsDetached(split) ? split : null;
+			return SplitOne(source);
 		}
 
 		actor.Body.Take(source);
 		return IsDetached(source) ? source : null;
+	}
+
+	// Get clears the copy's inherited room before publishing any loading events.
+	// A raw stack.Split alone leaves that room as a second physical owner.
+	internal static IGameItem? SplitOne(IGameItem source)
+	{
+		var split = source.Get(null, 1);
+		split.Login();
+		split.HandleEvent(EventType.ItemFinishedLoading, split);
+		return IsDetached(split) ? split : null;
 	}
 
 	internal static IGameItem? TakeByWeight(ICharacter actor, IGameItem source, double weight)

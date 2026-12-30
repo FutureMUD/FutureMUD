@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch054() =>
 	[
+		new("item", "medieval_shared_winch_brake_pawl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf4fb7e52e4ad66bae9dd1e2208c4e7f7efd641c0e8e33cd7b14a613ac66df19"),
 		new("item", "medieval_short_boatmans_tunic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4d413bf5912f4197cb89912dccdd95f4e6b1db9b4972bc7745513ab55275cda"),
 		new("item", "medieval_simple_woven_sash", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5eff81de7028a0d88caaebf0c31cbd866931884fc697f2ca9dc094ed09934cbd"),
 		new("item", "medieval_sleeveless_work_jubba", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a33e9023522ef26e1f957b7f68ef21d359112ae0dfd36a28a8accf0c8f669e7d"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "medieval_trade_ventilated_fish_crate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c9281674582888a8044eb4b89ac68e541d84071438aa847add5559f0981d330"),
 		new("item", "medieval_travel_wool_gaiters", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "878dd08b40148979ec97a0f4f7a906d2fb028adc2ec2312ba0c7888234bc9980"),
 		new("item", "medieval_tucked_poneva_work_skirt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "967e734c165a2e600e5c8ecbb3c81510f787e54b71934089c4bd9f3406c8c406"),
-		new("item", "medieval_water_islamicate_brass_wash_basin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7e902d7674de2746620ebe8b47ac2aa34b7e3f7aaa22f12817375841225336a"),
 	];
 }

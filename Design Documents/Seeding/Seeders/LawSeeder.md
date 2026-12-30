@@ -21,11 +21,15 @@ Metadata prerequisite descriptions:
 
 These are checks, not an installation guarantee. The [dependency map](Dependency_Map.md) distinguishes hard ordering edges from soft ordering hints.
 
+Stock `Embezzlement` and `TaxEvasion` laws require a manual accusation. A new authority has no financial complaints office until a builder [connects it to the commercial records](../../Builder%20Guides/Justice_System_Builder_Guide.md#enable-financial-complaints). An existing game should inspect its laws and choose suitable manual rows before enabling the office. The Economy package supplies the **Financial Complaints** help file.
+
 ## Inputs, representative trace and practical authoring guide
 
 For a new authority, `SeedData` opens a transaction and creates the authority, its classes and their predicates, laws and associated records. A class such as `immune` needs a matching `SetupClasses` case that creates a Boolean character predicate and binds it to a legal class. Check how each class participates in enforcement, offender and victim lists. Generated names must avoid taking over another court's programs, AI or witness profiles.
 
 Each new authority gets its own empty contraband tag. A name collision produces a distinct tag. Sale, possession and import test that tag's numeric ID on the supplied item, reject null evidence and suppress automatic repeats. No catalogue items are selected. See [manual evidence and automatic hooks](../../Economy/Law_System_Runtime.md#manual-accusations-and-evidence) before assigning stock. Public intoxication and kidnapping start as complaints. Only officers and soldiers are eligible for service charges. Without either class the seeder omits those charges. Personal offences such as kidnapping use the wider list of possible offenders.
+
+The manual Gambling law for a new authority uses `gamingkeeper(@criminal, @item, @lawId)` to check the keeper of an unlicensed table. This avoids treating every guest, practice game or unrelated item as an offence. The law does not open a game or change existing authorities. See [gaming complaints](../../Economy/Law_System_Runtime.md#gaming-complaints) for officer procedures.
 
 **Worked addition.** For a worked class key `exampleexempt`, add it to the selected class list and implement its SetupClasses case beside immune. Supply a real authority-scoped predicate prog, signature and LegalClass properties using the existing helper. The `classes` validator rejects unknown normalized keys, so add the key there and to displayed help; extend enforcement/law policy consumers where the class must participate. Verify its authority/name identity and associated prog; giving a new key the immune predicate is an illustrative starting point, not an approved justice policy. These instructions were source-checked but not executed.
 

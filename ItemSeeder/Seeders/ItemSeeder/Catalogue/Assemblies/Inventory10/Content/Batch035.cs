@@ -27,7 +27,7 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_military_melee_ball_headed_mace_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d76360f38d06af79d380a70e8febb8bec0f593e9ad0e93352d06c96f9f6f4cec"),
 		new("item", "earlymodern_military_melee_basket_hilt_backsword_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "168277bde220275e2c3ee1096321aac7798c4d13ad03df388a5bd48519d3c944"),
 		new("item", "earlymodern_military_melee_boarding_cutlass_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "987ac910c31949ee09bafde83c8baa50b8c27bf473fee5044809327fced12f3b"),
-		new("item", "earlymodern_military_melee_boarding_knife_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9746477addcd82c5512f98f6e0bb0aaa10f657ef45815a78fa07fb08bb78c87"),
+		new("item", "earlymodern_military_melee_boarding_knife_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a325b13f7d49c89d5b38ea38ab4c796393df10a95a9814a0e3a3670d00516094"),
 		new("item", "earlymodern_military_melee_broad_battle_axe_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5525658f3a2786a5caef3639ed431293a844777029978503fabcb4946cd29d0f"),
 		new("item", "earlymodern_military_melee_ceremonial_mace", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "846d0e60d57130d95b05650ae82bb871bb89eec1ca92962b04d2ac53d7b44e9b"),
 		new("item", "earlymodern_military_melee_contoured_tournament_lance_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "533067924c10e4df9b464d11f4a404927fd6702b6fac0fb9022b033fafe0289c"),

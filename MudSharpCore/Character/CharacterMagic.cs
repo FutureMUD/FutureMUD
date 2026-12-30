@@ -35,13 +35,20 @@ public partial class Character : IMagicUser
                 return Gameworld.MagicCapabilities.ToList();
             }
 
-            return Merits.OfType<IMagicCapabilityMerit>()
-                         .Where(x => x.Applies(this)).SelectMany(x => x.Capabilities)
-                         .Concat(CombinedEffectsOfType<IGiveMagicCapabilityEffect>().SelectMany(x => x.Capabilities))
-                         .Distinct()
-                         .ToList();
+			return Merits.OfType<IMagicCapabilityMerit>()
+				.Where(x => x.Applies(this))
+				.SelectMany(x => x.Capabilities)
+				.Concat(CombinedEffectsOfType<IGiveMagicCapabilityEffect>().SelectMany(x => x.Capabilities))
+				.Concat(RankCapabilities(this))
+				.Distinct()
+				.ToList();
         }
     }
+
+	internal static IEnumerable<IMagicCapability> RankCapabilities(ICharacter actor) =>
+		(actor.ClanMemberships ?? [])
+			.Where(membership => !membership.IsArchivedMembership && membership.Rank is not null)
+			.SelectMany(membership => actor.Gameworld.MagicCapabilitiesForRank(membership.Rank.Id));
 
     private readonly List<IMagicPower> _learnedPowers = new();
 
@@ -95,6 +102,8 @@ public partial class Character : IMagicUser
     {
         foreach (KeyValuePair<IMagicResource, double> resource in _magicResourceAmounts)
         {
+			// This row is committed independently with its receipt. A deferred save must never overwrite it.
+			if (resource.Key.IsServiceReserve) continue;
             CharactersMagicResources dbresource =
                 character.CharactersMagicResources.FirstOrDefault(x => x.MagicResourceId == resource.Key.Id);
             if (dbresource == null)
@@ -111,7 +120,8 @@ public partial class Character : IMagicUser
         }
 
         foreach (CharactersMagicResources dbresource in character.CharactersMagicResources
-                                            .Where(x => _magicResourceAmounts.All(y => y.Key.Id != x.MagicResourceId))
+                                            .Where(x => _magicResourceAmounts.All(y => y.Key.Id != x.MagicResourceId) &&
+												Gameworld.MagicResources.Get(x.MagicResourceId)?.IsServiceReserve != true)
                                             .ToList())
         {
             character.CharactersMagicResources.Remove(dbresource);
@@ -133,13 +143,27 @@ public partial class Character : IMagicUser
             AddMagicResourceGenerator(item);
         }
 
-        foreach (IMagicResource resource in Gameworld.MagicResources.Where(x =>
-                     !_magicResourceAmounts.ContainsKey(x) && !IsCastingReserve(x) && x.ShouldStartWithResource(this)))
-        {
-            _magicResourceAmounts.Add(resource, resource.StartingResourceAmount(this));
-            ResourcesChanged = true;
-        }
+		InitialiseMissingMagicResources(serviceOnly: false);
     }
+
+	// New characters can enter the world directly from a template, before their first database load.
+	// A missing service row always means zero. Its first accepted receipt will create the durable row.
+	internal void InitialiseMissingMagicResources(bool serviceOnly)
+	{
+		foreach (var resource in Gameworld.MagicResources)
+		{
+			if (serviceOnly && !resource.IsServiceReserve || _magicResourceAmounts.ContainsKey(resource) ||
+			    IsCastingReserve(resource) || !resource.ShouldStartWithResource(this)) continue;
+			if (resource.IsServiceReserve)
+			{
+				_magicResourceAmounts.Add(resource, 0.0);
+				continue;
+			}
+
+			_magicResourceAmounts.Add(resource, resource.StartingResourceAmount(this));
+			ResourcesChanged = true;
+		}
+	}
 
     #endregion
 
@@ -183,6 +207,7 @@ public partial class Character : IMagicUser
 
     public bool CanUseResource(IMagicResource resource, double amount)
     {
+		if (resource.IsServiceReserve) return false;
 		RefreshPatronReserves();
 		var owner = CastingResourceOwner(resource);
 		if (!ReferenceEquals(owner, this)) return owner.CanUseResource(resource, amount);
@@ -201,6 +226,7 @@ public partial class Character : IMagicUser
 
     public bool UseResource(IMagicResource resource, double amount)
     {
+		if (resource.IsServiceReserve) return false;
 		RefreshPatronReserves();
 		var owner = CastingResourceOwner(resource);
 		if (!ReferenceEquals(owner, this)) return owner.UseResource(resource, amount);
@@ -232,8 +258,15 @@ public partial class Character : IMagicUser
         return false;
     }
 
+	internal void PublishServiceReserve(IMagicResource resource, double amount)
+	{
+		if (!resource.IsServiceReserve) throw new ArgumentException("Only service reserves may be published here.");
+		_magicResourceAmounts[resource] = amount;
+	}
+
     public void AddResource(IMagicResource resource, double amount)
     {
+		if (resource.IsServiceReserve) return;
 		if (GenerationFilter.Value is { } filter &&
 			(ReferenceEquals(filter.Recipient, this) || IsCastingReserve(resource) && ReferenceEquals(MagicCastingService.Owner(filter.Recipient), this)) &&
 			!filter.Allows(resource)) return;

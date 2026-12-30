@@ -178,6 +178,12 @@ namespace MudSharp.GameItems.Components
             if (Shop?.CurrentStall == this) Shop.CurrentStall = null;
         }
 
+		internal override Action CaptureCustodyRollback()
+		{
+			var before = _contents.ToArray();
+			return () => { _contents.Clear(); _contents.AddRange(before); };
+		}
+
         public override bool Take(IGameItem item)
         {
             if (Contents.Contains(item))

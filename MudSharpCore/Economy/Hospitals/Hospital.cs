@@ -18,7 +18,8 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 
 	private readonly List<HospitalLocationAssignment> _locations = new();
 	private readonly List<IHospitalService> _services = new();
-	private readonly List<IHospitalServiceRequest> _serviceRequests = new();
+	private readonly SortedDictionary<long, IHospitalServiceRequest> _serviceRequests = new();
+	private readonly HashSet<long> _recoveryBarriers = new();
 	private readonly Dictionary<long, IHospitalServiceRequest> _pendingRecoveries = new();
 	private readonly List<IHospitalPatientDebtAccount> _patientDebtAccounts = new();
 	private readonly List<IHospitalBloodStockPolicy> _bloodStockPolicies = new();
@@ -104,7 +105,7 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 			var loaded = new HospitalServiceRequest(request, this);
 			if (loaded.Service is not null)
 			{
-				_serviceRequests.Add(loaded);
+				_serviceRequests.Add(loaded.Id, loaded);
 				IndexPendingRecovery(loaded);
 			}
 		}
@@ -215,8 +216,8 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 
 	public IEnumerable<IHospitalService> Services => _services;
 	public IEnumerable<IHospitalService> ActiveServices => _services.Where(x => x.IsActive);
-	public IEnumerable<IHospitalServiceRequest> ServiceRequests => _serviceRequests;
-	public IEnumerable<IHospitalServiceRequest> ActiveServiceRequests => _serviceRequests.Where(x =>
+	public IEnumerable<IHospitalServiceRequest> ServiceRequests => _serviceRequests.Values;
+	public IEnumerable<IHospitalServiceRequest> ActiveServiceRequests => _serviceRequests.Values.Where(x =>
 		x.Status is HospitalServiceRequestStatus.Queued or HospitalServiceRequestStatus.Assigned or
 			HospitalServiceRequestStatus.InProgress);
 	public IEnumerable<IHospitalPatientDebtAccount> PatientDebtAccounts => _patientDebtAccounts;
@@ -380,12 +381,12 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 
 	public void AddServiceRequest(IHospitalServiceRequest request)
 	{
-		if (_serviceRequests.Any(x => x.Id == request.Id))
+		if (_serviceRequests.ContainsKey(request.Id))
 		{
 			return;
 		}
 
-		_serviceRequests.Add(request);
+		_serviceRequests.Add(request.Id, request);
 		IndexPendingRecovery(request);
 	}
 
@@ -393,14 +394,17 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 	// old handover, without scanning the hospital's history on player login.
 	internal void IndexPendingRecovery(IHospitalServiceRequest request)
 	{
+		if (_pendingRecoveries.TryGetValue(request.PatientId, out var old) && old.Id != request.Id)
+		{
+			// Removing the superseding visit would resurrect an older pending escort
+			// when the remaining visits are re-indexed at the next restart.
+			_recoveryBarriers.Add(request.Id);
+		}
+
 		if (HospitalPatientFlow.HasPendingRecovery(request))
-		{
 			_pendingRecoveries[request.PatientId] = request;
-		}
 		else
-		{
 			_pendingRecoveries.Remove(request.PatientId);
-		}
 	}
 
 	internal void RecoverReturningPatient(ICharacter patient)
@@ -414,7 +418,7 @@ public partial class Hospital : SavableKeywordedItem, IHospital
 	public IHospitalServiceRequest? RequestById(string text)
 	{
 		return long.TryParse(text.TrimStart('#'), out var id)
-			? _serviceRequests.FirstOrDefault(x => x.Id == id)
+			? _serviceRequests.GetValueOrDefault(id)
 			: null;
 	}
 

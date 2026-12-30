@@ -1,3 +1,5 @@
+#nullable enable
+
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Character;
@@ -32,7 +34,7 @@ public class AuctionHouseSettlementTests
 		out Mock<IBankAccount> profitsAccount,
 		out Mock<IBankAccount> payoutAccount,
 		out Mock<ICurrency> currency,
-		bool linkedProfitsAccount = true)
+		bool linkedProfitsAccount = true, XElement? definition = null)
 	{
 		currency = new Mock<ICurrency>();
 		currency.SetupGet(x => x.Id).Returns(1L);
@@ -111,10 +113,44 @@ public class AuctionHouseSettlementTests
 			AuctionListingFeeFlat = 10.0M,
 			AuctionListingFeeRate = 0.10M,
 			DefaultListingTime = 3600.0,
-			Definition = new XElement("Definition").ToString()
+			Definition = (definition ?? new XElement("Definition")).ToString()
 		};
 
 		return new AuctionHouse(dbitem, gameworld.Object);
+	}
+
+	[TestMethod]
+	[DataRow(35, true)]
+	[DataRow(34, false)]
+	public void DeferredAuctionPayout_RequiresCoverageOfAllRecordedProceedsAndNeverDischargesALegacySale(
+		int payment, bool covered)
+	{
+		var old = MaintenanceHistoryTests.Sale() with { PaidOutAtTime = false };
+		var first = old with { AssetId = 81, QueuedProceeds = 20M };
+		var second = old with { AssetId = 82, QueuedProceeds = 15M };
+		var definition = new XElement("Definition", old.SaveToXml(), first.SaveToXml(), second.SaveToXml(),
+			new XElement("SellerPayment", new XAttribute("targetid", old.SellerId),
+				new XAttribute("targettype", old.SellerType), new XAttribute("amount", payment)));
+		var house = CreateAuctionHouse(out _, out _, out _, definition: definition);
+		var seller = Mock.Of<ICharacter>(x => x.Id == old.SellerId && x.FrameworkItemType == "Character");
+		Mock.Get(house.Gameworld).Setup(x => x.TryGetCharacter(old.SellerId, true)).Returns(seller);
+
+		Mock.Get(house.Gameworld.HeartbeatManager).Raise(x => x.FuzzyFiveSecondHeartbeat += null);
+		Mock.Get(house.Gameworld.HeartbeatManager).Raise(x => x.FuzzyFiveSecondHeartbeat += null);
+		Assert.AreEqual((decimal)payment, house.BidderRefundsOwed[old.SellerId]);
+		var result = house.AuctionResults.ToArray();
+		Assert.IsFalse(result[0].DeferredPaymentSettled);
+		Assert.IsTrue(result.All(x => !x.PaidOutAtTime));
+		Assert.IsTrue(result.Skip(1).All(x => x.DeferredPaymentSettled == covered));
+		Assert.AreEqual(covered ? null : first.QueuedProceeds, result[1].QueuedProceeds);
+		Assert.AreEqual(covered ? null : second.QueuedProceeds, result[2].QueuedProceeds);
+
+		var reload = CreateAuctionHouse(out _, out _, out _, definition:
+			new XElement("Definition", result.Select(x => x.SaveToXml())));
+		Assert.IsTrue(AuctionHouse.ResultClaims.TryRead(new XElement("Definition"), out var claims));
+		Assert.IsFalse(claims.CanExpire(reload.AuctionResults.First(), old.SaveToXml()));
+		foreach (var sale in reload.AuctionResults.Skip(1))
+			Assert.AreEqual(covered, claims.CanExpire(sale, sale.SaveToXml()));
 	}
 
 	[TestMethod]

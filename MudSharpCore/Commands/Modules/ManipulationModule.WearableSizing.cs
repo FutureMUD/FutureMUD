@@ -166,7 +166,7 @@ The wearer must accept tailoring unless they are you or a trusted ally.", AutoHe
 					return;
 				}
 
-				actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ continue|continues tailoring $1 for $2.",
+				actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ continue|continues tailoring $1 for $2=0.",
 					actor, actor, garment, fitTarget)));
 				if (!CanContinueWithTarget()) Cancel();
 			}
@@ -194,12 +194,12 @@ The wearer must accept tailoring unless they are you or a trusted ally.", AutoHe
 				}
 
 				wearable.SetFit(requestedFit);
-				actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ finish|finishes tailoring $1 for $2.",
+				actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ finish|finishes tailoring $1 for $2=0.",
 					actor, actor, garment, fitTarget)));
 				actor.OutputHandler.Send($"The garment is now fitted for {fitTarget.HowSeen(actor)}.");
 			}
 
-			actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins tailoring $1 for $2.",
+			actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins tailoring $1 for $2=0.",
 				actor, actor, garment, fitTarget)));
 			if (!CanContinueWithTarget())
 			{

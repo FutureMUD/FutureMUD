@@ -14,6 +14,8 @@ using MudSharp.Economy;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Shops;
 using MudSharp.Framework;
+using MudSharp.Effects.Concrete;
+using MudSharp.RPG.Checks;
 using MudSharp.Form.Material;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
@@ -70,6 +72,38 @@ public class PreparedGetStackMergeTests
 		room.Verify(x => x.Insert(purchased, true), canHold ? Times.Never : Times.Once);
 		Assert.AreEqual(4, personal.Quantity);
 		Assert.AreEqual(2, purchased.Quantity);
+	}
+
+	[TestMethod]
+	public void CommercialFinish_PreviewAndSplitShareIdentityButRejectMergesInEitherDirection()
+	{
+		var (source, other, _) = Pair(10, 1);
+		var world = Mock.Get(source.Gameworld);
+		world.Setup(x => x.GetStaticBool("AppraisalEnabled")).Returns(true);
+		world.SetupGet(x => x.DefaultPlane).Returns(() => null!);
+		Mock.Get(source.Prototype).SetupGet(x => x.BasePlanarPresence).Returns(MudSharp.Planes.PlanarPresenceDefinition.DefaultMaterial(1));
+		var maker = Mock.Of<ICharacter>(x => x.Id == 15);
+		var shop = Mock.Of<IShop>(x => x.Id == 13);
+		Assert.IsTrue(source.CanMerge(other));
+		Assert.IsTrue(FalseQuality.Apply(source, maker, ItemQuality.Excellent, Difficulty.Normal));
+		var claim = source.EffectsOfType<FalseQuality>().Single();
+		claim.RecordPurchase(maker, shop, false);
+		var preview = source.PeekSplit(3);
+		Assert.AreEqual(10, source.Quantity);
+		var split = source.GetItemType<IStackable>()!.Split(3);
+		Assert.AreEqual(7, source.Quantity);
+		foreach (var part in new[] { preview, split })
+		{
+			var copy = part.EffectsOfType<FalseQuality>().Single();
+			Assert.AreEqual(3, part.Quantity);
+			Assert.AreNotSame(copy, claim);
+			Assert.AreEqual(claim.Impression, copy.Impression);
+			Assert.AreEqual(claim.Sale, copy.Sale);
+			Assert.AreEqual(source.Quality, part.Quality);
+			Assert.IsFalse(other.CanMerge(part));
+			Assert.IsFalse(part.CanMerge(other));
+			Assert.IsFalse(part.CanMerge(source));
+		}
 	}
 
 	[TestMethod]

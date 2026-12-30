@@ -14,14 +14,12 @@ public class SimpleInfection : Infection
         IBodypart bodypart, double virulence) : base(virulenceDifficulty, intensity, owner, wound, bodypart, virulence)
     {
         InfectionStage = DetermineStage(Intensity);
-        HandleInfectionSideEffects();
     }
 
     public SimpleInfection(MudSharp.Models.Infection infection, IBody body, IWound wound, IBodypart bodypart)
         : base(infection, body, wound, bodypart)
     {
         InfectionStage = DetermineStage(Intensity);
-        HandleInfectionSideEffects();
     }
 
     public override InfectionType InfectionType => InfectionType.Simple;
@@ -474,7 +472,7 @@ public class SimpleInfection : Infection
         UpdateNauseaEffect();
     }
 
-    protected override void OnDelete()
+    protected override void RemoveInfectionSideEffects()
     {
         RemoveNauseaEffect();
     }

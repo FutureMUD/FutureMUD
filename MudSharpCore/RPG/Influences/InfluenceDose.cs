@@ -22,13 +22,15 @@ internal sealed class InfluenceDose
 	internal LiquidMixture Offered { get; }
 	internal string OriginalContents => _original;
 
-	private InfluenceDose(LiquidContainerGameItemComponent vessel, double amount, ICharacter actor, string action)
+	private InfluenceDose(LiquidContainerGameItemComponent vessel, double amount, ICharacter actor, string action,
+		ILiquid? replacement = null)
 	{
 		_vessel = vessel;
 		_actor = actor;
 		_action = action;
 		var copy = vessel.LiquidMixture.Clone();
 		Offered = copy.RemoveLiquidVolume(amount);
+		if (replacement is not null) copy.AddLiquid(new LiquidMixture(replacement, Offered.TotalVolume, actor.Gameworld));
 		_remaining = copy.IsEmpty ? null : copy;
 		_original = vessel.PreparedDefinition(vessel.LiquidMixture);
 		_replacement = vessel.PreparedDefinition(_remaining);
@@ -71,6 +73,22 @@ internal sealed class InfluenceDose
 		return InfluenceCheck.Pass;
 	}
 
+	internal static InfluenceCheck Convert(ICharacter actor, IGameItem item, ServicePractice spell, out InfluenceDose? plan,
+		bool rehearse = false)
+	{
+		plan = null;
+		if (spell.VesselPrototypeId.HasValue && item.Prototype.Id != spell.VesselPrototypeId)
+			return InfluenceCheck.Refuse("You need the correct vessel for this rite.");
+		var check = Prepare(actor, item, spell.InputLiquidId!.Value, spell.Volume, null, out plan);
+		if (!check.Allowed) return check;
+		var vessel = plan!._vessel;
+		if (vessel.LiquidMixture.Instances.Any(x => x.Liquid.Id != spell.InputLiquidId) ||
+		    actor.Gameworld.Liquids.Get(spell.OutputLiquidId!.Value) is not { } product)
+			return InfluenceCheck.Refuse("This requires an undiluted measure.");
+		if (!rehearse) plan = new InfluenceDose(vessel, plan.Offered.TotalVolume, actor, "convert", product);
+		return InfluenceCheck.Pass;
+	}
+
 	internal void Write(FuturemudDatabaseContext db)
 	{
 		var row = db.GameItemComponents.Find(_vessel.Id);
@@ -86,5 +104,8 @@ internal sealed class InfluenceDose
 	}
 
 	// Any optional callback observes the new liquid, score and ground together.
-	internal void Notify() => _vessel.NotifyPreparedWithdrawal(Offered.TotalVolume, _actor, _action);
+	internal void Notify()
+	{
+		if (_action != "convert") _vessel.NotifyPreparedWithdrawal(Offered.TotalVolume, _actor, _action);
+	}
 }

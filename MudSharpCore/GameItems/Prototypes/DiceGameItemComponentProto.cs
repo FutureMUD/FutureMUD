@@ -14,8 +14,11 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
     private readonly List<string> _faces = new();
     public IEnumerable<string> Faces => _faces;
 
-    private Dictionary<int, double> _faceProbabilities = new();
+    private readonly Dictionary<int, double> _faceProbabilities = new();
     public IReadOnlyDictionary<int, double> FaceProbabilities => _faceProbabilities;
+    public int DicePerItem { get; private set; } = 1;
+    public bool IsFair => _faces.Count > 0 && _faceProbabilities.Values.All(x => x == _faceProbabilities[0]);
+    private const int MaximumDicePerItem = 100;
 
     #region Constructors
 
@@ -38,15 +41,38 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
 
     protected override void LoadFromXml(XElement root)
     {
-        foreach (XElement element in root.Element("Faces").Elements())
+        var count = (int?)root.Attribute("DicePerItem") ?? 1;
+        DicePerItem = count is >= 1 and <= MaximumDicePerItem ? count : 1;
+        _faces.AddRange(root.Element("Faces").Elements().Select(x => x.Value));
+
+        // The old stock d20 had a missing CDATA terminator and a spurious twenty-first weight.
+        if (_faces.Count == 19 && _faces[12].StartsWith("13]></Face>", StringComparison.Ordinal) &&
+            _faces[12].EndsWith("<Face><![CDATA[14", StringComparison.Ordinal))
         {
-            _faces.Add(element.Value);
+            _faces[12] = "13";
+            _faces.Insert(13, "14");
         }
 
-        foreach (XElement element in root.Element("Weights").Elements())
+        // Early versions left holes in the indexes when a builder removed a face.
+        // Compact the remaining weights in face order, preserving zero-weight faces.
+        var weights = root.Element("Weights").Elements()
+            .OrderBy(x => (int)x.Element("Face"))
+            .Select(x => (double)x.Element("Probability"))
+            .Take(_faces.Count)
+            .ToArray();
+        for (var i = 0; i < _faces.Count; i++)
         {
-            _faceProbabilities[int.Parse(element.Element("Face").Value)] =
-                double.Parse(element.Element("Probability").Value);
+            _faceProbabilities[i] = i < weights.Length && double.IsFinite(weights[i]) && weights[i] >= 0
+                ? weights[i] : 1.0;
+        }
+
+        var total = _faceProbabilities.Values.Sum();
+        if (total <= 0.0 || !double.IsFinite(total))
+        {
+            for (var i = 0; i < _faces.Count; i++)
+            {
+                _faceProbabilities[i] = 1.0;
+            }
         }
     }
 
@@ -57,6 +83,7 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
     protected override string SaveToXml()
     {
         return new XElement("Definition",
+            DicePerItem == 1 ? null : new XAttribute("DicePerItem", DicePerItem),
             new XElement("Faces", from face in Faces select new XElement("Face", new XCData(face))),
             new XElement("Weights",
                 from face in FaceProbabilities
@@ -105,7 +132,7 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
     #region Building Commands
 
     private const string BuildingHelpText =
-        "You can use the following options with this component:\n\tname <name> - sets the name of the component\n\tdesc <desc> - sets the description of the component\n\ttemplate d<x> - sets the dice to a dX\n\tface add <new> - adds a new face\n\tface weight <#/name> <%> - sets the fairness of the face\n\tface remove <#/name> - removes a face\n\tface swap <#/name> <#/name> - swaps the position of two faces in the list.";
+        "You can use the following options with this component:\n\tname <name> - sets the name of the component\n\tdesc <desc> - sets the description of the component\n\ttemplate d<x> - sets the faces of each die to a dX\n\tcount <number> - sets how many dice roll per item (default 1)\n\tface add <new> - adds a new face\n\tface <#/name> weight <%> - sets the relative weight of this face\n\tface <#/name> text <value> - changes the face label\n\tface remove <#/name> - removes a face\n\tface swap <#/name> <#/name> - swaps the position of two faces in the list.";
 
     public override string ShowBuildingHelp => BuildingHelpText;
 
@@ -113,6 +140,18 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
     {
         switch (command.PopSpeech().ToLowerInvariant())
         {
+            case "count":
+                if (!int.TryParse(command.SafeRemainingArgument, out var count) ||
+                    count is < 1 or > MaximumDicePerItem)
+                {
+                    actor.OutputHandler.Send($"Choose a number of dice from {1.ToString("N0", actor).ColourValue()} to {MaximumDicePerItem.ToString("N0", actor).ColourValue()} per item.");
+                    return false;
+                }
+
+                DicePerItem = count;
+                Changed = true;
+                actor.OutputHandler.Send($"Each item now rolls {count.ToString("N0", actor).ColourValue()} {(count == 1 ? "die" : "dice")}.");
+                return true;
             case "face":
                 return BuildingCommandFace(actor, command);
             case "template":
@@ -122,30 +161,29 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
         }
     }
 
-    private static Regex NumericalDiceRegex = new("d(?<sides>\\d+)");
+    private static readonly Regex NumericalDiceRegex = new(@"^[dD](?<sides>\d+)$");
 
     private bool BuildingCommandTemplate(ICharacter actor, StringStack command)
     {
         if (command.IsFinished)
         {
             actor.OutputHandler.Send(
-                $"Which template do you want to set this dice to? You can use numbered dice in the form of d{"X".Colour(Telnet.BoldYellow)}.");
+                $"Which template do you want for this die? Use numbered dice in the form of {"dX".ColourCommand()}.");
             return false;
         }
 
         string template = command.PopSpeech();
-        if (NumericalDiceRegex.IsMatch(template))
+        if (int.TryParse(NumericalDiceRegex.Match(template).Groups["sides"].Value, out var sides))
         {
-            int sides = int.Parse(NumericalDiceRegex.Match(template).Groups["sides"].Value);
             if (sides < 4)
             {
-                actor.OutputHandler.Send("The minimum number of sides for a dice is 4.");
+                actor.OutputHandler.Send("The minimum number of sides for a numbered die is 4.");
                 return false;
             }
 
             if (sides > 100)
             {
-                actor.OutputHandler.Send("The maximum number of sides for a dice is 100.");
+                actor.OutputHandler.Send("The maximum number of sides for a numbered die is 100.");
                 return false;
             }
 
@@ -158,7 +196,7 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
             }
 
             Changed = true;
-            actor.OutputHandler.Send($"You reset this dice to a d{sides} template.");
+            actor.OutputHandler.Send($"You reset the faces to a {$"d{sides}".ColourValue()} template.");
             return true;
         }
 
@@ -168,7 +206,8 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
 
     private bool BuildingCommandFace(ICharacter actor, StringStack command)
     {
-        switch (command.PopSpeech().ToLowerInvariant())
+        var faceText = command.PopSpeech();
+        switch (faceText.ToLowerInvariant())
         {
             case "add":
                 return BuildingCommandFaceAdd(actor, command);
@@ -183,7 +222,19 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
         }
 
         int faceIndex;
-        string faceText = command.Last;
+        // Also accept the weight-first order advertised by the original builder help.
+        var weightFirst = faceText.EqualTo("weight") && !_faces.Any(x => x.EqualTo(faceText));
+        if (weightFirst)
+        {
+            faceText = command.PopSpeech();
+        }
+
+        if (string.IsNullOrWhiteSpace(faceText))
+        {
+            actor.OutputHandler.Send("Which face do you want to edit?");
+            return false;
+        }
+
         if (int.TryParse(faceText, out int value))
         {
             if (string.IsNullOrEmpty(Faces.ElementAtOrDefault(value - 1)))
@@ -196,8 +247,8 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
         }
         else
         {
-            string face = Faces.FirstOrDefault(x => x.EqualTo(command.Last)) ?? Faces.FirstOrDefault(x =>
-                x.StartsWith(command.Last, StringComparison.InvariantCultureIgnoreCase));
+            string face = Faces.FirstOrDefault(x => x.EqualTo(faceText)) ?? Faces.FirstOrDefault(x =>
+                x.StartsWith(faceText, StringComparison.InvariantCultureIgnoreCase));
             if (string.IsNullOrEmpty(face))
             {
                 actor.OutputHandler.Send(
@@ -208,7 +259,7 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
             faceIndex = _faces.IndexOf(face);
         }
 
-        switch (command.PopSpeech().ToLowerInvariant())
+        switch (weightFirst ? "weight" : command.PopSpeech().ToLowerInvariant())
         {
             case "weight":
             case "probability":
@@ -251,15 +302,23 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
             return false;
         }
 
-        if (!NumberUtilities.TryParsePercentage(command.PopSpeech(), out double value))
+        if (!NumberUtilities.TryParsePercentage(command.PopSpeech(), out double value) ||
+            !double.IsFinite(value) || value < 0.0)
         {
-            actor.OutputHandler.Send("That is not a valid percentage.");
+            actor.OutputHandler.Send("Use a non-negative, finite percentage for the face weight.");
+            return false;
+        }
+
+        var total = _faceProbabilities.Where(x => x.Key != faceIndex).Sum(x => x.Value) + value;
+        if (!double.IsFinite(total) || total <= 0.0)
+        {
+            actor.OutputHandler.Send("The die must have a finite total weight and at least one possible result.");
             return false;
         }
 
         _faceProbabilities[faceIndex] = value;
         actor.OutputHandler.Send(
-            $"The probability (relative to a fair dice) of rolling {face.ColourValue()} is now {value.ToString("P0", actor).ColourValue()}.");
+            $"The relative weight of {face.ColourValue()} is now {value.ToString("P0", actor).ColourValue()}.");
         Changed = true;
         return true;
     }
@@ -380,8 +439,19 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
             index = _faces.IndexOf(face);
         }
 
+        if (!_faceProbabilities.Any(x => x.Key != index && x.Value > 0.0))
+        {
+            actor.OutputHandler.Send("The die must retain at least one possible result.");
+            return false;
+        }
+
         _faces.RemoveAt(index);
-        _faceProbabilities.Remove(index);
+        for (var i = index; i < _faces.Count; i++)
+        {
+            _faceProbabilities[i] = _faceProbabilities[i + 1];
+        }
+
+        _faceProbabilities.Remove(_faces.Count);
         Changed = true;
         actor.OutputHandler.Send($"You remove the {face.ColourValue()} face from this die.");
         return true;
@@ -409,18 +479,19 @@ public class DiceGameItemComponentProto : GameItemComponentProto, IDicePrototype
         List<string> faceWeights = new();
         for (int i = 0; i < _faces.Count; i++)
         {
-            faceWeights.Add(FaceProbabilities[i].ToString("P0").ColourValue());
+            faceWeights.Add(FaceProbabilities[i].ToString("P0", actor).ColourValue());
         }
 
-        return string.Format(actor, "{0} (#{1:N0}r{2:N0}, {3})\r\n\r\nThis is a die with the faces {4}. {5}",
+        return string.Format(actor, "{0} (#{1:N0}r{2:N0}, {3})\r\n\r\nDice per item: {6}\r\nFaces: {4}. {5}",
             "Dice Game Item Component".Colour(Telnet.Cyan),
             Id,
             RevisionNumber,
             Name,
             Faces.Select(x => x.ColourValue()).ListToString(),
-            FaceProbabilities.All(x => x.Value == 1.0)
-                ? "It is a fair die with equal probabilities of any result."
-                : $"It has the following weights for its faces: {faceWeights.ListToString()}"
+            IsFair
+                ? "All faces have equal weight."
+                : $"The face weights are {faceWeights.ListToString()}.",
+            DicePerItem.ToString("N0", actor).ColourValue()
         );
     }
 }

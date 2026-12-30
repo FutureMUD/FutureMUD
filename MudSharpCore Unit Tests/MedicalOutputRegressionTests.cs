@@ -41,7 +41,7 @@ public class MedicalOutputRegressionTests
 		var fracture = File.ReadAllText(GetSourcePath("MudSharpCore", "Health", "Wounds", "BoneFracture.cs"));
 
 		Assert.IsFalse(healthModule.Contains("can't see any wounds of", StringComparison.Ordinal));
-		StringAssert.Contains(healthModule, "@ begin|begins tending to @'s wounds.");
+		StringAssert.Contains(healthModule, "@ begin|begins tending to $1=0's wounds.");
 		StringAssert.Contains(cleaning, "You require antiseptics to clean your wounds any further.");
 		StringAssert.Contains(ivBag, "{LiquidMixture.ColouredLiquidDescription} begins to flow into @");
 		StringAssert.Contains(wearable, "Profiles.Select(x => x.DesignedBody).Distinct()");

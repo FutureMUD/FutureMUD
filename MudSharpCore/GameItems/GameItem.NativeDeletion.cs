@@ -17,6 +17,13 @@ namespace MudSharp.GameItems;
 public partial class GameItem
 {
 	internal bool NativeDeletionInProgress => _nativeDeletionStarted || _nativeRowDeleted;
+
+	// An unattended pass has no authority to run arbitrary deletion observers, release escrow
+	// or resume an interrupted teardown. Ordinary player-driven deletion has its own lifecycle.
+	internal bool HasMaintenanceHold => _id == 0 || IsTemporaryCopy || HasSupersedingInstance ||
+		_nativeDeletionCheckpointed || NativeDeletionInProgress || _notifyingDeletionObservers || _deletingNative ||
+		_deletionObserversNotified || _deletionObserverFailure is not null || HasDeletionObservers ||
+		InAuctionEscrow() || Hooks.Any() || _wounds.Count != 0;
 	private bool _nativeDeletionCheckpointed;
 	private bool _nativeDeletionReleased;
 	private Exception? _nativeDeletionTeardownFailure;

@@ -252,6 +252,10 @@ Again, the choices you make here can be fixed later so don't stress it too great
                         new TraitExpression { Name = $"{check.DescribeEnum(true)}", Expression = "variable*5" }, 3,
                         Difficulty.Automatic);
                     continue;
+                case CheckType.CommercialExamination:
+                case CheckType.CommercialFalsification:
+                    AddCheck(check, new TraitExpression { Expression = "variable" }, 1, Difficulty.Impossible);
+                    continue;
                 case CheckType.GenericSkillCheck:
                     AddCheck(check,
                         new TraitExpression { Name = $"{check.DescribeEnum(true)}", Expression = "variable" }, 3,
@@ -434,6 +438,11 @@ Again, the choices you make here can be fixed later so don't stress it too great
                         Difficulty.Impossible);
                     break;
 
+				case CheckType.CommercialAppraisalCheck:
+					if (!context.Checks.Any(x => x.Type == (int)check))
+						AddCheck(check, new TraitExpression { Name = "Commercial Appraisal Check Formula", Expression = CommercialAppraisalDefaults.Formula }, 1,
+							Difficulty.Impossible);
+					break;
                 case CheckType.MeleeWeaponCheck:
                 case CheckType.ThrownWeaponCheck:
                 case CheckType.AimRangedWeapon:

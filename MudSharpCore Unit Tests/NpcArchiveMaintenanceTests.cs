@@ -3,15 +3,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Body;
 using MudSharp.Character;
-using MudSharp.Commands.Modules;
+using MudSharp.Framework.Scheduling;
+using MudSharp.GameItems;
+using MudSharp.GameItems.Interfaces;
 using MudSharp.Framework;
 using MudSharp.Magic;
 using MudSharp.NPC;
+using MudSharp.NPC.AI.Groups;
 
 namespace MudSharp_Unit_Tests;
 
@@ -26,9 +28,7 @@ public class NpcArchiveMaintenanceTests
 
 	private static bool TryArchive(IFuturemud world, IReadOnlyList<SpellOwnedLifecycle> lifecycles, long? bodyId, out string diagnostic)
 	{
-		object?[] args = [world, 123L, bodyId, lifecycles, Now, null];
-		var result = (bool)typeof(ImplementorModule).GetMethod("TryArchiveMaintenanceNpc", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, args)!;
-		diagnostic = (string)args[5]!; return result;
+		return RemainsMaintenance.TryArchiveMaintenanceNpc(world, 123, bodyId, lifecycles, Now, out diagnostic);
 	}
 
 	[TestMethod]
@@ -100,33 +100,36 @@ public class NpcArchiveMaintenanceTests
 	}
 
 	[TestMethod]
-	public void CleanupAllPCsLoaded_NormalCompletion_QuitsEveryTemporaryPcAndResumesStatistics()
+	public void LoadedRemainsOwners_CollectsSeveredPartIdentitiesWithoutLoadingOfflineCharacters()
 	{
-		var statistics = new Mock<IGameStatistics>(); statistics.SetupProperty(x => x.RecordPlayersPaused, true);
-		var world = new Mock<IFuturemud>(); world.SetupGet(x => x.GameStatistics).Returns(statistics.Object);
-		var first = new Mock<ICharacter>(); var second = new Mock<ICharacter>();
-		first.Setup(x => x.Quit(true)).Returns(true); second.Setup(x => x.Quit(true)).Returns(true);
-		Cleanup(world.Object, [first.Object, second.Object]);
-		first.Verify(x => x.Quit(true), Times.Once); second.Verify(x => x.Quit(true), Times.Once);
-		Assert.IsFalse(statistics.Object.RecordPlayersPaused);
+		var part = Mock.Of<ISeveredBodypart>(x => x.OriginalCharacterId == 123);
+		var item = new Mock<IGameItem>();
+		item.SetupGet(x => x.Id).Returns(1);
+		item.Setup(x => x.GetItemType<ISeveredBodypart>()).Returns(part);
+		var world = new Mock<IFuturemud>(MockBehavior.Strict);
+		world.SetupGet(x => x.Items).Returns(new All<IGameItem> { item.Object });
+		Assert.IsTrue(RemainsMaintenance.LoadedRemainsOwners(world.Object).SetEquals([123L]));
+		world.Verify(x => x.TryGetCharacter(It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
+		world.VerifyGet(x => x.GameStatistics, Times.Never);
 	}
 
 	[TestMethod]
-	[DataRow(false)]
-	[DataRow(true)]
-	public void CleanupAllPCsLoaded_QuitFailure_AttemptsRemainingPcResumesStatisticsAndReportsFailure(bool throws)
+	public void HasRuntimeDependants_LiveGuardAssignmentBeforeCacheUpdateRetainsTarget()
 	{
-		var statistics = new Mock<IGameStatistics>(); statistics.SetupProperty(x => x.RecordPlayersPaused, true);
-		var world = new Mock<IFuturemud>(); world.SetupGet(x => x.GameStatistics).Returns(statistics.Object);
-		var failed = new Mock<ICharacter>(); var other = new Mock<ICharacter>(); other.Setup(x => x.Quit(true)).Returns(true);
-		if (throws) failed.Setup(x => x.Quit(true)).Throws(new InvalidOperationException("quit fault"));
-		else failed.Setup(x => x.Quit(true)).Returns(false);
-		var error = Assert.ThrowsExactly<TargetInvocationException>(() => Cleanup(world.Object, [failed.Object, other.Object]));
-		Assert.IsInstanceOfType(error.InnerException, typeof(AggregateException));
-		Assert.AreEqual(1, ((AggregateException)error.InnerException!).InnerExceptions.Count);
-		other.Verify(x => x.Quit(true), Times.Once); Assert.IsFalse(statistics.Object.RecordPlayersPaused);
+		var world = new Mock<IFuturemud>();
+		var target = new Mock<ICharacter>();
+		target.SetupGet(x => x.Id).Returns(123);
+		target.SetupGet(x => x.Gameworld).Returns(world.Object);
+		var guard = Mock.Of<INPC>(x => x.Id == 456 && x.BodyguardingCharacterID == 123L);
+		world.SetupGet(x => x.NPCs).Returns(new All<ICharacter> { guard });
+		world.SetupGet(x => x.Characters).Returns(new All<ICharacter>());
+		world.SetupGet(x => x.Actors).Returns(new All<ICharacter>());
+		world.SetupGet(x => x.CachedActors).Returns(new All<ICharacter>());
+		world.SetupGet(x => x.Bodies).Returns(new All<IBody>());
+		world.SetupGet(x => x.GroupAIs).Returns(new All<IGroupAI>());
+		world.SetupGet(x => x.CachedBodyguards).Returns([]);
+		Assert.IsTrue(CharacterArchiveService.HasRuntimeDependants(target.Object));
+		Mock.Get(guard).SetupGet(x => x.BodyguardingCharacterID).Returns((long?)null);
+		Assert.IsFalse(CharacterArchiveService.HasRuntimeDependants(target.Object));
 	}
-
-	private static void Cleanup(IFuturemud world, IReadOnlyList<ICharacter> pcs) =>
-		typeof(ImplementorModule).GetMethod("CleanupAllPCsLoaded", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [world, pcs]);
 }

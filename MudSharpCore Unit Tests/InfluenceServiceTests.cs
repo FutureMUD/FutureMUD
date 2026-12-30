@@ -4,10 +4,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Accounts;
 using MudSharp.Body;
 using MudSharp.Character;
+using MudSharp.Commands.Modules;
 using MudSharp.Construction;
+using MudSharp.Construction.Boundary;
 using MudSharp.Database;
+using MudSharp.Effects;
+using MudSharp.Effects.Interfaces;
 using MudSharp.Form.Material;
 using MudSharp.Framework;
 using MudSharp.Framework.Revision;
@@ -18,6 +23,10 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Health;
+using MudSharp.Magic;
+using MudSharp.Magic.Powers;
+using MudSharp.Movement;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Influences;
 using MudSharp.Work.Agriculture;
@@ -77,8 +86,9 @@ public class InfluenceServiceTests
 		public InfluenceService.Scale Scale => Runtime.Find("test")!;
 		public FuturemudDatabaseContext Open() => new(_options);
 
-		public Fixture()
+		public Fixture(bool registry = false)
 		{
+			if (registry) World.As<IInfluenceMinistryRegistry>();
 			_options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
 				.UseInMemoryDatabase(Guid.NewGuid().ToString())
 				.AddInterceptors(_fault)
@@ -546,6 +556,524 @@ public class InfluenceServiceTests
 		Assert.IsFalse(f.Runtime.Complete(expired!).Success);
 		Assert.AreEqual(90m, f.Read().Earned);
 		Assert.AreEqual(-40m, f.Read(traveller).Exposure);
+	}
+
+	[TestMethod]
+	public void Surety_DiscoveryIsRequiredOnListingRequestAndFinalConsent()
+	{
+		using var f = new Fixture();
+		var open = false;
+		var gate = new Mock<IFutureProg>();
+		gate.SetupGet(x => x.Id).Returns(41);
+		gate.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		gate.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
+		gate.Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Returns(() => open);
+		var progs = new All<IFutureProg>();
+		progs.Add(gate.Object);
+		f.World.SetupGet(x => x.FutureProgs).Returns(progs);
+		var rules = InfluenceTemplates.Load("sanctity");
+		var school = Mock.Of<IMagicSchool>(x => x.Id == 5);
+		f.World.Setup(x => x.MagicSchools.Get(5)).Returns(school);
+		var capability = Mock.Of<IMagicCapability>(x => x.School == school);
+		var trained = false;
+		Mock.Get(f.Subject).SetupGet(x => x.Capabilities).Returns(() => trained ? [capability] : []);
+		rules.Rites["surety"] = rules.Rites["surety"] with { AccessProgId = 41, SchoolId = 5 };
+		var patient = f.AddActor(102);
+		f.Start(rules);
+		f.Set(f.Subject, 85, 0);
+		f.Set(patient, 0, -20);
+		bool Listed() => f.Runtime.KnownRites(f.Scale, f.Subject).Any(line => line.Contains("surety"));
+		InfluenceResult Offer(out InfluenceService.Request? request) =>
+			f.Runtime.RequestRite(f.Scale, "surety", f.Subject, patient, null, null, out request);
+
+		Assert.IsFalse(Listed());
+		Assert.IsFalse(Offer(out _).Success);
+		open = true;
+		Assert.IsFalse(Listed());
+		Assert.IsFalse(Offer(out _).Success);
+		trained = true;
+		Assert.AreEqual("surety", f.Runtime.SchoolRites(f.Subject, 5).Single().Key);
+		Assert.IsEmpty(f.Runtime.SchoolRites(f.Subject, 6));
+		Assert.IsTrue(Listed());
+		var proposed = Offer(out var first);
+		Assert.IsTrue(proposed.Success, proposed.Message);
+		open = false;
+		Assert.IsFalse(f.Runtime.Complete(first!).Success);
+		Assert.AreEqual(85m, f.Read().Earned);
+		Assert.AreEqual(-20m, f.Read(patient).Exposure);
+		open = true;
+		Assert.IsTrue(Offer(out var interrupted).Success);
+		trained = false;
+		Assert.IsFalse(f.Runtime.Complete(interrupted!).Success);
+		trained = true;
+		Assert.IsTrue(Offer(out var second).Success);
+		Assert.IsTrue(f.Runtime.Complete(second!).Success);
+		Assert.IsTrue(f.Runtime.Complete(second!).Replay);
+		Assert.AreEqual(70m, f.Read().Earned);
+		Assert.AreEqual(-5m, f.Read(patient).Exposure);
+	}
+
+	private static void InstallMinistries(Fixture f, Func<bool> ordained)
+	{
+		var gate = new Mock<IFutureProg>();
+		gate.SetupGet(x => x.Id).Returns(41);
+		gate.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		gate.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
+		gate.Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Returns(() => ordained());
+		var progs = new All<IFutureProg>();
+		progs.Add(gate.Object);
+		f.World.SetupGet(x => x.FutureProgs).Returns(progs);
+		var schools = new All<IMagicSchool>();
+		schools.Add(Mock.Of<IMagicSchool>(x => x.Id == 5 && x.SchoolVerb == "office"));
+		f.World.SetupGet(x => x.MagicSchools).Returns(schools);
+		Mock.Get(f.Subject).SetupGet(x => x.Controller).Returns(Mock.Of<IController>());
+		var definition = InfluenceTemplates.Load("sanctity");
+		definition.Rites["attend"] = new InfluenceRite(InfluenceRiteKind.CharacterMinistry, "Attend a person.",
+			SchoolId: 5, AccessProgId: 41, DurationSeconds: 30);
+		definition.Rites["remember"] = new InfluenceRite(InfluenceRiteKind.ItemMinistry, "Remember the dead.",
+			SchoolId: 5, AccessProgId: 41, DurationSeconds: 60);
+		f.Start(definition);
+	}
+
+	[TestMethod]
+	public void Ministry_BoundPowersStayOutOfBothLegacyListsAndDoNotGrantSchoolAccess()
+	{
+		using var f = new Fixture(registry: true);
+		InstallMinistries(f, () => true);
+		var powers = new All<IMagicPower>();
+		f.World.SetupGet(x => x.MagicPowers).Returns(powers);
+		void Bind(long id, string key) => powers.Add(MagicPowerFactory.LoadPower(new MudSharp.Models.MagicPower
+		{
+			Id = id, MagicSchoolId = 5, PowerModel = "ministry", Name = key,
+			Definition = $"""
+			<Definition><ScaleId>{f.Scale.Row.Id}</ScaleId><Rite>{key}</Rite>
+			<CanInvokePowerProg>0</CanInvokePowerProg><WhyCantInvokePowerProg>0</WhyCantInvokePowerProg>
+			</Definition>
+			"""
+		}, f.World.Object));
+
+		Bind(7, "attend");
+		Assert.AreEqual("remember", f.Runtime.SchoolRites(f.Subject, 5).Single().Key);
+		Assert.IsTrue(f.Runtime.KnownRites(f.Scale, f.Subject).Any(x => x.Contains("remember")));
+		Assert.IsFalse(f.Runtime.KnownRites(f.Scale, f.Subject).Any(x => x.Contains("attend")));
+		Assert.IsTrue(MagicModule.MagicFilterFunction(f.Subject, "office"));
+
+		Bind(8, "remember");
+		Assert.IsEmpty(f.Runtime.SchoolRites(f.Subject, 5));
+		Assert.IsFalse(f.Runtime.KnownRites(f.Scale, f.Subject).Any(x => x.Contains("remember")));
+		Assert.IsFalse(MagicModule.MagicFilterFunction(f.Subject, "office"));
+	}
+
+	[TestMethod]
+	public void Ministry_WithoutRegistry_DoesNotExposeAnUnfulfillableRite()
+	{
+		using var f = new Fixture();
+		InstallMinistries(f, () => true);
+		Assert.IsEmpty(f.Runtime.SchoolRites(f.Subject, 5));
+		Assert.IsFalse(f.Runtime.PrepareMinistry(f.Scale, f.Subject, "attend", f.AddActor(102), out _).Success);
+		Assert.IsFalse(f.Runtime.KnownRites(f.Scale, f.Subject).Any(x => x.Contains("remember")));
+	}
+
+	[TestMethod]
+	[DataRow("stop", 0)]
+	[DataRow("unconscious", 0)]
+	[DataRow("lost access", 0)]
+	[DataRow("finish", 1)]
+	[DataRow("late", 1)]
+	public void Ministry_StepsShareOneInterruptibleActionWithTheOriginalDeadline(string ending, int completions)
+	{
+		using var f = new Fixture(registry: true);
+		var ordained = true;
+		InstallMinistries(f, () => ordained);
+		var patient = f.AddActor(102);
+		var priest = Mock.Get(f.Subject);
+		priest.Setup(x => x.TargetActor("patient", PerceiveIgnoreFlags.None)).Returns(patient);
+		priest.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		var registry = f.World.As<IInfluenceMinistryRegistry>();
+		var episode = "patient/102/crisis/A";
+		var reason = "";
+		registry.Setup(x => x.TryBegin(f.Subject, "attend", patient, out episode, out reason)).Returns(true);
+		registry.Setup(x => x.TryComplete(f.Subject, "attend", patient, episode, It.IsAny<string>(), out reason))
+			.Returns(true);
+		IEffect? active = null;
+		var scheduler = new Mock<IEffectScheduler>();
+		f.World.SetupGet(x => x.EffectScheduler).Returns(scheduler.Object);
+		var timers = new List<IEffectSchedule>();
+		scheduler.Setup(x => x.AddSchedule(It.IsAny<IEffectSchedule>())).Callback<IEffectSchedule>(timers.Add);
+		priest.Setup(x => x.AddEffect(It.IsAny<IEffect>(), TimeSpan.FromSeconds(8)))
+			.Callback<IEffect, TimeSpan>((effect, _) => active = effect);
+		priest.Setup(x => x.RemoveEffect(It.IsAny<IEffect>(), It.IsAny<bool>()))
+			.Callback<IEffect, bool>((effect, interrupt) =>
+			{
+				Assert.AreSame(active, effect);
+				active = null;
+				if (interrupt) effect.RemovalEffect();
+				((IEffectRemovalNotification)effect).OnRemovedFromOwner();
+			});
+		var echoes = new MinistryEchoes("@ bow|bows to $1.", "@ nod|nods.", "@ pause|pauses.",
+			[new(8, "@ wait|waits."), new(18, "@ turn|turns to $1.")]);
+		var start = f.Runtime.BeginMinistry(f.Scale, f.Subject, "attend", "patient", echoes: echoes);
+		Assert.IsTrue(start.Success, start.Message);
+		Assert.AreEqual(string.Empty, start.Message);
+		var action = active;
+		Assert.IsNotNull(action);
+		Assert.IsTrue(((IActionEffect)action).HasOwnStopEmote);
+		f.Elapse(TimeSpan.FromSeconds(ending == "late" ? 23 : 10), false);
+		action.ExpireEffect();
+		Assert.AreSame(action, timers.Single().Effect);
+		Assert.AreEqual(TimeSpan.FromSeconds(ending == "late" ? 7 : 8), timers.Single().Duration);
+		Assert.IsEmpty(registry.Invocations.Where(x => x.Method.Name == "TryComplete"));
+		if (ending == "unconscious")
+		{
+			priest.SetupGet(x => x.State).Returns(CharacterState.Unconscious);
+			Assert.IsFalse(((IActionEffect)action).HasOwnStopEmote);
+			priest.Raise(x => x.OnStateChanged += null, f.Subject);
+		}
+		else if (ending == "stop")
+		{
+			f.Subject.RemoveEffect(action);
+			action.CancelEffect();
+		}
+		else if (ending != "late")
+		{
+			ordained = ending != "lost access";
+			f.Elapse(TimeSpan.FromSeconds(8), false);
+			timers[0].Fire();
+			if (ordained) Assert.AreEqual(TimeSpan.FromSeconds(12), timers[1].Duration);
+		}
+		if (completions == 0) Assert.IsNull(active);
+		f.Elapse(TimeSpan.FromSeconds(30), false);
+		timers[^1].Fire();
+		action.ExpireEffect();
+		Assert.IsNull(active);
+		Assert.HasCount(completions, registry.Invocations.Where(x => x.Method.Name == "TryComplete").ToList());
+	}
+
+	[TestMethod]
+	public void Ministry_OfficeAloneCanAttendAnUnconsciousPatient_OnlyCompletionMarksThatCase()
+	{
+		using var f = new Fixture(registry: true);
+		var ordained = false;
+		InstallMinistries(f, () => ordained);
+		var patient = f.AddActor(102);
+		Mock.Get(patient).SetupGet(x => x.State).Returns(CharacterState.Unconscious);
+		var registry = f.World.As<IInfluenceMinistryRegistry>();
+		var episode = "patient/102/crisis/A";
+		var reason = "No longer eligible.";
+		registry.Setup(x => x.TryBegin(f.Subject, "attend", patient, out episode, out reason)).Returns(true);
+		registry.Setup(x => x.TryComplete(f.Subject, "attend", patient, episode,
+			It.Is<string>(id => !string.IsNullOrWhiteSpace(id)), out reason)).Returns(true);
+		InfluenceResult Begin(out Func<InfluenceResult>? finish) =>
+			f.Runtime.PrepareMinistry(f.Scale, f.Subject, "attend", patient, out finish);
+		Assert.IsFalse(Begin(out _).Success);
+		Assert.IsEmpty(f.Runtime.SchoolRites(f.Subject, 5));
+		ordained = true;
+		Assert.AreEqual(2, f.Runtime.SchoolRites(f.Subject, 5).Count());
+		Assert.IsEmpty(f.Subject.Capabilities);
+		Assert.IsFalse(f.Runtime.RequestRite(f.Scale, "attend", f.Subject, patient, null, null, out _).Success);
+		Assert.IsFalse(f.Runtime.PrepareMinistry(f.Scale, f.Subject, "attend", f.Subject, out _).Success);
+		Assert.IsFalse(f.Runtime.PrepareMinistry(f.Scale, f.Subject, "remember", patient, out _).Success);
+		Assert.IsEmpty(registry.Invocations.Where(x => x.Method.Name == "TryBegin"));
+		var powerAllowed = false;
+		bool Allowed(IPerceivable target) => ReferenceEquals(target, patient) && powerAllowed;
+		Assert.IsFalse(f.Runtime.PrepareMinistry(f.Scale, f.Subject, "attend", patient, out _, Allowed).Success);
+		Assert.IsEmpty(registry.Invocations.Where(x => x.Method.Name == "TryBegin"));
+		powerAllowed = true;
+		Assert.IsTrue(f.Runtime.PrepareMinistry(f.Scale, f.Subject, "attend", patient, out var blocked, Allowed).Success);
+		powerAllowed = false;
+		Assert.IsFalse(blocked!().Success);
+		Assert.IsEmpty(registry.Invocations.Where(x => x.Method.Name == "TryComplete"));
+		Assert.IsTrue(Begin(out var suspended).Success);
+		ordained = false;
+		Assert.IsFalse(suspended!().Success);
+		ordained = true;
+		Assert.IsTrue(Begin(out var departed).Success);
+		f.Move(patient, f.AddSite(2));
+		f.Move(patient, f.Room);
+		Assert.IsFalse(departed!().Success);
+		Assert.IsTrue(Begin(out var current).Success);
+		Assert.IsEmpty(registry.Invocations.Where(x => x.Method.Name == "TryComplete"));
+		Assert.IsTrue(current!().Success);
+		Assert.IsFalse(current().Success);
+		registry.Verify(x => x.TryComplete(f.Subject, "attend", patient, episode, It.IsAny<string>(), out reason),
+			Times.Once);
+		Assert.AreEqual(0m, f.Read().Earned);
+	}
+
+	[TestMethod]
+	public void Ministry_RemainsMustStayInReach_AndTheRegistryCanRejectAnExpiredCase()
+	{
+		using var f = new Fixture(registry: true);
+		InstallMinistries(f, () => true);
+		var remains = Mock.Of<IGameItem>(x => x.Id == 37 && x.Location == f.Room);
+		Mock.Get(f.Room).SetupGet(x => x.GameItems).Returns([remains]);
+		var registry = f.World.As<IInfluenceMinistryRegistry>();
+		var episode = "interment-17";
+		var reason = "The case has changed.";
+		registry.Setup(x => x.TryBegin(f.Subject, "remember", remains, out episode, out reason)).Returns(true);
+		registry.Setup(x => x.TryComplete(f.Subject, "remember", remains, episode, It.IsAny<string>(), out reason))
+			.Returns(false);
+		InfluenceResult Begin(out Func<InfluenceResult>? finish) =>
+			f.Runtime.PrepareMinistry(f.Scale, f.Subject, "remember", remains, out finish);
+		Assert.IsTrue(Begin(out var missing).Success);
+		Mock.Get(f.Room).SetupGet(x => x.GameItems).Returns([]);
+		Assert.IsFalse(missing!().Success);
+		Mock.Get(f.Room).SetupGet(x => x.GameItems).Returns([remains]);
+		Assert.IsTrue(Begin(out var expired).Success);
+		var refused = expired!();
+		Assert.IsFalse(refused.Success);
+		Assert.AreEqual(reason, refused.Message);
+		registry.Verify(x => x.TryComplete(f.Subject, "remember", remains, episode, It.IsAny<string>(), out reason),
+			Times.Once);
+		registry.Verify(x => x.TryBegin(f.Subject, "remember", remains, out episode, out reason), Times.Exactly(2));
+	}
+
+	private static (IGameItem Item, IGameItem Receiver, Mock<IOutputHandler> Output) InstallDelivery(Fixture f)
+	{
+		var definition = new InfluenceDevotion(7, 3, 86400);
+		definition.Deliveries[42] = new ServiceDelivery(900, [1], new() { [600] = 1 }, 1, 1800,
+			"The store takes the delivery.", MakerOnly: true);
+		var resource = Mock.Of<IMagicResource>(x => x.Id == 7 && x.IsServiceReserve &&
+			x.ResourceCap(f.Subject) == 12);
+		f.World.Setup(x => x.MagicResources.Get(7)).Returns(resource);
+		f.World.Setup(x => x.Crafts.Get(42)).Returns(Mock.Of<ICraft>(x => x.Id == 42));
+		f.World.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
+		var product = Mock.Of<IGameItemProto>(x => x.Id == 900);
+		f.World.Setup(x => x.ItemProtos.Get(900)).Returns(product);
+		var receiver = Mock.Of<IGameItem>(x => x.Id == 600 && x.Location == f.Room);
+		var item = Mock.Of<IGameItem>(x => x.Id == 21 && x.Prototype == product && x.ContainedIn == receiver);
+		var output = new Mock<IOutputHandler>();
+		Mock.Get(f.Subject).SetupGet(x => x.OutputHandler).Returns(output.Object);
+		f.Start(InfluenceTemplates.Load("sanctity") with { Devotion = definition });
+		return (item, receiver, output);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void Delivery_InterruptedRecord_DoesNotInterruptHandlingOrPublishCredit(bool duringIssue)
+	{
+		using var f = new Fixture();
+		var (item, receiver, output) = InstallDelivery(f);
+		if (duringIssue) f.InterruptNextSave();
+		f.Runtime.RecordProducts(42, f.Subject, [item]);
+		if (!duringIssue) f.InterruptNextSave();
+		f.Runtime.ReceiveDelivery(f.Subject, item, receiver);
+		Assert.IsTrue(f.Scale.NeedsRepair);
+		Assert.AreSame(receiver, item.ContainedIn);
+		f.Runtime.ReceiveDelivery(f.Subject, item, receiver);
+		using var db = f.Open();
+		Assert.AreEqual(duringIssue ? 0 : 1, db.InfluenceReceipts.Count(x => x.Kind == "issue"));
+		Assert.IsFalse(db.CharactersMagicResources.Any());
+		Assert.IsFalse(db.InfluenceReceipts.Any(x => x.Kind == "service" || x.Kind == "completion"));
+		output.Verify(x => x.Send("The store takes the delivery.", It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void Delivery_RequiresTheIssuedItemAtTheRightStore_AndSurvivesLostAcknowledgement()
+	{
+		using var f = new Fixture();
+		var (item, receiver, output) = InstallDelivery(f);
+		var other = Mock.Of<IGameItem>(x => x.Id == 601 && x.Location == f.Room);
+		var work = new InfluenceWork(InfluenceWorkKind.Craft, 42, f.Room, f.Subject, Starting: true);
+		Assert.IsTrue(f.Runtime.CheckWork(work).Allowed);
+		Assert.IsFalse(f.Runtime.CheckWork(work with { Site = f.AddSite(4) }).Allowed);
+		var visitor = f.AddActor(102);
+		f.Runtime.ReceiveDelivery(f.Subject, item, receiver);
+		Assert.IsFalse(f.Runtime.HasServed(f.Subject, "test"));
+		f.Runtime.RecordProducts(42, f.Subject, [item]);
+		f.Runtime.ReceiveDelivery(visitor, item, receiver);
+		f.Runtime.ReceiveDelivery(f.Subject, item, other);
+		Assert.IsFalse(f.Runtime.HasServed(visitor, "test"));
+		Assert.IsFalse(f.Runtime.HasServed(f.Subject, "test"));
+		f.LoseNextAcknowledgement();
+		f.Runtime.ReceiveDelivery(f.Subject, item, receiver);
+		Assert.IsTrue(f.Runtime.HasServed(f.Subject, "test"));
+		f.Restart();
+		Assert.IsTrue(f.Runtime.HasServed(f.Subject, "test"));
+		Assert.IsFalse(f.Runtime.CheckWork(work).Allowed);
+		f.Runtime.ReceiveDelivery(f.Subject, item, receiver);
+		f.Elapse(TimeSpan.FromMinutes(31));
+		Assert.IsTrue(f.Runtime.CheckWork(work).Allowed);
+		f.Runtime.ReceiveDelivery(f.Subject, item, receiver);
+		using var db = f.Open();
+		Assert.AreEqual(1.0, db.CharactersMagicResources.Single().Amount);
+		Assert.AreEqual(1, db.InfluenceReceipts.Count(x => x.Kind == "service"));
+		Assert.AreEqual(1, db.InfluenceReceipts.Count(x => x.Kind == "completion"));
+		output.Verify(x => x.Send("The store takes the delivery.", It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+	}
+
+	[TestMethod]
+	public void Hazard_CarriedAcrossTheBoundary_CreditsTheWholePartyOnceAfterRealArrival()
+	{
+		using var f = new Fixture();
+		var rules = new InfluenceDevotion(7, 3, 86400)
+		{
+			Rescue = new ServiceRescue(-40, 0, WoundSeverity.Moderate, 3600, 86400, 3, "You reach safety.")
+		};
+		var resource = new Mock<IMagicResource>();
+		resource.SetupGet(x => x.Id).Returns(7);
+		resource.SetupGet(x => x.IsServiceReserve).Returns(true);
+		resource.Setup(x => x.ResourceCap(It.IsAny<IHaveMagicResource>())).Returns(12);
+		f.World.Setup(x => x.MagicResources.Get(7)).Returns(resource.Object);
+		f.Start(InfluenceTemplates.Load("sanctity") with { Devotion = rules });
+		var road = f.AddSite(2);
+		var refuge = f.AddSite(3);
+		f.Assign(f.Room, -90);
+		f.Assign(road, -35);
+		f.Assign(refuge, 15);
+		var helper = f.AddActor(102);
+		var casualty = f.AddActor(103, false);
+		var bystander = f.AddActor(104);
+		foreach (var worker in new[] { f.Subject, helper, bystander })
+		{
+			var mock = Mock.Get(worker);
+			mock.SetupGet(x => x.Controller).Returns(Mock.Of<IController>());
+			mock.SetupGet(x => x.Account).Returns(Mock.Of<IAccount>(x => x.Id == worker.Id));
+			mock.SetupGet(x => x.Identity).Returns(Mock.Of<ICharacterIdentity>(x =>
+				x.Id == worker.Id && x.FocusedInstance == Mock.Of<ICharacterInstance>()));
+			mock.SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		}
+		var injury = Mock.Of<IContinuousExposureWound>(x => x.Parent == casualty && x.ExposureKey == "hazard" &&
+			x.RealTimeOfWound == RuntimeClock.UtcNow.AddDays(-2) && x.Severity == WoundSeverity.Severe);
+		Mock.Get(casualty.Body).SetupGet(x => x.Wounds).Returns([injury]);
+		void Expose(ExposureSourceKind kind, WoundSeverity before = WoundSeverity.Small) =>
+			f.Runtime.RecordEnvironmentalInjury(casualty, injury, kind, before);
+		Expose(ExposureSourceKind.Splash);
+		Expose(ExposureSourceKind.Ground, WoundSeverity.Moderate);
+		Assert.IsNull(f.Runtime.Snapshot(f.Scale, casualty).State.Service?.Injury);
+		Expose(ExposureSourceKind.Ground);
+		Assert.IsNotNull(f.Runtime.Snapshot(f.Scale, casualty).State.Service?.Injury);
+		f.Runtime.Checkpoint();
+		f.Restart();
+		Assert.IsNotNull(f.Runtime.Snapshot(f.Scale, casualty).State.Service?.Injury);
+		var movers = new[] { f.Subject, helper, casualty, bystander };
+		foreach (var actor in movers) f.Move(actor, road);
+
+		var drag = new Mock<IDragging>();
+		drag.SetupGet(x => x.CharacterOwner).Returns(f.Subject);
+		drag.SetupGet(x => x.Helpers).Returns([helper, bystander]);
+		drag.SetupGet(x => x.Target).Returns(casualty);
+		var movement = new Mock<IMovement>();
+		movement.SetupGet(x => x.Exit).Returns(Mock.Of<IRoomExit>(x => x.Origin == road && x.Destination == refuge));
+		movement.SetupGet(x => x.CharacterMovers).Returns(movers);
+		movement.SetupGet(x => x.DragEffects).Returns([drag.Object]);
+		movement.SetupGet(x => x.Draggers).Returns([f.Subject]);
+		movement.SetupGet(x => x.Helpers).Returns([helper]);
+		movement.SetupGet(x => x.Targets).Returns([casualty]);
+		Assert.IsNull(f.Runtime.PrepareRescue(movement.Object), "An awake passenger is not a casualty.");
+		Mock.Get(casualty).SetupGet(x => x.State).Returns(CharacterState.Unconscious);
+		var report = f.Runtime.PrepareRescue(movement.Object);
+		Assert.IsNotNull(report);
+		report();
+		Assert.IsFalse(f.Runtime.HasServed(helper, "test"));
+		foreach (var actor in movers) f.Move(actor, refuge);
+		movement.SetupGet(x => x.Phase).Returns(MovementPhase.NewRoom);
+		movement.SetupGet(x => x.Cancelled).Returns(true);
+		report();
+		Assert.IsFalse(f.Runtime.HasServed(f.Subject, "test"));
+		movement.SetupGet(x => x.Cancelled).Returns(false);
+		f.LoseNextAcknowledgement();
+		report();
+		report();
+		Assert.IsTrue(f.Runtime.HasServed(f.Subject, "test"));
+		Assert.IsTrue(f.Runtime.HasServed(helper, "test"));
+		Assert.IsFalse(f.Runtime.HasServed(bystander, "test"));
+		Assert.IsFalse(f.Runtime.HasServed(casualty, "test"));
+		using var db = f.Open();
+		Assert.AreEqual(1, db.InfluenceReceipts.Count(x => x.Kind == "rescue"));
+		Assert.AreEqual(2, db.InfluenceReceipts.Count(x => x.Kind == "service"));
+		CollectionAssert.AreEquivalent(new long[] { 101, 102 }, db.CharactersMagicResources
+			.Where(x => x.Amount == 3).Select(x => x.CharacterId).ToArray());
+		Mock.Get(casualty).SetupGet(x => x.State).Returns(CharacterState.Awake);
+		f.Move(casualty, f.Room);
+		Expose(ExposureSourceKind.Ground);
+		Assert.IsNull(f.Runtime.Snapshot(f.Scale, casualty).State.Service?.Injury);
+	}
+
+	[TestMethod]
+	public void Contact_BurnsAtTheThresholdBeforeTreatment_AndUnaidedContactNeverCleanses()
+	{
+		using var f = new Fixture();
+		var water = Mock.Of<ILiquid>(x => x.Id == 13);
+		var vessel = f.Vessel(water, 40);
+		var resource = Mock.Of<IMagicResource>(x => x.Id == 7 && x.IsServiceReserve);
+		f.World.Setup(x => x.MagicResources.Get(7)).Returns(resource);
+		var rules = InfluenceTemplates.Load("sanctity") with
+		{
+			Devotion = new InfluenceDevotion(7, 3, 86400)
+			{
+				Contact = new ServiceContact(13, -60, 10, 4, DamageType.Eldritch, "The water burns.", Enabled: true)
+			}
+		};
+		rules.Rites["water"] = rules.Rites["water"] with { Available = true, Volume = 10, LiquidId = water.Id };
+		var received = new List<double>();
+		Mock.Get(f.Subject).SetupGet(x => x.OutputHandler).Returns(Mock.Of<IOutputHandler>());
+		var body = Mock.Get(f.Subject.Body);
+		body.SetupGet(x => x.Bodyparts).Returns([Mock.Of<IExternalBodypart>(x => x.Id == 1)]);
+		body.Setup(x => x.PassiveSufferDamage(It.IsAny<IDamage>())).Returns((IDamage d) =>
+		{
+			received.Add(d.DamageAmount);
+			return Array.Empty<IWound>();
+		});
+		f.Start(rules);
+		f.Set(f.Subject, 0, -59);
+		f.Runtime.LiquidContact(f.Subject, water.Id, 5);
+		Assert.IsEmpty(received);
+		f.Set(f.Subject, -60, 0);
+		f.Runtime.LiquidContact(f.Subject, water.Id, 5);
+		Assert.AreEqual(2.0, received.Single());
+		Assert.AreEqual(-60m, f.Read().Earned);
+		Assert.IsFalse(f.Runtime.RequestRite(f.Scale, "water", f.Subject, f.Subject, vessel, null, out _).Success);
+
+		f.Set(f.Subject, 0, -65);
+		var offer = f.Runtime.RequestRite(f.Scale, "water", f.Subject, f.Subject, vessel, null, out var request);
+		Assert.IsTrue(offer.Success, offer.Message);
+		StringAssert.Contains(f.Runtime.TreatmentPreview(request!, f.Subject), "burns");
+		Assert.AreEqual(1, received.Count);
+		Assert.IsTrue(f.Runtime.Complete(request!).Success);
+		Assert.IsTrue(f.Runtime.Complete(request!).Replay);
+		Assert.AreEqual(-55m, f.Read().Exposure);
+		CollectionAssert.AreEqual(new[] { 2.0, 4.0 }, received);
+		Assert.AreEqual(1, f.Withdrawals.Count);
+		Assert.IsTrue(f.Runtime.StopInjury(f.Scale, f.Subject.Id).Success);
+		Assert.IsFalse(f.Runtime.ReactsToLiquid(water.Id));
+		f.Restart();
+		Assert.IsFalse(f.Runtime.ReactsToLiquid(water.Id));
+		f.Set(f.Subject, 0, -65);
+		f.Runtime.LiquidContact(f.Subject, water.Id, 10);
+		Assert.AreEqual(2, received.Count);
+	}
+
+	[TestMethod]
+	public void Convert_OnlyAnOpenPrescribedVesselOfPureWater_IsChangedWithoutCreatingVolume()
+	{
+		using var f = new Fixture();
+		var water = Mock.Of<ILiquid>(x => x.Id == 13);
+		var product = Mock.Of<ILiquid>(x => x.Id == 14);
+		var item = f.Vessel(water, 0.35);
+		Mock.Get(item).SetupGet(x => x.Prototype).Returns(Mock.Of<IGameItemProto>(x => x.Id == 900));
+		f.World.Setup(x => x.Liquids.Get(14)).Returns(product);
+		var spell = new ServicePractice(11, 1, 3600, "Ready.", InputLiquidId: 13,
+			OutputLiquidId: 14, Volume: 0.05, PreparationSeconds: 60, VesselPrototypeId: 900);
+		Assert.IsFalse(InfluenceDose.Convert(f.Subject, item, spell with { VesselPrototypeId = 901 }, out _).Allowed);
+		var vessel = (LiquidContainerGameItemComponent)item.GetItemType<ILiquidContainer>();
+		Assert.IsTrue(InfluenceDose.Convert(f.Subject, item, spell, out var plan).Allowed);
+		Assert.AreEqual(13, vessel.LiquidMixture.Instances.Single().Liquid.Id);
+		using (var db = f.Open())
+		{
+			plan!.Write(db);
+			db.SaveChanges();
+		}
+		plan!.Publish();
+		plan.Notify();
+		Assert.AreEqual(0.35, vessel.LiquidVolume, 1e-9);
+		Assert.AreEqual(0.05, vessel.LiquidMixture.Instances.Single(x => x.Liquid == product).Amount, 1e-9);
+		Assert.AreEqual(0.30, vessel.LiquidMixture.Instances.Single(x => x.Liquid == water).Amount, 1e-9);
+		Assert.AreEqual(0, f.Withdrawals.Count);
+		Assert.IsFalse(InfluenceDose.Convert(f.Subject, item, spell, out _).Allowed);
+		using var fresh = f.Open();
+		Assert.ThrowsExactly<InvalidOperationException>(() => plan.Write(fresh));
 	}
 
 	[TestMethod]

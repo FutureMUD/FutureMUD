@@ -27,7 +27,7 @@ public static partial class Inventory05Stock
 		new("item", "earlymodern_military_ranged_spanning_hook_crossbow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d7cdd9779bbed14eec8a06c155647eed588f42bbd32129694b9e4f76638b6a8"),
 		new("item", "earlymodern_military_shield_rawhide_shield_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "86ba13736bdc083a7ba4ad7c73c049315b081a08b7e6168a2eb24dbf9b6d1a95"),
 		new("item", "earlymodern_military_shield_rawhide_shield_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6183961c7835af5f9d033f30f18e31de72e1212c07844c8b742c5915a91bda10"),
-		new("item", "earlymodern_military_tool_windlass", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2d1380105584436cbc76ed65d03970ae185cebbd8012c839e62b2c75227e1a6"),
+		new("item", "earlymodern_military_tool_windlass", "shared-preindustrial", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "78830dd44051fac61c82a3b092ff28528ac2331d9b47e08aca009711da7242ae"),
 		new("item", "earlymodern_military_training_practice_cutlass_sound", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "74868d7e747bff67d51ea3c724801b669edecac3fb1a205e9f6483c8b361f965"),
 		new("item", "earlymodern_military_training_practice_lance_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9997f863db3320d53408d831ee1515d5963d67821b83a5434f10abf61c7451a0"),
 		new("item", "earlymodern_military_training_practice_pike_rough", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "81cff379226e58c4cc16b20bd59907c1b31f2e3a8d53c8a27c6498724ada90c2"),

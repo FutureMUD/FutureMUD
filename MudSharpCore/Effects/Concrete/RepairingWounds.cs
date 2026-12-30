@@ -49,10 +49,10 @@ public class RepairingWounds : CharacterActionWithTarget, IAffectProximity
     public RepairingWounds(ICharacter owner, IPerceivable target, IRepairKit repairKit, bool repairWorstFirst) :
         base(owner, target)
     {
-        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is repairing damage to $1.";
-        CancelEmoteString = "@ $0|stop|stops repairing damage to $1.";
-        LDescAddendum = "repairing damage to $1";
-        ActionDescription = "reparing damage to $1";
+        WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is repairing damage to $1=0.";
+        CancelEmoteString = "@ $0|stop|stops repairing damage to $1=0.";
+        LDescAddendum = "repairing damage to $1=0";
+        ActionDescription = "repairing damage to $1=0";
         RepairKit = repairKit;
         RepairWorstFirst = repairWorstFirst;
         TotalPhases = repairKit.Echoes.Count();
@@ -109,7 +109,7 @@ public class RepairingWounds : CharacterActionWithTarget, IAffectProximity
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(
                 new Emote(
-                    "@ have|has finished repairing the damage to $1 with $2.",
+                    "@ have|has finished repairing the damage to $1=0 with $2.",
                     CharacterOwner, CharacterOwner, Target, RepairKit.Parent)));
             Owner.RemoveEffect(this, true);
             return;
@@ -155,7 +155,7 @@ public class RepairingWounds : CharacterActionWithTarget, IAffectProximity
 
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(
             new Emote(
-                "@ have|has finished repairing the damage to $1.",
+                "@ have|has finished repairing the damage to $1=0.",
                 CharacterOwner, CharacterOwner, Target)));
         Owner.RemoveEffect(this, true);
     }

@@ -32,6 +32,7 @@ The [hook types](#hook-types-and-command-handling) and [installation options](#w
 
 | What you want to build | Kind of hook | How it behaves |
 | --- | --- | --- |
+| `CharacterStartedJob` | Employee on starting an ongoing job, after any clan grant. Use the listing for the post and the job ID for this hire. | `character employee, number listingid, number jobid` |
 | A reaction to an action, a state change or a heartbeat | Ordinary event hook (`FutureProgHook`) | On its configured event it runs each attached prog with the event arguments. A Void prog is the normal choice. Its return value does not decide whether the hook handled the event. |
 | A personal verb, available wherever its user travels | Input hook (`HookOnInput`) on `SelfCommandInput` | The actor receives the input first. The prog gets the actor, verb and list of arguments. Install on the characters who should have the verb. |
 | A verb supplied by a room, another character or an item | Input hook (`HookOnInput`) on `CommandInput` | The prog also gets the object offering the command as `thing`. A portable device can take its command with it, while a room can keep a command local. |

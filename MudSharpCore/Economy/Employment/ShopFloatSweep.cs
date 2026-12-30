@@ -2,10 +2,11 @@
 
 using System.Globalization;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Shops;
 
 namespace MudSharp.Economy.Employment;
 
-/// <summary>Only a configured physical register is a source. A null account means the shop's working funds.</summary>
+/// <summary>Only a configured physical register or a trading stall is a source. A null account means the shop's working funds.</summary>
 internal sealed record ShopFloatSweep(long CurrencyId, decimal Keep, decimal Trigger, decimal? Limit, long? AccountId)
 	: IEmploymentTaskCondition
 {
@@ -42,7 +43,7 @@ internal sealed record ShopFloatSweep(long CurrencyId, decimal Keep, decimal Tri
 	internal bool TryInspect(IEmploymentHost host, out decimal balance, out decimal transfer, out string reason)
 	{
 		balance = transfer = 0M;
-		if (host is not IPermanentShop shop || CurrencyId <= 0 || CurrencyId != shop.Currency.Id ||
+		if (host is not IShop shop || CurrencyId <= 0 || CurrencyId != shop.Currency.Id ||
 		    Keep < 0M || Trigger < Keep || Limit is <= 0M || AccountId is <= 0)
 		{
 			reason = "Cannot sweep this shop. Review the currency, change reserve, trigger and transfer limit.";
@@ -56,14 +57,16 @@ internal sealed record ShopFloatSweep(long CurrencyId, decimal Keep, decimal Tri
 			return false;
 		}
 
-		var tills = shop.TillItems.ToList();
+		var tills = ShopCashSources.Registers(shop).ToList();
 		if (tills.Count == 0)
 		{
-			reason = "Cannot sweep this shop without a registered till.";
+			reason = shop is ITransientShop
+				? "Waiting for the linked stall to open for trading."
+				: "Cannot sweep this shop without a registered till.";
 			return false;
 		}
 
-		balance = EmploymentFinanceService.TillCoins(shop, tills).Sum(x => x.TotalValue);
+		balance = ShopCashSources.Coins(shop, tills).Sum(x => x.TotalValue);
 		transfer = balance > Trigger ? Math.Min(balance - Keep, Limit ?? decimal.MaxValue) : 0M;
 		reason = transfer > 0M ? string.Empty :
 			$"Till cash is at or below {shop.Currency.Describe(Trigger, CurrencyDescriptionPatternType.ShortDecimal)}.";
@@ -79,7 +82,7 @@ internal sealed record ShopFloatSweep(long CurrencyId, decimal Keep, decimal Tri
 		plan = null;
 		reason = "Cannot sweep without one valid till rule.";
 		if (goal.Configuration.Conditions?.ToArray() is not [ShopFloatSweep rule] ||
-		    context.Employer is not IPermanentShop shop ||
+		    context.Employer is not IShop shop ||
 		    !rule.TryInspect(shop, out _, out var amount, out reason) || amount <= 0M)
 		{
 			return false;

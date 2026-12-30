@@ -1,4 +1,5 @@
-﻿using MudSharp.Effects.Concrete;
+﻿using MudSharp.Economy.Civil;
+using MudSharp.Effects.Concrete;
 
 namespace MudSharp.RPG.Law;
 
@@ -16,6 +17,7 @@ public static class EnforcementCustodyHelper
 		                      .Where(x => CrimeAppliesToVisibleCriminal(x, criminal))
 		                      .Where(x => !x.HasBeenFinalised)
 		                      .Where(x => !x.BailPosted)
+		                      .Where(x => !MunicipalService.IsReleasedOnSummons(criminal.Gameworld, x))
 		                      .Where(x => x.Law.EffectiveEnforcementStrategy().IsArrestable())
 		                      .ToList();
 

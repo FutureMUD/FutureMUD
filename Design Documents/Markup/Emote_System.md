@@ -134,6 +134,8 @@ That distinction matters for groups. A grouped perceivable can be plural even wh
 
 Notes:
 
+- The first index names the target to display. The second is the comparison. With the actor in slot 0 and the patient in slot 1, use `@ bind|binds $1=0's wounds.` Self-treatment reads “You bind your own wounds.” An observer sees “A man binds his wounds.” A different patient sees “A man binds your wounds.”
+- Use an ordinary subject or subject pronoun for a separate clause such as `because #0 are|is now unconscious`. Keep the state lowercase and put the full stop after the reason.
 - `$0=1` produces reflexive-style output such as `yourself` or the target's reflexive pronoun when the two references are the same entity.
 - `$0=1's` produces reflexive possessive output such as `your own`.
 - The null-perceivable token reparses its chosen branch as a nested emote, so the branch text can itself contain normal emote tokens.
@@ -181,13 +183,21 @@ Ordinary speech commands pass their message through `LanguageOutput` separately 
 
 Current behaviour:
 
-- If language output is permitted, the speech is rendered through the source's current language and accent.
+- If language output is permitted, plain quotes use the source's current language and accent.
 - A viewer who cannot hear the source sees an inaudible-speech marker in place of an embedded spoken token. The surrounding visible action still renders.
 - If the caller uses `PermitLanguageOptions.IgnoreLanguage`, the raw quoted text is left alone.
 - If the caller uses one of the restrictive language modes, the speech becomes the relevant replacement such as muffled, choking, gasping, or clicking output.
 - If speech is forbidden with `PermitLanguageOptions.LanguageIsError`, parsing fails.
 
 The body emote API honours its `permitSpeech` flag: forbidden quoted speech rejects the emote. Gagged characters retain a muffled visual emote. Spoken events, listening devices and storyteller speech records receive words only from permitted language tokens while the speaker can currently vocalise at the emote's volume and is not gagged. Gasping, choking, muffling, babbling and other replacement tokens never emit their hidden raw words. Signed-language tokens retain their independent visual channel.
+
+### Prefer a language for one quotation
+
+Write `[lang=Old Tongue]"Peace be with you."` in a player emote or a stored emote. Put the closing bracket immediately against the opening quote. Use the full spoken language name (case insensitive) or its numeric ID. The words should be written as a listener who understands them would read them.
+
+For example, `emote says [lang=Old Tongue]"Peace be with you." and adds "Come closer."` leaves the second quotation in the speaker's current voice. A listener who understands the first phrase sees `in Old Tongue, "Peace be with you."` even on a plain text client. Hearing, language checks, partial understanding and physical speech restrictions still apply to each phrase. Speech events keep adjacent phrases in the same language and accent together and split at a change of voice.
+
+The speaker must know the requested language. For a change of language, the parser chooses the speaker's preferred usable accent or an available one they can use. Languages without configured accents can be spoken without one. If the preference cannot be met, the quote uses the current language and accent and labels that actual language. Without either voice a marked phrase is indistinct. The parser never changes `speak` or teaches a language or accent. A fixed-language emote keeps its fixed voice. The marker is for emotes only and does not set a language for ordinary `say` text.
 
 ## Culture Tokens
 

@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_household_furniture_storage_0111_service_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2cf5b6587f3fe2a45359d796bb663f18f62c663c35352cfc248b0dfc58d7028"),
 		new("item", "industrialised_household_furniture_storage_0134_economy_chair", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "955f24fb76311652b8e0aa32857944386d8c589f20e753669f960cf9ff1de5db"),
 		new("item", "industrialised_household_furniture_storage_0183_field_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "44fb71fd5c169201f192b3a8d739dc172fac3aaf87df43650092f562fe2fec04"),
 		new("item", "industrialised_household_furniture_storage_0186_field_shelf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb37929d1e5e66e1150c96f27e42a189f7659b3c346595d89e54b015ddeabe52"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_kitchen_appliances_0221_travel_grater", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce2ff6fae0015884b99bb3f6e33390b08ae69651332ed818d3ac37cc7d269b5a"),
 		new("item", "industrialised_kitchen_appliances_0222_travel_whisk", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbe5bbfbdce4d52cd03ae96b9707d74c41400d9404500c1d56bea37a02cbbc02"),
 		new("item", "industrialised_kitchen_appliances_0236_utility_stove", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c51e1925d79792acba165b863e43829daa596a89cef499cc88373842a049c24f"),
-		new("item", "industrialised_kitchen_appliances_0250_plain_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "2dca691ecbed1def49c83b9518aa3c71e3eda17d217d31a20cc6bb12e1c98417"),
 	];
 }

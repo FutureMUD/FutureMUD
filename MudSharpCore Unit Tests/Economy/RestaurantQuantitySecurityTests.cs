@@ -27,7 +27,7 @@ public class RestaurantQuantitySecurityTests
 	{
 		public Restaurant Restaurant { get; } = TestObjectFactory.CreateUninitialized<Restaurant>();
 		public Mock<IFuturemud> World { get; } = new();
-		public List<IRestaurantOrder> Orders { get; } = new();
+		public SortedDictionary<long, IRestaurantOrder> Orders { get; } = new();
 		public Mock<ICharacter> Customer { get; } = new();
 
 		public Fixture(int configuredLimit = 100)
@@ -38,7 +38,7 @@ public class RestaurantQuantitySecurityTests
 			typeof(Restaurant).GetProperty(nameof(Restaurant.IsTrading))!.SetValue(Restaurant, true);
 			Customer.SetupGet(x => x.Id).Returns(42);
 			SetField("_orders", Orders);
-			SetField("_tableSessions", new List<IRestaurantTableSession>());
+			SetField("_tableSessions", new SortedDictionary<long, IRestaurantTableSession>());
 			var requests = typeof(Restaurant).GetField("_pendingJoinRequests", BindingFlags.Instance | BindingFlags.NonPublic)!;
 			requests.SetValue(Restaurant, Activator.CreateInstance(requests.FieldType));
 			SetField("_automatedService", true);
@@ -59,7 +59,7 @@ public class RestaurantQuantitySecurityTests
 				Id = Orders.Count + 1, Quantity = quantity, Status = (int)status, OrdererCharacterId = 42,
 				AmountPaid = 20m, Price = 20m, OperationalNotes = string.Empty
 			}, Restaurant, null, null!);
-			Orders.Add(order);
+			Orders.Add(order.Id, order);
 			return order;
 		}
 	}

@@ -581,7 +581,7 @@ public class TrapModuleDefinitionTests
 
 		var implementorSource = File.ReadAllText(GetSourcePath("MudSharpCore", "Commands", "Modules", "ImplementorModule.cs"));
 		StringAssert.Contains(implementorSource, "case \"cleartraps\":");
-		StringAssert.Contains(implementorSource, "TrapModule.DeleteAllTraps(actor.Gameworld)");
+		StringAssert.Contains(implementorSource, "TrapModule.DeleteAllTraps(actor.Gameworld, targets)");
 	}
 
 	[TestMethod]

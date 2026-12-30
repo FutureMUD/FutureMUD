@@ -2,6 +2,7 @@ using MudSharp.GameItems;
 using MudSharp.Accounts;
 using MudSharp.Body;
 using MudSharp.Construction;
+using MudSharp.Economy.Civil;
 using MudSharp.Effects.Concrete;
 using MudSharp.Events;
 using MudSharp.Form.Material;
@@ -203,6 +204,7 @@ public class CorpseGameItemComponent : GameItemComponent, ICorpse, ILazyLoadDuri
 
         if (!Parent.TrueLocations.Any())
         {
+			if (DeathReturnService.IsWalkingBody(Parent)) return;
             Console.WriteLine("Corpse did not have any true location.");
             return;
         }
@@ -372,6 +374,10 @@ public class CorpseGameItemComponent : GameItemComponent, ICorpse, ILazyLoadDuri
             Changed = true;
         }
     }
+
+    // Inspection must not materialise an offline character or assign its Corpse pointer.
+    internal long OriginalCharacterId => _originalCharacterId;
+    internal bool ReferencesResolved => _originalCharacter is not null && _originalBody is not null;
 
     public long OriginalBodyId => _originalBodyId;
 

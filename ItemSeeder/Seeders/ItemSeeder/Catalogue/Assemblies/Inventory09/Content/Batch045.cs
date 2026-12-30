@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_office_school_mail_payment_0006_plain_stamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f447e5df541a08e374a9ac82246ba3f0bc3532e53f06c147f68821e0fb41fcdf"),
 		new("item", "industrialised_office_school_mail_payment_0018_reinforced_stamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3314ac1b135d8c499e13be781343ae3800eed0e19794e51d92f19dec27ea4f8"),
 		new("item", "industrialised_office_school_mail_payment_0030_compact_stamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "3604653f727f52ab18eb24aef149139d2c683fb1a3dd8e96bbdaf8bc3029a367"),
 		new("item", "industrialised_office_school_mail_payment_0041_heavy_duty_folder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "63165af0b0479fd70dc0129a3a11b902bc8f531cd2f3b7f00abb15b41b8ecd2f"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "industrialised_raw_materials_chemicals_waste_0097_service_pellet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "990d6e556b2b59c43260788000f92619bb02781812604141ae62df546e8bfcbf"),
 		new("item", "industrialised_religious_institutional_0030_compact_stand", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_religious_institutional_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "9b5a1b499307bd1ecff42f03850c8452b8831d8cb1d755a761d46bf265d00cb6"),
 		new("item", "industrialised_religious_institutional_0031_heavy_duty_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "31025c4a46acbb163ab4e65d8591e225a9cc60e75f3e3488c468da8058fc0ea4"),
-		new("item", "industrialised_religious_institutional_0035_heavy_duty_screen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_religious_institutional_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "38ae3f86ee5b699531c3fdfde3b2d2200e2e83808dbc438d03f566efbeb9489b"),
 	];
 }

@@ -7,24 +7,34 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
 
+internal static class FirearmOperation
+{
+	internal static (CheckOutcome Outcome, Difficulty Difficulty) Check(ICharacter actor, IRangedWeapon weapon,
+		CheckType checkType)
+	{
+		var difficulty = Difficulty.Normal;
+		if (actor.Combat is not null)
+		{
+			difficulty = difficulty.StageUp(2);
+		}
+
+		if (actor.IsEngagedInMelee)
+		{
+			difficulty = difficulty.StageUp(2);
+		}
+
+		// The weapon's default tool trait is marksmanship. Handling uses the lock's operating skill.
+		var check = actor.Gameworld.GetCheck(checkType);
+		return (check.Check(actor, difficulty, weapon.WeaponType.OperateTrait, weapon.Parent), difficulty);
+	}
+}
+
 public class UnjammingGun : CharacterActionWithTargetAndTool
 {
 	private readonly CommandExecutionScope.Continuation _commandContinuation;
     public static TimeSpan EffectDuration(ICharacter actor, IJammableWeapon Weapon, IGameItem ramrod)
     {
-        ICheck check = actor.Gameworld.GetCheck(CheckType.UnjamGun);
-        Difficulty difficulty = Difficulty.Normal;
-        if (actor.Combat is not null)
-        {
-            difficulty = difficulty.StageUp(2);
-        }
-
-        if (actor.IsEngagedInMelee)
-        {
-            difficulty = difficulty.StageUp(2);
-        }
-
-        CheckOutcome outcome = check.Check(actor, difficulty, Weapon.Parent, Weapon);
+		var (outcome, difficulty) = FirearmOperation.Check(actor, Weapon, CheckType.UnjamGun);
         TraitExpression te = new(actor.Gameworld.GetStaticConfiguration("UnjammingGunDurationExpression"), actor.Gameworld);
         return TimeSpan.FromSeconds(te.EvaluateWith(actor, Weapon.WeaponType.OperateTrait,
             TraitBonusContext.UnjamGunDuration,
@@ -61,24 +71,21 @@ public class UnjammingGun : CharacterActionWithTargetAndTool
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(Weapon.StartUnjamEmote, CharacterOwner, CharacterOwner, Weapon.Parent, Ramrod)));
     }
 
+	public override void RemovalEffect()
+	{
+		// Restoring a stored pick changes the owner's inventory. Stop listening before that change.
+		var restore = OnStopAction;
+		OnStopAction = null;
+		base.RemovalEffect();
+		restore?.Invoke(Owner);
+	}
+
     /// <inheritdoc />
     public override void ExpireEffect()
     {
 		using var execution = _commandContinuation.Enter();
 		if (!CommandExecutionScope.TryContinue()) { Owner.RemoveEffect(this, true); return; }
-        ICheck check = Gameworld.GetCheck(CheckType.UnjamGun);
-        Difficulty difficulty = Difficulty.Normal;
-        if (CharacterOwner.Combat is not null)
-        {
-            difficulty = difficulty.StageUp(2);
-        }
-
-        if (CharacterOwner.IsEngagedInMelee)
-        {
-            difficulty = difficulty.StageUp(2);
-        }
-
-        CheckOutcome outcome = check.Check(CharacterOwner, difficulty, Weapon.Parent, Weapon);
+		var (outcome, _) = FirearmOperation.Check(CharacterOwner, Weapon, CheckType.UnjamGun);
 		if (!CommandExecutionScope.TryContinue()) { Owner.RemoveEffect(this, true); return; }
         if (outcome.IsFail())
         {

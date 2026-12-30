@@ -266,7 +266,25 @@ public partial class UsefulSeeder
 
         long currentId = nextId;
         DictionaryWithDefault<string, Material> materials = context.Materials.AsEnumerable().DistinctBy(x => x.Name).ToDictionaryWithDefault(x => x.Name, StringComparer.OrdinalIgnoreCase);
-        DictionaryWithDefault<string, TraitDefinition> skills = context.TraitDefinitions.AsEnumerable().DistinctBy(x => x.Name).ToDictionaryWithDefault(x => x.Name, StringComparer.OrdinalIgnoreCase);
+        var skills = context.TraitDefinitions
+            .Where(x => x.Type == (int)TraitType.Skill || x.Type == (int)TraitType.TheoreticalSkill ||
+                        x.Type == (int)TraitType.DerivedSkill)
+            .OrderBy(x => x.Id)
+            .AsEnumerable()
+            .DistinctBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionaryWithDefault(x => x.Name, StringComparer.OrdinalIgnoreCase);
+
+        // The skill package can install either occupational or process names.
+        // Never use the first trait in the database (often a physical attribute).
+        var generalRepair = skills["Crafting"] ?? skills["Salvaging"] ?? skills["Salvage"];
+        var cloth = skills["Tailoring"] ?? skills["Textilecraft"] ?? skills["Tailor"];
+        var leather = skills["Leathermaking"] ?? skills["Hideworking"] ?? skills["Leatherworking"] ?? cloth;
+        var metal = skills["Blacksmithing"] ?? skills["Metalcraft"] ?? skills["Blacksmith"];
+        var armour = skills["Armourcrafting"] ?? skills["Armourer"] ?? metal;
+        var weapon = skills["Weaponcrafting"] ?? skills["Weaponsmith"] ?? metal;
+        var cordage = skills["Ropemaking"] ?? skills["Ropemaker"] ?? cloth;
+        var bow = skills["Bowmaking"] ?? skills["Bowyer"] ?? skills["Weaponcrafting"] ?? skills["Weaponsmith"] ??
+                  skills["Carpentry"] ?? skills["Woodcraft"];
         DamageType[] damagetypes = new DamageType[]
         {
             DamageType.Slashing,
@@ -318,7 +336,7 @@ public partial class UsefulSeeder
                 new XElement("Definition",
                         new XElement("MaximumSeverity", (int)maximumSeverity),
                         new XElement("RepairPoints", repairPoints),
-                        new XElement("CheckTrait", traitId ?? skills.Values.First().Id),
+                        new XElement("CheckTrait", traitId ?? generalRepair?.Id ?? 0L),
                         new XElement("CheckBonus", checkBonus),
                         new XElement("Echoes",
                             new XElement("Echo", new XCData("$0 take|takes up $2, rifling through it for the necessary tools to fix $1")),
@@ -341,25 +359,25 @@ public partial class UsefulSeeder
                     ).ToString());
         }
 
-        AddRepairKitType("Cloth", "a repair kit that repairs cloth items", WoundSeverity.Grievous, 500, (skills["Tailoring"] ?? skills["Tailor"])?.Id, 0.0, ["Fabric", "Hair", "Feather"], []);
-        AddRepairKitType("Cloth_Good", "a good-quality repair kit that repairs cloth items", WoundSeverity.Horrifying, 750, (skills["Tailoring"] ?? skills["Tailor"])?.Id, 1.0, ["Fabric", "Hair", "Feather"], []);
-        AddRepairKitType("Cloth_Poor", "a poor-quality repair kit that repairs cloth items", WoundSeverity.Severe, 300, (skills["Tailoring"] ?? skills["Tailor"])?.Id, -1.0, ["Fabric", "Hair", "Feather"], []);
+        AddRepairKitType("Cloth", "a repair kit that repairs cloth items", WoundSeverity.Grievous, 500, cloth?.Id, 0.0, ["Fabric", "Hair", "Feather"], []);
+        AddRepairKitType("Cloth_Good", "a good-quality repair kit that repairs cloth items", WoundSeverity.Horrifying, 750, cloth?.Id, 1.0, ["Fabric", "Hair", "Feather"], []);
+        AddRepairKitType("Cloth_Poor", "a poor-quality repair kit that repairs cloth items", WoundSeverity.Severe, 300, cloth?.Id, -1.0, ["Fabric", "Hair", "Feather"], []);
 
-        AddRepairKitType("Leather", "a repair kit that repairs leather items", WoundSeverity.Grievous, 500, (skills["Tailoring"] ?? skills["Tailor"])?.Id, 0.0, ["Leather", "Skin", "Flesh"], []);
-        AddRepairKitType("Leather_Good", "a good-quality repair kit that repairs leather items", WoundSeverity.Horrifying, 750, (skills["Tailoring"] ?? skills["Tailor"])?.Id, 1.0, ["Leather", "Skin", "Flesh"], []);
-        AddRepairKitType("Leather_Poor", "a poor-quality repair kit that repairs leather items", WoundSeverity.Severe, 300, (skills["Tailoring"] ?? skills["Tailor"])?.Id, -1.0, ["Leather", "Skin", "Flesh"], []);
+        AddRepairKitType("Leather", "a repair kit that repairs leather items", WoundSeverity.Grievous, 500, leather?.Id, 0.0, ["Leather", "Skin", "Flesh"], []);
+        AddRepairKitType("Leather_Good", "a good-quality repair kit that repairs leather items", WoundSeverity.Horrifying, 750, leather?.Id, 1.0, ["Leather", "Skin", "Flesh"], []);
+        AddRepairKitType("Leather_Poor", "a poor-quality repair kit that repairs leather items", WoundSeverity.Severe, 300, leather?.Id, -1.0, ["Leather", "Skin", "Flesh"], []);
 
-        AddRepairKitType("Metal_Armour", "a repair kit that repairs metal armour", WoundSeverity.Grievous, 1000, (skills["Armourcrafting"] ?? skills["Armourer"] ?? skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, 0.0, ["Metal"], ["Armour"]);
-        AddRepairKitType("Metal_Armour_Good", "a good-quality repair kit that repairs metal armour", WoundSeverity.Horrifying, 1500, (skills["Armourcrafting"] ?? skills["Armourer"] ?? skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, 1.0, ["Metal"], ["Armour"]);
-        AddRepairKitType("Metal_Armour_Poor", "a poor-quality repair kit that repairs metal armour", WoundSeverity.Severe, 600, (skills["Armourcrafting"] ?? skills["Armourer"] ?? skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, -1.0, ["Metal"], ["Armour"]);
+        AddRepairKitType("Metal_Armour", "a repair kit that repairs metal armour", WoundSeverity.Grievous, 1000, armour?.Id, 0.0, ["Metal"], ["Armour"]);
+        AddRepairKitType("Metal_Armour_Good", "a good-quality repair kit that repairs metal armour", WoundSeverity.Horrifying, 1500, armour?.Id, 1.0, ["Metal"], ["Armour"]);
+        AddRepairKitType("Metal_Armour_Poor", "a poor-quality repair kit that repairs metal armour", WoundSeverity.Severe, 600, armour?.Id, -1.0, ["Metal"], ["Armour"]);
 
-        AddRepairKitType("Metal_Weapon", "a repair kit that repairs metal weapons", WoundSeverity.Grievous, 1000, (skills["Weaponcrafting"] ?? skills["Weaponsmith"] ?? skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, 0.0, ["Metal"], ["Weapons"]);
-        AddRepairKitType("Metal_Weapon_Good", "a good-quality repair kit that repairs metal weapons", WoundSeverity.Horrifying, 1500, (skills["Weaponcrafting"] ?? skills["Weaponsmith"] ?? skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, 1.0, ["Metal"], ["Weapons"]);
-        AddRepairKitType("Metal_Weapon_Poor", "a poor-quality repair kit that repairs metal weapons", WoundSeverity.Severe, 600, (skills["Weaponcrafting"] ?? skills["Weaponsmith"] ?? skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, -1.0, ["Metal"], ["Weapons"]);
+        AddRepairKitType("Metal_Weapon", "a repair kit that repairs metal weapons", WoundSeverity.Grievous, 1000, weapon?.Id, 0.0, ["Metal"], ["Weapons"]);
+        AddRepairKitType("Metal_Weapon_Good", "a good-quality repair kit that repairs metal weapons", WoundSeverity.Horrifying, 1500, weapon?.Id, 1.0, ["Metal"], ["Weapons"]);
+        AddRepairKitType("Metal_Weapon_Poor", "a poor-quality repair kit that repairs metal weapons", WoundSeverity.Severe, 600, weapon?.Id, -1.0, ["Metal"], ["Weapons"]);
 
-        AddRepairKitType("Metal_Tool", "a repair kit that repairs metal tools", WoundSeverity.Grievous, 1000, (skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, 0.0, ["Metal"], ["Tools"]);
-        AddRepairKitType("Metal_Tool_Good", "a good-quality repair kit that repairs metal tools", WoundSeverity.Horrifying, 1500, (skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, 1.0, ["Metal"], ["Tools"]);
-        AddRepairKitType("Metal_Tool_Poor", "a poor-quality repair kit that repairs metal tools", WoundSeverity.Severe, 600, (skills["Blacksmithing"] ?? skills["Blacksmith"])?.Id, -1.0, ["Metal"], ["Tools"]);
+        AddRepairKitType("Metal_Tool", "a repair kit that repairs metal tools", WoundSeverity.Grievous, 1000, metal?.Id, 0.0, ["Metal"], ["Tools"]);
+        AddRepairKitType("Metal_Tool_Good", "a good-quality repair kit that repairs metal tools", WoundSeverity.Horrifying, 1500, metal?.Id, 1.0, ["Metal"], ["Tools"]);
+        AddRepairKitType("Metal_Tool_Poor", "a poor-quality repair kit that repairs metal tools", WoundSeverity.Severe, 600, metal?.Id, -1.0, ["Metal"], ["Tools"]);
 
         AddRepairKitType("Wood", "a repair kit that repairs wooden items", WoundSeverity.Grievous, 1000, (skills["Carpentry"] ?? skills["Woodcraft"] ?? skills["Constructing"] ?? skills["Construction"])?.Id, 0.0, ["Wood"], []);
         AddRepairKitType("Wood_Good", "a good-quality repair kit that repairs wooden items", WoundSeverity.Horrifying, 1500, (skills["Carpentry"] ?? skills["Woodcraft"] ?? skills["Constructing"] ?? skills["Construction"])?.Id, 1.0, ["Wood"], []);
@@ -377,17 +395,17 @@ public partial class UsefulSeeder
         AddRepairKitTypeWithMaterials("Lacquer_Good", "a good-quality repair kit that repairs lacquerware items", WoundSeverity.Horrifying, 1500, (skills["Lacquering"] ?? skills["Woodcraft"] ?? skills["Carpentry"] ?? skills["Crafting"])?.Id, 1.0, [], ["lacquer"], []);
         AddRepairKitTypeWithMaterials("Lacquer_Poor", "a poor-quality repair kit that repairs lacquerware items", WoundSeverity.Severe, 600, (skills["Lacquering"] ?? skills["Woodcraft"] ?? skills["Carpentry"] ?? skills["Crafting"])?.Id, -1.0, [], ["lacquer"], []);
 
-        AddRepairKitTypeWithMaterials("Cordage", "a repair kit that repairs cordage items", WoundSeverity.Grievous, 1000, (skills["Ropemaking"] ?? skills["Textilecraft"] ?? skills["Tailoring"] ?? skills["Crafting"])?.Id, 0.0, [], [], ["Cordage"]);
-        AddRepairKitTypeWithMaterials("Cordage_Good", "a good-quality repair kit that repairs cordage items", WoundSeverity.Horrifying, 1500, (skills["Ropemaking"] ?? skills["Textilecraft"] ?? skills["Tailoring"] ?? skills["Crafting"])?.Id, 1.0, [], [], ["Cordage"]);
-        AddRepairKitTypeWithMaterials("Cordage_Poor", "a poor-quality repair kit that repairs cordage items", WoundSeverity.Severe, 600, (skills["Ropemaking"] ?? skills["Textilecraft"] ?? skills["Tailoring"] ?? skills["Crafting"])?.Id, -1.0, [], [], ["Cordage"]);
+        AddRepairKitTypeWithMaterials("Cordage", "a repair kit that repairs cordage items", WoundSeverity.Grievous, 1000, cordage?.Id, 0.0, [], [], ["Cordage"]);
+        AddRepairKitTypeWithMaterials("Cordage_Good", "a good-quality repair kit that repairs cordage items", WoundSeverity.Horrifying, 1500, cordage?.Id, 1.0, [], [], ["Cordage"]);
+        AddRepairKitTypeWithMaterials("Cordage_Poor", "a poor-quality repair kit that repairs cordage items", WoundSeverity.Severe, 600, cordage?.Id, -1.0, [], [], ["Cordage"]);
 
-        AddRepairKitTypeWithMaterials("Composite_Bow", "a repair kit that repairs composite bows", WoundSeverity.Grievous, 1000, (skills["Bowmaking"] ?? skills["Weaponcrafting"] ?? skills["Carpentry"] ?? skills["Crafting"])?.Id, 0.0, [], [], ["Composite Bow"]);
-        AddRepairKitTypeWithMaterials("Composite_Bow_Good", "a good-quality repair kit that repairs composite bows", WoundSeverity.Horrifying, 1500, (skills["Bowmaking"] ?? skills["Weaponcrafting"] ?? skills["Carpentry"] ?? skills["Crafting"])?.Id, 1.0, [], [], ["Composite Bow"]);
-        AddRepairKitTypeWithMaterials("Composite_Bow_Poor", "a poor-quality repair kit that repairs composite bows", WoundSeverity.Severe, 600, (skills["Bowmaking"] ?? skills["Weaponcrafting"] ?? skills["Carpentry"] ?? skills["Crafting"])?.Id, -1.0, [], [], ["Composite Bow"]);
+        AddRepairKitTypeWithMaterials("Composite_Bow", "a repair kit that repairs composite bows", WoundSeverity.Grievous, 1000, bow?.Id, 0.0, [], [], ["Composite Bow"]);
+        AddRepairKitTypeWithMaterials("Composite_Bow_Good", "a good-quality repair kit that repairs composite bows", WoundSeverity.Horrifying, 1500, bow?.Id, 1.0, [], [], ["Composite Bow"]);
+        AddRepairKitTypeWithMaterials("Composite_Bow_Poor", "a poor-quality repair kit that repairs composite bows", WoundSeverity.Severe, 600, bow?.Id, -1.0, [], [], ["Composite Bow"]);
 
-        AddRepairKitType("Metal", "a repair kit that repairs metal items", WoundSeverity.Grievous, 1000, (skills["Blacksmithing"] ?? skills["Metalcraft"] ?? skills["Blacksmith"])?.Id, 0.0, ["Metal"], []);
-        AddRepairKitType("Metal_Good", "a good-quality repair kit that repairs metal items", WoundSeverity.Horrifying, 1500, (skills["Blacksmithing"] ?? skills["Metalcraft"] ?? skills["Blacksmith"])?.Id, 1.0, ["Metal"], []);
-        AddRepairKitType("Metal_Poor", "a poor-quality repair kit that repairs metal items", WoundSeverity.Severe, 600, (skills["Blacksmithing"] ?? skills["Metalcraft"] ?? skills["Blacksmith"])?.Id, -1.0, ["Metal"], []);
+        AddRepairKitType("Metal", "a repair kit that repairs metal items", WoundSeverity.Grievous, 1000, metal?.Id, 0.0, ["Metal"], []);
+        AddRepairKitType("Metal_Good", "a good-quality repair kit that repairs metal items", WoundSeverity.Horrifying, 1500, metal?.Id, 1.0, ["Metal"], []);
+        AddRepairKitType("Metal_Poor", "a poor-quality repair kit that repairs metal items", WoundSeverity.Severe, 600, metal?.Id, -1.0, ["Metal"], []);
 
         AddRepairKitType("Stone", "a repair kit that repairs stone items", WoundSeverity.Grievous, 1000, (skills["Masonry"] ?? skills["Stonecraft"] ?? skills["Constructing"] ?? skills["Construction"])?.Id, 0.0, ["Stone"], []);
         AddRepairKitType("Stone_Good", "a good-quality repair kit that repairs stone items", WoundSeverity.Horrifying, 1500, (skills["Masonry"] ?? skills["Stonecraft"] ?? skills["Constructing"] ?? skills["Construction"])?.Id, 1.0, ["Stone"], []);

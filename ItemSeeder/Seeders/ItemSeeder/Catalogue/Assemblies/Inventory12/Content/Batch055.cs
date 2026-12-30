@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch055() =>
 	[
+		new("item", "medieval_water_islamicate_brass_wash_basin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7e902d7674de2746620ebe8b47ac2aa34b7e3f7aaa22f12817375841225336a"),
 		new("item", "medieval_water_islamicate_hammam_bath", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "19f7aee9bcf838adb2511220804413142db8ebd61a22d1354c3b483983c30915"),
 		new("item", "medieval_water_western_manor_well_pump", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "82ae5fddc87b02f76efa806640f214ee4910eca7dbc3403210d319065e117397"),
 		new("item", "medieval_wool_mittens", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d215afd49336c45133c50387af44f2f3a5df3daf31637dbf66ae46ac4abc2cb"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("item", "preindustrial_food_blackened_crust_loaf", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03dea445403bf6adb7a488dcdbce7327230b3aca93ae917a52ff06c2bcceb57b"),
 		new("item", "preindustrial_food_boiled_beetroot_wedges", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "83df916b555211369542ecb90c46ca44a731f02fa27c8838e80eac462a9227fe"),
 		new("item", "preindustrial_food_boiled_boar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "107f69aa568a2f7a333d837ae8b8756aeef804221986f928f7706179c1174572"),
-		new("item", "preindustrial_food_boiled_chard_with_garlic", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd6b8f18f874bf988dbf9da0f0b2eeb16254b1a7ab1f6bb101ff27501a99e577"),
 	];
 }

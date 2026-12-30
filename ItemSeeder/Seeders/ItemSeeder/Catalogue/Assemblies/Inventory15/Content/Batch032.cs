@@ -31,7 +31,7 @@ public static partial class Inventory15Stock
 		new("item", "earlymodern_headwear_ethiopian_wrapped_white_hood", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "af74b3b2f006aac015c33baa008220ea6750f2bad945d35e2651d65ca0ad85b6"),
 		new("item", "earlymodern_headwear_narrowbrim_town_hat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b816a133a31e6263d70a7ac9fd2e5c6130b3b2fa6159733dfc34fbad4b42eab"),
 		new("item", "earlymodern_household_chocolate_pot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5a43a380d73dd987268e5e0685c28ab30fa188a22c07a1627d57d793ec5da82"),
-		new("item", "earlymodern_household_playing_cards", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f75b96bb99bafb9a49d93d9eeca98d214d9454e31cd5a31700e737d6c0d79130"),
+		new("item", "earlymodern_household_playing_cards", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c0539a30dffd518e2a2fa24fdd706547c7b4fe1f85af8004061e4fe10aad8e3"),
 		new("item", "earlymodern_household_tobacco_pipe", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5442e959a9c7083674f4b0725c54be2e59c49299d8b11587be6a0ae0abe9c35"),
 		new("item", "earlymodern_jewellery_and_chain_necklace_665", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "57573dc8f71897a5fa25fb5fbd6c39979de8be102e0eac2ac08d6db900c1f1eb"),
 		new("item", "earlymodern_jewellery_and_ring_661", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1a4388cb0c3dcb882c1f1969a2726589c39c3fcda1708f8dea50ec9c227a76d"),

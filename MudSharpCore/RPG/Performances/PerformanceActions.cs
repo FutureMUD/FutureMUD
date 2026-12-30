@@ -7,6 +7,8 @@ using MudSharp.Body.CommunicationStrategies;
 using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Concrete;
+using MudSharp.Events;
+using MudSharp.Events.Hooks;
 using MudSharp.Form.Audio;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
@@ -49,6 +51,52 @@ public static class PerformanceActions
 				reason = $"The native performance action '{verb}' is not supported.";
 				return false;
 		}
+	}
+
+	internal static IConditionalCommandHook? TriggerHook(IGameItem item, string word)
+	{
+		if (!PerformanceAuthoring.ValidTriggerWord(word)) return null;
+		var hooks = item.Hooks.OfType<ICommandHook>()
+			.Where(h => h.Type == EventType.CommandInput && h.CommandText.EqualTo(word))
+			.Take(2)
+			.ToList();
+		return hooks.Count == 1 && hooks[0] is IConditionalCommandHook { UseProgResultForHandling: true } hook
+			? hook
+			: null;
+	}
+
+	// Only the bound, opt-in item callback may run. Never dispatch a command through the actor.
+	internal static bool Trigger(ICharacter actor, IGameItem? item, string word, out string reason)
+	{
+		if (actor.IsPlayerCharacter || actor.Combat is not null || actor.Movement is not null)
+		{
+			reason = "An item trigger requires a stationary NPC outside combat.";
+			return false;
+		}
+		if (item is null || item.Deleted || item.ContainedIn is not null || actor.Location is null ||
+		    (item.InInventoryOf is null
+			    ? item.Location != actor.Location || item.RoomLayer != actor.RoomLayer
+			    : item.InInventoryOf != actor.Body || !actor.Body.ExternalItems.Contains(item)))
+		{
+			reason = "The trigger prop must be accessible at the performer's mark or on their person.";
+			return false;
+		}
+		var access = actor.CanManipulateItem(item);
+		if (!access.Truth)
+		{
+			reason = access.Message;
+			return false;
+		}
+		var hook = TriggerHook(item, word);
+		if (hook is null)
+		{
+			reason = "The prop needs exactly one matching conditional item command hook.";
+			return false;
+		}
+		var accepted = PerceivedItem.ExecuteHook(item, hook, EventType.CommandInput,
+			[actor, item, word, new StringStack(string.Empty)]);
+		reason = accepted ? string.Empty : $"The prop declined the '{word}' trigger.";
+		return accepted;
 	}
 
 	public static void Claim(ICharacter npc, Guid runId)

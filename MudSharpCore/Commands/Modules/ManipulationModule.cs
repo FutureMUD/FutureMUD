@@ -1974,9 +1974,9 @@ The syntax is as follows:
                             return;
                         }
 
-                        character.OutputHandler.Handle(CharacterInstanceIdentityComparer.SamePhysicalInstance(character, targetCharacter)
-                                            ? new MixedEmoteOutput(new Emote($"@ apply|applies $1 to &0's {bodypart.FullDescription()}", character, character, item), flags: OutputFlags.SuppressObscured).Append(pemote)
-                                            : new MixedEmoteOutput(new Emote($"@ apply|applies $1 to $2's {bodypart.FullDescription()}", character, character, item, targetCharacter), flags: OutputFlags.SuppressObscured).Append(pemote));
+                        character.OutputHandler.Handle(new MixedEmoteOutput(
+                            new Emote($"@ apply|applies $1 to $2=0's {bodypart.FullDescription()}", character, character,
+                                item, targetCharacter), flags: OutputFlags.SuppressObscured).Append(pemote));
                         applicable.Apply(targetCharacter.Body, bodypart, amount, character);
                     },
                     text =>
@@ -1992,9 +1992,9 @@ The syntax is as follows:
             return;
         }
 
-        character.OutputHandler.Handle(CharacterInstanceIdentityComparer.SamePhysicalInstance(character, targetCharacter)
-                ? new MixedEmoteOutput(new Emote($"@ apply|applies $1 to &0's {bodypart.FullDescription()}", character, character, item), flags: OutputFlags.SuppressObscured).Append(pemote)
-                : new MixedEmoteOutput(new Emote($"@ apply|applies $1 to $2's {bodypart.FullDescription()}", character, character, item, targetCharacter), flags: OutputFlags.SuppressObscured).Append(pemote));
+        character.OutputHandler.Handle(new MixedEmoteOutput(
+            new Emote($"@ apply|applies $1 to $2=0's {bodypart.FullDescription()}", character, character,
+                item, targetCharacter), flags: OutputFlags.SuppressObscured).Append(pemote));
         applicable.Apply(targetCharacter.Body, bodypart, amount, character);
     }
 
@@ -2605,13 +2605,9 @@ The syntax is #3inject <item> <target> <bodypart> [<amount>]#0.", AutoHelp.HelpA
             return;
         }
 
-        character.OutputHandler.Handle(CharacterInstanceIdentityComparer.SamePhysicalInstance(character, targetCharacter)
-            ? new MixedEmoteOutput(
-                new Emote($"@ inject|injects &0's {bodypart.FullDescription()} with $1", character, character,
-                    target), flags: OutputFlags.SuppressObscured).Append(pemote)
-            : new MixedEmoteOutput(
-                new Emote($"@ inject|injects $1's {bodypart.FullDescription()} with $2", character, character,
-                    targetCharacter, target), flags: OutputFlags.SuppressObscured).Append(pemote));
+        character.OutputHandler.Handle(new MixedEmoteOutput(
+            new Emote($"@ inject|injects $1=0's {bodypart.FullDescription()} with $2", character, character,
+                targetCharacter, target), flags: OutputFlags.SuppressObscured).Append(pemote));
 
         targetInjectable.Inject(targetCharacter.Body, bodypart, amount, character);
     }
@@ -6124,7 +6120,7 @@ The syntax is as follows:
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
                         new Emote(
-                            $"@ finish|finishes attaching $2 to $1's {targetProsthetic.TargetBodypart.FullDescription()}",
+                            $"@ finish|finishes attaching $2 to $1=0's {targetProsthetic.TargetBodypart.FullDescription()}",
                             actor, actor, target, targetItem)));
             }
 
@@ -6135,7 +6131,7 @@ The syntax is as follows:
             else
             {
                 actor.OutputHandler.Handle(
-                    new EmoteOutput(new Emote("@ begin|begins attaching $2 to $1.", actor, actor, target, targetItem)));
+                    new EmoteOutput(new Emote("@ begin|begins attaching $2 to $1=0.", actor, actor, target, targetItem)));
                 actor.AddEffect(
                     new SimpleCharacterAction(actor, delayedAction,
                         $"attaching a prosthetic to {target.HowSeen(actor, colour: false)}",
@@ -6213,7 +6209,7 @@ The syntax is as follows:
             {
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
-                        new Emote("@ stop|stops trying to attach $2 to $1 because &0 is engaged in melee combat!",
+                        new Emote("@ stop|stops trying to attach $2 to $1=0 because #0 are|is engaged in melee combat!",
                             actor, actor, target,
                             targetProsthetic.Parent)));
                 return false;
@@ -6224,7 +6220,7 @@ The syntax is as follows:
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
                         new Emote(
-                            "@ stop|stops trying to attach $2 to $1 because &0's patient is engaged in melee combat!",
+                            "@ stop|stops trying to attach $2 to $1=0 because &0's patient is engaged in melee combat!",
                             actor, actor, target,
                             targetProsthetic.Parent)));
                 return false;
@@ -6236,7 +6232,7 @@ The syntax is as follows:
             if (delayed)
             {
                 actor.OutputHandler.Handle(
-                    new EmoteOutput(new Emote("@ stop|stops trying to attach $1 to $0.", actor, target,
+                    new EmoteOutput(new Emote("@ stop|stops trying to attach $2 to $1=0.", actor, actor, target,
                         targetProsthetic.Parent)));
             }
 
@@ -6250,7 +6246,7 @@ The syntax is as follows:
             if (delayed)
             {
                 actor.OutputHandler.Handle(
-                    new EmoteOutput(new Emote("@ stop|stops trying to attach $1 to $0.", actor, target,
+                    new EmoteOutput(new Emote("@ stop|stops trying to attach $2 to $1=0.", actor, actor, target,
                         targetProsthetic.Parent)));
             }
 
@@ -6264,7 +6260,7 @@ The syntax is as follows:
             if (delayed)
             {
                 actor.OutputHandler.Handle(
-                    new EmoteOutput(new Emote("@ stop|stops trying to attach $1 to $0.", actor, target,
+                    new EmoteOutput(new Emote("@ stop|stops trying to attach $2 to $1=0.", actor, actor, target,
                         targetProsthetic.Parent)));
             }
 
@@ -6299,7 +6295,7 @@ The syntax is as follows:
             if (delayed)
             {
                 actor.OutputHandler.Handle(
-                    new EmoteOutput(new Emote("@ stop|stops trying to attach $1 to $0.", actor, target,
+                    new EmoteOutput(new Emote("@ stop|stops trying to attach $2 to $1=0.", actor, actor, target,
                         targetProsthetic.Parent)));
             }
 
@@ -6488,7 +6484,7 @@ The syntax is as follows:
             {
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
-                        new Emote("@ stop|stops removing $2 from $1 because &1 no longer has it attached.", actor,
+                        new Emote("@ stop|stops removing $2 from $1=0 because #1 no longer $1|have|has it attached.", actor,
                             actor, target, targetItem.Parent)));
                 return false;
             }
@@ -6496,7 +6492,7 @@ The syntax is as follows:
             if (actor.Combat != null && actor.MeleeRange)
             {
                 actor.OutputHandler.Handle(
-                    new EmoteOutput(new Emote("@ stop|stops removing $2 from $1 because &0 is in melee combat!",
+                    new EmoteOutput(new Emote("@ stop|stops removing $2 from $1=0 because &0 is in melee combat!",
                         actor, actor, target, targetItem.Parent)));
                 return false;
             }
@@ -6505,7 +6501,7 @@ The syntax is as follows:
             {
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
-                        new Emote("@ stop|stops removing $2 from $1 because &0's target is in melee combat!", actor,
+                        new Emote("@ stop|stops removing $2 from $1=0 because &0's target is in melee combat!", actor,
                             actor, target, targetItem.Parent)));
                 return false;
             }
@@ -6513,7 +6509,7 @@ The syntax is as follows:
             if (target.State.HasFlag(CharacterState.Dead))
             {
                 actor.OutputHandler.Handle(
-                    new EmoteOutput(new Emote("@ stop|stops removing $2 from $1 because &0's patient has died.",
+                    new EmoteOutput(new Emote("@ stop|stops removing $2 from $1=0 because &0's patient has died.",
                         actor, actor, target, targetItem.Parent)));
                 return false;
             }
@@ -6523,7 +6519,7 @@ The syntax is as follows:
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
                         new Emote(
-							"@ stop|stops removing $2 from $1 because &0's patient is no longer close enough.",
+							"@ stop|stops removing $2 from $1=0 because &0's patient is no longer close enough.",
                             actor, actor, target, targetItem.Parent)));
                 return false;
             }
@@ -6544,7 +6540,7 @@ The syntax is as follows:
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
                         new Emote(
-                            "@ stop|stops removing $2 from $1 because there is clothing obstructing the procedure.",
+                            "@ stop|stops removing $2 from $1=0 because there is clothing obstructing the procedure.",
                             actor, actor, target, targetItem.Parent)));
                 return false;
             }
@@ -6568,7 +6564,7 @@ The syntax is as follows:
 
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
-                        new Emote("@ finish|finishes removing $1 from $0", actor, target, targetItem.Parent)));
+                        new Emote("@ finish|finishes removing $2 from $1=0", actor, actor, target, targetItem.Parent)));
 
                 target.Body.RemoveProsthetic(targetItem);
                 if (actor.Body.CanGet(targetItem.Parent, 0))
@@ -6592,11 +6588,11 @@ The syntax is as follows:
             {
                 actor.OutputHandler.Handle(
                     new EmoteOutput(
-                        new Emote("@ begin|begins detatching $2 from $1.", actor, actor, target, targetItem.Parent)));
+                        new Emote("@ begin|begins detaching $2 from $1=0.", actor, actor, target, targetItem.Parent)));
                 actor.AddEffect(
                     new SimpleCharacterAction(actor, delayedAction,
-                        $"detatching a prosthetic from {target.HowSeen(actor, colour: false)}",
-                        new[] { "general", "movement" }, "detatching a prosthetic"),
+                        $"detaching a prosthetic from {target.HowSeen(actor, colour: false)}",
+                        new[] { "general", "movement" }, "detaching a prosthetic"),
                     TimeSpan.FromSeconds(10));
             }
         }
@@ -9355,6 +9351,8 @@ The syntax is:
             dice.Add(targetDice);
         }
 
+        // A stack can merge on landing. Roll only the dice actually held at the start.
+        var results = RollDice(dice);
         actor.Body.Take(target);
         if (surfaceTarget != null)
         {
@@ -9366,15 +9364,24 @@ The syntax is:
             target.InsertAtSource(actor, true);
         }
 
-        List<string> results = new();
-        foreach (IDice die in dice)
+        actor.OutputHandler.Handle($"The results come up as {results.Select(x => x.ColourValue()).ListToString()}.");
+    }
+
+    internal static List<string> RollDice(IEnumerable<IDice> dice)
+    {
+        var results = new List<string>();
+        foreach (var die in dice)
         {
-            for (int i = 0; i < die.Parent.Quantity; i++)
+            var quantity = die.Parent.Quantity;
+            for (var i = 0; i < quantity; i++)
             {
-                results.Add(die.Roll());
+                for (var j = 0; j < die.DicePerItem; j++)
+                {
+                    results.Add(die.Roll());
+                }
             }
         }
 
-        actor.OutputHandler.Handle($"The results come up as {results.Select(x => x.ColourValue()).ListToString()}.");
+        return results;
     }
 }

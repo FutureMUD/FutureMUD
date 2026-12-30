@@ -203,6 +203,22 @@ public class ConditionMaintenanceTests
 	}
 
 	[TestMethod]
+	public void MeasuringInstrument_NewParentDoesNotRequestAnUnregisteredIdentity()
+	{
+		var gameworld = CreateGameworld();
+		var proto = CreateMeasuringProto(gameworld.Object, useFormula: "0.1");
+		var parent = CreateConditionItem(condition: 1.0);
+		parent.As<ILateInitialisingItem>().SetupGet(x => x.IdHasBeenRegistered).Returns(false);
+		parent.SetupGet(x => x.Gameworld).Returns(gameworld.Object);
+		parent.SetupGet(x => x.Id).Throws(new InvalidOperationException("Reading Id would flush the unfinished item."));
+
+		var component = proto.CreateNew(parent.Object, temporary: true);
+
+		Assert.IsInstanceOfType<MeasuringInstrumentGameItemComponent>(component);
+		parent.VerifyGet(x => x.Id, Times.Never);
+	}
+
+	[TestMethod]
 	public void MeasuringInstrument_ConditionMaintenanceConsumesPerMeasurement()
 	{
 		var gameworld = CreateGameworld();

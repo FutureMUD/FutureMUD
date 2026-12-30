@@ -2,6 +2,12 @@
 
 **Prototype and design.** A parish can stage a service, a company can put on a play, and a band can arrange a concert. Players and staff can author reusable works. An in-world organiser casts a work and books the places and props. During the performance, the cast determines the pace and the world determines whether the actions succeed.
 
+## Item triggers
+
+The `Trigger` cue appends a verb to the persisted enum, preserving earlier ordinals. It requires a staff-published revision, a staff booking and an NPC-only role. Preview checks the binding and the runner checks authority again before dispatch. The exact word selects a single conditional `CommandInput` hook on the reachable, bound item. Actor, item, word and empty arguments match the ordinary input payload. No general command is run and there is no fallback to other recipients. A successful cue advances after its authored pause. A refusal ends this occurrence without retrying the side effect. See the [builder example](../Builder%20Guides/Staged_Performance_Builder_Guide.md#cue-a-prop-with-its-own-command).
+
+The cue and ordinary item commands share the same hook guard. If the callback tries to invoke the same hook on that prop while it is still running, the nested invocation declines. The same hook can run on a different prop or in a later cue.
+
 ## Playing the prototype
 
 For a first production, follow the [builder walkthrough](../Builder%20Guides/Staged_Performance_Builder_Guide.md). Setting packages can install a reusable published work using the [seeder guide](../Seeding/Staged_Performance_Seeder_Guide.md).
@@ -109,6 +115,12 @@ For a future call use `performance book once "<local date and time>"` followed o
 The prototype uses named performers, one nominated NPC understudy per part, individual props and ordinary rooms with layers. The call opens 600 in-game seconds before kickoff and permits 300 more for late arrivals. Each cue has a two-minute real-time deadline for an unmet condition. The planner reserves named people, props and the platform for the current occurrence, with a conservative duration based on those deadlines and the venue clock. Each recurrence is checked again. A later call checks whether the cast and borrowed equipment are still returning.
 
 The longer design below includes candidate pools, custom grace policies, employment task integration and consequence progs as possible extensions. The three fixtures are short playable excerpts. Builders supply the script and music appropriate to their setting.
+
+### Attendance queries
+
+`performancephase(number, location)` reads the current production at an explicitly bound room. It reports the state without returning names, cast lists, reasons or prop data. For a dated booking the production clock room determines whether it is booked today or on another date. A repeating run can become booked again immediately on completion or cancellation. This query does not reconstruct an occurrence from the previous outcome. Public attendance and the invitation window remain decisions for the calling content.
+
+`performancecommitted(character)` uses physical-instance identity to test active registrations, assigned cast, understudies, actual performers and pending performer returns. A performance claim also counts. Merely being in an audience room does not reserve anyone. Neither query signs anyone in, advances the plan or materialises an absent participant.
 
 ### What the rehearsals demonstrated
 

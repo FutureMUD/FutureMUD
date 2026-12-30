@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MoreLinq.Extensions;
 using MudSharp.Accounts;
 using MudSharp.Character.Name;
@@ -647,6 +648,55 @@ public partial class Clan
 		}
 	}
 
+	internal const int PayrollHistoryPageSize = 50;
+
+	internal readonly record struct PayrollTotal(long CurrencyId, ClanPayrollHistoryType EntryType, decimal Amount, long Count);
+
+	internal static (List<MudSharp.Models.ClanPayrollHistory> Latest, List<PayrollTotal> Totals) ReadPayrollHistory(
+		long clanId, long? characterId = null, long? rankId = null, long? appointmentId = null)
+	{
+		using (new FMDB())
+		{
+			var query = FMDB.Context.ClanPayrollHistories
+				.AsNoTracking()
+				.Where(x => x.ClanId == clanId);
+			if (characterId.HasValue)
+			{
+				query = query.Where(x => x.CharacterId == characterId.Value);
+			}
+
+			if (rankId.HasValue)
+			{
+				query = query.Where(x => x.RankId == rankId.Value);
+			}
+
+			if (appointmentId.HasValue)
+			{
+				query = query.Where(x => x.AppointmentId == appointmentId.Value);
+			}
+
+			var latest = query
+				.OrderByDescending(x => x.Id)
+				.Take(PayrollHistoryPageSize)
+				.ToList();
+			if (latest.Count == 0)
+			{
+				return (latest, []);
+			}
+
+			// Keep the same upper bound and most-recent currency order as the displayed entries.
+			var lastId = latest[0].Id;
+			var totals = query
+				.Where(x => x.Id <= lastId)
+				.GroupBy(x => new { x.CurrencyId, x.EntryType })
+				.OrderByDescending(group => group.Max(x => x.Id))
+				.Select(group => new PayrollTotal(group.Key.CurrencyId, (ClanPayrollHistoryType)group.Key.EntryType,
+					group.Sum(x => x.Amount), group.LongCount()))
+				.ToList();
+			return (latest, totals);
+		}
+	}
+
 	public void ShowPayrollHistory(ICharacter actor, StringStack command)
 	{
 		if (!CanReviewFinance(actor, out _))
@@ -734,47 +784,33 @@ public partial class Clan
 			}
 		}
 
-		List<MudSharp.Models.ClanPayrollHistory> rows;
-		using (new FMDB())
-		{
-			var query = FMDB.Context.ClanPayrollHistories.Where(x => x.ClanId == Id);
-			if (characterId.HasValue)
-			{
-				query = query.Where(x => x.CharacterId == characterId.Value);
-			}
-
-			if (rankId.HasValue)
-			{
-				query = query.Where(x => x.RankId == rankId.Value);
-			}
-
-			if (appointmentId.HasValue)
-			{
-				query = query.Where(x => x.AppointmentId == appointmentId.Value);
-			}
-
-			rows = query.OrderByDescending(x => x.Id).ToList();
-		}
-
+		var (rows, totals) = ReadPayrollHistory(Id, characterId, rankId, appointmentId);
 		if (!rows.Any())
 		{
 			actor.OutputHandler.Send($"There is no payroll history for {filterDescription.ColourName()} in {FullName.ColourName()}.");
 			return;
 		}
 
-		var entries = rows.Select(x => new ClanPayrollHistoryEntry(x, this)).ToList();
+		var accrued = totals
+			.Where(x => x.EntryType != ClanPayrollHistoryType.PayCollected)
+			.Select(x => (Gameworld.Currencies.Get(x.CurrencyId), x.Amount));
+		var collected = totals
+			.Where(x => x.EntryType == ClanPayrollHistoryType.PayCollected)
+			.Select(x => (Gameworld.Currencies.Get(x.CurrencyId), -x.Amount));
+		var count = totals.Sum(x => x.Count);
 		var sb = new StringBuilder();
 		sb.AppendLine($"Payroll History for {FullName.ColourName()} ({filterDescription})");
 		sb.AppendLine();
-		sb.AppendLine($"Total Accrued: {DescribeTotals(entries.Where(x => x.EntryType != ClanPayrollHistoryType.PayCollected).Select(x => (x.Currency, x.Amount)))}");
-		sb.AppendLine($"Total Collected: {DescribeTotals(entries.Where(x => x.EntryType == ClanPayrollHistoryType.PayCollected).Select(x => (x.Currency, -x.Amount)))}");
-		if (entries.Count > 50)
+		sb.AppendLine($"Total Accrued: {DescribeTotals(accrued)}");
+		sb.AppendLine($"Total Collected: {DescribeTotals(collected)}");
+		if (count > rows.Count)
 		{
-			sb.AppendLine($"Showing Latest: {50.ToString("N0", actor)} of {entries.Count.ToString("N0", actor)} entries");
+			sb.AppendLine($"Showing Latest: {rows.Count.ToString("N0", actor)} of {count.ToString("N0", actor)} entries");
 		}
 		sb.AppendLine();
 		sb.AppendLine(StringUtilities.GetTextTable(
-			from entry in entries.Take(50)
+			from row in rows
+			let entry = new ClanPayrollHistoryEntry(row, this)
 			select new[]
 			{
 				entry.DateTime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short),

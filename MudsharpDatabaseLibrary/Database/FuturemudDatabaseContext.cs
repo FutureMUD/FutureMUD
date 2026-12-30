@@ -33,6 +33,7 @@ namespace MudSharp.Database
 
         public string ConnectionString { get; set; } = "server=localhost;port=3306;database=dbo;uid=futuremud;password=rpiengine2020";
 
+		public virtual DbSet<ServerMaintenanceTask> ServerMaintenanceTasks { get; set; }
 		public virtual DbSet<InfluenceScale> InfluenceScales { get; set; }
 		public virtual DbSet<CharacterInfluence> CharacterInfluences { get; set; }
 		public virtual DbSet<RoomInfluence> RoomInfluences { get; set; }
@@ -93,6 +94,7 @@ namespace MudSharp.Database
         public virtual DbSet<ArmourType> ArmourTypes { get; set; }
         public virtual DbSet<ArtificialIntelligence> ArtificialIntelligences { get; set; }
         public virtual DbSet<AuctionHouse> AuctionHouses { get; set; }
+		public virtual DbSet<EstateAuctionEvidence> EstateAuctionEvidence { get; set; }
         public virtual DbSet<AuthorityGroup> AuthorityGroups { get; set; }
         public virtual DbSet<AutobuilderAreaTemplate> AutobuilderAreaTemplates { get; set; }
         public virtual DbSet<AutobuilderRoomTemplate> AutobuilderRoomTemplates { get; set; }
@@ -258,6 +260,7 @@ namespace MudSharp.Database
         public virtual DbSet<EconomySnapshot> EconomySnapshots { get; set; }
         public virtual DbSet<EconomySnapshotEntry> EconomySnapshotEntries { get; set; }
         public virtual DbSet<EconomySnapshotRetentionSample> EconomySnapshotRetentionSamples { get; set; }
+        public virtual DbSet<CivilServiceRecord> CivilServiceRecords { get; set; }
         public virtual DbSet<Estate> Estates { get; set; }
         public virtual DbSet<EstateAsset> EstateAssets { get; set; }
         public virtual DbSet<EstateClaim> EstateClaims { get; set; }

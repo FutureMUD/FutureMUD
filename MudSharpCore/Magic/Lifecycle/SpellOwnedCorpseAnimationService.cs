@@ -158,9 +158,12 @@ public sealed class SpellOwnedCorpseAnimationService(IFuturemud world) : ISpellO
 		return HasUnfinishedBorrow(FMDB.Context, corpseId);
 	}
 
+	internal static IQueryable<Models.MagicSpellLifecycle> UnfinishedBorrows(FuturemudDatabaseContext context) =>
+		context.MagicSpellLifecycles.AsNoTracking()
+			.Where(x => x.State != (int)SpellLifecycleState.Completed && x.Provenance.StartsWith(Prefix));
+
 	internal static bool HasUnfinishedBorrow(FuturemudDatabaseContext context, long corpseId) =>
-		context.MagicSpellLifecycles.AsNoTracking().Include(x => x.Entities)
-			.Where(x => x.State != (int)SpellLifecycleState.Completed && x.Provenance.StartsWith(Prefix))
+		UnfinishedBorrows(context).Include(x => x.Entities)
 			.AsEnumerable().Any(x => Borrow.Read(SpellOwnedLifecycleStore.Read(x)).Corpse == corpseId);
 
 	public bool TryRetire(long instanceId, SpellRetirementReason reason, out string diagnostic)

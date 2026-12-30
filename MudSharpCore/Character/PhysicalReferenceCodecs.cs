@@ -15,7 +15,7 @@ public static class PhysicalReferenceCodecs
 	public static IEnumerable<PhysicalEntityReference> Effects(string? value, bool instanceMetadata = false, PhysicalReferenceTargets? targets = null)
 	{
 		if (string.IsNullOrWhiteSpace(value)) yield break;
-		var root = XElement.Parse(value);
+		var root = targets?.Documents?.Parse(value) ?? XElement.Parse(value);
 		if (root.Name != "Effects" && !instanceMetadata)
 			throw new FormatException("Known EffectData must have an Effects container.");
 		foreach (var effect in root.Elements("Effect"))
@@ -168,11 +168,15 @@ public static class PhysicalReferenceCodecs
 		}
 	}
 
-	public static IEnumerable<PhysicalEntityReference> Component(string type, string value, Func<long, long?> legacyBody)
+	public static IEnumerable<PhysicalEntityReference> Component(string type, string value, Func<long, long?> legacyBody) =>
+		Component(type, value, legacyBody, null);
+
+	internal static IEnumerable<PhysicalEntityReference> Component(string type, string value, Func<long, long?> legacyBody,
+		PhysicalReferenceDocuments? documents)
 	{
 		if (type is "ArmageddonEmberSeed" or "TopicalCream")
 		{
-			var binding = XElement.Parse(value);
+			var binding = documents?.Parse(value) ?? XElement.Parse(value);
 			if (binding.Attribute("CreatorId") is { } creator)
 				yield return Read(PhysicalEntityKind.Character, creator.Value, $"{type}/@CreatorId");
 			if (binding.Attribute("CreatorInstanceId") is { } instance)
@@ -180,7 +184,7 @@ public static class PhysicalReferenceCodecs
 			yield break;
 		}
 		if (type is not ("Corpse" or "Bodypart")) yield break;
-		var root = XElement.Parse(value);
+		var root = documents?.Parse(value) ?? XElement.Parse(value);
 		var bodyField = type == "Corpse" ? "OriginalBody" : "OriginalBodyId";
 		var body = Read(PhysicalEntityKind.Body, root.Element(bodyField)?.Value ?? "0", $"{type}/{bodyField}");
 		if (body.Id == 0 && (int?)root.Element("RemainsContext") is null or 0)

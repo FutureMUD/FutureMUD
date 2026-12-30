@@ -26,6 +26,8 @@ public class LogManagerTests
 
 		manager.LogCharacterCommand(character.Object, "look");
 
+		Assert.IsTrue(manager.HasPendingCommand(10));
+		Assert.IsFalse(manager.HasPendingCommand(12345));
 		var queued = QueuedCommands(manager).Single();
 		Assert.AreEqual(10L, ReadProperty<long>(queued, "CharacterId"));
 		Assert.AreEqual(99L, ReadProperty<long>(queued, "RoomId"));

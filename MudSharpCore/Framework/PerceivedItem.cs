@@ -953,7 +953,7 @@ public abstract class PerceivedItem : LateKeywordedInitialisingItem, IPerceivabl
 
     protected readonly List<IHook> _installedHooks = new();
 	protected ILookup<EventType, HookFunction> _hookedFunctions;
-	[ThreadStatic] private static Dictionary<PerceivedItem, HashSet<IHook>> _activeHookDispatches;
+	[ThreadStatic] private static Dictionary<IPerceivable, HashSet<IHook>> _activeHookDispatches;
 	private IProximityEventRegistration _proximityHookRegistration;
 
     public IEnumerable<IHook> Hooks => _installedHooks;
@@ -967,16 +967,21 @@ public abstract class PerceivedItem : LateKeywordedInitialisingItem, IPerceivabl
         }
 
         // Hooks cannot have exclusive "right to fire". Even if one hook handles the event, we want others to keep handling it.
-        return truth || _hookedFunctions[type].Select(x => ExecuteHook(x, type, arguments)).Any(x => x);
+        return truth || _hookedFunctions[type].Any(x => ExecuteHook(this, x, type, arguments));
     }
 
-	private bool ExecuteHook(HookFunction hook, EventType type, object[] arguments)
+	internal static bool ExecuteHook(IPerceivable target, IHook hook, EventType type, object[] arguments)
 	{
-		_activeHookDispatches ??= new Dictionary<PerceivedItem, HashSet<IHook>>(ReferenceEqualityComparer.Instance);
-		if (!_activeHookDispatches.TryGetValue(this, out var activeHooks))
+		return ExecuteHook(target, new HookFunction(hook, hook.Function), type, arguments);
+	}
+
+	private static bool ExecuteHook(IPerceivable target, HookFunction hook, EventType type, object[] arguments)
+	{
+		_activeHookDispatches ??= new Dictionary<IPerceivable, HashSet<IHook>>(ReferenceEqualityComparer.Instance);
+		if (!_activeHookDispatches.TryGetValue(target, out var activeHooks))
 		{
 			activeHooks = new HashSet<IHook>(ReferenceEqualityComparer.Instance);
-			_activeHookDispatches[this] = activeHooks;
+			_activeHookDispatches[target] = activeHooks;
 		}
 
 		if (!activeHooks.Add(hook.Hook))
@@ -993,7 +998,7 @@ public abstract class PerceivedItem : LateKeywordedInitialisingItem, IPerceivabl
 			activeHooks.Remove(hook.Hook);
 			if (activeHooks.Count == 0)
 			{
-				_activeHookDispatches.Remove(this);
+				_activeHookDispatches.Remove(target);
 			}
 		}
 	}

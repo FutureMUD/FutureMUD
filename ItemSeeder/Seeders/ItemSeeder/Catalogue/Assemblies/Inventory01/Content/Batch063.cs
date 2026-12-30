@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_seasia_palmleaf_conicalhat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd6c13395ec83fc6862e7acd6aafcbab2d34724b8a4faa26cc1ae17d423fa93b"),
 		new("item", "renaissance_seasia_pleated_courtwaistcloth", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "31a7620beafc2c38d4f713a666e8b76f5f172cd013e77f79c43261e7a95c6fa1"),
 		new("item", "renaissance_shared_clothing_folding_hand_fan", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7faa578c93169e240b670be1dac274542a2878c57056fbfc9540b03fbac9e5d3"),
 		new("item", "renaissance_shared_clothing_frontlaced_ankleboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4e3ddd96b9a3c7d99743f7fc3ef826b3fd84519dc39c762370ed5b557acdcd7"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("liquid", "plum vinegar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bb0f3431075eae03dd713c0b2400cfb5044658d1e8658965f4491951ddc25c0"),
 		new("liquid", "pressed guava drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3f33c44cfa3b0f9879f724fa80b96de603e3c906f7209fcc742564dea7039f3"),
 		new("liquid", "quince-and-honey electuary syrup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "027d15ff5c1e04028616c6afe81d2023144eeaa28e4b6c4df24d32146e3f4371"),
-		new("liquid", "refined sugar cooking syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d06ec4394e72904bfc9b06e920ec03eb4ced262351c7b5513b0ddac2a60f217a"),
 	];
 }

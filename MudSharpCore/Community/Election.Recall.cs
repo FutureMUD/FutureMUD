@@ -77,8 +77,7 @@ public partial class Election
 		RefreshRecallAuthorities();
 		var target = RecallTarget;
 		if (target is null || target.IsArchivedMembership || !target.Appointments.Contains(Appointment) ||
-			Gameworld.ActiveJobs.Any(x => !x.IsJobComplete && x.Character.Id == target.MemberId &&
-				x.Listing.ClanMembership == Appointment.Clan && x.Listing.ClanAppointment == Appointment))
+			Clan.JobsGrantingAppointment(Gameworld.ActiveJobs, target, Appointment).Any())
 		{
 			CancelRecall();
 			return true;

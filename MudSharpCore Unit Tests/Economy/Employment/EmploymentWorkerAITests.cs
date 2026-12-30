@@ -1199,6 +1199,34 @@ public class EmploymentWorkerAITests
 	}
 
 	[TestMethod]
+	public void EmploymentWorkerAI_UnavailableWatchDoesNotStarveOtherEmployment()
+	{
+		var currency = Currency();
+		var workplace = Room(38, "office");
+		var door = Shop(38, "door", currency.Object, workplace.Object);
+		var office = Shop(39, "office", currency.Object, workplace.Object);
+		var world = Gameworld(shops: [door.Shop.Object, office.Shop.Object], currencies: [currency.Object]);
+		var worker = Character(38, "Worker", world.Object, workplace.Object).Object;
+		foreach (var employer in new[] { door.State, office.State })
+		{
+			employer.Hire(worker, Offer(currency.Object, EmploymentRole.Employee, EmploymentAuthority.AssignTasks), null);
+		}
+
+		var instruction = new WatchInstruction(33, 3, 1894);
+		var watch = door.State.TaskBoard.CreateActiveTask("Unavailable watch",
+			new EmploymentActionPlan([new StandWatchActionStep(instruction)]), null,
+			idempotencyKey: instruction.Key, priority: 50);
+		var report = office.State.TaskBoard.CreateActiveTask("Inspection report",
+			new EmploymentActionPlan([new CataloguedActionShellStep("report", "inspection report")]), null,
+			priority: 1);
+
+		Assert.IsTrue(LoadAI(world.Object).HandleTaskTick(worker));
+		Assert.AreEqual(EmploymentTaskStatus.Completed, report.Status, report.BlockedReason);
+		Assert.AreEqual(EmploymentTaskStatus.Pending, watch.Status);
+		Assert.IsNull(watch.AssignedEmployee);
+	}
+
+	[TestMethod]
 	public void EmploymentWorkerAI_ChoosesHigherPriorityPendingTaskAcrossActiveHosts()
 	{
 		var currency = Currency();
@@ -1257,7 +1285,7 @@ public class EmploymentWorkerAITests
 		world.SetupGet(x => x.NPCs).Returns(npcs);
 	}
 
-	private static EmploymentWorkerAI LoadAI(IFuturemud gameworld, string? xml = null)
+	internal static EmploymentWorkerAI LoadAI(IFuturemud gameworld, string? xml = null)
 	{
 		var model = new MudSharp.Models.ArtificialIntelligence
 		{

@@ -1015,7 +1015,7 @@ The following commands are specific to those who own a property (or who are mana
 
         property.Lease.DeclareTenant(target);
         actor.OutputHandler.Handle(new EmoteOutput(
-            new Emote($"@ declare|declares $1 as an authorised tenant of the {property.Name.ColourName()} property.",
+            new Emote($"@ declare|declares $1=0 as an authorised tenant of the {property.Name.ColourName()} property.",
                 actor, actor, target), flags: OutputFlags.SuppressObscured));
     }
 
@@ -1120,7 +1120,7 @@ The following commands are specific to those who own a property (or who are mana
 
         property.Lease.RemoveTenant(target);
         actor.OutputHandler.Handle(new EmoteOutput(
-            new Emote($"@ remove|removes $1 as an authorised tenant of the {property.Name.ColourName()} property.",
+            new Emote($"@ remove|removes $1=0 as an authorised tenant of the {property.Name.ColourName()} property.",
                 actor, actor, target), flags: OutputFlags.SuppressObscured));
     }
 

@@ -1,6 +1,7 @@
 #nullable enable
 using MudSharp.Character;
 using MudSharp.Framework;
+using MudSharp.Magic.Powers;
 using MudSharp.Models;
 using System;
 using System.Collections.Generic;
@@ -16,6 +17,11 @@ internal sealed partial class InfluenceService
 		// The emergency stop must take effect even when a referenced prototype has been deleted,
 		// storage is unavailable or a pulse was due before staff entered the command.
 		scale.Row.AllowHarm = false;
+		if (scale.Rules.Devotion?.Contact?.Enabled == true)
+		{
+			scale.Rules = scale.Rules.WithContactInjury(false);
+			scale.Row.Definition = InfluenceJson.Write(scale.Rules);
+		}
 		var row = new InfluenceScale
 		{
 			Id = scale.Row.Id, Name = scale.Row.Name, Definition = scale.Row.Definition, Enabled = scale.Row.Enabled,
@@ -45,6 +51,14 @@ internal sealed partial class InfluenceService
 		var output = new StringBuilder();
 		output.AppendLine($"{scale.Row.Name.ColourName()} for #{person.Id.ToString(staff)}. Profile {(projected.Profile ?? "default").ColourName()}.");
 		output.AppendLine(Arithmetic(staff, projected.Read(scale.Rules)));
+		if (scale.Rules.Devotion is { } devotion && _world.MagicResources.Get(devotion.ResourceId) is { } resource)
+		{
+			var balance = ReserveBalance(person.Id, resource.Id);
+			var cutoff = now.AddSeconds(-devotion.WindowSeconds).Ticks;
+			var recent = projected.Service?.RecentUtcTicks.Count(x => x > cutoff) ?? 0;
+			output.AppendLine($"{resource.Name.ColourName()} {balance.ToString("0.########", staff).ColourValue()} / {resource.ResourceCap(subject).ToString("N0", staff).ColourValue()}. " +
+			                  $"Work units in the current window {recent.ToString("N0", staff).ColourValue()}.");
+		}
 		var pull = projected.Pull(scale.Rules, person.Sources, now);
 		output.AppendLine($"Current movement {pull.Rate.ToString("+0.####;-0.####;0", staff).ColourValue()} points per hour. " +
 			$"Reduction {pull.Reduction.ToString("P2", staff).ColourValue()}.");
@@ -101,6 +115,8 @@ internal sealed partial class InfluenceService
 		string Volume(double value) => viewer.Gameworld.UnitManager?.DescribeMostSignificantExact(value,
 			MudSharp.Framework.Units.UnitType.FluidVolume, viewer) ?? value.ToString("G", viewer);
 		var terms = rite.Description;
+		if (IsMinistry(rite))
+			terms += $" Remain present for {TimeSpan.FromSeconds(rite.DurationSeconds).Describe(viewer)}.";
 		if (rite.Kind == InfluenceRiteKind.Surety)
 			terms += $" The officiant's earned standing changes by {rite.Cost.ToString("+0.####;-0.####;0", viewer)} " +
 				$"to clear {rite.Amount.ToString("0.####", viewer)} points of exposure.";
@@ -112,9 +128,23 @@ internal sealed partial class InfluenceService
 		return terms;
 	}
 
+	// A native power owns discovery and help for a bound rite. Neither of the
+	// legacy lists may expose the rite or grant the office-only school command.
+	private bool ListsRite(Scale scale, ICharacter actor, string key, InfluenceRite rite) =>
+		KnowsRite(actor, rite) && (rite.SchoolId is null ||
+			_world.MagicPowers?.OfType<MinistryPower>().Any(power => power.Binds(scale.Row.Id, key)) != true);
+
 	internal IEnumerable<string> KnownRites(Scale scale, ICharacter actor) => scale.Rules.Rites
-		.Where(x => x.Value.Available && Knows(actor, x.Value.KnowledgeId))
-		.Select(x => $"{x.Key.ColourCommand()}  {DescribeRite(x.Value, actor)}");
+		.Where(x => ListsRite(scale, actor, x.Key, x.Value))
+		.Select(x => $"{x.Key.ColourCommand()}  {DescribeRite(x.Value, actor)}")
+		.Concat(ExerciseInstructions(scale, actor));
+
+	internal IEnumerable<(string ScaleName, string Key, InfluenceRite Rite)> SchoolRites(ICharacter actor, long schoolId) =>
+		from scale in _scales.Values
+		where scale.Active && scale.Applies(actor)
+		from entry in scale.Rules.Rites
+		where entry.Value.SchoolId == schoolId && ListsRite(scale, actor, entry.Key, entry.Value)
+		select (scale.Row.Name, entry.Key, entry.Value);
 
 	internal string Personal(ICharacter actor)
 	{
@@ -132,7 +162,11 @@ internal sealed partial class InfluenceService
 				text.AppendLine($"{key.ColourName()}  {guidance}");
 			}
 			foreach (var (key, end) in state.ProtectionUntil)
-				text.AppendLine($"{key.ColourName()} will last another {TimeSpan.FromTicks(end - state.Age).Describe(actor)}.");
+			{
+				var name = scale.Rules.Devotion?.Spells.Where(x => x.Value.Protection == key)
+					.Select(x => _world.MagicSpells.Get(x.Key)?.Name).FirstOrDefault() ?? key;
+				text.AppendLine($"{name.ColourName()} will last another {TimeSpan.FromTicks(end - state.Age).Describe(actor)}.");
+			}
 			foreach (var credit in Credits(scale, person.Id, state))
 			{
 				var choices = credit.Incidents.Where(x => state.Marks.GetValueOrDefault(x)?.Stage == credit.Stage).ToArray();

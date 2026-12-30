@@ -31,7 +31,7 @@ namespace MudSharp.Economy.Shops;
 /// taxes and employment deliberately remain inherited shop responsibilities; this type owns only
 /// restaurant-specific configuration and operational state.
 /// </summary>
-public sealed class Restaurant : PermanentShop, IRestaurant
+public sealed partial class Restaurant : PermanentShop, IRestaurant
 {
 	private sealed record RestaurantRoomAssignment(IRoom Room, RestaurantRoomRole Role);
 
@@ -63,8 +63,10 @@ public sealed class Restaurant : PermanentShop, IRestaurant
 	private readonly List<RestaurantRoomAssignment> _rooms = new();
 	private readonly HashSet<long> _tableIds = new();
 	private readonly List<IRestaurantMenuItem> _menuItems = new();
-	private readonly List<IRestaurantTableSession> _tableSessions = new();
-	private readonly List<IRestaurantOrder> _orders = new();
+	// Preserve the original oldest-first service order while allowing a history page
+	// to find and remove specific receipts without re-reading every closed bill.
+	private readonly SortedDictionary<long, IRestaurantTableSession> _tableSessions = new();
+	private readonly SortedDictionary<long, IRestaurantOrder> _orders = new();
 	private readonly List<IRestaurantStorageContainer> _storageContainers = new();
 	private readonly Dictionary<Guid, PendingJoinRequest> _pendingJoinRequests = new();
 	private readonly Dictionary<long, NpcCraftJob> _npcCraftJobs = new();
@@ -148,13 +150,11 @@ public sealed class Restaurant : PermanentShop, IRestaurant
 			_menuItems.Add(new RestaurantMenuItem(item, this));
 		}
 
-		var sessions = config.TableSessions
-			.OrderBy(x => x.Id)
-			.Select(x => new RestaurantTableSession(x, this))
-			.ToList();
-		_tableSessions.AddRange(sessions);
+		foreach (var row in config.TableSessions)
+		{
+			_tableSessions.Add(row.Id, new RestaurantTableSession(row, this));
+		}
 		var menus = _menuItems.OfType<RestaurantMenuItem>().ToDictionary(x => x.Id);
-		var sessionsById = sessions.ToDictionary(x => x.Id);
 		foreach (var order in config.Orders.OrderBy(x => x.Id))
 		{
 			if (!menus.TryGetValue(order.RestaurantMenuItemId, out var menu))
@@ -162,9 +162,9 @@ public sealed class Restaurant : PermanentShop, IRestaurant
 				continue;
 			}
 
-			sessionsById.TryGetValue(order.RestaurantTableSessionId ?? 0, out var session);
+			var session = _tableSessions.GetValueOrDefault(order.RestaurantTableSessionId ?? 0) as RestaurantTableSession;
 			var loaded = new RestaurantOrder(order, this, session, menu);
-			_orders.Add(loaded);
+			_orders.Add(loaded.Id, loaded);
 			session?.AddOrder(loaded, false);
 		}
 
@@ -382,20 +382,20 @@ public sealed class Restaurant : PermanentShop, IRestaurant
 		.Where(x => x is not null)
 		.Cast<IGameItem>();
 	public IEnumerable<IRestaurantMenuItem> MenuItems => _menuItems;
-	public IEnumerable<IRestaurantTableSession> TableSessions => _tableSessions;
-	public IEnumerable<IRestaurantOrder> Orders => _orders;
+	public IEnumerable<IRestaurantTableSession> TableSessions => _tableSessions.Values;
+	public IEnumerable<IRestaurantOrder> Orders => _orders.Values;
 	public IEnumerable<IRestaurantStorageContainer> StorageContainers => _storageContainers;
 
 	public override void PostLoadInitialisation()
 	{
 		base.PostLoadInitialisation();
-		foreach (var interruptedOrder in _orders.OfType<RestaurantOrder>()
+		foreach (var interruptedOrder in Orders.OfType<RestaurantOrder>()
 		         .Where(x => x.Status == RestaurantOrderStatus.Preparing))
 		{
 			interruptedOrder.MarkFailed("Preparation was interrupted by server recovery; manager action or refund is required.");
 		}
 
-		foreach (var session in _tableSessions.OfType<RestaurantTableSession>()
+		foreach (var session in TableSessions.OfType<RestaurantTableSession>()
 		         .Where(x => x.Status is RestaurantTableSessionStatus.Active or RestaurantTableSessionStatus.AbandonmentPending or RestaurantTableSessionStatus.OrderingClosed))
 		{
 			foreach (var participant in session.Participants.Where(x => x.Accepted))
@@ -439,7 +439,7 @@ public sealed class Restaurant : PermanentShop, IRestaurant
 
 	public IRestaurantTableSession? TableSessionFor(IGameItem table)
 	{
-		return _tableSessions.FirstOrDefault(x =>
+		return TableSessions.FirstOrDefault(x =>
 			x.TableGameItemId == table.Id &&
 			x.Status is RestaurantTableSessionStatus.Active or RestaurantTableSessionStatus.AbandonmentPending or RestaurantTableSessionStatus.OrderingClosed);
 	}
@@ -447,14 +447,14 @@ public sealed class Restaurant : PermanentShop, IRestaurant
 	public IRestaurantTableSession? TableSessionFor(ICharacter character)
 	{
 		var identityId = CharacterInstanceIdentityComparer.IdentityId(character);
-		return _tableSessions.OfType<RestaurantTableSession>().FirstOrDefault(x =>
+		return TableSessions.OfType<RestaurantTableSession>().FirstOrDefault(x =>
 			(x.Status is RestaurantTableSessionStatus.Active or RestaurantTableSessionStatus.AbandonmentPending or RestaurantTableSessionStatus.OrderingClosed) &&
 			x.HasPresentAcceptedParticipant(identityId));
 	}
 
 	public TimeSpan EstimateWait(ICharacter customer, IRestaurantMenuItem menuItem, int quantity = 1)
 	{
-		var queuedAhead = _orders
+		var queuedAhead = Orders
 			.OfType<RestaurantOrder>()
 			.Count(x => x.Status is RestaurantOrderStatus.Queued or RestaurantOrderStatus.Preparing);
 		var preparationTime = RestaurantServiceRules.PreparationTime(menuItem.PreparationTime, menuItem.Craft?.PhaseLengths);
@@ -541,7 +541,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		if (session is null)
 		{
 			session = new RestaurantTableSession(this, table, requester);
-			_tableSessions.Add(session);
+			_tableSessions.Add(session.Id, session);
 			TrackParticipant(requester, session);
 			return RestaurantOperationResult.Succeed($"You begin table service at {table.HowSeen(requester)}. You can now place dine-in orders.");
 		}
@@ -615,7 +615,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		}
 
 		var requester = ActiveActor(request.RequesterCharacterId);
-		var session = _tableSessions.OfType<RestaurantTableSession>().FirstOrDefault(x => x.Id == request.SessionId);
+		var session = _tableSessions.GetValueOrDefault(request.SessionId) as RestaurantTableSession;
 		var approver = ActiveActor(approverCharacterId);
 		if (!accepted)
 		{
@@ -822,7 +822,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 	public string ShowServiceQueue(ICharacter viewer)
 	{
-		var orders = _orders
+		var orders = Orders
 			.OfType<RestaurantOrder>()
 			.Where(x => x.Status is RestaurantOrderStatus.Queued or RestaurantOrderStatus.Preparing or RestaurantOrderStatus.ReadyForService or RestaurantOrderStatus.Failed)
 			.OrderBy(x => x.CreatedAtUtc)
@@ -1030,7 +1030,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 		if (capabilities.Contains(EmploymentAICapability.CanDeliverItems))
 		{
-			foreach (var readyOrder in _orders
+			foreach (var readyOrder in Orders
 			         .OfType<RestaurantOrder>()
 			         .Where(x => x.Status == RestaurantOrderStatus.ReadyForService)
 			         .OrderBy(x => x.ReadyAtUtc)
@@ -1050,7 +1050,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 				return true;
 			}
 
-			var nextPreparation = _orders
+			var nextPreparation = Orders
 				.OfType<RestaurantOrder>()
 				.Where(x => x.Status == RestaurantOrderStatus.Queued)
 				.Where(x => x.MenuItem.FulfilmentMode is not (RestaurantFulfilmentMode.CraftAndBring or RestaurantFulfilmentMode.CraftAndPlate))
@@ -1078,7 +1078,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			return true;
 		}
 
-		foreach (var readyOrder in _orders
+		foreach (var readyOrder in Orders
 		         .OfType<RestaurantOrder>()
 		         .Where(x => x.Status == RestaurantOrderStatus.ReadyForService)
 		         .OrderBy(x => x.ReadyAtUtc)
@@ -1136,9 +1136,9 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			return RestaurantOperationResult.Fail("Only a restaurant manager or proprietor can issue a refund.");
 		}
 
-		if (order.Restaurant != this)
+		if (order.Restaurant != this || !ReferenceEquals(_orders.GetValueOrDefault(order.Id), order))
 		{
-			return RestaurantOperationResult.Fail("That order does not belong to this restaurant.");
+			return RestaurantOperationResult.Fail("That order is no longer available for refunds at this restaurant.");
 		}
 
 		amount = Math.Min(amount, order.AmountPaid);
@@ -1328,7 +1328,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 	public bool RemoveMenuItem(RestaurantMenuItem menu)
 	{
-		if (_orders.OfType<RestaurantOrder>().Any(x => x.MenuItem.Id == menu.Id))
+		if (Orders.OfType<RestaurantOrder>().Any(x => x.MenuItem.Id == menu.Id))
 		{
 			return false;
 		}
@@ -1451,7 +1451,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		}
 
 		var ordererId = CharacterInstanceIdentityComparer.IdentityId(orderer);
-		var pendingQuantity = _orders.OfType<RestaurantOrder>()
+		var pendingQuantity = Orders.OfType<RestaurantOrder>()
 			.Where(x => x.OrdererCharacterId == ordererId &&
 				(x.Status is RestaurantOrderStatus.Queued or RestaurantOrderStatus.Preparing or RestaurantOrderStatus.ReadyForService))
 			.Sum(x => (long)Math.Max(0, x.Quantity));
@@ -1518,7 +1518,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		var expectedReady = RestaurantServiceRules.ExpectedReadyAt(DateTime.UtcNow, EstimateWait(orderer, menuItem, quantity));
 		var order = new RestaurantOrder(this, session, menuItem, orderer, recipient, orderType, quantity, calculation,
 			expectedReady);
-		_orders.Add(order);
+		_orders.Add(order.Id, order);
 		session?.AddOrder(order);
 		if (orderType == RestaurantOrderType.Takeaway)
 		{
@@ -1859,7 +1859,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			return true;
 		}
 
-		var order = _orders
+		var order = Orders
 			.OfType<RestaurantOrder>()
 			.Where(x => x.Status == RestaurantOrderStatus.Queued)
 			.Where(x => x.MenuItem.FulfilmentMode is RestaurantFulfilmentMode.CraftAndBring or RestaurantFulfilmentMode.CraftAndPlate)
@@ -1917,7 +1917,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 	private bool AdvanceNpcCraft(ICharacter chef, NpcCraftJob job)
 	{
-		if (_orders.OfType<RestaurantOrder>().FirstOrDefault(x => x.Id == job.OrderId) is not { } order ||
+		if (_orders.GetValueOrDefault(job.OrderId) is not RestaurantOrder order ||
 			order.Status != RestaurantOrderStatus.Preparing || order.MenuItem.Craft is not { } craft ||
 			craft.Id != job.CraftId || craft.RevisionNumber != job.CraftRevisionNumber)
 		{
@@ -2038,7 +2038,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 	private IEnumerable<IGameItem> EligibleEmptyServiceware(IContainer tableContainer, ICharacter server)
 	{
-		var servedContainerIds = _orders.OfType<RestaurantOrder>()
+		var servedContainerIds = Orders.OfType<RestaurantOrder>()
 			.SelectMany(x => x.ProducedItems)
 			.OfType<RestaurantOrderItem>()
 			.Where(x => x.Delivered && x.Role == RestaurantOrderItemRole.ServingContainer && x.GameItemId.HasValue)
@@ -2052,7 +2052,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 	private bool TryReturnDirtyServiceware(ICharacter server)
 	{
-		var dirtyServicewareIds = _orders.OfType<RestaurantOrder>()
+		var dirtyServicewareIds = Orders.OfType<RestaurantOrder>()
 			.SelectMany(x => x.ProducedItems)
 			.OfType<RestaurantOrderItem>()
 			.Where(x => x.Delivered && x.Role == RestaurantOrderItemRole.ServingContainer && x.GameItemId.HasValue)
@@ -2470,7 +2470,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 			return false;
 		}
 
-		var cohort = _orders
+		var cohort = Orders
 			.OfType<RestaurantOrder>()
 			.Where(x => x.OrderType == RestaurantOrderType.Takeaway)
 			.Where(x => x.RecipientCharacterId == order.RecipientCharacterId)
@@ -2703,7 +2703,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 	{
 		if (order.OrderType == RestaurantOrderType.Takeaway)
 		{
-			var relatedTakeaway = _orders
+			var relatedTakeaway = Orders
 				.OfType<RestaurantOrder>()
 				.Where(x => x.OrderType == RestaurantOrderType.Takeaway)
 				.Where(x => x.RecipientCharacterId == order.RecipientCharacterId)
@@ -2738,7 +2738,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		ProcessAbandonments();
 		if (AutomatedService)
 		{
-			foreach (var order in _orders.OfType<RestaurantOrder>().Where(x => x.Status == RestaurantOrderStatus.Queued).ToList())
+			foreach (var order in Orders.OfType<RestaurantOrder>().Where(x => x.Status == RestaurantOrderStatus.Queued).ToList())
 			{
 				if ((order.MenuItem.FulfilmentMode is RestaurantFulfilmentMode.CraftAndBring or RestaurantFulfilmentMode.CraftAndPlate) && !SimulateCrafting)
 				{
@@ -2778,7 +2778,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 				FinishPreparation(order, itemsFromStock, null);
 			}
 
-			foreach (var order in _orders.OfType<RestaurantOrder>().Where(x => x.Status == RestaurantOrderStatus.ReadyForService).ToList())
+			foreach (var order in Orders.OfType<RestaurantOrder>().Where(x => x.Status == RestaurantOrderStatus.ReadyForService).ToList())
 			{
 				if (CanReleaseForBatch(order))
 				{
@@ -2797,7 +2797,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 	private void RejectUnsafeQueuedOrders()
 	{
-		foreach (var order in _orders.OfType<RestaurantOrder>()
+		foreach (var order in Orders.OfType<RestaurantOrder>()
 			.Where(x => x.Status is RestaurantOrderStatus.Queued or RestaurantOrderStatus.Preparing).ToList())
 		{
 			RejectUnsafeOrder(order);
@@ -2806,7 +2806,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 	private void ProcessAbandonments()
 	{
-		foreach (var session in _tableSessions.OfType<RestaurantTableSession>().Where(x => x.Status is RestaurantTableSessionStatus.Active or RestaurantTableSessionStatus.AbandonmentPending or RestaurantTableSessionStatus.OrderingClosed).ToList())
+		foreach (var session in TableSessions.OfType<RestaurantTableSession>().Where(x => x.Status is RestaurantTableSessionStatus.Active or RestaurantTableSessionStatus.AbandonmentPending or RestaurantTableSessionStatus.OrderingClosed).ToList())
 		{
 			var presentParticipant = session.Participants
 				.Where(x => x.Accepted)
@@ -2865,7 +2865,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 
 	internal void NotifyParticipantLocationChanged(long sessionId, ICharacter character)
 	{
-		var session = _tableSessions.OfType<RestaurantTableSession>().FirstOrDefault(x => x.Id == sessionId);
+		var session = _tableSessions.GetValueOrDefault(sessionId) as RestaurantTableSession;
 		if (session is null || !session.HasAcceptedParticipant(CharacterInstanceIdentityComparer.IdentityId(character)))
 		{
 			return;
@@ -2913,7 +2913,7 @@ Use #3order takeaway <item> [quantity]#0 to pay in advance and order for takeawa
 		foreach (var request in _pendingJoinRequests.Values.Where(x => !x.Resolved).ToList())
 		{
 			var requester = ActiveActor(request.RequesterCharacterId);
-			var session = _tableSessions.OfType<RestaurantTableSession>().FirstOrDefault(x => x.Id == request.SessionId);
+			var session = _tableSessions.GetValueOrDefault(request.SessionId) as RestaurantTableSession;
 			if (requester is null || !IsWithinTableServiceBoundary(requester.Location) || session?.Status != RestaurantTableSessionStatus.Active)
 			{
 				CompleteJoinRequest(request, false, "The table-join request has expired because the requester or table service is no longer available.");

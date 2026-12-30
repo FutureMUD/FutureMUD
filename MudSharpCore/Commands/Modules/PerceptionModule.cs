@@ -1900,13 +1900,13 @@ Note: The targets are ordered in the same order that they appear in the #3target
 
         if (actor.ColocatedWith(target))
         {
-            actor.OutputHandler.Handle(new MixedEmoteOutput(new Emote($"@ point|points out $1", actor, actor, target))
+            actor.OutputHandler.Handle(new MixedEmoteOutput(new Emote($"@ point|points out $1=0", actor, actor, target))
                 .Append(pemote));
         }
         else if (actor.Location == target.Location)
         {
             actor.OutputHandler.Handle(
-                new MixedEmoteOutput(new Emote($"@ point|points out $1, {target.Location.Terrain(actor).LayerName(target.RoomLayer) ?? target.RoomLayer.LocativeDescription()}",
+                new MixedEmoteOutput(new Emote($"@ point|points out $1=0, {target.Location.Terrain(actor).LayerName(target.RoomLayer) ?? target.RoomLayer.LocativeDescription()}",
                     actor, actor, target)).Append(pemote));
         }
         else
@@ -1937,7 +1937,7 @@ Note: The targets are ordered in the same order that they appear in the #3target
             }
 
             actor.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-                $"@ point|points out $1, {distanceDescriptor} to {path.DescribeDirection()} in $2", actor, actor,
+                $"@ point|points out $1=0, {distanceDescriptor} to {path.DescribeDirection()} in $2", actor, actor,
                 target, target.Location)).Append(pemote));
         }
 

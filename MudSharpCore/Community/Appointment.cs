@@ -1,5 +1,6 @@
 ﻿using MudSharp.Commands.Trees;
 using MudSharp.Database;
+using MudSharp.Economy.Civil;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
@@ -80,13 +81,25 @@ public class Appointment : SaveableItem, IAppointment
             return;
         }
 
-        foreach (Models.Election election in elections)
-        {
-            if (_elections.All(x => x.Id != election.Id))
-            {
-                _elections.Add(new Election(election, this));
-            }
-        }
+		// Overdue listeners can synchronously schedule a successor. Make every saved
+		// ballot visible first, including successors that happen to load later.
+		var loaded = new List<Election>();
+		foreach (var election in elections)
+		{
+			if (_elections.Any(x => x.Id == election.Id))
+			{
+				continue;
+			}
+
+			var ballot = new Election(election, this, setupListeners: false);
+			_elections.Add(ballot);
+			loaded.Add(ballot);
+		}
+
+		foreach (var ballot in loaded)
+		{
+			ballot.SetupListeners(ballot.ElectionStage);
+		}
 
         if (IsAppointedByElection)
         {
@@ -333,6 +346,11 @@ public class Appointment : SaveableItem, IAppointment
 
     public (bool Truth, string Error) CanNominate(ICharacter character)
     {
+        if (!MunicipalService.EligibleCouncilMember(character, Id))
+        {
+            return (false, "The chair requires a current seat and separation from the judicial bench.");
+        }
+
         if (CanNominateProg is not null && CanNominateProg.Execute<bool?>(character) != true)
         {
             return (false,

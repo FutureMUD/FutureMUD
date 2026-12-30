@@ -56,6 +56,7 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
         TargetNullEmote = spell.TargetNullEmote;
 
         XElement definition = XElement.Parse(spell.Definition);
+		InfluenceScale = definition.Element("InfluenceScale")?.Value;
 		StockIdentity = definition.Element("StockIdentity")?.Value;
 		LoadGradeProfile(definition);
         if (definition.Element("NoTrigger") == null)
@@ -137,6 +138,7 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
     public MagicSpell(MagicSpell rhs, string name)
     {
         Gameworld = rhs.Gameworld;
+		InfluenceScale = rhs.InfluenceScale;
         School = rhs.School;
         _name = name;
         Blurb = rhs.Blurb;
@@ -223,6 +225,7 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
     private XElement SaveDefinition()
     {
         return new XElement("Spell",
+			InfluenceScale is null ? null : new XElement("InfluenceScale", InfluenceScale),
 			StockIdentity is null ? null : new XElement("StockIdentity", StockIdentity),
             SaveGradeProfile(),
             Trigger?.SaveToXml() ?? new XElement("NoTrigger"),
@@ -1499,8 +1502,11 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
     public OutputFlags CastingEmoteFlags { get; set; }
     public OutputFlags TargetEmoteFlags { get; set; }
 
+	internal string InfluenceScale { get; }
+
     public bool CharacterKnowsSpell(ICharacter magician)
     {
+		if (InfluenceScale is not null) return HasLegacyRoute(magician);
 		if (Trigger is SpellTriggers.AttackHitTrigger or SpellTriggers.SubstanceTrigger) return false;
 		return HasLegacyRoute(magician) || (magician is not null &&
 			(Gameworld.MagicCasting?.Acquisition(magician, Id) is not null ||
@@ -1521,7 +1527,9 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
             return false;
         }
 
-        return SpellKnownProg.Execute<bool?>(magician, this) == true;
+		return SpellKnownProg.Execute<bool?>(magician, this) == true &&
+		       (InfluenceScale is null || Gameworld.Influences is MudSharp.RPG.Influences.InfluenceService service &&
+		        service.KnowsPractice(magician, this));
     }
 
     public bool CharacterCanCast(ICharacter magician, IPerceivable target)
@@ -1542,7 +1550,7 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
         {
             return false;
         }
-		if (MudSharp.Construction.RoomPolicyRules.MagicDenial(magician, target is null ? [] : [target]) is not null) return false;
+		if (SpellPowerInvocation.RoomDenial(magician, this, target is null ? [] : [target]) is not null) return false;
 		var legacy = HasLegacyRoute(magician);
 
         if (Trigger is not ICastMagicTrigger castTrigger ||
@@ -1556,6 +1564,10 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
         {
             return false;
         }
+
+		if (InfluenceScale is not null)
+			return Gameworld.Influences is MudSharp.RPG.Influences.InfluenceService serviceReserve &&
+			       serviceReserve.CanPractise(magician, this, target);
 
 		bool CanAfford(SpellNumericalContext? context)
 		{
@@ -1627,7 +1639,7 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
 		SpellInvocationContext? invocation, params SpellAdditionalParameter[] additionalParameters)
 	{
 		var substanceActivation = invocation?.Source == SpellInvocationSource.SubstanceActivation;
-		if (MudSharp.Construction.RoomPolicyRules.MagicDenial(magician,
+		if (SpellPowerInvocation.RoomDenial(magician, this,
 			(target is null ? Enumerable.Empty<IPerceivable>() : new[] { target })
 			.Concat(additionalParameters.Select(x => x.Item).OfType<IPerceivable>())) is { } environmentDenial)
 		{
@@ -1639,6 +1651,15 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
 		if (!substanceActivation && magician.Body.DirectWornItems.SelectMany(x => x.Components).OfType<MudSharp.GameItems.Interfaces.IConditionalBindingItem>().Any(x => x.InterceptSpell(magician, this, bindingTargets)))
 		{
 			magician.Send("Your binding prevents that spell.");
+			return;
+		}
+		if (InfluenceScale is not null)
+		{
+			if (invocation is null && SpellPowerInvocation.For(magician, this) is null &&
+			    Gameworld.Influences is MudSharp.RPG.Influences.InfluenceService service &&
+			    CharacterCanCast(magician, target, power))
+				service.BeginPractice(magician, this, target);
+			else magician.OutputHandler.Send("You cannot do that now.");
 			return;
 		}
 		if (GradeProfile?.Area?.ChainLightning is not null &&
@@ -1839,7 +1860,7 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
 		bool ApplySpellEffect(IPerceivable effectTarget, IEnumerable<IMagicSpellEffectTemplate> effects,
 			OpposedOutcomeDegree effectOutcome, bool echoTarget = false, bool intended = false, Func<bool>? stillEligible = null)
 		{
-			if (MudSharp.Construction.RoomPolicyRules.MagicDenial(magician, [effectTarget]) is not null) return false;
+			if (SpellPowerInvocation.RoomDenial(magician, this, [effectTarget]) is not null) return false;
 			if (stillEligible?.Invoke() == false) return false;
 			var templates = effects.ToArray();
 			var prepared = new Dictionary<IMagicSpellEffectTemplate, IMagicSpellEffectApplication>();
@@ -2128,6 +2149,7 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
 
 	private void ResolvePreparedSpell(ICharacter magician, IPerceivable target, SpellPower power, CheckOutcome attackOutcome, bool attackPayload = false)
 	{
+		if (InfluenceScale is not null) return;
 		using var capacityChanges = new SpellCapacityBatch();
 		if (EmotionalTemplate is not null) throw new InvalidOperationException(MudSharp.Magic.SpellEffects.SourceEmotionalEffect.RuntimeIntegrationError);
 		if (LifetimeConfigurationError is { } lifetimeError) throw new InvalidOperationException(lifetimeError);
@@ -2262,6 +2284,10 @@ public partial class MagicSpell : SaveableItem, IMagicSpell, IControlledMagicSpe
 	}
 
     public bool ReadyForGame =>
+		(InfluenceScale is null || !string.IsNullOrWhiteSpace(InfluenceScale) && SpellKnownProg is not null &&
+		 !ScrollInscriptionAllowed && GradeProfile is null && _castingCosts.Count == 0 &&
+		 _spellEffects.Count == 0 && _casterSpellEffects.Count == 0 &&
+		 Trigger is ICastMagicTrigger fixedTrigger && fixedTrigger.MinimumPower == fixedTrigger.MaximumPower) &&
 		LifetimeConfigurationError is null &&
         TargetFilterConfigurationError is null &&
         GradeConfigurationErrors().Count == 0 &&

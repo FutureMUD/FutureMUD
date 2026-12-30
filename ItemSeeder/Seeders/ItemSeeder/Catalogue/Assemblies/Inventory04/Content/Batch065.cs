@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch065() =>
 	[
+		new("item", "renaissance_medical_fever_compress", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1c9a27da334b65187316f4082663b9cb5dc55af24a246d60228ea0aab6b5bda"),
 		new("item", "renaissance_medical_fumigation_brazier", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d62210862ff04dcba49cef80f31c8ae3fa684e9b61e985900a2cf1b6a7312a0"),
 		new("item", "renaissance_medical_horse_fleam", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1730986b41802ae592d0ff0cfaf55ed703662788c25939f480f8a80ebed78d56"),
 		new("item", "renaissance_medical_mummy_powder_jar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9969dd919df5322901af751f8060d1aa7d77bcb61db35a053461a4abccdc770d"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "renaissance_personal_western_counting_house_cashiers_purse", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8409055846c47d7d4a5db58eedfbf1987b63a9ed00c110d152e46cefa380f22"),
 		new("item", "renaissance_ryukyu_pleated_wrapskirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "65197294eb2933406287faa6d22d3279d1bfc2bf98870d732cc9b9768ac10adf"),
 		new("item", "renaissance_sahel_narrow_longtunic", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9cca6bf90713e58cd71f915c5be02906e6a0f0b134bd5386c8518a32cba69e8b"),
-		new("item", "renaissance_sahel_soft_ridingboots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8e258f39fab193923b089502bfc4e62e14860aef543a42ab18eb1d55d1a0f30"),
 	];
 }

@@ -48,7 +48,21 @@ internal sealed partial class InfluenceService
 				}
 			}
 
+			if (work.Kind == InfluenceWorkKind.Craft &&
+			    scale.Rules.Devotion?.Deliveries.TryGetValue(work.DefinitionId, out var order) == true)
+			{
+				var permission = CheckDelivery(scale, order, work);
+				if (!permission.Allowed) return permission;
+			}
+
 			if (work.Kind != InfluenceWorkKind.LocalProject) continue;
+			if (scale.Rules.Devotion?.Shifts.TryGetValue(work.DefinitionId, out var shift) == true)
+			{
+				var permission = CheckShift(scale, shift, work);
+				if (!permission.Allowed) return permission;
+				bind = true;
+				continue;
+			}
 			if (scale.Rules.Service.Values.Any(x => x.ProjectId == work.DefinitionId))
 			{
 				if (!scale.Active) return InfluenceCheck.Refuse("Service has been suspended. This project is on hold.");
@@ -107,6 +121,7 @@ internal sealed partial class InfluenceService
 
 	public InfluenceCheck FinishProject(IActiveProject project)
 	{
+		if (FinishDevotionProject(project) is { } result) return result;
 		var scale = Commission(project);
 		if (scale is null) return FinishService(project);
 		var site = project.Location;

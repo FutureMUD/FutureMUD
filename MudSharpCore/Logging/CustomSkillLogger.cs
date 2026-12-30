@@ -7,8 +7,12 @@ using System.IO;
 
 namespace MudSharp.Logging;
 
-public class CustomSkillLogger : ICustomLogger
+public class CustomSkillLogger : ICustomLogger, IDisposable
 {
+	internal RotatingLogWriter RegisteredFile { get; init; }
+
+	public void Dispose() => RegisteredFile?.Dispose();
+
     public string FileName { get; init; }
     private StringBuilder _pendingLogEntries = new();
 
@@ -58,10 +62,17 @@ public class CustomSkillLogger : ICustomLogger
     {
 		if (_pendingLogEntries.Length == 0) return;
 
-        using (StreamWriter writer = new(new FileStream(FileName, FileMode.Append)))
-        {
-            writer.Write(_pendingLogEntries.ToString());
-        }
+		if (RegisteredFile is { } file)
+		{
+			file.Write(_pendingLogEntries.ToString());
+			file.Flush();
+		}
+		else
+		{
+			// Callers supplying a custom destination retain ownership.
+			using var writer = new StreamWriter(new FileStream(FileName, FileMode.Append));
+			writer.Write(_pendingLogEntries.ToString());
+		}
 
         _pendingLogEntries = new StringBuilder();
     }

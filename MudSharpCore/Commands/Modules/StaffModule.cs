@@ -695,7 +695,7 @@ The syntax is:
         tattoo.CompletionPercentage = 1.0;
         target.Body.TattoosChanged = true;
         actor.OutputHandler.Send(new EmoteOutput(new Emote(
-            $"You finish off the $2 tattoo on $1's {tattoo.Bodypart.FullDescription().ColourValue()}.",
+            $"You finish off the $2 tattoo on $1=0's {tattoo.Bodypart.FullDescription().ColourValue()}.",
             actor, actor, target, new DummyPerceivable(perceiver => tattoo.ShortDescriptionFor(perceiver).Colour(Telnet.BoldOrange), perceiver => string.Empty))));
     }
 
@@ -769,7 +769,7 @@ The syntax is:
         target.Body.AddTattoo(tattoo);
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote(
-                $"@ tattoo|tattoos {tattoo.ShortDescriptionFor(actor).Colour(Telnet.BoldOrange)} on $1's {bodypart.FullDescription()}.",
+                $"@ tattoo|tattoos {tattoo.ShortDescriptionFor(actor).Colour(Telnet.BoldOrange)} on $1=0's {bodypart.FullDescription()}.",
                 actor, actor, target), flags: OutputFlags.SuppressObscured));
     }
 
@@ -857,7 +857,7 @@ The syntax is:
         target.Body.AddScar(scar);
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote(
-                $"@ mark|marks $1's {bodypart.FullDescription()} with {scar.ShortDescription.Colour(Telnet.BoldOrange)}.",
+                $"@ mark|marks $1=0's {bodypart.FullDescription()} with {scar.ShortDescription.Colour(Telnet.BoldOrange)}.",
                 actor, actor, target), flags: OutputFlags.SuppressObscured));
     }
 
@@ -897,7 +897,7 @@ The syntax is:
         target.Body.RemoveScar(scar);
         actor.OutputHandler.Handle(new EmoteOutput(
             new Emote(
-                $"@ remove|removes {scar.ShortDescription.Colour(Telnet.BoldOrange)} from $1's {scar.Bodypart.FullDescription()}.",
+                $"@ remove|removes {scar.ShortDescription.Colour(Telnet.BoldOrange)} from $1=0's {scar.Bodypart.FullDescription()}.",
                 actor, actor, target), flags: OutputFlags.SuppressObscured));
     }
 
@@ -938,7 +938,7 @@ The syntax is:
         }
 
         target.SetGender(gender.Enum);
-        EmoteOutput output = new(new Emote($"@ set|sets $0's gender to {gender.GenderClass()}.", actor, target));
+        EmoteOutput output = new(new Emote($"@ set|sets $1=0's gender to {gender.GenderClass()}.", actor, actor, target));
         actor.OutputHandler.Send(output);
         target.OutputHandler.Send(output);
     }
@@ -1161,7 +1161,7 @@ The syntax is:
         }
 
         target.Body.Sober();
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ sober|sobers up $0.", actor, target.Perceivable)));
+        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ sober|sobers $1=0 up.", actor, actor, target.Perceivable)));
     }
 
     [PlayerCommand("Effect", "effect")]
@@ -2499,8 +2499,12 @@ There are three forms for this command:
             return;
         }
 
-        List<IGameItem> items = new();
+        List<IGameItem> items;
         Emote emote;
+        var room = actor.Location;
+        var layer = actor.RoomLayer;
+        var accountId = actor.Account.Id;
+        string? singleKeyword = null;
 
 		if (ss.IsFinished)
 		{
@@ -2529,7 +2533,8 @@ There are three forms for this command:
             }
             else
             {
-                IGameItem target = actor.TargetLocalItem(ss.PopSpeech());
+                singleKeyword = ss.PopSpeech();
+                IGameItem target = actor.TargetLocalItem(singleKeyword);
                 if (target == null)
                 {
                     actor.Send("There is no such item for you to purge.");
@@ -2541,51 +2546,84 @@ There are three forms for this command:
             }
         }
 
-        if (!items.Any())
-        {
-            actor.OutputHandler.Send("There are no items here to purge.");
-            return;
-        }
+		if (!ss.IsFinished)
+		{
+			actor.Send("Use purge, purge <item> or purge all <keyword>.".ColourError());
+			return;
+		}
 
-        if (!items.Any(x => x.WarnBeforePurge))
-        {
-            actor.OutputHandler.Handle(new EmoteOutput(emote, flags: OutputFlags.SuppressObscured));
-            using (EconomicActivityAttribution.ForDeletion(actor.Gameworld,
-                EconomicActivityType.StaffPurge, actor.Account.Id, "Account"))
-            {
-                foreach (IGameItem item in items)
-                {
-                    EconomicActivityAttribution.SetDeletionTarget(actor.Gameworld, item);
-                    item.Delete();
-                }
-            }
+		if (items.Count == 0)
+		{
+			actor.Send("There are no items here to purge.");
+			return;
+		}
 
-            return;
-        }
+		var warned = items.Where(x => x.WarnBeforePurge).ToHashSet(ReferenceEqualityComparer.Instance);
+		var contents = items.Where(warned.Contains)
+			.ToDictionary(x => x, x => PurgeContents(x).ToHashSet(ReferenceEqualityComparer.Instance));
+		bool StillAuthorised() => actor.PermissionLevel >= PermissionLevel.JuniorAdmin &&
+			actor.Account.Id == accountId && actor.Account.Authority.Level >= PermissionLevel.JuniorAdmin &&
+			ReferenceEquals(actor.Location, room) && actor.RoomLayer == layer;
+		bool StillTargeted(IGameItem item) =>
+			!item.Deleted && !item.Destroyed && item.ContainedIn is null && item.InInventoryOf is null &&
+			!ComponentItemTransfer.HasDirectBodyCustody(item) &&
+			(singleKeyword is not null
+				? ReferenceEquals(actor.TargetLocalItem(singleKeyword), item)
+				: ReferenceEquals(ComponentItemTransfer.DirectLocationOf(item), room) && item.RoomLayer == layer) &&
+			(contents.TryGetValue(item, out var saved) ? saved.SetEquals(PurgeContents(item)) : !item.WarnBeforePurge);
 
-        actor.OutputHandler.Send(
-            "There are items that would be purged which are throwing a warning (e.g. containers, writing, etc). If you still want to purge, you can ACCEPT. Otherwise DECLINE.");
-        actor.AddEffect(new Accept(actor, new GenericProposal
-        {
-            AcceptAction = perc =>
-            {
-                actor.OutputHandler.Handle(new EmoteOutput(emote, flags: OutputFlags.SuppressObscured));
-                using (EconomicActivityAttribution.ForDeletion(actor.Gameworld,
-                    EconomicActivityType.StaffPurge, actor.Account.Id, "Account"))
-                {
-                    foreach (IGameItem item in items)
-                    {
-                        EconomicActivityAttribution.SetDeletionTarget(actor.Gameworld, item);
-                        item.Delete();
-                    }
-                }
-            },
+		void ExecutePurge()
+		{
+			var present = room.LayerGameItems(layer).ToHashSet(ReferenceEqualityComparer.Instance);
+			if (!StillAuthorised() || items.Any(x => singleKeyword is null && !present.Contains(x) || !StillTargeted(x)))
+			{
+				actor.Send("Your authority, location or the items changed. Review the room and try again.".ColourError());
+				return;
+			}
+
+			actor.OutputHandler.Handle(new EmoteOutput(emote, flags: OutputFlags.SuppressObscured));
+			using var attribution = EconomicActivityAttribution.ForDeletion(actor.Gameworld,
+				EconomicActivityType.StaffPurge, accountId, "Account");
+			var skipped = 0;
+			foreach (var item in items)
+			{
+				// An emote, a deletion observer or an earlier component can transfer a later target.
+				if (!StillAuthorised() || !StillTargeted(item))
+				{
+					skipped++;
+					continue;
+				}
+				EconomicActivityAttribution.SetDeletionTarget(actor.Gameworld, item);
+				item.Delete();
+				if (!item.Deleted) skipped++;
+			}
+
+			if (skipped != 0) actor.Send($"Skipped {skipped.ToString("N0", actor).ColourValue()} changed or protected items.");
+		}
+
+		if (warned.Count == 0)
+		{
+			ExecutePurge();
+			return;
+		}
+
+		actor.Send($"This would purge {items.Count.ToString("N0", actor).ColourValue()} items, including items that require confirmation.\nUse {"accept purge".ColourCommand()} or {"decline purge".ColourCommand()}.");
+		actor.AddEffect(new Accept(actor, new GenericProposal
+		{
+			AcceptAction = _ => ExecutePurge(),
             RejectAction = perc => { actor.OutputHandler.Send("You decide not to purge items."); },
             ExpireAction = () => { actor.OutputHandler.Send("You decide not to purge items."); },
             Keywords = new List<string> { "purge", "items" },
             DescriptionString = "Purge items from the location"
         }), TimeSpan.FromSeconds(120));
     }
+
+	private static IEnumerable<IGameItem> PurgeContents(IGameItem item)
+	{
+		foreach (var child in item.DeepItems) yield return child;
+		if (item.GetItemType<ICorpse>()?.OriginalBody is not { } body) yield break;
+		foreach (var child in body.ExternalItems.SelectMany(x => x.DeepItems)) yield return child;
+	}
 
     [PlayerCommand("Debug", "debug")]
     [CommandPermission(PermissionLevel.SeniorAdmin)]
@@ -3022,22 +3060,29 @@ The following options are available:
 
     private static void DebugHealing(ICharacter actor, StringStack ss)
     {
-        string filename = $"Healing Audit {DateTime.UtcNow:yyyy MMMM dd hh mm ss}.csv";
-        actor.Gameworld.LogManager.InstallLogger(new HealingLogger
-        { FileName = filename });
-        actor.Send($"Healing Audit commenced - saved as {filename.ColourName()}.");
-    }
+		StartAudit(actor, EngineLogKind.Healing);
+	}
 
-    private static void DebugSkills(ICharacter actor)
-    {
-        string filename = $"Skill Audit {DateTime.UtcNow:yyyy MMMM dd hh mm ss}.txt";
-        actor.Gameworld.LogManager.InstallLogger(new CustomSkillLogger
-        {
-            FileName = filename
-        });
-        actor.Send($"Attached the skill logger - saved as {filename.ColourName()}.");
-    }
+	private static void DebugSkills(ICharacter actor)
+	{
+		StartAudit(actor, EngineLogKind.Skill);
+	}
 
+	private static void StartAudit(ICharacter actor, EngineLogKind kind)
+	{
+		try
+		{
+			var file = new RotatingLogWriter(kind);
+			actor.Gameworld.LogManager.InstallLogger(kind == EngineLogKind.Healing
+				? new HealingLogger { FileName = file.Name, RegisteredFile = file }
+				: new CustomSkillLogger { FileName = file.Name, RegisteredFile = file });
+			actor.Send($"Started the {kind.DescribeEnum().ColourName()} audit in {file.Name.ColourName()}.");
+		}
+		catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+		{
+			actor.Send($"Could not create the audit file ({error.GetType().Name}).".ColourError());
+		}
+	}
 
     private static void DebugDream(ICharacter actor, StringStack ss)
     {
@@ -3361,7 +3406,7 @@ The options for layers in general are as followed (but not all rooms will have a
         }
 
         actor.OutputHandler.Handle(new EmoteOutput(
-            new Emote($"@ set|sets the layer for $0 to {layer.DescribeEnum().ColourValue()}.", actor, target)));
+            new Emote($"@ set|sets the layer for $1=0 to {layer.DescribeEnum().ColourValue()}.", actor, actor, target)));
         target.RoomLayer = layer;
     }
 
@@ -4065,6 +4110,11 @@ The syntax is #3editstaticstring <whichstring>#0, which will drop you into an ed
     {
         string which = args[0].ToString();
         text = text.SanitiseExceptNumbered(10);
+		if (AmbientEchoService.CheckEdit((IFuturemud)args[1], which, text) is { } echoError)
+		{
+			handler.Send($"The ambient echo change was not saved. {echoError}".ColourError());
+			return;
+		}
 
         try
         {
@@ -4179,6 +4229,14 @@ The syntax is #3editstaticconfig <whichsetting>#0, which will drop you into an e
 		if (!StaticConfigurationAccess.CanAccess((ICharacter)args[2], which))
 		{
 			handler.Send("Only an implementor can edit this setting. Your change was not saved.".ColourError());
+			return;
+		}
+
+		if (which.EqualTo(MudSharp.Framework.Scheduling.OrdinaryNpcMaintenance.GraceSetting) &&
+		    (!int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture,
+		         out var graceDays) || graceDays is < 0 or > 36500))
+		{
+			handler.Send("The death grace period must be from 0 to 36,500 whole real days. Nothing was saved.".ColourError());
 			return;
 		}
 

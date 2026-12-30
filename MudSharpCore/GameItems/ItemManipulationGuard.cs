@@ -21,6 +21,12 @@ public static class ItemManipulationGuard
 		}
 		if (!CommandExecutionScope.TryContinue(actor)) return false;
 
+		if (items.Any(x => x?.IsInProtectedCustody == true))
+		{
+			reason = "That item is in sealed custody.";
+			return false;
+		}
+
 		var remote = Remote.Value;
 		if (remote?.Actor == actor)
 		{

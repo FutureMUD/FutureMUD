@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("craft", "Weapons, police and military/make workshop mild steel pouch for domestic security [craft_industrialised_weapons_police_military_0069_workshop_pouch]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0069_workshop_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "98caa5b229af59f36815e407c48fd17785df18ee117a4435308bef57e6deaa3e"),
 		new("craft", "Weaving/clean and comb cotton fibre", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2385f9c0f3d0b42c46956113b8ab8606afd3efde3173b754c002641b1c0b484"),
 		new("craft", "Weaving/full wool garment cloth", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ff6eed5b5162d2c4e41cea93b9639d2f555912bf7dcfa04a67a420342a81860"),
 		new("craft", "Writing and Administration/make birch-bark practice strip", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_birch_bark_practice_strip"], ItemSeederOwnershipPolicy.StockAggregate, "211e1f08621333da5bfec7159bf77ffcac84cd67a77b8d110d48d47ed8166366"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "antiquity_accessory_etruscan_spear_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbc6b5e3d22abf116dbf7eb7f2262ed38e3eabebadec870cda335a7c343ee8bc"),
 		new("item", "antiquity_accessory_hellenic_bolt_quiver", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "96e61b187e64a7b212bf5431ad833c16cf49418eeff05becf5cde17f124ea1a4"),
 		new("item", "antiquity_ammo_common_lead_sling_bullet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "21a3519efbbf91fe01e223b7d8db3be770e1499ab55a0f67124258de60025277"),
-		new("item", "antiquity_anatolian_fine_winged_bronze_helmet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b29c4edd9a9d35d7686fc9beef8f9f4b2c43bc86100a964b59b88e4c0168e33a"),
 	];
 }

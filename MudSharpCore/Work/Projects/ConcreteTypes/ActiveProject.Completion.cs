@@ -20,8 +20,9 @@ public abstract partial class ActiveProject
 	                                    _completion is not null || _runningCompletion;
 	internal ProjectCompletionCheckpoint? Completion => _completion;
 	internal long OwnerId => _characterOwnerId;
-	private bool HasInfluenceOutcome => this is ActiveLocalProject &&
-		Gameworld.Influences?.HasProjectOutcome(ProjectDefinition.Id) == true;
+	private bool HasInfluenceOutcome => this is ActiveLocalProject
+		? Gameworld.Influences?.HasProjectOutcome(ProjectDefinition.Id) == true
+		: Gameworld.Influences?.HasStudyOutcome(ProjectDefinition.Id) == true;
 	protected bool HasCompletionActions => CurrentPhase.CompletionActions.Any() ||
 		FinalPhaseRequirementsMet && (ProjectDefinition.OnFinishProg is not null || HasInfluenceOutcome);
 
@@ -222,6 +223,14 @@ public abstract partial class ActiveProject
 		using var handle = new FMDB();
 		var db = FMDB.Context;
 		using var transaction = db.Database.BeginTransaction();
+		// ExecuteDelete bypasses tracked relationship fixup. Release the assignment in the
+		// same transaction as the checkpoint-guarded deletion.
+		if (this is IPersonalProject)
+		{
+			db.ActiveJobs.Where(x => x.ActiveProjectId == Id)
+				.ExecuteUpdate(set => set.SetProperty(x => x.ActiveProjectId, (long?)null));
+		}
+
 		var affected = db.ActiveProjects
 			.Where(x => x.Id == Id && x.CurrentPhaseId == CurrentPhase.Id && x.CompletionCheckpoint == _persistedCompletion)
 			.ExecuteDelete();

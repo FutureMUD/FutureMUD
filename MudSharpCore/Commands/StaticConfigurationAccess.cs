@@ -12,6 +12,7 @@ internal static class StaticConfigurationAccess
 {
 	private static readonly HashSet<string> _implementorOnlySettings = new(StringComparer.OrdinalIgnoreCase)
 	{
+		MudSharp.Framework.Scheduling.OrdinaryNpcMaintenance.GraceSetting,
 		"EmailServer",
 		"EngineUpdateBinariesPath",
 		"DiscordAuthToken",

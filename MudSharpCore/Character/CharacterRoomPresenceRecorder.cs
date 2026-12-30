@@ -14,14 +14,12 @@ internal static class CharacterRoomPresenceRecorder
 	private static bool _trackingStarted;
 
 	private static DateTime _firstTrackedUtc;
-	private static DateTime _nextCleanupUtc;
 	public static DateTime TrackingFloorUtc => new(Math.Max(_firstTrackedUtc.Ticks, DateTime.UtcNow.AddDays(-30).Ticks), DateTimeKind.Utc);
 
 	public static void StartTracking()
 	{
 		if (_trackingStarted)
 		{
-			if (DateTime.UtcNow >= _nextCleanupUtc) Prune();
 			return;
 		}
 
@@ -57,17 +55,17 @@ internal static class CharacterRoomPresenceRecorder
 		}
 
 		_trackingStarted = true;
-		Prune();
 	}
 
-	private static void Prune()
+	internal static IQueryable<CharacterRoomPresence> ExpiredVisits(FuturemudDatabaseContext db, DateTime floor)
+		=> db.CharacterRoomPresences.Where(x => x.ExitedUtc != null && x.ExitedUtc <= floor);
+
+	internal static int Prune(FuturemudDatabaseContext db, DateTime floor, int limit)
 	{
-		var floor = TrackingFloorUtc;
-		using (new FMDB())
-		{
-			FMDB.Context.CharacterRoomPresences.Where(x => x.ExitedUtc <= floor).ExecuteDelete();
-		}
-		_nextCleanupUtc = DateTime.UtcNow.AddDays(1);
+		var expired = ExpiredVisits(db, floor);
+		var ids = expired.OrderBy(x => x.ExitedUtc).ThenBy(x => x.ExitCertain).ThenBy(x => x.Id)
+			.Select(x => x.Id).Take(limit).ToArray();
+		return ids.Length == 0 ? 0 : expired.Where(x => ids.Contains(x.Id)).ExecuteDelete();
 	}
 
 	public static void Begin(ICharacter character)

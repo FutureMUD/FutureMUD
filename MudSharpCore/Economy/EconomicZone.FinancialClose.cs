@@ -18,7 +18,7 @@ namespace MudSharp.Economy;
 public partial class EconomicZone
 {
 	private sealed record ShopPeriodAssessment(long ShopId, decimal GrossRevenue, decimal NetRevenue, decimal SalesTax,
-		decimal ProfitTax, decimal OutstandingProfitTax, decimal TaxCredit, decimal TaxAssessed);
+		decimal ProfitTax, decimal OutstandingProfitTax, decimal TaxCredit, decimal TaxAssessed, decimal OutstandingSalesTax);
 
 	private bool _closingFinancialPeriod;
 
@@ -74,8 +74,7 @@ public partial class EconomicZone
 				FinancialPeriodReferenceTime, FinancialPeriodTimezone);
 		var nextMudEnd = FinancialPeriodInterval.GetNextDateTime(recurrenceAnchor);
 		var nextEnd = FinancialPeriodInterval.GetNextDateTime(end);
-		var expired = _financialPeriods.OrderBy(x => x.FinancialPeriodStart).ThenBy(x => x.Id)
-			.Take(_financialPeriods.Count - PreviousFinancialPeriodsToKeep).ToList();
+		var expired = ExpiredPeriods(closing: true);
 		var expiredIds = expired.Select(x => x.Id).ToHashSet();
 		var successorRow = new DbPeriod
 		{
@@ -86,6 +85,7 @@ public partial class EconomicZone
 			MudPeriodEnd = nextMudEnd.GetDateTimeString()
 		};
 
+		var office = RevenueOffice?.Copy();
 		var hotelStates = new List<(RuntimeProperty Property, string Accounting, decimal Tax)>();
 		List<ShopPeriodAssessment> shops = [];
 		decimal totalTax = 0.0M;
@@ -112,10 +112,12 @@ public partial class EconomicZone
 
 			var oldRow = db.FinancialPeriods.Find(oldPeriod.Id) ??
 			             throw new InvalidOperationException($"Financial period #{oldPeriod.Id} is missing from the database.");
+			ArchiveSettlements(db, office);
 			var lendingProfit = LoanService.ShopProfit(this, start, end, PermitTaxableLosses);
 			foreach (var shop in Gameworld.Shops.Where(x => x.EconomicZone == this))
 			{
-				shops.Add(AssessShopPeriod(shop, start, end, lendingProfit.GetValueOrDefault(shop.Id)));
+				var result = AssessShopPeriod(shop, start, end, lendingProfit.GetValueOrDefault(shop.Id));
+				shops.Add(StageReturn(db, office, result, oldPeriod, end, mudEnd));
 			}
 
 			totalTax = shops.Sum(x => x.TaxAssessed);
@@ -141,6 +143,7 @@ public partial class EconomicZone
 			oldRow.MudPeriodEnd = mudEnd.GetDateTimeString();
 			db.FinancialPeriods.Add(successorRow);
 			zoneRow.CurrentFinancialPeriod = successorRow;
+			zoneRow.SalesTaxOffice = office?.Save();
 			StageShopTaxBalances(zoneRow, shops);
 			StageShopPeriodReports(zoneRow, successorRow, shops, expiredIds);
 			db.EconomicZoneRevenues.Add(new EconomicZoneRevenue
@@ -173,8 +176,10 @@ public partial class EconomicZone
 		oldPeriod.FinancialPeriodEndMUD = mudEnd;
 		_financialPeriods.Add(successor);
 		CurrentFinancialPeriod = successor;
+		RevenueOffice = office;
 		foreach (var shop in shops)
 		{
+			_shopsOutstandingSalesTaxes[shop.ShopId] = shop.OutstandingSalesTax;
 			_shopsOutstandingProfitTaxes[shop.ShopId] = shop.OutstandingProfitTax;
 			_shopsTaxesInCredit[shop.ShopId] = shop.TaxCredit;
 			_shopsPreviousFinancialPeriodResults.Add(shop.ShopId,
@@ -182,13 +187,7 @@ public partial class EconomicZone
 		}
 
 		_historicalRevenues.Add((successor, totalTax));
-		foreach (var period in expired)
-		{
-			Gameworld.SaveManager.Abort(period);
-			_financialPeriods.Remove(period);
-			_historicalRevenues.RemoveAll(x => x.Period == period);
-			_shopsPreviousFinancialPeriodResults.RemoveAll(x => x.Period == period);
-		}
+		ReleaseExpiredPeriods(expired);
 
 		ScheduleFinancialPeriodClose();
 		try
@@ -210,6 +209,61 @@ public partial class EconomicZone
 			ExceptionReporter.WriteFallback(null,
 				ExceptionReporter.Format(error, "Committed financial period analytics notification", false));
 		}
+	}
+
+	// Reports refer to the successor. Only remove a contiguous oldest prefix, leaving the
+	// configured number of closed periods plus the current period (or its new successor).
+	internal List<FinancialPeriod> ExpiredPeriods(bool closing = false)
+	{
+		if (PreviousFinancialPeriodsToKeep < 0 || CurrentFinancialPeriod is null) return [];
+		var periods = _financialPeriods.OrderBy(x => x.FinancialPeriodStart).ThenBy(x => x.Id).ToList();
+		if (!ReferenceEquals(periods.LastOrDefault(), CurrentFinancialPeriod)) return [];
+		return periods.Take(periods.Count - PreviousFinancialPeriodsToKeep - (closing ? 0 : 1)).ToList();
+	}
+
+	internal int TrimClosedPeriods(int limit)
+	{
+		var expired = ExpiredPeriods().Take(limit).ToList();
+		if (expired.Count == 0) return 0;
+		if (_closingFinancialPeriod || Gameworld.SaveManager.Flushing || FMDB.WritesAreSuppressed ||
+		    FMDB.Context?.Database.CurrentTransaction is not null)
+			throw new InvalidOperationException("Cannot trim periods during a close, save or transaction.");
+
+		Gameworld.SaveManager.Flush();
+		using var session = FMDB.BeginIndependentScope(requireWrites: true);
+		using var handle = new FMDB();
+		var db = FMDB.Context ?? throw new InvalidOperationException("The financial history session is unavailable.");
+		using var tx = db.Database.BeginTransaction();
+		db.Database.SqlQuery<long>($"SELECT Id FROM EconomicZones WHERE Id = {Id} FOR UPDATE").ToList();
+		var zone = db.EconomicZones.AsNoTracking().Single(x => x.Id == Id);
+		var periods = db.FinancialPeriods.Where(x => x.EconomicZoneId == Id);
+		var rows = periods.OrderBy(x => x.PeriodStart).ThenBy(x => x.Id).Take(expired.Count).ToList();
+		var ids = expired.Select(x => x.Id).ToArray();
+		if (zone.CurrentFinancialPeriodId != CurrentFinancialPeriod.Id ||
+		    zone.PreviousFinancialPeriodsToKeep != PreviousFinancialPeriodsToKeep ||
+		    periods.Count() != _financialPeriods.Count || !rows.Select(x => x.Id).SequenceEqual(ids) ||
+		    db.EconomicZones.Any(x => x.CurrentFinancialPeriodId.HasValue && ids.Contains(x.CurrentFinancialPeriodId.Value)))
+			throw new InvalidOperationException($"Financial history changed for zone #{Id}. Reload before pruning.");
+
+		db.FinancialPeriods.RemoveRange(rows);
+		db.SaveChanges();
+		tx.Commit();
+		ReleaseExpiredPeriods(expired);
+		return expired.Count;
+	}
+
+	private void ReleaseExpiredPeriods(List<FinancialPeriod> expired)
+	{
+		if (expired.Count == 0) return;
+		var ids = expired.Select(x => x.Id).ToHashSet();
+		foreach (var period in expired)
+		{
+			Gameworld.SaveManager.Abort(period);
+			_financialPeriods.Remove(period);
+		}
+
+		_historicalRevenues.RemoveAll(x => ids.Contains(x.Period.Id));
+		_shopsPreviousFinancialPeriodResults.RemoveAll(x => ids.Contains(x.Period.Id));
 	}
 
 	private ShopPeriodAssessment AssessShopPeriod(IShop shop, DateTime start, DateTime end, decimal lendingProfit)
@@ -243,9 +297,9 @@ public partial class EconomicZone
 			credit -= appliedCredit;
 		}
 
-		// Sales tax was already added to the balance at checkout. Include it in the report only.
+		// Immediate tax has already accrued. StageReturn replaces deferred tax with the assessment.
 		return new ShopPeriodAssessment(shop.Id, grossRevenue, netRevenue, salesTax, profitTax, outstanding, credit,
-			salesTax + profitTax - lossCredit);
+			salesTax + profitTax - lossCredit, _shopsOutstandingSalesTaxes.GetValueOrDefault(shop.Id));
 	}
 
 	private void StageShopTaxBalances(DbZone zone, IEnumerable<ShopPeriodAssessment> assessments)
@@ -263,7 +317,7 @@ public partial class EconomicZone
 
 			var assessment = byShop.GetValueOrDefault(shopId);
 			row.OutstandingProfitTaxes = assessment?.OutstandingProfitTax ?? _shopsOutstandingProfitTaxes.GetValueOrDefault(shopId);
-			row.OutstandingSalesTaxes = _shopsOutstandingSalesTaxes.GetValueOrDefault(shopId);
+			row.OutstandingSalesTaxes = assessment?.OutstandingSalesTax ?? _shopsOutstandingSalesTaxes.GetValueOrDefault(shopId);
 			row.TaxesInCredits = assessment?.TaxCredit ?? _shopsTaxesInCredit.GetValueOrDefault(shopId);
 		}
 

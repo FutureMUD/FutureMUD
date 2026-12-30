@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch020() =>
 	[
+		new("craft", "Pre-Industrial Foodmaking/make Medieval Intermediate intermediate fish catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f20ea77ca005c2d1896011e12f04a184a6a277f759f1d42a9819d3f9bb43d750"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared dumpling meat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "91365bec5111ee021ba6709a4197a9dc371a5869640068827e81a148b63f50a8"),
 		new("craft", "Pre-Industrial Foodmaking/make Renaissance Intermediate intermediate cheese catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:renaissance_food_uncooked_ravioli_tray"], ItemSeederOwnershipPolicy.StockAggregate, "268b2347eab983132083f9154cb6cc7d71b0750543ad9c7a0a754d342d923dd4"),
 		new("craft", "Pre-Industrial Foodmaking/make Renaissance Prepared bread corn catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:renaissance_food_andean_chicha_residue_bread"], ItemSeederOwnershipPolicy.StockAggregate, "e1c4191dada548edf9cf935446e432053bb207cce227cde09af38847389b9c8f"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("craft", "Residual Stock/prepare $colour wool chausses", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_wool_chausses"], ItemSeederOwnershipPolicy.StockAggregate, "4f572e737dd1352ad4f8d9339578af065ceec70438e66f3fd1e714d8b1458b87"),
 		new("craft", "Residual Stock/prepare $colour wool manto", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_iberian_manto"], ItemSeederOwnershipPolicy.StockAggregate, "fcb7b63c7036c4414991ad0298525377035f7d1be9aa5c6ac175570b162218b6"),
 		new("craft", "Residual Stock/prepare $colour wool travel gaiters", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_travel_wool_gaiters"], ItemSeederOwnershipPolicy.StockAggregate, "4cdaaba7a8c97a9f3f4e54e30c623151fa3ec958e3adbab65fbcef5464ef6299"),
-		new("craft", "Residual Stock/prepare $colour yumaki waist wrap", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_japanese_yumaki_wrap"], ItemSeederOwnershipPolicy.StockAggregate, "59813a444a6fae479679dd8dbfe72681f3aebdd0dca4c467ec89c653d90d5905"),
 	];
 }

@@ -581,7 +581,23 @@ public class BoneFracture : PerceivedItem, IImmobilisableWound, IInfluenceInjury
         }
     }
 
-    public IInfection Infection { get; set; }
+	private IInfection _infection;
+
+	public IInfection Infection
+	{
+		get => _infection;
+		set
+		{
+			if (ReferenceEquals(value, _infection) || value is not null && _infection is not null)
+			{
+				return;
+			}
+
+			(_infection as Infections.Infection)?.Suspend();
+			_infection = value;
+			(_infection as Infections.Infection)?.Activate();
+		}
+	}
 
     /// <summary>
     ///     Returns a string describing the current state of the wound

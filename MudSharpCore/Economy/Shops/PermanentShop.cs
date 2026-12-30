@@ -313,6 +313,8 @@ public class PermanentShop : Shop, IPermanentShop, IRecoverableSaveFailure
         {
             foreach ((IGameItem Item, IGameItem Container) item in purchasedItems)
             {
+				// Restock the ordinary merchandise prototype without copying unique card identities.
+				if (PlayingCardCustody.PreventsCopy(item.Item)) continue;
                 IGameItem newItem = item.Item.DeepCopy(true, false);
                 newItem.Skin = merchandise.Skin;
                 if (merchandise.LoadArguments.Contains("wearsize", StringComparison.InvariantCultureIgnoreCase))

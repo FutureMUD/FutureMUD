@@ -615,6 +615,8 @@ The `Armageddon` mode installs eleven weekdays, three 231-day months and a liter
 
 The seeder includes stock calendars such as Gregorian, Julian, Roman, Tranquility, French Republican, Mission, Seasonal 360, and several Tolkien-inspired calendars.
 
+The English Julian calendar anchors 1 January 2010 Julian on Thursday (index 3 in the Monday-first week). For example, 19 January 1511 Julian falls on Sunday. Earlier installations may use index 4. The seeder preserves installed calendars on rerun. Before correcting a matching legacy anchor, check local weekday rules and recurring events. Changing the anchor changes weekday labels without moving stored dates or advancing the clock.
+
 It also includes deterministic astronomical and historical approximation packages:
 
 - Islamic Hijri

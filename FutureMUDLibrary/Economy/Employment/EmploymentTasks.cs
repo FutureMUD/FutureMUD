@@ -151,7 +151,8 @@ public enum EmploymentActionStepType
 	HospitalSupplyPreparation,
 	HospitalAdministration,
 	HospitalPatientPreparation,
-	Equipment
+	Equipment,
+	StandWatch
 }
 
 public enum EmploymentActionStepStatus
@@ -453,6 +454,17 @@ public sealed record EmploymentAuthorisationGrant(
 	}
 }
 
+/// <summary>An independent supplier may fulfil this single approved purchasing task until its deadline.</summary>
+public sealed record PublicSupplyOffer(long SupplierShopId, long MerchandiseId, long CurrencyId, decimal Payment,
+	long OpenUntil, int ClaimMinutes, long CalendarId, long ClockId, long? ClaimantId = null, long? ClaimedUntil = null,
+	long? DeliveredItemId = null, bool Released = false, string? Specification = null,
+	decimal AccountLimit = 0, long? CommissionId = null, long[]? PriorityIds = null,
+	long? PreferredUntil = null, bool Exclusive = false)
+{
+	public long Deadline => ClaimedUntil ?? OpenUntil;
+	public bool IsLive(long now) => !Released && DeliveredItemId is null && (CommissionId.HasValue || now < Deadline);
+}
+
 public sealed record EmploymentTaskProvenance(
 	EmploymentTaskSourceKind SourceKind,
 	Guid? SourceRuleId,
@@ -468,7 +480,8 @@ public sealed record EmploymentTaskProvenance(
 	DateTimeOffset? CompletedAt = null,
 	IReadOnlySet<int>? UncertainFinancialSteps = null,
 	string? RecoveryIssue = null,
-	bool RequiresExplicitRetry = false);
+	bool RequiresExplicitRetry = false,
+	PublicSupplyOffer? PublicSupply = null);
 
 public interface IEmploymentActiveTask
 {
@@ -821,6 +834,9 @@ public sealed record ManagerGoalRiskLimits(
 
 	/// <summary>Fresh attempts after a confirmed, salvage-free workshop loss. Zero requires review.</summary>
 	public int MaximumSpoilageRetries { get; init; }
+
+	/// <summary>Optional carrier margin in local currency, within the approved input budget.</summary>
+	public decimal? PublicSupplyFee { get; init; }
 }
 
 public sealed record ManagerGoalPolicy

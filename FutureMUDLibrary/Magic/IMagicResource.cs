@@ -20,6 +20,8 @@ namespace MudSharp.Magic
     public interface IMagicResource : IFrameworkItem, IEditableItem
     {
         MagicResourceType ResourceType { get; }
+        /// <summary>A private balance settled only by its owning influence scale.</summary>
+        bool IsServiceReserve => false;
         bool ShouldStartWithResource(IHaveMagicResource thing);
         double StartingResourceAmount(IHaveMagicResource thing);
         double ResourceCap(IHaveMagicResource thing);

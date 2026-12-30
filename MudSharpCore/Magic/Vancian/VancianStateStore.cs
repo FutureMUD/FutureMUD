@@ -23,11 +23,15 @@ public interface IVancianStateStore
 /// <summary>Immediate, optimistic writes, independent of the periodic character saver.</summary>
 public sealed class VancianStateStore : IVancianStateStore
 {
+	internal static IQueryable<MudSharp.Models.VancianMagicOperation> Unresolved(FuturemudDatabaseContext db) =>
+		db.VancianMagicOperations.AsNoTracking().Where(x => x.Status == "Pending" || x.Status == "Invoking" ||
+			x.Status == "NeedsReview" || x.Status == "Committing" || x.Status == "Reserved" ||
+			x.Status == "Consumed" && (x.Kind == "Cast" || x.Kind == "ScrollActivation"));
+
 	public bool HasUnresolved(long owner, long capability, params string[] kinds)
 	{
-		using (new FMDB()) return FMDB.Context.VancianMagicOperations.AsNoTracking().Any(x => x.CharacterId == owner && x.MagicCapabilityId == capability &&
-			(kinds.Length == 0 || kinds.Contains(x.Kind)) && (x.Status == "Pending" || x.Status == "Invoking" || x.Status == "NeedsReview" || x.Status == "Committing" || x.Status == "Reserved" ||
-				x.Status == "Consumed" && (x.Kind == "Cast" || x.Kind == "ScrollActivation")));
+		using (new FMDB()) return Unresolved(FMDB.Context).Any(x => x.CharacterId == owner && x.MagicCapabilityId == capability &&
+			(kinds.Length == 0 || kinds.Contains(x.Kind)));
 	}
 	public bool ClaimCharge(VancianOperation operation)
 	{

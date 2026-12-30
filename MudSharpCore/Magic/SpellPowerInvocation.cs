@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Threading;
+using MudSharp.Construction;
 
 namespace MudSharp.Magic;
 
@@ -29,6 +30,11 @@ public sealed class SpellPowerInvocation : IDisposable
 		return invocation is not null && ReferenceEquals(actor, invocation.Actor) && ReferenceEquals(spell, invocation.Spell)
 			? invocation : null;
 	}
+
+	// A power exception applies only to this exact spell invocation. Ordinary spells
+	// and legacy psionic wrappers retain the spell's existing room restriction.
+	public static string? RoomDenial(ICharacter actor, IMagicSpell spell, IEnumerable<IPerceivable> targets) =>
+		For(actor, spell)?.Power.AllowInNoMagicRooms == true ? null : RoomPolicyRules.MagicDenial(actor, targets);
 
 	public void Complete(MagicInvocationStatus status) => Result = new MagicInvocationResult(status);
 	public void Dispose() => Ambient.Value = _previous;

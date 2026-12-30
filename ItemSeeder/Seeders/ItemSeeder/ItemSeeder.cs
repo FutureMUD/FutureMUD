@@ -2086,6 +2086,11 @@ What is your choice? ",
 					SeedMedievalHouseholdCraftTools(sharedOnly: true);
 				}
 				SeedRenaissanceItems();
+				// Combined installs keep the established Early Modern ordering and install each tool once.
+				if (!HasAnyEra(eras, "earlymodern"))
+				{
+					SeedCrossbowSpanningTools("renaissance");
+				}
 			});
 		}
 
@@ -2113,6 +2118,15 @@ What is your choice? ",
 				using var manifestModule = UseManifestModule("outfits", "antiquity", "medieval", "renaissance", "earlymodern");
 				SeedDocumentedClothingOutfitManifests(eras);
 			});
+		}
+
+		// Add new standalone variants after the existing item allocations. Several craft definitions
+		// still embed numeric prototype references in the manifest captured against a blank catalogue.
+		if (eras.Contains("earlymodern", StringComparison.InvariantCultureIgnoreCase))
+		{
+			using var manifestModule = UseManifestModule("earlymodern", "earlymodern");
+			InstallCatalogueItem(HistoricalSpecs01Stock.EarlymodernHouseholdItalianCards());
+			InstallCatalogueItem(HistoricalSpecs01Stock.EarlymodernHouseholdBoneDiceTrio());
 		}
 	}
 }

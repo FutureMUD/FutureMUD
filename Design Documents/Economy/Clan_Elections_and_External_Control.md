@@ -132,7 +132,7 @@ Changing tenure cancels a scheduled, unstarted primary election and checks vacan
 
 ### Persistence and presentation
 
-`Appointments` stores the optional confirming-office foreign key, `CanDirectlyAppoint` (default false), and `CanResign` (default true). `Elections.IsConfirmed` persists approvals, while the election stage records pending/vetoed outcomes. A pending result survives restart without installing anyone. Startup loads all clan offices and external-control reservations before resuming elections, so load order cannot bypass confirmation or start ballots for reserved seats. The migration and blank bootstrap snapshot carry compatible defaults for existing worlds.
+`Appointments` stores the optional confirming-office foreign key, `CanDirectlyAppoint` (default false), and `CanResign` (default true). `Elections.IsConfirmed` persists approvals, while the election stage records pending/vetoed outcomes. A pending result survives restart without installing anyone. Startup resumes elections after all clan offices, external-control reservations, municipal charters and NPCs have loaded. Overdue ballots can then check living councillors and caretaker nominations, honour confirmation rules and exclude reserved seats. The migration and blank bootstrap snapshot carry compatible defaults for existing worlds.
 
 Template copying retains resignation, tenure and discretionary-appointment settings. An authority inside the source template is rebound to the cloned office; references to offices in other clans retain their identity. Clan overview, appointment detail, election lists/history, personal clan output, score and login reminders expose the relevant policy or pending state.
 
@@ -190,7 +190,8 @@ Important behaviours:
 - nominees with no votes are not elected;
 - newly installed victors below the appointment's minimum holding rank are promoted to that rank; higher ranks are retained, and no promotion occurs while confirmation or installation is pending;
 - if fewer victors exist than positions, the runtime schedules a by-election;
-- if no nominees exist at voting start, the runtime finalises the empty election and creates a by-election;
+- if nominations close with no candidates, the runtime leaves incumbents in office and finalises the empty ballot. This also applies when startup catches up after the voting deadline. Only uncovered vacancies need a by-election. A regular ballot schedules the next term from the later of the scheduled result and the current date, even when no one stood for election.
+- on restart an appointment registers all its saved ballots before acting on overdue deadlines. A saved successor is reused regardless of the order in which the database returns the ballots.
 - by-elections remain separate from the regular term cycle.
 
 By-elections fill uncovered appointment vacancies rather than replacing the whole office. During by-election finalisation, existing holders of the same appointment keep their positions unless they are separately removed by another workflow. Victors are only installed while free appointment slots remain, so a stale or manually superseded by-election cannot overfill the appointment.
@@ -299,3 +300,7 @@ to bind the relationship to a new liege appointment if appointment-scoped author
 ## Appointment deletion
 
 Removing an appointment deletes it from the clan collection and persistence, cancels its elections and listeners, removes holders, budgets and chargen role grants, clears child-office parent links, and removes affected external controls from both clans. This applies whether the deleted office is the controlled or controlling office. Offices referenced as election confirmation authorities must have those references cleared before deletion; the runtime lifecycle and builder command both enforce this protection. Job listing references must also be cleared before deletion, including archived listings. Completed recall records retain the liege authorities who governed the ballot so they can still inspect its history after removal.
+
+## Municipal council elections
+
+A municipality with a council charter restricts the chair's nominations and ballots to living, active seated councillors. The municipal pulse supplies a caretaker nomination and NPC ballots when no player is nominated. NPCs abstain when a player stands. Native election rules determine the result, including the earlier-entry tie break and a fresh election when no votes are cast. Votes from ineligible members are discarded at the count. See the [municipal council guide](../Builder%20Guides/Municipal_Council_Builder_Guide.md) for configuration and the co-option procedure.

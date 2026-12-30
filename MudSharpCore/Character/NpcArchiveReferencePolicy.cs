@@ -10,7 +10,7 @@ public static class NpcArchiveReferencePolicy
 {
 	public static bool IsEmptyEffects(string? value)
 	{
-		if (string.IsNullOrWhiteSpace(value)) return true;
+		if (value is "<Effects />" or "<Effects/>" || string.IsNullOrWhiteSpace(value)) return true;
 		try
 		{
 			var xml = XElement.Parse(value);

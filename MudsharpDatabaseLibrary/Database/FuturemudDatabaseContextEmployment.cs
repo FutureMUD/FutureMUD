@@ -266,6 +266,9 @@ public partial class FuturemudDatabaseContext
 		modelBuilder.Entity<EmploymentActionStepRecord>(entity =>
 		{
 			entity.ToTable("EmploymentActionSteps");
+			// A derived lookup, outside the immutable action fields used to bind task approvals.
+			entity.Property<long?>("HospitalRequestId").HasColumnType("bigint(20)");
+			entity.HasIndex("HospitalRequestId", nameof(EmploymentActionStepRecord.StepType));
 			entity.HasKey(e => e.Id).HasName("PRIMARY");
 			entity.HasIndex(e => e.EmploymentActionPlanId).HasDatabaseName("FK_EmploymentActionSteps_Plans_idx");
 

@@ -5,15 +5,21 @@ using System.IO;
 
 namespace MudSharp.Logging;
 
-public class HealingLogger : ICustomLogger
+public class HealingLogger : ICustomLogger, IDisposable
 {
+	internal RotatingLogWriter RegisteredFile { get; init; }
+
+	public void Dispose() => RegisteredFile?.Dispose();
+
     public string FileName { get; init; }
     private StringBuilder _pendingLogEntries = new();
 
-    public HealingLogger()
-    {
-        _pendingLogEntries.AppendLine("id,name,severity,damage,original,current,pain,stun,result,roll,healing");
-    }
+	internal const string Columns = "id,name,severity,damage,original,current,pain,stun,result,roll,healing";
+
+	public HealingLogger()
+	{
+		_pendingLogEntries.AppendLine(Columns);
+	}
 
     #region Implementation of ICustomLogger
 
@@ -89,10 +95,17 @@ public class HealingLogger : ICustomLogger
             return;
         }
 
-        using (StreamWriter writer = new(new FileStream(FileName, FileMode.Append)))
-        {
-            writer.Write(_pendingLogEntries.ToString());
-        }
+		if (RegisteredFile is { } file)
+		{
+			file.Write(_pendingLogEntries.ToString());
+			file.Flush();
+		}
+		else
+		{
+			// Callers supplying a custom destination retain ownership.
+			using var writer = new StreamWriter(new FileStream(FileName, FileMode.Append));
+			writer.Write(_pendingLogEntries.ToString());
+		}
 
         _pendingLogEntries = new StringBuilder();
     }

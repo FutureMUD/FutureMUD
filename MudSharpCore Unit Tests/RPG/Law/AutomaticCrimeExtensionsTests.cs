@@ -10,11 +10,13 @@ using MudSharp.Economy.Property;
 using MudSharp.Effects.Concrete;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
+using MudSharp.Framework.Save;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Law;
+using MudSharp.TimeAndDate;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -171,21 +173,36 @@ public class AutomaticCrimeExtensionsTests
 	}
 
 	[TestMethod]
-	public void CrimeConstructor_ExplicitLocation_DerivesMudTimeFromCrimeLocation()
+	public void CrimeConstructor_UsesTheIncidentRoomClockUnlessGivenTheOriginalTime()
 	{
-		var crime = File.ReadAllText(GetSourcePath("MudSharpCore", "RPG", "Law", "Crime.cs"));
-		var constructorStart = crime.IndexOf(
-			"public Crime(ICharacter criminal, ICharacter? victim, IEnumerable<ICharacter> witnesses, ILaw law",
-			StringComparison.Ordinal);
-		var constructorEnd = crime.IndexOf("Gameworld.SaveManager.AddInitialisation(this);", constructorStart,
-			StringComparison.Ordinal);
-		Assert.IsTrue(constructorStart > 0);
-		Assert.IsTrue(constructorEnd > constructorStart);
+		var world = CreateGameworld(out var authority, out _, out _);
+		world.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
+		var zone = CreateZone(1);
+		var origin = CreateRoom(1, zone.Object);
+		var scene = CreateRoom(2, zone.Object);
+		var (_, now) = MunicipalFinanceTests.CalendarFixture();
+		var there = now + MudTimeSpan.FromDays(1);
+		origin.Setup(x => x.DateTime(null)).Returns(now);
+		scene.Setup(x => x.DateTime(null)).Returns(there);
+		var actor = CreateCharacter(7, world.Object, origin.Object);
+		var law = Mock.Of<ILaw>(x => x.Gameworld == world.Object && x.Authority == authority.Object);
 
-		var constructor = crime[constructorStart..constructorEnd];
-		StringAssert.Contains(constructor, "var resolvedCrimeLocation = crimeLocation ?? criminal.Location;");
-		StringAssert.Contains(constructor, "TimeOfCrime = resolvedCrimeLocation.DateTime();");
-		StringAssert.Contains(constructor, "CrimeLocation = resolvedCrimeLocation;");
+		var local = new Crime(actor.Object, null, [], law);
+		Assert.AreSame(origin.Object, local.CrimeLocation);
+		Assert.AreEqual(now, local.TimeOfCrime);
+		var elsewhere = new Crime(actor.Object, null, [], law, crimeLocation: scene.Object);
+		Assert.AreSame(scene.Object, elsewhere.CrimeLocation);
+		Assert.AreEqual(there, elsewhere.TimeOfCrime);
+
+		var earlier = now - MudTimeSpan.FromDays(3);
+		var original = new DateTime(2025, 1, 1, 13, 30, 0, DateTimeKind.Utc);
+		var reported = new Crime(actor.Object, null, [], law, crimeLocation: scene.Object,
+			originalTime: earlier, originalUtc: original);
+		Assert.AreSame(scene.Object, reported.CrimeLocation);
+		Assert.AreEqual(earlier, reported.TimeOfCrime);
+		Assert.AreEqual(original, reported.RealTimeOfCrime);
+		origin.Verify(x => x.DateTime(null!), Times.Once);
+		scene.Verify(x => x.DateTime(null!), Times.Once);
 	}
 
 	[TestMethod]

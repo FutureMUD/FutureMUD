@@ -2,6 +2,7 @@ using MudSharp.Body;
 using MudSharp.Body.Traits;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Economy.Employment;
 using MudSharp.Form.Characteristics;
 using MudSharp.Form.Material;
 using MudSharp.Form.Shape;
@@ -9,8 +10,10 @@ using MudSharp.Framework;
 using MudSharp.FutureProg;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.Health;
 using MudSharp.Models;
+using MudSharp.NPC.AI;
 using MudSharp.RPG.Checks;
 using System;
 using System.Collections.Generic;
@@ -26,6 +29,18 @@ namespace DatabaseSeeder.Seeders;
 
 public partial class UsefulSeeder : IFoundationSeeder
 {
+	private static readonly (string Name, GamePlayerProfile Profile)[] GamePlayers =
+	[
+		("TeachingGamePlayer", new GamePlayerProfile { Invite = true, Sociability = 60 }),
+		("CautiousGamePlayer", new GamePlayerProfile { Teach = false, Caution = 80, Aggression = 25, Deception = 5 }),
+		("BoldGamePlayer", new GamePlayerProfile { Teach = false, Ability = 80, Aggression = 75, Caution = 30, Deception = 35 }),
+		("WatchfulGamePlayer", new GamePlayerProfile
+		{
+			Teach = false, Invite = false, PreferredTricks = [GameTrick.Glimpse],
+			TrickChance = 0, Risk = 0, FocusChance = 45, Suspicion = 65, ChallengeChance = 45, RefusalChance = 60
+		})
+	];
+
     private static readonly string[] StockAiExampleNames =
     [
         "CommandableOwner",
@@ -42,7 +57,8 @@ public partial class UsefulSeeder : IFoundationSeeder
         "ExampleArenaParticipant",
         "ExampleArborealWanderer",
         "ExampleDenBuilder",
-        "ExampleLairScavenger"
+        "ExampleLairScavenger",
+		.. GamePlayers.Select(x => x.Name)
     ];
 
     private static readonly string[] StockItemMarkers =
@@ -67,6 +83,19 @@ public partial class UsefulSeeder : IFoundationSeeder
         "Infinite_PublicTroughWaterSource",
         "Infinite_PublicCisternWaterSource",
         "Dice_Antiquity_Knucklebones",
+        "Dice_Triple_d6",
+        "PlayingCardPack_French",
+        "PlayingCardPack_Italian",
+        "GameRules_LastCup",
+        "GameRules_Flusso",
+        "GameRules_Zara",
+        "GameRules_WatchingTheLastCup",
+        "GameRules_WatchingFlusso",
+        "GameRules_ObservedFlusso",
+        "GameRules_HandledFlusso",
+        "GameRules_GuestCastZara",
+        "GameRules_UnverifiedZara",
+        "Dice_WeightedTriple_d6",
         "DragAid_Antiquity_FieldStretcher",
         "Latch_Container_Hook",
         "Latch_Container_Hasp",
@@ -289,6 +318,8 @@ private static readonly string[] StockRangedCoverPackageMarkers =
                 #6This package installs:#0
                   #3-#0 commandable-owner and clan-rank command examples
                   #3-#0 door guard, sparring, aggression, rescue and self-care behaviours
+                  #3-#0 teaching, cautious and bold card and dice opponents for free practice
+                  #3-#0 a disabled gaming venue to configure with your own tables and hosts
                   #3-#0 wandering, tracking, scavenging and mount behaviours
                   #3-#0 arena participant, arboreal wanderer, den-builder and lair-scavenger examples
 
@@ -326,7 +357,8 @@ private static readonly string[] StockRangedCoverPackageMarkers =
                   #3-#0 writing surfaces and implements, seals, measuring instruments, tables and chairs
                   #3-#0 clothing insulation, glasses, identity obscurers, worn expansions and trait changers
                   #3-#0 destroyable items, variables, ranged-cover items, medical items and prosthetics
-                  #3-#0 dice, lighting, water sources, smokeables, drag aids, timepieces and repair kits
+                  #3-#0 dice, playing cards and practice games for free counters
+                  #3-#0 lighting, water sources, smokeables, drag aids, timepieces and repair kits
                   #3-#0 market stalls, market-good weights, offerings, incense, and Antiquity and medieval builder components
                   #3-#0 general tools for blacksmithing, armouring, weaponsmithing, woodcrafting, textiles, leatherwork,
                       parchmentmaking, papermaking, bookbinding, pottery, masonry, glassblowing, lapidary, jewellery,
@@ -384,8 +416,9 @@ private static readonly string[] StockRangedCoverPackageMarkers =
                 #6This package installs in-game hints covering:#0
                   #3-#0 help, command syntax, character information and account settings
                   #3-#0 roleplay, communication, staff support and player availability
-                  #3-#0 inventory, skills, movement, positioning, surveying and ranged targeting
-                  #3-#0 names, aliases, introductions, exits, currency, journals and plans
+                  #3-#0 getting around, handling items, looking after yourself and responding to danger
+                  #3-#0 names, introductions, skills, journals, plans and learning from others
+                  #3-#0 crafting, trade, employment, travel and services available in some worlds
 
                 Install this package? Please answer #3yes#f or #3no#f:
                 """,
@@ -534,10 +567,19 @@ These options are not required by the engine. Install the packages that suit you
 
     private Dictionary<string, GameItemComponentProto> _itemProtos = new(StringComparer.OrdinalIgnoreCase);
 
+    private const string ExampleVenueName = "Example Games Room";
+	private const string ExampleOperationName = "Example Private Game";
+	private const string ExampleHouseName = "Example Gaming House";
+	private const string ExampleSiteName = "Example Facility";
+
     internal static ShouldSeedResult ClassifyAiPackagePresence(FuturemudDatabaseContext context)
     {
         return SeederRepeatabilityHelper.ClassifyByPresence(
-            StockAiExampleNames.Select(name => context.ArtificialIntelligences.Any(x => x.Name == name)));
+            StockAiExampleNames.Select(name => context.ArtificialIntelligences.Any(x => x.Name == name))
+                .Append(context.GamingVenues.Any(x => x.Name == ExampleVenueName))
+                .Append(context.GamingOperations.Any(x => x.Name == ExampleOperationName))
+                .Append(context.GamingOperations.Any(x => x.Name == ExampleHouseName))
+                .Append(context.SecuritySites.Any(x => x.Name == ExampleSiteName)));
     }
 
     internal static IReadOnlyCollection<string> StockAiExampleNamesForTesting => StockAiExampleNames;
@@ -799,6 +841,57 @@ These options are not required by the engine. Install the packages that suit you
                 "Could not seed AI examples because the prerequisite AlwaysTrue or AlwaysFalse FutureProg was missing.");
             return;
         }
+
+		// Deliberately unbound. Only a builder may choose an employer, fee, keeper, room or licence.
+		if (!context.GamingVenues.Any(x => x.Name == ExampleVenueName))
+		{
+			context.GamingVenues.Add(new GamingVenue
+			{
+				Name = ExampleVenueName, Opens = 18, Closes = 0,
+				LessonPrompt = "A guest asks how to recognise an incomplete pack. Invite them to check the pieces with you before the first hand."
+			});
+		}
+
+		if (!context.GamingOperations.Any(x => x.Name == ExampleOperationName))
+		{
+			context.GamingOperations.Add(new GamingOperation { Name = ExampleOperationName });
+		}
+
+		// Templates are deliberately independent. Adding a missing house can never attach
+		// it to an existing local employer, treasury, or staffed post.
+		if (!context.GamingOperations.Any(x => x.Name == ExampleHouseName))
+		{
+			context.GamingOperations.Add(new GamingOperation { Name = ExampleHouseName, Professional = true });
+		}
+		if (!context.SecuritySites.Any(x => x.Name == ExampleSiteName))
+		{
+			context.SecuritySites.Add(new SecuritySite
+			{
+				Name = ExampleSiteName, InvitationOnly = true, Orders = (int)FacilityOrders.Civil,
+				Posts =
+				{
+					new SecurityPost { Name = "Entrance", Duty = (int)FacilityDuty.Door, Required = true },
+					new SecurityPost { Name = "Table watch", Duty = (int)FacilityDuty.Table },
+					new SecurityPost { Name = "Keeper", Duty = (int)FacilityDuty.Keeper, Required = true }
+				}
+			});
+		}
+
+		foreach (var (name, profile) in GamePlayers)
+		{
+			if (!context.ArtificialIntelligences.Any(x => x.Name == name))
+			{
+				EnsureArtificialIntelligence(context, name, "GamePlayer", profile.ToXml().ToString());
+			}
+		}
+
+		// Updating a complete older package for the new examples must not rewrite its custom AIs or progs.
+		if (StockAiExampleNames.Except(GamePlayers.Select(x => x.Name))
+		    .All(name => context.ArtificialIntelligences.Any(x => x.Name == name)))
+		{
+			context.SaveChanges();
+			return;
+		}
 
         EnsureVariableDefinition(context, ProgVariableTypes.Character, "npcownerid", ProgVariableTypes.Number);
         EnsureVariableDefault(context, ProgVariableTypes.Character, "npcownerid", "<var>0</var>");
@@ -1292,40 +1385,179 @@ These options are not required by the engine. Install the packages that suit you
             });
         }
 
-        AddHint(@"You can use the #3help#0 command to get more information about the commands, the world, and many types of information.");
-        AddHint(@"You can use the #3commands#0 command to get a list of all the commands that are available to you. In most cases, you can append #3?#0 to a command to get help about it, for example #3help ?#0 will show you the helpfile for the #3help#0 command.");
-        AddHint(@"When describing command syntax, this engine uses #3<>#0 to show you text that you fill in, e.g. #3<target>#0 would be where you would put the keyword for something you're targeting.");
-        AddHint(@"When describing command syntax, this engine uses #3[]#0 to show you that something is optional, e.g. #3[<target>]#0 would show you that supplying a target is optional, and you can leave it off.");
-        AddHint(@"The #3score#0 command shows you many bits of key information about your character.");
-        AddHint(@"The #3set#0 command allows you to edit both account settings and character settings. Use #3set#0 on its own to see your current settings, or #3set ?#0 to see help for the set command.");
-        AddHint(@"The #3inventory#0 command allows you to see what you are carrying, wearing and wielding.");
-        AddHint(@"The #3attributes#0 command allows you to see information about your attributes and their scores.");
-        AddHint(@"The #3who#0 command shows you how many other players are currently online, as well as which game staff are online and available to assist you.");
-        AddHint(@"If you need help from staff, you can use the #3petition#0 command. Petitions are shown to online staff, logged in a message board, and sent to their staff discord!");
-        AddHint(@"You can use the #3notify#0 command to let people know that you're online and available for roleplay. Typically you would use this command when you're in a public place so that others could choose to have their characters also emerge into public for roleplay encounters. See #3notify ?#0 for information on how to use this command.");
-        AddHint(@"There are numerous ways to roleplay with others: #3emote#0, #3say#0, #3tell#0, #3whisper#0, #3talk#0, and #3shout#0 are some of the key ones you should know about. See each of these command's respective helpfiles for more information.");
-        AddHint(@"You can use the #3ooc#0 command to send an out of character message to everyone in your room, but use of this command is expected to be kept to a minimum.");
-        AddHint(@"The #3look#0 command is used to look at the room you're in, as well as things and people that you can see. There are a few other extended uses of it like looking at graffiti, people's tattoos or scars, or inside things. See #3look ?#0 for more information and detailed syntax.");
-        AddHint(@"The #3skills#0 command will show you which skills your character has and their current levels. You can alternatively use the #3skillcategories#0 command to see the same information, but with the skills grouped by category.");
-        AddHint(@"You can use the #3skillevels#0 command to view the descriptors for a particular skill. Exact skill levels are typically hidden from you and you will instead see a descriptor representing a range.");
-        AddHint(@"The #3survey#0 command will give you information about the location that you're currently in, such as terrain type, noise and light levels. You can also #3survey cover#0 to see available cover from ranged attacks in the location.");
-        AddHint(@"There are several commands that let you see things in adjacent rooms. Having seen something with these commands is necessary before you can target things with a ranged attack.
+        // Getting started
+        AddHint("You can use #3help#0 to find out more about the game. You can also put #3?#0 after most commands. For example, #3help look#0 and #3look ?#0 both show you the helpfile for #3look#0.");
+        AddHint("Use #3look#0 to see the room you're in. When a helpfile says #3look <target>#0, replace the part in angle brackets with a keyword for the person or thing you want to look at, e.g. #3look guard#0.");
+        AddHint("The #3exits#0 command lists the ways out of the room that you can see. To go north, for example, you can type #3north#0 or just #3n#0.");
+        AddHint("You can use the #3say#0 command to speak aloud in character. For example, try #3say Excuse me, is this seat taken?#0 If you need to choose a language first, see #3speak ?#0 for more information.");
+        AddHint("Use the #3emote#0 command to describe what your character does, e.g. #3emote smiles and gives a little wave.#0 Your character's description is added for you. See #3emote ?#0 for more examples.");
+        AddHint("The #3inventory#0 command, or just #3i#0, shows you what you're holding, wielding and wearing. To see what's inside a bag, for example, use #3look in bag#0.");
+        AddHint("Square brackets in a helpfile mean something is optional. For example, #3get <item> [<container>]#0 means you could type #3get apple#0 to pick up an apple or #3get apple bag#0 to get one out of a bag.");
+        AddHint("Can't remember the command for something? Use #3commands#0 to see the commands available to you, or try searching the helpfiles, e.g. #3help search combat#0. See #3help ?#0 for more information.");
+        AddHint("If you need help from staff, you can use #3petition all <message>#0. Let them know what you were trying to do and what happened. You can use #3who#0 to see which staff are available.");
+        AddHint("If several things have the same keyword, put a number in front of it to say which one you mean. For example, #3keyword bag#0 shows you what matches 'bag' and #3look 2.bag#0 looks at the second match.");
+        AddHint("The #3score#0 command shows you many useful bits of information about your character, including how hungry or thirsty you are, what language you're speaking and how much you're carrying.");
+        AddHint("You can use #3ooc <message>#0 to speak out of character to nearby players. Please keep this to a minimum and remember that your character shouldn't act on anything you learn this way.");
+        AddHint("You can use #3health#0 to see how you're feeling and #3wounds#0 to see your injuries. If you're bleeding, #3bind#0 will let you try to stop the bleeding. See #3bind ?#0 for more information.");
+        AddHint("When you're ready to leave the game, use #3survey#0 to see if the room allows you to quit. If you need somewhere else, try #3landmarks#0. Type #3quit#0 in full. See #3quit ?#0 for more information.");
+        AddHint("Use #3set#0 on its own to see your account and character settings, or #3set ?#0 to see how to change them. For example, #3set hints#0 turns these hints off or back on.");
 
-The #3quickscan#0 (or #3qs#0) command is instant and can be used while moving, but only sees one room away and might miss details.
-The #3scan#0 command takes time and cannot be used while moving, but sees up to two rooms away.
-The #3longscan#0 command takes longer then scan but can potentially see much further, up to five rooms or more depending on your abilities.");
-        AddHint("The #3point#0 command allows you to point out targets that you have seen with the various scan commands to other people in your room, so they can also target it.");
-        AddHint("You can use the #3dub#0 command to remember a person or item with a custom keyword; for example, if you learn their name. You can use #3dubs#0 to see who and what you have dubbed. Some kinds of remotely-targeted commands like magical abilities require you to have dubbed your target first.");
-        AddHint("You can use the #3alias#0 command to adopt a fake name that you may use in some contexts that would otherwise reveal your true name. You can use the #3names#0 command to see your real name and any aliases you have.");
-        AddHint("You can use the #3introduce#0 command to mechanically let those present get a #3dub#0 on you with your currently adopted name. You should support the use of this command with some roleplay.");
-        AddHint("The #3exits#0 command will show you what exits there are to leave the room you're currently in, and where they lead.");
-        AddHint("You can use the #3count#0 command to count up the value of any money you are carrying on your person.");
-        AddHint("The #3journal#0 command can be used to write in-character notes and observations for your character. Think of it like their mental diary of things they know and want to remember. Admins can view your journal and may use it to initiate plots for you.");
-        AddHint("The #3plan#0 command allows you to set a short and a long term plan. These can remind you what you were up to between sessions, and staff can view these to help initiate plots.");
-        AddHint("You can use the #3speed#0 command to set the speeds at which you will walk, crawl, swim, climb or even fly (if you're able).");
-        AddHint("The #3socials#0 command will show you a list of special short-cut emotes that you can use to supplement your roleplay. The name of the social is the command to use it, and you can see more detailed information about it by using the #3social <which>#0 command.");
-        AddHint("You can use the #3pmote#0 command to set a 'player emote' that others will see in your room description when they look at the room.");
-        AddHint("You can use the #3omote#0 command to set an 'object emote' that others will see in a target item's room description when they look at the room.");
-        AddHint("You can position yourself and items by using the #3position#0 command or one of its specific implementations (e.g. #3stand#0, #3kneel#0, #3sit#0, etc.). See #3position ?#0 for more information on this.");
+        // Finding your way and meeting people
+        AddHint("If a long helpfile or list pauses part way through, type #3more#0 to see the next page. You can change the number of lines on a page with #3set page <number>#0.");
+        AddHint("To put something you're holding into a container, use #3put <item> <container>#0, e.g. #3put apple bag#0. You may need to #3open bag#0 first. See #3put ?#0 for more options.");
+        AddHint("You can often use a direction to refer to a door. For example, #3open north#0 will try to open the door to the north of you. If you'd rather knock first, try #3knock north#0.");
+        AddHint("Looking for company? The #3who#0 command gives you an idea of how busy the game is. In some games it'll also tell you which meeting places have people in them.");
+        AddHint("You can use #3tell#0 to speak to someone in particular, e.g. #3tell guard I've come to see the captain.#0 Bear in mind that anyone within earshot may hear what you say.");
+        AddHint("When someone tells you their name, you can give them a keyword of your own, e.g. #3dub guard Tomas#0. You can also dub items. Use #3dubs#0 to see who and what you've dubbed.");
+        AddHint("When you introduce yourself in character, use #3introduce me#0 as well. This lets people who hear you remember your current name, much as if they'd used #3dub#0 themselves.");
+        AddHint("Try to give other players something to respond to. If your character is nervous, for example, they might keep glancing at the door or fidget with a sleeve. Others can then make up their own minds as to why.");
+        AddHint("You can include a short emote with many commands. For example, try #3say (glancing over one shoulder) Are you sure we're alone?#0 or #3get coin (with a grin)#0.");
+        AddHint("Movement takes time. If you type several directions in a row, you can end up walking straight past your destination. You can use #3stop#0 to try to halt and clear any further moves you've queued up.");
+        AddHint("You can narrow down a target by joining keywords with a full stop. For example, #3look red.bag#0 looks for something with both 'red' and 'bag' as keywords. See #3keyword ?#0 for more information.");
+        AddHint("You can use #3sit#0, #3stand#0, #3kneel#0 and a number of other commands to change your position. You can also say where, e.g. #3stand by table#0. See #3position ?#0 for more information.");
+        AddHint("If you've been asked to #3accept#0 or #3decline#0 something, use #3accept ?#0 to see your pending offers. On its own, #3accept#0 acts on the first one. See #3help accept#0 for how to choose.");
+        AddHint("Lost? Type #3landmarks#0 to see which places your character knows about. You can then use #3landmarks <name>#0 to see if you can get directions to one of them.");
+        AddHint("If you're new to an area, try asking someone for directions in character. Even if you know the way as a player, it can be a good excuse to strike up a conversation.");
+
+        // Everyday needs and possessions
+        AddHint("You can take a bite of something you're holding with #3eat <food>#0, or finish it off with #3eat all <food>#0. You can even eat straight from a container, e.g. #3eat bread from plate#0. See #3eat ?#0 for more information.");
+        AddHint("When you're thirsty, use the keyword of the container you're drinking from, e.g. #3drink cup#0. This takes a sip. See #3drink ?#0 for how to take a larger drink.");
+        AddHint("If you pick something up and can't work out what it's for, try #3evaluate <item>#0. This can tell you things about the item that aren't apparent from looking at it.");
+        AddHint("Sometimes the reason you can't pick something up is as simple as having your hands full. Try putting something away, or use #3drop <item>#0 to put it down where someone else could pick it up.");
+        AddHint("Use #3wear <item>#0 to put on something you're holding and #3remove <item>#0 to take it off. You may need to take your coat off before you can get at the shirt underneath.");
+        AddHint("You can hand someone an item you're holding with the #3give#0 command, e.g. #3give apple guard#0. See #3give ?#0 for how to give money or just part of a stack of items.");
+        AddHint("The #3count#0 command adds up the money you're carrying, including money in your containers. It also lists any bank accounts you own, but leaves their balances out of the total.");
+        AddHint("When you're in a shop, use #3list#0 to see what's for sale. You can use #3preview <item>#0 to see what you'd be getting before you buy it. See #3buy ?#0 for more information.");
+        AddHint("If you were told you couldn't carry all of your starting money, free up a hand or make room in an open bag and use #3claimallowance#0 to collect the rest.");
+        AddHint("The #3speed#0 command lists the speeds available to you. You can use #3speed <name>#0 to choose a pace for walking, crawling, swimming and so on. Each is remembered separately.");
+        AddHint("Use #3survey#0 to find out more about the room you're in, including the terrain, how much light there is and how noisy it is.");
+        AddHint("The #3time#0 command tells you what your character can make out about the time of day. Having a timepiece handy can give you a more precise answer.");
+        AddHint("Wondering whether to take your coat? Use #3weather#0 to check the temperature and weather where you are. You may need to step outside to get a better idea of the conditions.");
+        AddHint("If you're told you're too busy to do something, you can often use the #3stop#0 command to give up what you're doing. For example, you might stop searching for tracks when someone comes along.");
+
+        // Your character and other players
+        AddHint("Remember to keep what you know as a player separate from what your character knows. For example, someone who was a good friend of your last character might be a complete stranger to this one.");
+        AddHint("Use #3attributes#0 to see your character's attributes and #3skills#0 to see your skills and their current levels. You can also use #3skillcategories#0 to see your skills grouped by category.");
+        AddHint("If your skill level is shown as a description, you can see where it fits in by using #3skilllevels <skill>#0. This lists the descriptions in order and also works for your attributes.");
+        AddHint("You can refer to a person in an emote with #3~#0 and an item with #3*#0, e.g. #3emote shows *letter to ~guard with a grin.#0 The guard will see 'you' in place of their description.");
+        AddHint("You can decide where your character's description goes in an emote by using #3@#0, e.g. #3emote With a sigh, @ turns back to the door.#0 See #3emote ?#0 for more ways to use emotes.");
+        AddHint("You can include speech in an emote by putting it in double quotes, e.g. #3emote glances at ~guard and asks, \"Is it always this quiet?\"#0 This uses your character's current language and accent.");
+        AddHint("When you emote something that involves another character, leave their reaction up to them. For example, you might hold out a hand to help someone to their feet and give them a chance to take it or refuse.");
+        AddHint("Remember that the person you're roleplaying with may still be typing. Give them a chance to answer your question before you decide their character is ignoring you!");
+        AddHint("The #3socials#0 command lists short-cut emotes available to you. Use #3social <which>#0 to see what a social would say before you try it. The name of the social is the command to use it.");
+        AddHint("Want to speak a little more quietly? You can #3talk#0 or #3whisper#0 instead of using #3say#0. To direct a whisper at someone, use #3whisperto <target> <message>#0. You might still be overheard!");
+        AddHint("Being in the same room doesn't mean you're right next to someone. The #3vicinity#0 command shows you who's close by, which can make a difference when you're trying to hear a whisper.");
+        AddHint("Having trouble making yourself understood? Use #3languages#0 to see which languages you know and #3speak#0 to see which one you're speaking. You can change languages with #3speak <language>#0.");
+        AddHint("An emote is a good way to describe how you do something. Remember to use the appropriate command as well. If you emote handing someone a letter, for example, make sure you actually #3give#0 it to them!");
+        AddHint("If you're going somewhere together, you can use #3party invite <target>#0 to ask someone to come with you. Members of a party can move together when the leader moves. See #3party ?#0 for more information.");
+        AddHint("You can let someone know you're online and available for roleplay with #3notify <character>#0. You can also notify a clan you belong to. Type #3notify#0 on its own to reply to a notification. See #3notify ?#0 for details.");
+        AddHint("You can keep a journal of things your character wants to remember. Try #3journal write <title>#0 to make an entry or #3journal#0 to see your entries. Staff can read your journal too.");
+        AddHint("When you're in the text editor, use #3*show#0 to see what you've written so far and #3*help#0 for a list of options. Type #3@#0 on a line by itself to submit your text.");
+        AddHint("Ever logged in and wondered what you were up to last time? You can use #3plan short <text>#0 and #3plan long <text>#0 to set yourself goals. Staff can see your plans and may use them to involve you in plots.");
+
+        // When exploring or in danger
+        AddHint("You can use #3quickscan#0, or just #3qs#0, to take a quick look into adjoining rooms. For example, #3qs north#0 lets you see what you can spot to the north without going there.");
+        AddHint("The #3scan#0 command takes a little longer than #3quickscan#0 but can let you see further. If you're standing still and have more time to look, try #3longscan#0. See #3scan ?#0 for more information.");
+        AddHint("You can use #3follow <target>#0 to try to follow someone as they move about. Keep an eye on where they're taking you! Use #3follow self#0 to stop following them.");
+        AddHint("If you're trying to get away from a fight, use #3flee#0 to start looking for a way out. Resist the temptation to keep typing it, as using it again can make you stop trying to flee!");
+        AddHint("If you find yourself in a fight, use #3combat status#0 to see what's going on. You can use #3set combatbrief#0 to cut down on messages about other people's fights and use it again to turn them back on.");
+        AddHint("Your character makes many decisions in combat based on your combat settings. Use #3combat list#0 to see the settings available to you and #3combat show <name>#0 to see what one does.");
+        AddHint("Remember to #3wield#0 a weapon you intend to fight with. You can hold one in your hand without wielding it. See #3wield ?#0 for how to use both hands.");
+        AddHint("If someone else is hurt, you can use #3vitals <target>#0 to check for signs of life and #3bind <target>#0 to try to stop any bleeding. See #3vitals ?#0 and #3bind ?#0 for more information.");
+        AddHint("Cleaning a wound can help prevent infection. You may have to remove clothing or armour to get at the wound. See #3cleanwounds ?#0 for more information.");
+        AddHint("The #3body#0 command shows you the parts of your body. You can use #3body limbs#0 to list your limbs and #3body <limb>#0 to see the parts of a particular limb.");
+        AddHint("Sometimes you can be in the same room as someone and still be out of reach. For example, they might be up a tree or swimming below the surface. Try #3qs#0 to look around you.");
+        AddHint("The #3proximity#0 command shows you how close people and things are to you. You can also see how close they are to someone else, e.g. #3proximity guard#0.");
+        AddHint("Be careful with #3ally#0. Using it again on an existing ally can make them a trusted ally, allowing them to do things you'd otherwise resist. Use #3allies#0 to check who you trust and #3unally <target>#0 to remove an ally.");
+        AddHint("Acting lawfully can stop you from committing some crimes by mistake, e.g. selling contraband. Use #3set#0 to see whether you're acting lawfully and #3set lawful#0 to turn this on or off.");
+
+        // Roleplay and communication
+        AddHint("If you want to call out to someone who has just left the room, try #3shout <message>#0. Your voice can carry into other rooms. See #3shout ?#0 for more information.");
+        AddHint("If you know more than one accent, you can use #3accents#0 to see them and #3speak <language> <accent>#0 to choose one. See #3preferaccent ?#0 to set a favourite.");
+        AddHint("You can use #3tables#0 to see who's sitting where. If a table has chairs, #3sit table#0 will try to find you a spare chair at that table.");
+        AddHint("The #3pmote#0 command lets you add something to what others see when they look at the room, e.g. #3pmote drumming his fingers on the table#0. Use #3pmote clear#0 when you're done.");
+        AddHint("You can use #3think#0 and #3feel#0 to express your character's thoughts and feelings. If you want people around you to know how you're feeling, give them a clue with an emote as well.");
+        AddHint("If you have trouble putting names to faces, try #3set names brackets#0 to see names you know alongside people's descriptions. You can switch this off with #3set names none#0.");
+        AddHint("Use #3names#0 to see your name and any aliases you have. You can use #3alias select <name>#0 to choose an alias to introduce yourself by. See #3alias ?#0 for how to create one.");
+        AddHint("The #3consider#0 command lets you size someone up. For example, #3consider guard#0 may give you an idea of how tall the guard is compared to you.");
+        AddHint("To describe a temporary change in your appearance, you can use #3dmote#0. For example, #3dmote There are dark circles under her eyes.#0 Use #3dmote clear#0 when it no longer applies.");
+        AddHint("If you'd like to leave something to chance in your roleplay, you can use #3test#0 to roll against a skill or attribute. It's up to you to roleplay the result. See #3test ?#0 for more information.");
+        AddHint("If your character knows a signed language, you can use #3sign#0 to communicate with people who can see you. Use #3signedlanguages#0 to see which ones you know and #3signlanguage ?#0 for how to choose one.");
+        AddHint("Some games use an external service to decide what certain non-player characters say and do. See #3npcprivacy ?#0 for how to ask that these decisions be paused in your room and what the setting covers.");
+        AddHint("If you've spotted a mistake in a room description, you can use #3typo#0 to report it. The game records where you are, so it's best to do this while you're still in the room.");
+
+        // Learning and making things
+        AddHint("You can use #3skillaudit#0 to get an idea of how difficult a task needs to be for you to have a chance of improving a particular skill.");
+        AddHint("Some things you learn are recorded as knowledge. Use #3knowledges#0 to see the subjects your character knows about, or #3knowledges <category>#0 to narrow down the list.");
+        AddHint("You can use the #3teach#0 command to offer someone a lesson in a skill or a piece of knowledge. Remember to roleplay the lesson as well. See #3teach ?#0 for more information.");
+        AddHint("It may take several lessons to learn something new. You can use #3learn#0 to check your progress and see how much learning fatigue you have. It's often worth taking a break between lessons.");
+        AddHint("The #3quirks#0 command lists your character's merits and flaws. Some of these only apply in particular circumstances, and you can see which ones apply to you at the moment.");
+        AddHint("If you've forgotten which roles you chose when you created your character, you can use the #3roles#0 command to have another look at them.");
+        AddHint("You can use #3forage#0 on its own to see what sorts of things you can look for where you are. See #3forage ?#0 for how to look for something in particular.");
+        AddHint("You can use #3crafts#0 to see what you know how to make and #3craft view <name>#0 to find out more about a particular craft. See #3craft ?#0 for how to get started.");
+        AddHint("If you're wondering which of your tools and supplies a craft would use, try #3craft preview <name>#0 before you start. It's worth checking if you're saving something for another purpose.");
+        AddHint("If you've got an item and you're wondering what you can make with it, try #3craft find <item>#0. This can also show you any crafts you know that make that item.");
+        AddHint("If you know any recipes, you can use #3cook list#0 to see them. Use #3cook preview <recipe>#0 to see which ingredients and utensils you'd use.");
+        AddHint("Some jobs are too big for one person. Use #3projects#0 to see what people are working on locally as well as your own projects. See #3project ?#0 for how to lend a hand.");
+
+        // Equipment, containers and clothing
+        AddHint("Looking for something in a crowded bag? Try #3keyword in bag ring#0 to see what matches the keyword 'ring' inside it. You can then use #3get 2.ring bag#0 to get the second one.");
+        AddHint("If you only want part of a stack of items, you can often specify a quantity before the keyword, e.g. #3get 2 apple basket#0. See #3get ?#0 for more examples.");
+        AddHint("If you're holding a cup, you can use #3fill cup jug#0 to fill it from a jug. If you're holding the jug, you can also #3pour jug into cup#0. See #3pour ?#0 for how to pour a particular amount.");
+        AddHint("Some things need a source of flame to light them. For example, you might use #3light candle torch#0 to light a candle from a burning torch. Use #3extinguish candle#0 to put it out.");
+        AddHint("The #3lock#0 and #3unlock#0 commands work with both doors and containers. If you need a key, make sure you're holding it. See #3unlock ?#0 for how to open a particular lock.");
+        AddHint("Got your hands full and a weapon in the wrong hand? Try #3swap#0 to change hands. See #3swap ?#0 if you have more than two hands.");
+        AddHint("You can use #3position#0 to describe where an item in the room is, e.g. #3position sack behind counter#0. Use #3position sack reset#0 to undo this. See #3position ?#0 for more examples.");
+        AddHint("The #3omote#0 command lets you add a little detail to the way an item appears in the room, e.g. #3omote shirt folded in a neat square#0. Use #3omote shirt clear#0 to remove it.");
+        AddHint("If you're forever changing between the same sets of clothes, you can save them as outfits. Use #3outfits#0 to see yours and #3outfit ?#0 for how to put one together and wear it.");
+        AddHint("Got something on your clothes? Try #3clean <item>#0 or #3clean mine#0 for your belongings. Some stains need a particular cleaning fluid or tool. See #3clean ?#0 for more information.");
+        AddHint("If you're holding a repair kit and can't work out why you can't fix something, try #3repair <item> why <kit>#0. See #3repair ?#0 for more information.");
+        AddHint("If you've got a suitable sheath, you can use #3sheathe#0 to put your weapon away and #3draw#0 to get it out again. See #3draw ?#0 if you have more than one weapon.");
+
+        // Details, writing and personal preferences
+        AddHint("You can often see more by looking at the right detail. For example, try #3look guard tattoos#0 or #3look guard scars#0. See #3look ?#0 for other things you can look at.");
+        AddHint("Some items have details you can look at more closely. For example, if a shield has a crest painted on it, try #3look crest on shield#0. See #3look ?#0 for more information.");
+        AddHint("If you can see the sky, try #3look sky#0 to see what's overhead. What you can make out depends on the time of day and the weather.");
+        AddHint("The #3calendar#0 command lets you find out about the calendar in use where you are. If you're trying to arrange a meeting, you can use #3calendar <year>#0 to look up a particular year.");
+        AddHint("Use #3read <item>#0 to see the writing and drawings on something. You can also read a particular piece of writing by number, e.g. #3read letter 1#0. See #3read ?#0 for more information.");
+        AddHint("If your character can write, you can use #3scripts#0 to see which writing systems you know. See #3script ?#0 for how to choose a script and language and #3write ?#0 for how to use them.");
+        AddHint("If you come across a noticeboard, you can look at it to see a list of posts. Use #3board read <number>#0 to read a post. See #3board ?#0 for how to leave a message of your own.");
+        AddHint("If you notice some graffiti, try #3look graffiti#0 to get a closer look. There can be graffiti on items as well, e.g. #3look bench graffiti#0.");
+        AddHint("You can change the units used to show you weights, distances and other measurements. Type #3set units#0 to see which systems of measurement are available.");
+        AddHint("If the text doesn't quite fit your screen, you can change the line width. For example, #3set wrap 80 75#0 wraps ordinary text at 80 characters and longer text blocks at 75.");
+        AddHint("If you travel the same way every day, you might like to use #3set brief#0 to skip full room descriptions as you move. You can still use #3look#0 to see the room, or #3set brief#0 again to turn them back on.");
+        AddHint("You can change the information you see in your prompt. For example, #3set prompt speaking#0 toggles whether you see which language you're speaking. See #3set ?#0 for more options.");
+
+        // Conflict, concealment and ranged targets
+        AddHint("Expecting someone? You can use #3watch north#0 to watch for activity in the room to the north of you. Use #3watch none#0 when you're finished. See #3watch ?#0 for more options.");
+        AddHint("Want to practise with someone? You can use #3spar <target>#0 to offer them a friendly fight. You can still get hurt, so give some thought to what weapons you're using. See #3spar ?#0 for details.");
+        AddHint("If someone's shooting at you, #3survey cover#0 shows you what you can take cover behind. See #3cover ?#0 for how to take advantage of it.");
+        AddHint("Once you've spotted someone with #3scan#0, use #3targets#0 to see if you can target them at range. You can also use #3point <target>#0 to point them out to your companions. See #3point ?#0 for details.");
+        AddHint("If you're looking for signs of someone passing through, try #3tracks#0. Use #3stop#0 when you're finished looking. You can't always be sure you've found all the tracks there are to find.");
+        AddHint("You can try to keep out of sight with #3hide#0, but don't be surprised if the people who watched you hide still know where you are. Use #3unhide#0 to come out of hiding.");
+        AddHint("The #3sneak#0 command lets you try to move about unnoticed. Use it again to stop sneaking. See #3sneak ?#0 for the difference between ordinary and subtle sneaking.");
+        AddHint("Where there are laws, you can use #3crimes#0 to see which offences you know you've committed. You can also use #3crimes <target>#0 to see what you know of someone else's crimes.");
+
+        // Work, trade and local services
+        AddHint("If you're looking to sell something, try #3list buying#0 in a shop to see what they'll buy. The #3sell#0 command sells the whole stack you're holding, so separate out anything you want to keep first.");
+        AddHint("At shops where you can haggle, there's a chance of talking yourself into a worse deal! Use #3haggle status#0 to check your current terms and #3haggle ?#0 to see how it works.");
+        AddHint("If you're looking for work, try #3jobs#0 at a job market. Use #3job preview <job>#0 to see what a job entails before you apply for it. See #3job ?#0 for more information.");
+        AddHint("You can use #3clans#0 to see which organisations you belong to and where you stand in each of them. See #3clan ?#0 for some of the things you can do as a member.");
+        AddHint("You can use #3payday#0 to check your clan pay and collect it if you're in the right place. To collect wages from a job, use #3job payday#0 at a job market.");
+        AddHint("At a bank branch you can type #3bank types#0 to see what sorts of accounts the bank offers and #3bank accounts#0 to see the accounts you have access to. See #3bank ?#0 for more information.");
+        AddHint("If you're at a hospital, try #3hospital services#0 to see what treatment is available. You can use #3hospital service <number>#0 to find out more before asking for treatment.");
+        AddHint("At a cafe or restaurant, you can use #3menu#0 to see what's available, what it costs and how long you might have to wait. See #3order ?#0 for how to order a meal.");
+        AddHint("If you're sharing a table at a restaurant, use #3bill#0 to see who's paying for what. Remember that if you order something for someone else, it's still on your bill.");
+        AddHint("If you're looking for a place to live, try #3properties#0 at a real estate agent's office. You can use #3property preview <name>#0 to look into a property before buying or leasing it.");
+        AddHint("If you only need a place to stay for a night or two, try #3roomrent list#0 at a hotel that rents out rooms. See #3roomrent ?#0 for how to rent a room and check out.");
+
+        // Travel and other activities
+        AddHint("Some roads and paths are long enough that you can travel along them within a single room. Try #3look forward#0 or #3look backward#0 to see along the road and #3travel ?#0 for how to get about.");
+        AddHint("Where there are scheduled transport services, you can use #3transit departures#0 to check what's leaving. See #3transit ?#0 for how to look for a service to a particular destination.");
+        AddHint("You can use #3embark <vehicle>#0 to get aboard a vehicle and #3disembark#0 to get off. See #3embark ?#0 for how to choose a particular seat or entrance.");
+        AddHint("If you have a mount, #3mount <target>#0 lets you get on and #3dismount#0 gets you off again. A saddle and bridle can make quite a difference to how easily you can ride.");
+        AddHint("At a stable you can use #3stable quote <mount>#0 to see how much it would cost to leave your mount there. If you do, hang on to your ticket! See #3stable ?#0 for how to collect your mount.");
+        AddHint("You can use #3events#0 to check for any events awaiting a response from your character. You can also look at these from the character selection menu when you log in.");
+        AddHint("If you play a musical instrument, you can use #3play <instrument>#0 to start a performance and #3stop playing#0 to finish. See #3play ?#0 for more information.");
     }
 }

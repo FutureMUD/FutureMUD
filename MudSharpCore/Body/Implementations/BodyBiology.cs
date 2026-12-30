@@ -1492,13 +1492,7 @@ public partial class Body
 
     public void EvaluateInfections()
     {
-        List<IInfection> infectionsToRemove = PartInfections.Where(x => x.InfectionHealed()).ToList();
-
-        foreach (IInfection infection in infectionsToRemove)
-        {
-            infection.Delete();
-            _partInfections.Remove(infection);
-        }
+		CurePartInfections(this, PartInfections.Where(x => x.InfectionHealed()).ToList());
     }
 
 	private bool HasPendingThermalLoad =>
@@ -1571,17 +1565,13 @@ public partial class Body
         }
 
         _wounds.Clear();
-        foreach (IInfection infection in PartInfections.ToList())
-        {
-            infection.Delete();
-        }
+		CurePartInfections(this, _partInfections);
 
         foreach (IInternalBleedingEffect bleed in EffectsOfType<IInternalBleedingEffect>().ToList())
         {
             RemoveEffect(bleed);
         }
 
-        _partInfections.Clear();
         CurrentBloodVolumeLitres = TotalBloodVolumeLitres;
         RemoveAllEffects(x => x.IsEffectType<PassOutFromPain>());
         RecheckStatus();
@@ -1613,18 +1603,6 @@ public partial class Body
         {
             wound.DoOfflineHealing(timePassed, healingMultiplier * projectMultiplier, healingBonuses + projectBonus);
         }
-    }
-
-    public IEnumerable<IInfection> PartInfections => _partInfections;
-
-    public void AddInfection(IInfection infection)
-    {
-        _partInfections.Add(infection);
-    }
-
-    public void RemoveInfection(IInfection infection)
-    {
-        _partInfections.Remove(infection);
     }
 
     private (bool Truth, bool All, bool Group) CanBreakBones(IDamage damage)

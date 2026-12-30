@@ -36,6 +36,20 @@ Use `ItemManipulationGuard.CanManipulate` in actorful feasibility, diagnostic an
 
 A null actor retains system/load/morph operations. Raw transfer and signal primitives remain available to those operations. Telekinesis supplies an internal actor-specific eligibility scope and revalidates on execution; body inventory requirements still apply. Neural control of internal implants installed in the actor remains non-manual; external endpoints are not exempt. Configured zero-hand instruments, scans of the actor's configured biometric part, projectile resolution and breath-operated blowgun firing use their own capability rules. See [the audit ledger](Physical_Manipulation_Audit.md).
 
+## Playing cards
+
+Attach one `PlayingCardPack` to a single holdable, non-stackable item. The [card guide](Playing_Cards_Proposal.md#building-a-pack) covers templates, copies, individual ranks, suits, artwork, wear and the disconnect timer. The component and the seeder share [PlayingCardPattern](../../FutureMUDLibrary/GameItems/Prototypes/PlayingCardPattern.cs). The printing supplies new packs only. Physical copies of a closed pack receive fresh identities for the cards actually present, retaining wear and shortages.
+
+The engine creates the read-only `PlayingCard` support prototype at startup. A new instance starts empty. [CardSession](../../MudSharpCore/GameItems/Cards/CardSession.cs) can bind one to a seated hand, or use an empty one for a committed extraction. Manual load is disabled. A loose card has a face and back of its own and survives ordinary inventory transfers.
+
+Use a `GameRules` component to [publish a game](Playing_Cards_Proposal.md#creating-a-variant). Its current revision supplies the rule catalogue. An optional copy on a physical item shows the rules when examined. A card or dice item needs only its usual holdable and play components. Games start with free counters. Configure [regulars](Playing_Cards_Proposal.md#configuring-a-regular) and [licences](Playing_Cards_Proposal.md#licensing-a-game) separately.
+
+## Single dice and sets
+
+Use the `dice` component for both loose dice and inseparable sets. For a pair of ordinary dice use `template d6` followed by `count 2`. The template replaces the faces and resets their weights. It accepts d4 through d100 and leaves the count alone. The optional `DicePerItem` attribute on `Definition` defaults to 1 and accepts 1 through 100. A stack of three pairs therefore rolls six dice. Use separate items when players should be able to pass one die around.
+
+The face numbers in builder commands start at 1. `face 6 weight 150%` gives that face one and a half times the weight of a face at 100%. The older `face weight 6 150%` order also works. Weights must be finite and non-negative, with a positive finite total. Swapping faces moves their weights with them. Removing a face renumbers the remaining weights and cannot remove the last possible result. The saved weight keys start at 0.
+
 ## Oral consumption emotes
 
 Pill prototypes accept `emote <text|default>` to customise their oral-consumption echo. The emote receives `$0` as the consumed item, `$1` as its optional container and `$2` as its optional table. Missing or empty `ConsumptionEmote` XML retains the normal swallowing echo. Drug dosing, `OnSwallowProg`, consumption events and item deletion retain their native order. This permits oral medicines such as drinkable antidote vials without a parallel consumption system. The `swallowitem(character,item)` prog helper performs native swallowing with character-state, general action-blocking, access and anatomy checks.
@@ -688,3 +702,7 @@ Directly worn and wielded activation default on; physical holding defaults off. 
 `CombatAttack`, `CombatDefence` and `SpellResistance` are additional zero-target equipment bonus kinds. They contribute flat target-number adjustments in the native standard, static, bonus-absent and OGL check evaluators (including their inherited timebound behaviour), before optional target caps. Combat classification uses the native offensive/defensive action helpers, including their penetration, coordination and manoeuvre checks. Spell resistance applies to `ResistMagicSpellCheck`, not casting success. These modifiers neither stage difficulty nor invalidate retained timebound outcomes.
 
 `PhysicalAbsorption` is a nonnegative zero-target amount. Active items add their amounts together. The body applies the total after armour to physical damage and stun, clamping each to zero, before existing multiplicative damage protection. This is separate from a garment armour component and does not consume or damage the bonus item. It affects cutting, crushing, piercing, ballistic, bite/claw, shearing, wrenching, shrapnel, shockwave and falling damage, including armour-piercing physical types. It does not affect thermal, chemical, electrical, sonic, cellular, hypoxic, necrotic or magical damage types. Pain/shock and damage provenance remain unchanged. Recursive bone/organ routing does not apply it again.
+
+## Graves and ossuaries
+
+See [Grave work and burial registers](../Crafting/Grave_Work_and_Burial_Registers.md) for fixed grave components, targeted crafts and yard configuration. Both `Grave` and `Ossuary` provide their own container. Use one per fixture. Keep a permanent ossuary free of timers and ordinary container components. Place it in its final room and register it with the mortuary before the first deposit. Copies start empty. Occupied shelves keep their prototype revision to preserve custody of the physical remains.

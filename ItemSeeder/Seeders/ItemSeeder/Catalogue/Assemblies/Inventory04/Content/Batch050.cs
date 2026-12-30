@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_domestic_folding_sewing_wallet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f171851a9660baa0533730809e4828dd35f523227044c476e390ee3bdbc57d11"),
 		new("item", "medieval_domestic_foraging_shoulder_bag", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec1ab76b2e91e9eaf150115a923dfe7be522f333dd43460bf7d40570fd7648bb"),
 		new("item", "medieval_domestic_hall_service_sideboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "42387cafbd3e361f77795266745ede0184fb6ce379904a8a27ce7e3dce272304"),
 		new("item", "medieval_domestic_larder_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d859870df26e80415a6b76b684356f323bd00acf85e58f11f7ac5d703e114ab0"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_eastern_epitrachelion", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "40efff389e3d73c8db718041b8dfbe0027a502c11ad0a1d4972868fa866a3166"),
 		new("item", "medieval_fine_steppe_caftan", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "26a35a3b8a4a76d84f3d2d087bb8eb5ba0920826903c4c31d457ec59c7acda86"),
 		new("item", "medieval_fine_woven_girdle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4d8a1f582c46c161f3e1db45a29cb7b2c872afdb650921e2585b6d11a574f3a"),
-		new("item", "medieval_food_almond_milk_mortrews", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9f29da7b2a1214a72c19f41fdba592e2903121b775b8e23a06c8dff53c595617"),
 	];
 }

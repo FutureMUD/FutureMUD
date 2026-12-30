@@ -115,6 +115,21 @@ public class ImplantBaseGameItemComponent : GameItemComponent, IImplant
     private bool _active;
     private IProducePower _powerSource;
 
+    internal bool CanDetachFromRemains => _powerSource is null && !_powered;
+
+    internal override Action CaptureCustodyRollback()
+    {
+        if (!CanDetachFromRemains || base.CaptureCustodyRollback() is not { } restore) return null;
+        var body = _installedBody;
+        var part = OverridenBodypart;
+        return () =>
+        {
+            restore();
+            _installedBody = body;
+            OverridenBodypart = part;
+        };
+    }
+
     public IBody InstalledBody
     {
         get => _installedBody;

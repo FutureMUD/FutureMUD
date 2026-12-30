@@ -10,6 +10,8 @@ Use uncached, state-dependent progs for [influence scales](../Features/Influence
 | `influencevalue(character, text)` | Number. Present value including exposure. |
 | `influenceband(character, text)` | Text. The present label or empty text for an unlabelled value. |
 | `influenceeligible(character, text, text)` | Boolean. Test a scale and role key. An unavailable role returns false. |
+| `hasinfluenceservice(character, text)` | Boolean. At least one completed voluntary service has been accepted for the character on the named scale. This remains true after spending the balance. |
+| `hasinfluencestudy(character, text, number)` | Boolean. The character has completed the reading for this personal project definition ID. Includes pupils awaiting a practical exercise and graduates. |
 | `influenceground(location, text, boolean)` | Number. Pass true for effective ground including wards or false for the lasting value. |
 
 Guard numeric and band queries with `hasinfluencescale`. An unavailable reading is an execution error. Zero can be a valid, meaningful value.

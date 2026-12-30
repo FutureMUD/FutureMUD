@@ -105,23 +105,30 @@ internal static class SeederRepeatabilityHelper
         prog.AcceptsAnyParameters = acceptsAnyParameters;
         prog.StaticType = (int)staticType;
 
-        List<FutureProgsParameter> existingParameters = prog.FutureProgsParameters.ToList();
-        foreach (FutureProgsParameter existing in existingParameters)
-        {
-            context.FutureProgsParameters.Remove(existing);
-        }
+		// A fresh context can track the prog without its persisted parameter rows.
+		var entry = context.Entry(prog);
+		if (entry.State != EntityState.Added)
+		{
+			entry.Collection(x => x.FutureProgsParameters).Load();
+		}
 
-        for (int index = 0; index < parameters.Length; index++)
-        {
-            (ProgVariableTypes type, string? name) = parameters[index];
-            prog.FutureProgsParameters.Add(new FutureProgsParameter
-            {
-                FutureProg = prog,
-                ParameterIndex = index,
-                ParameterTypeDefinition = type.ToStorageString(),
-                ParameterName = name
-            });
-        }
+		var existing = prog.FutureProgsParameters.ToDictionary(x => x.ParameterIndex);
+		for (var index = 0; index < parameters.Length; index++)
+		{
+			if (!existing.Remove(index, out var parameter))
+			{
+				parameter = new FutureProgsParameter { FutureProg = prog, ParameterIndex = index };
+				prog.FutureProgsParameters.Add(parameter);
+			}
+
+			parameter.ParameterTypeDefinition = parameters[index].Type.ToStorageString();
+			parameter.ParameterName = parameters[index].Name;
+		}
+
+		foreach (var obsolete in existing.Values)
+		{
+			prog.FutureProgsParameters.Remove(obsolete);
+		}
 
         return prog;
     }

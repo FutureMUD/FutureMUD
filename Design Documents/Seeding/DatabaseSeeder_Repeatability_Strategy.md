@@ -83,6 +83,8 @@ Mythical and Supernatural person-word eligibility uses a narrow legacy repair: o
 - Combat remains one user-facing menu package. Its reconciliation is internally split into foundation, melee/shield, ranged, early-firearm, modern-firearm, armour, era-dependency, and auxiliary/manual-command modules with dependency ordering. Missing firearm modules remain opt-in; installed firearm modules are repaired when Combat is rerun.
 - Stock reconciliation adds missing named records and required links, refreshes canonical stock scalar data where a stable ownership key exists, and retains builder-added extensions. Duplicate natural keys, incompatible fixed IDs, or unresolvable structural choices are reported rather than guessed.
 
+For stock programs managed by `SeederRepeatabilityHelper.EnsureProg`, the supplied signature is authoritative. On rerun the helper loads stored parameters even when lazy loading is disabled, updates matching positions, adds missing positions and removes obsolete ones. An empty signature clears all parameters without replacing the program. The caller controls when changes are saved.
+
 ## Verified Current Baseline
 - Phase 1 is verified complete in code:
   - generic seeder metadata and structured assessment states are live

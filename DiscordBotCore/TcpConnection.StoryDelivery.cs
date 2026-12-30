@@ -59,15 +59,30 @@ public partial class TcpConnection
 			RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 	}
 
+	internal sealed record StoryDestination(bool IsGuild, Func<DiscordMessageBuilder, Task> Send)
+	{
+		internal static StoryDestination From(DiscordChannel channel) =>
+			new(Convert.ToUInt64(channel.GuildId) != 0, message => channel.SendMessageAsync(message));
+	}
+
 	private async Task HandleStoryDeliveryAsync(string payload)
 	{
-		if (!_frameDecoder.IsVersion2 || !TcpClientAuthenticated) return;
+		var receipt = await DeliverStoryAsync(payload, _frameDecoder.IsVersion2, TcpClientAuthenticated,
+			async user => StoryDestination.From(await _discordBot.CreatePrivateChannelAsync(user)),
+			async channel => StoryDestination.From(await _discordClient.GetChannelAsync(channel)));
+		if (receipt is not null) await SendTcpCommand(receipt);
+	}
+
+	internal static async Task<string?> DeliverStoryAsync(string payload, bool version2, bool authenticated,
+		Func<ulong, Task<StoryDestination>> openPrivate, Func<ulong, Task<StoryDestination>> openBoard)
+	{
+		if (!version2 || !authenticated) return null;
 		DiscordStoryDelivery delivery;
 		try { delivery = DiscordStoryDelivery.Decode(payload); }
 		catch (FormatException)
 		{
 			Log.Warning("Rejected invalid story delivery.");
-			return;
+			return null;
 		}
 
 		var ok = false;
@@ -84,31 +99,22 @@ public partial class TcpConnection
 			}
 
 			var chunks = progress.Prepare(delivery);
-			// Resolve the destination before sending. A failed DM never falls back to a channel.
-			DiscordChannel? channel = null;
-			DiscordDmChannel? dm = null;
+			// A completed delivery only needs another receipt. Never fall back to a different channel.
 			if (progress.NextChunk < chunks.Count)
 			{
-				if (delivery.Kind == "event") dm = await _discordBot.CreatePrivateChannelAsync(delivery.Destination);
-				else
+				var direct = delivery.Kind == "event";
+				var destination = await (direct ? openPrivate : openBoard)(delivery.Destination);
+				if (destination.IsGuild == direct)
+					throw new InvalidOperationException("Wrong story delivery channel type.");
+
+				while (progress.NextChunk < chunks.Count)
 				{
-					channel = await _discordClient.GetChannelAsync(delivery.Destination);
-					if (Convert.ToUInt64(channel.GuildId) == 0)
-						throw new InvalidOperationException("Board destination must be a guild channel.");
-				}
-			}
-			while (progress.NextChunk < chunks.Count)
-			{
-				var message = new DiscordMessageBuilder().WithContent(chunks[progress.NextChunk]);
-				if (dm is not null)
-				{
-					if (progress.NextChunk == chunks.Count - 1)
+					var message = new DiscordMessageBuilder().WithContent(chunks[progress.NextChunk]);
+					if (direct && progress.NextChunk == chunks.Count - 1)
 						message.AddComponents(DiscordEventComponents.Inbox(delivery.Destination));
-					await dm.SendMessageAsync(message);
+					await destination.Send(message);
+					progress.Sent(chunks);
 				}
-				else if (channel is not null) await channel.SendMessageAsync(message);
-				else throw new InvalidOperationException("Missing destination.");
-				progress.Sent(chunks);
 			}
 			ok = true;
 		}
@@ -117,6 +123,6 @@ public partial class TcpConnection
 			Log.Warning("Story delivery {DeliveryId} failed ({ExceptionType}).", delivery.Id, error.GetType().Name);
 		}
 		finally { DeliveryGate.Release(); }
-		await SendTcpCommand($"storyreceipt {delivery.Id:D} {(ok ? "ok" : "failed")}");
+		return $"storyreceipt {delivery.Id:D} {(ok ? "ok" : "failed")}";
 	}
 }

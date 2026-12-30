@@ -291,6 +291,10 @@ public sealed partial class PerformanceService
 			return UnavailableReply;
 		var answer = cue.Answers.FirstOrDefault(x => x.Key.EqualTo(key));
 		if (answer is null) return "That is not one of the available choices.";
+		if (AuthorityProblem(plan) is not null) return UnavailableReply;
+		if (!PrepareCue(plan, Work(plan), cue))
+			return "The scene is waiting for a performer or prop. Try again before the question closes.";
+		if (DateTime.UtcNow >= plan.DueUtc) return UnavailableReply;
 		plan.SceneOutcome = answer.Key;
 		MoveSceneCue(plan, answer.NextCue);
 		return "You give your answer.";

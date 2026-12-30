@@ -14,7 +14,6 @@ using MudSharp.Framework.Scheduling;
 using MudSharp.FutureProg;
 using MudSharp.RPG.ScriptedEvents;
 using MudSharp.RPG.Stories;
-using MySqlConnector;
 using Models = MudSharp.Models;
 
 namespace MudSharp_Unit_Tests;
@@ -316,20 +315,8 @@ public class StoryAreaTests
 	[TestMethod, TestCategory("Integration"), DoNotParallelize]
 	public void MySqlBallotAcceptsOnlyOneTimelyAnswerAcrossIndependentMenus()
 	{
-		var connection = Environment.GetEnvironmentVariable("FUTUREMUD_STORY_TEST_CONNECTION");
-		if (string.IsNullOrEmpty(connection)) Assert.Inconclusive("Requires a disposable local storyarea_snapshot database.");
-		var settings = new MySqlConnectionStringBuilder(connection);
-		Assert.AreEqual("127.0.0.1", settings.Server);
-		Assert.AreEqual("storyarea_snapshot", settings.Database);
-		var previous = FMDB.ConnectionString;
-		try
+		StoryTestDatabase.Run(db =>
 		{
-			FMDB.ConnectionString = connection;
-			using var isolated = FMDB.BeginIsolatedScope();
-			using var database = new FMDB();
-			var db = FMDB.Context;
-			using var transaction = db.Database.BeginTransaction();
-			Assert.IsFalse(db.Database.HasPendingModelChanges());
 			var area = new Models.StoryArea { Name = "Ballot fixture" };
 			db.StoryAreas.Add(area);
 			db.SaveChanges();
@@ -366,12 +353,7 @@ public class StoryAreaTests
 			Assert.AreEqual(Opened.AddMinutes(59), db.ScriptedEventMultipleChoiceQuestions.Single(x => x.Id == question.Id).VotedUtc);
 			ExercisePersonalAnswers(db, world.Object);
 			ExerciseClockOnBlankWorld(db, world);
-			transaction.Rollback();
-		}
-		finally
-		{
-			FMDB.ConnectionString = previous;
-		}
+		});
 	}
 
 	private static void ExercisePersonalAnswers(FuturemudDatabaseContext db, IFuturemud world)

@@ -42,6 +42,41 @@ public class DiscordStoryDispatcherTests
 		return db;
 	}
 
+	[TestMethod, TestCategory("Integration"), DoNotParallelize]
+	public void Delivery_MySqlReceiptRequiresAnAttemptAndPreservesTheFirstAcknowledgement()
+	{
+		StoryTestDatabase.Run(db =>
+		{
+			var id = Guid.NewGuid();
+			var dispatch = new DiscordStoryDispatch
+			{
+				Id = id.ToString("D"), Destination = "445566", NextAttemptUtc = Now,
+				ScriptedEvent = new ScriptedEvent { Name = "An invitation", EarliestDate = Now }
+			};
+			db.DiscordStoryDispatches.Add(dispatch);
+			db.SaveChanges();
+
+			DiscordStoryDispatcher.Acknowledge(db, id, Now);
+			db.Entry(dispatch).Reload();
+			Assert.IsNull(dispatch.DeliveredUtc);
+			Assert.AreEqual(Now, dispatch.NextAttemptUtc);
+
+			dispatch.Attempts = 1;
+			dispatch.NextAttemptUtc = DiscordStoryDispatcher.NextAttempt(1, Now);
+			db.SaveChanges();
+			db.ChangeTracker.Clear();
+			var received = Now.AddSeconds(1);
+			DiscordStoryDispatcher.Acknowledge(db, id, received);
+			DiscordStoryDispatcher.Acknowledge(db, id, Now.AddMinutes(1));
+			var saved = db.DiscordStoryDispatches.AsNoTracking().Single(x => x.Id == dispatch.Id);
+			Assert.AreEqual(received, saved.DeliveredUtc);
+			Assert.AreEqual(1, saved.Attempts);
+			Assert.IsNull(saved.NextAttemptUtc);
+			var world = new Mock<IFuturemud>(MockBehavior.Strict).Object;
+			Assert.AreEqual(0, DiscordStoryDispatcher.Claim(world, db, Now.AddHours(1)).Count);
+		});
+	}
+
 	[TestMethod]
 	public void Delivery_OnlySelectsDueCopiesAndKeepsOneIdUntilTheRetryLimit()
 	{

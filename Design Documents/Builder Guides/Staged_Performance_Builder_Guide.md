@@ -161,7 +161,10 @@ window starts when the prompt appears. Only the initiating player can
 answer, using the same focused body at the question's room and layer.
 Guests cannot join. If the visitor is absent when a question starts, the
 ordinary cue grace period bounds the wait for their return.
-A timeout follows the authored timeout destination. Destinations are one-based
+The runner checks the cast and props before accepting a reply or taking the
+timeout branch. If a required performer or held prop is missing, the visitor
+can try again until the question closes. If the problem persists at the
+deadline, the scene cancels without firing its outcome. Destinations are one-based
 cue numbers or `end` and must move forward. `scene end` stops fall-through
 between branches. Remove a question before removing a cue it targets. To name a cue, use
 `performance work edit "<work>" scene label <cue> <key>`. Once a label

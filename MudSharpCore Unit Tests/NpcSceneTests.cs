@@ -1,10 +1,15 @@
 #nullable enable
 
+using System;
+using System.Linq;
+using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Accounts;
 using MudSharp.Character;
+using MudSharp.Construction;
 using MudSharp.Framework;
+using MudSharp.Framework.Scheduling;
 using MudSharp.FutureProg;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Performances;
@@ -40,12 +45,84 @@ public class NpcSceneTests
 
 	[TestMethod]
 	[DataRow(11, PerformanceVerb.Wait)]
+	[DataRow(12, PerformanceVerb.Trigger)]
 	[DataRow(20, PerformanceVerb.Ask)]
 	[DataRow(21, PerformanceVerb.EndScene)]
 	public void SavedWork_CueUsesStableVerbNumbers(int number, PerformanceVerb verb)
 	{
 		var cue = System.Text.Json.JsonSerializer.Deserialize<PerformanceCue>($"{{\"Verb\":{number}}}");
 		Assert.AreEqual(verb, cue!.Verb);
+	}
+
+	[TestMethod, TestCategory("Integration"), DoNotParallelize]
+	[DataRow(false, true, false)]
+	[DataRow(true, true, false)]
+	[DataRow(true, false, false)]
+	[DataRow(true, true, true)]
+	[DataRow(true, false, true)]
+	public void Ask_ChecksRequiredCastBeforeFollowingTheBranch(bool prompted, bool required, bool reply)
+	{
+		StoryTestDatabase.Run(db =>
+		{
+			var world = new Mock<IFuturemud>();
+			var heartbeat = new Mock<IHeartbeatManager>();
+			var organiser = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+			organiser.SetupGet(x => x.PermissionLevel).Returns(PermissionLevel.HighAdmin);
+			organiser.SetupGet(x => x.Account.Authority.Level).Returns(PermissionLevel.HighAdmin);
+			world.Setup(x => x.TryGetCharacter(22, true)).Returns(organiser.Object);
+			world.SetupGet(x => x.HeartbeatManager).Returns(heartbeat.Object);
+			world.SetupGet(x => x.Rooms).Returns(new All<IRoom>());
+			world.SetupGet(x => x.Actors).Returns(new All<ICharacter>());
+			world.SetupGet(x => x.CachedActors).Returns(new All<ICharacter>());
+			var service = new PerformanceService(world.Object);
+			service.Initialise();
+			var work = Scene();
+			work.Roles[0].Required = required;
+			work.StaffAuthored = work.Published = true;
+			service.SaveWork(work);
+			// The guard was present at the first cue, but is no longer available.
+			var plan = new PerformancePlan
+			{
+				WorkId = work.Id, BookedAsStaff = true, BookedBy = 22,
+				State = PerformanceState.Performing, RunId = Guid.NewGuid(),
+				Cue = 1, Prompted = prompted, DueUtc = DateTime.UtcNow.AddMinutes(-1),
+				LiveCast = { ["guard"] = new CastMember(99, null) },
+				CurrentMarks = { ["guard"] = "gate" }
+			};
+			var record = new MudSharp.Models.StagedPerformanceRecord { Kind = "plan", Definition = JsonSerializer.Serialize(plan) };
+			db.StagedPerformanceRecords.Add(record);
+			db.SaveChanges();
+			plan.Id = record.Id;
+			service.Plans.Add(plan);
+			if (reply)
+			{
+				var visitor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+				visitor.SetupGet(x => x.Id).Returns(7);
+				visitor.SetupGet(x => x.InstanceId).Returns(101);
+				visitor.SetupGet(x => x.Identity.FocusedInstance!.InstanceId).Returns(101);
+				visitor.SetupGet(x => x.IsPlayerCharacter).Returns(true);
+				visitor.SetupGet(x => x.State).Returns(CharacterState.Awake);
+				visitor.SetupGet(x => x.Combat).Returns(() => null!);
+				visitor.SetupGet(x => x.Location.Id).Returns(42);
+				plan.Places["gate"] = new PerformanceMark(42, visitor.Object.RoomLayer);
+				plan.SceneVisitor = CastMember.From(visitor.Object);
+				plan.DueUtc = DateTime.UtcNow.AddMinutes(1);
+				service.Command(visitor.Object, new StringStack($"reply {PerformanceService.SceneReplyCode(plan)} leave"));
+				Assert.AreEqual(required ? 1 : work.Cues.Count, plan.Cue);
+				plan.DueUtc = DateTime.UtcNow.AddMinutes(-1);
+			}
+
+			heartbeat.Raise(x => x.SecondHeartbeat += null, Array.Empty<object>());
+			heartbeat.Raise(x => x.SecondHeartbeat += null, Array.Empty<object>());
+
+			db.ChangeTracker.Clear();
+			var saved = JsonSerializer.Deserialize<PerformancePlan>(db.StagedPerformanceRecords.Single(x => x.Id == plan.Id).Definition)!;
+			Assert.AreEqual(required ? PerformanceState.Cancelled : PerformanceState.Completed, saved.State);
+			Assert.AreEqual(required ? "" : reply ? "leave" : "timeout", saved.SceneOutcome);
+			Assert.AreEqual(0, saved.LiveCast.Count);
+			Assert.IsFalse(saved.Prompted);
+			if (required) StringAssert.Contains(saved.Reason, "guard");
+		});
 	}
 
 	[TestMethod]

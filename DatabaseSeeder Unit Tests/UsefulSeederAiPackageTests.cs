@@ -368,17 +368,24 @@ public class UsefulSeederAiPackageTests
         SeedAiPrerequisites(context);
         var seeder = new UsefulSeeder();
         seeder.SeedAIExamplesForTesting(context);
-        var missingAi = context.ArtificialIntelligences.First();
-        var missingAiName = missingAi.Name;
-        var missingProg = context.FutureProgs.First(x => x.FunctionName == "LairScavengerFallbackHome");
+        var installedNames = context.ArtificialIntelligences.Select(x => x.Name).ToArray();
+        CollectionAssert.AllItemsAreUnique(installedNames);
+        var missingAi = context.ArtificialIntelligences.Single(x => x.Type == "LairScavenger");
+        var missingProgId = (long)XElement.Parse(missingAi.Definition).Element("HomeLocationProg")!;
+        var missingProg = context.FutureProgs.Single(x => x.Id == missingProgId);
         var missingProgName = missingProg.FunctionName;
+        var missingAiName = missingAi.Name;
         context.ArtificialIntelligences.Remove(missingAi);
         context.FutureProgs.Remove(missingProg);
         context.SaveChanges();
+
         seeder.SeedAIExamplesForTesting(context);
-        Assert.AreEqual(1, context.ArtificialIntelligences.Count(x => x.Name == missingAiName));
-        Assert.AreEqual(1, context.FutureProgs.Count(x => x.FunctionName == missingProgName));
-        Assert.AreEqual(context.ArtificialIntelligences.Count(), context.ArtificialIntelligences.Select(x => x.Name).Distinct().Count());
+        context.ChangeTracker.Clear();
+
+        CollectionAssert.AreEquivalent(installedNames, context.ArtificialIntelligences.Select(x => x.Name).ToArray());
+        var restoredAi = context.ArtificialIntelligences.Single(x => x.Name == missingAiName);
+        var restoredProg = context.FutureProgs.Single(x => x.FunctionName == missingProgName);
+        Assert.AreEqual(restoredProg.Id, (long)XElement.Parse(restoredAi.Definition).Element("HomeLocationProg")!);
         Assert.AreEqual(1, context.VariableDefinitions.Count(x => x.Property == "npcownerid"));
         Assert.AreEqual(1, context.VariableDefaults.Count(x => x.Property == "npcownerid"));
     }

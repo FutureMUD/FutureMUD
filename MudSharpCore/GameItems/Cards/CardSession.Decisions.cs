@@ -48,7 +48,19 @@ internal sealed partial class CardSession
 
 		var edit = Edit();
 		var game = edit.Layout.Game!;
-		if (!game.Ready(number, edit.Layout, edit.Packs, RuntimeClock.UtcNow, maximum, illicit, house) || !edit.Commit())
+		if (game.Phase != PracticePhase.Forming) return false;
+		var current = SupervisedPlay.At(edit.Layout, game);
+		if (current != game.Handling)
+		{
+			game.ApplyHandling(edit.Layout, current);
+			if (edit.Commit()) Announce(_ => "The handling terms have changed. Review and confirm again.");
+			return false;
+		}
+
+		if (!game.Ready(number, edit.Layout, edit.Packs, RuntimeClock.UtcNow, maximum, illicit, house,
+			    () => ResolveDealers(edit))) return false;
+		if (game.Phase == PracticePhase.Choosing) ResolveGlimpses(edit);
+		if (!edit.Commit())
 		{
 			return false;
 		}
@@ -72,7 +84,7 @@ internal sealed partial class CardSession
 		var game = edit.Layout.Game!;
 		var now = RuntimeClock.UtcNow;
 		var valid = move == PracticeMove.Guess
-			? Dice is { } dice && game.Guess(number, total, now, dice.Cast)
+			? Dice is { } dice && game.Guess(number, total, now, ManagedCast(edit, dice))
 			: game.Decide(number, move, edit.Layout, edit.Packs, now);
 		if (!valid || !edit.Commit(decision: true))
 		{

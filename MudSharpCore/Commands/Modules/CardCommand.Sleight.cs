@@ -105,6 +105,7 @@ internal sealed partial class CardCommand
 			cards[pos] = cards[pos] with { Mark = mark };
 			Commit(edit);
 			report?.Invoke();
+			CardSession.RememberBack(_actor, cards[pos]);
 			Send($"You leave {mark} on the back of the card.");
 			return;
 		}

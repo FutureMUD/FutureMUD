@@ -26,10 +26,22 @@ public partial class DiceGameItemComponent
 		SavedDefinition = Serialize(table, returnTo);
 	}
 
-	internal bool Supports(TableGameRules rules) =>
-		TableGameEquipment.Matches(rules, DicePerItem, _prototype.Faces, _prototype.IsFair);
+	internal bool Supports(TableGameRules rules, GameHandling? handling = null) =>
+		TableGameEquipment.Matches(rules, DicePerItem, _prototype.Faces, _prototype.IsFair, handling);
 
 	internal int Cast() => int.TryParse(Roll(), NumberStyles.None, CultureInfo.InvariantCulture, out var face) ? face : 0;
+
+	internal int Cast(int desired, int degrees) => int.TryParse(
+		RollWeighted(desired.ToString(CultureInfo.InvariantCulture), degrees), NumberStyles.None,
+		CultureInfo.InvariantCulture, out var face) ? face : 0;
+
+	internal string ExamineBalance(ICharacter character, out bool irregular)
+	{
+		var certain = Gameworld.GetCheck(RPG.Checks.CheckType.EvaluateDiceFairnessCheck)
+			.Check(character, RPG.Checks.Difficulty.Normal).Outcome == RPG.Checks.Outcome.MajorPass;
+		irregular = certain && !_prototype.IsFair;
+		return certain ? DescribeFairness() : "You cannot tell whether the dice are evenly balanced.";
+	}
 
 	public override bool PreventsMerging(IGameItemComponent component) =>
 		InPlay || component is DiceGameItemComponent { InPlay: true } || base.PreventsMerging(component);

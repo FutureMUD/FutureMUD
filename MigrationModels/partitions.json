@@ -330,6 +330,7 @@
     "20261228221431_AddCommercialAdvances.Designer.cs": "Batch0025",
     "20261229032021_SalesTaxDeclarations.Designer.cs": "Batch0025",
     "20261229032754_StaffedGamingAndFacilitySecurity.Designer.cs": "Batch0025",
-    "20261229043401_CommercialCommissionsAndAgreements.Designer.cs": "Batch0025"
+    "20261229043401_CommercialCommissionsAndAgreements.Designer.cs": "Batch0025",
+    "20261229193533_ManagedTableHandling.Designer.cs": "Batch0025"
   }
 }

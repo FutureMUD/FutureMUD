@@ -31,6 +31,10 @@ public sealed record TableGameRules(string Title, TableGameScoring Scoring, int 
 	IReadOnlyList<string> Suits, IReadOnlyList<GameRank> Ranks, int Dice, int Sides,
 	bool Clockwise = true, bool RotateLead = true)
 {
+	public GameHandling Handling { get; init; } = GameHandling.Protected;
+	public bool Demonstration { get; init; }
+	public GameHandling Opportunities => Handling.ForGame(UsesDice, HandSize, Demonstration);
+
 	public bool UsesDice => Scoring == TableGameScoring.ExactRoll;
 	public int Allowance => Ante + Bet;
 	public int HighestCall => Dice * Sides;
@@ -70,6 +74,12 @@ public sealed record TableGameRules(string Title, TableGameScoring Scoring, int 
 	{
 		get
 		{
+			if (!Handling.Valid || Handling.FraudLaw != 0 || Opportunities != Handling ||
+			    Demonstration && Handling.Mode == GameSupervision.Protected)
+			{
+				return "Choose compatible handling for this game. One-card glimpses are for demonstrations only.";
+			}
+
 			if (!PlayingCardPattern.IsLabel(Title, 60))
 			{
 				return "Use a short plain title of up to sixty characters.";
@@ -119,6 +129,8 @@ public sealed record TableGameRules(string Title, TableGameScoring Scoring, int 
 		new XAttribute("bet", Bet), new XAttribute("seconds", Seconds), new XAttribute("hand", HandSize),
 		new XAttribute("packs", Packs), new XAttribute("dice", Dice), new XAttribute("sides", Sides),
 		new XAttribute("clockwise", Clockwise), new XAttribute("rotate", RotateLead),
+		Demonstration ? new XAttribute("demonstration", true) : null,
+		Handling == GameHandling.Protected ? null : Handling.ToXml(),
 		Suits.Select(s => new XElement("Suit", s)),
 		Ranks.Select(r => new XElement("Rank", new XAttribute("points", r.Points), r.Name)));
 
@@ -129,5 +141,9 @@ public sealed record TableGameRules(string Title, TableGameScoring Scoring, int 
 			(int)root.Attribute("packs")!, root.Elements("Suit").Select(s => s.Value).ToArray(),
 			root.Elements("Rank").Select(r => new GameRank(r.Value, (int)r.Attribute("points")!)).ToArray(),
 			(int)root.Attribute("dice")!, (int)root.Attribute("sides")!,
-			(bool)root.Attribute("clockwise")!, (bool)root.Attribute("rotate")!);
+			(bool)root.Attribute("clockwise")!, (bool)root.Attribute("rotate")!)
+		{
+			Demonstration = (bool?)root.Attribute("demonstration") ?? false,
+			Handling = GameHandling.Read(root.Element("Handling"))
+		};
 }

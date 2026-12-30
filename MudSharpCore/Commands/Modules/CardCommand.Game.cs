@@ -2,6 +2,7 @@
 
 using MudSharp.Framework.Revision;
 using MudSharp.GameItems.Cards;
+using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Prototypes;
 
 namespace MudSharp.Commands.Modules;
@@ -25,7 +26,8 @@ internal sealed partial class CardCommand
 			var rules = entry.Rules;
 			output.AppendLine($"  #{entry.Id.ToString("0", _actor)} {rules.Title.ColourName()} " +
 			                  $"({Keyword(rules.Title).ColourCommand()}) - {TableGameText.Seats(rules, _actor)}, " +
-			                  $"{TableGameText.Equipment(rules, _actor)}.");
+			                  $"{TableGameText.Equipment(rules, _actor)}. {rules.Opportunities.Mode.DescribeEnum()}" +
+			                  (rules.Demonstration ? " demonstration" : "") + ".");
 		}
 
 		output.Append("Use game rules <game> to learn a game or help game to get started.");
@@ -59,7 +61,7 @@ internal sealed partial class CardCommand
 
 	private string EquipmentError(TableGameRules rules) =>
 		$"This game requires {TableGameText.Equipment(rules, _actor)}." + (rules.UsesDice ? "" :
-			" Use complete, unmarked original packs and empty all private hands and piles first.");
+			" Check the pack against the published terms. Inspect any disputed faces and empty private hands and piles first.");
 
 	private void SelectTable(StringStack input, bool specify, bool free = false)
 	{
@@ -120,6 +122,12 @@ internal sealed partial class CardCommand
 		var action = Word(input);
 		switch (action)
 		{
+			case "handling":
+				Handling(input);
+				return;
+			case "inspect":
+				InspectEquipment(input);
+				return;
 			case "tables":
 				ShowGamingTables(input);
 				return;
@@ -175,7 +183,7 @@ internal sealed partial class CardCommand
 		switch (action)
 		{
 			case "rules":
-				Send(TableGameText.Guide(game.Rules, _actor));
+				Send(TableGameText.Guide(game.Rules, _actor, _session.PrivateView(_actor) ? null : game.Handling));
 				return;
 			case "":
 			case "status":
@@ -269,6 +277,9 @@ internal sealed partial class CardCommand
 				Commit(access);
 				_session.Announce(_ => Table.ByInvitation ? "New seats require an invitation." : "New seats are open.");
 				return;
+			case "trick" or "cut" or "dispute" or "focus" or "exchange":
+				Manoeuvre(action, input);
+				return;
 			case "hand":
 				End(input);
 				Require(game.Phase == PracticePhase.Choosing && Hand.Cards.Count > 0, "You have no cards in hand.");
@@ -277,9 +288,14 @@ internal sealed partial class CardCommand
 			case "rematch":
 				End(input);
 				Require(Dealer && game.Phase == PracticePhase.Finished, "Only the dealer can propose a rematch after a result.");
+				Require(!Table.Packs.Any(x => _session.Pack(x).GetItemType<PlayingCardPackGameItemComponent>()?.State.Review == true),
+					"Inspect the faces of the disputed packs before another deal.");
 				CheckVenue(game, game.Stake?.Unit);
 				var next = _session.Edit();
 				next.Layout.Game = game.Rematch(next.Layout);
+				if (!game.Rules.UsesDice && !TableGameEquipment.Ready(game.Rules, next.Layout, next.Packs,
+				    SupervisedPlay.At(next.Layout, next.Layout.Game)))
+					throw new InvalidMove("This pack no longer meets the terms. End the game and replace or restore the pack.");
 				if (next.Layout.Game.Stake is { Illicit: true } terms &&
 				    GamingOperations.Refusal(_session, next.Layout.Game, terms) is { } message)
 				{

@@ -79,6 +79,7 @@ internal sealed partial class CardSession
 			return;
 		}
 
+		NpcInspectBetweenHands(game);
 		var live = game.InProgress;
 		if (!live && Table.Seats.All(s => Player(s.Number) is INPC))
 		{
@@ -130,11 +131,17 @@ internal sealed partial class CardSession
 			_thinking.Remove(seat.Number);
 			if (!live)
 			{
-				if (!Willing(ai, npc, game) || !GameLedger.CanFund(npc, game, ai.Profile) || !Intact ||
-				    pending.Layout != Table || !Confirm(seat.Number, game.Stake?.Maximum(game),
-					    game.Stake is { Illicit: true, Professional: false }, game.Stake?.Professional == true))
+				var ready = Willing(ai, npc, game) && GameLedger.CanFund(npc, game, ai.Profile) && Intact &&
+					pending.Layout == Table;
+				if (ready)
 				{
-					if (Current && pending.Layout == Table)
+					NpcPrepare(npc, seat, game, ai.Profile);
+					ready = Intact && Table.Game?.Round == game.Round && Confirm(seat.Number, game.Stake?.Maximum(game),
+						game.Stake is { Illicit: true, Professional: false }, game.Stake?.Professional == true);
+				}
+				if (!ready)
+				{
+					if (Current && Table.Game?.Round == game.Round)
 					{
 						Announce(v => $"{npc.HowSeen(v, true)} cannot agree to those terms. Check the stakes and held coins.");
 						Leave(seat.Number);
@@ -144,17 +151,22 @@ internal sealed partial class CardSession
 				return;
 			}
 
-			if (game.Rules.UsesDice)
+			int? call = game.Rules.UsesDice ? GameStrategy.Call(game.Rules, ai.Profile, Random.Shared.Next) : null;
+			NpcTryTurnTrick(npc, seat, game, ai.Profile, call);
+			if (!Intact || Table.Game is not { } current || current.Round != game.Round ||
+			    !current.Awaiting(seat.Number) || current.Deadline <= RuntimeClock.UtcNow) return;
+			if (call is { } total)
 			{
-				Act(seat.Number, PracticeMove.Guess, GameStrategy.Call(game.Rules, ai.Profile, Random.Shared.Next));
+				Act(seat.Number, PracticeMove.Guess, total);
 			}
 			else
 			{
 				var hand = Table.Hand(seat).Cards.Select(c => Card(c.Id).Face).ToArray();
-				var opponents = game.Players.Where(p => p.Number != seat.Number && !p.Folded).ToList();
+				var opponents = current.Players.Where(p => p.Number != seat.Number && !p.Folded).ToList();
 				var bettor = opponents.Find(p => p.AddedBet)?.Number ?? 0;
-				var view = new GameView(game.Rules, hand, opponents.Count, game.Betting,
-					_bets.GetValueOrDefault(bettor), _hands.GetValueOrDefault(bettor));
+				var remembered = opponents.SelectMany(p => RememberedFaces(seat.Number, p.Number)).ToArray();
+				var view = new GameView(current.Rules, hand, opponents.Count, current.Betting,
+					_bets.GetValueOrDefault(bettor), _hands.GetValueOrDefault(bettor), remembered);
 				Act(seat.Number, GameStrategy.Choose(view, ai.Profile, Random.Shared.Next));
 			}
 

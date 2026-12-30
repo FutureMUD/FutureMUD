@@ -10,6 +10,7 @@ using MudSharp.Framework;
 using MudSharp.FutureProg;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.Health;
 using MudSharp.Models;
 using MudSharp.NPC.AI;
@@ -32,7 +33,12 @@ public partial class UsefulSeeder : IFoundationSeeder
 	[
 		("TeachingGamePlayer", new GamePlayerProfile { Invite = true, Sociability = 60 }),
 		("CautiousGamePlayer", new GamePlayerProfile { Teach = false, Caution = 80, Aggression = 25, Deception = 5 }),
-		("BoldGamePlayer", new GamePlayerProfile { Teach = false, Ability = 80, Aggression = 75, Caution = 30, Deception = 35 })
+		("BoldGamePlayer", new GamePlayerProfile { Teach = false, Ability = 80, Aggression = 75, Caution = 30, Deception = 35 }),
+		("WatchfulGamePlayer", new GamePlayerProfile
+		{
+			Teach = false, Invite = false, PreferredTricks = [GameTrick.Glimpse],
+			TrickChance = 0, Risk = 0, FocusChance = 45, Suspicion = 65, ChallengeChance = 45, RefusalChance = 60
+		})
 	];
 
     private static readonly string[] StockAiExampleNames =
@@ -83,6 +89,13 @@ public partial class UsefulSeeder : IFoundationSeeder
         "GameRules_LastCup",
         "GameRules_Flusso",
         "GameRules_Zara",
+        "GameRules_WatchingTheLastCup",
+        "GameRules_WatchingFlusso",
+        "GameRules_ObservedFlusso",
+        "GameRules_HandledFlusso",
+        "GameRules_GuestCastZara",
+        "GameRules_UnverifiedZara",
+        "Dice_WeightedTriple_d6",
         "DragAid_Antiquity_FieldStretcher",
         "Latch_Container_Hook",
         "Latch_Container_Hasp",

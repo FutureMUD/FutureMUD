@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Database;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.Models;
 using MudSharp.NPC.AI;
 using System.Xml.Linq;
@@ -267,7 +268,11 @@ public class UsefulSeederAiPackageTests
 		var seeder = new UsefulSeeder();
 		seeder.SeedAIExamplesForTesting(context);
 		var opponents = context.ArtificialIntelligences.Where(x => x.Type == "GamePlayer").ToList();
-		Assert.IsTrue(opponents.Count >= 2);
+		var watcher = GamePlayerProfile.FromXml(XElement.Parse(opponents.Single(x => x.Name == "WatchfulGamePlayer").Definition));
+		Assert.IsTrue(watcher.Valid && watcher.FocusChance > 0 && watcher.Suspicion > 0);
+		Assert.AreEqual(0, watcher.TrickChance);
+		Assert.IsFalse(watcher.Invite);
+		CollectionAssert.AreEqual(new[] { GameTrick.Glimpse }, watcher.PreferredTricks);
 		foreach (var opponent in opponents)
 		{
 			var profile = GamePlayerProfile.FromXml(XElement.Parse(opponent.Definition));

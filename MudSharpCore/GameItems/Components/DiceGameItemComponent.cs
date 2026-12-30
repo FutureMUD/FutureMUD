@@ -160,20 +160,20 @@ public partial class DiceGameItemComponent : CardComponent, IDice
 
         ICheck cheatCheck = Gameworld.GetCheck(CheckType.CheatAtDiceCheck);
         CheckOutcome result = cheatCheck.Check(cheater, Difficulty.Normal);
-        double multiplier = 1.0;
-        switch (result.Outcome.SuccessDegrees())
-        {
-            case 1:
-                multiplier = 1.2;
-                break;
-            case 2:
-                multiplier = 1.5;
-                break;
-            case 3:
-                multiplier = 2.75;
-                break;
-        }
+        return RollWeighted(desiredFace, result.Outcome.SuccessDegrees());
+    }
 
+    internal static double FavourMultiplier(int degrees) => degrees switch
+    {
+        1 => 1.2,
+        2 => 1.5,
+        3 => 2.75,
+        _ => 1.0
+    };
+
+    private string RollWeighted(string desiredFace, int degrees)
+    {
+        var multiplier = FavourMultiplier(degrees);
         return _prototype.Faces.ElementAt(_prototype.FaceProbabilities.GetWeightedRandom(x =>
             _prototype.Faces.ElementAt(x.Key).EqualTo(desiredFace) ? multiplier * x.Value : x.Value).Key);
     }

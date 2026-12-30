@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using System.Xml.Linq;
+using MudSharp.GameItems.Prototypes;
 
 namespace MudSharp.NPC.AI;
 
@@ -41,6 +42,18 @@ public sealed record GamePlayerProfile
 	public decimal LossLimit { get; init; }
 	public decimal Keep { get; init; }
 	public int PeriodMinutes { get; init; } = 240;
+	// Cheating and observation are independent of tactical deception.
+	public GameTrick[] PreferredTricks { get; init; } = [];
+	public int TrickChance { get; init; }
+	public int Risk { get; init; } = 50;
+	public int FocusChance { get; init; }
+	public int Suspicion { get; init; } = 50;
+	public int ChallengeChance { get; init; }
+	public int RefusalChance { get; init; }
+	public int MemoryMinutes { get; init; } = 30;
+
+	public static bool SupportedTrick(GameTrick trick) =>
+		trick is GameTrick.Glimpse or GameTrick.Mark or GameTrick.Switch or GameTrick.Favour;
 	public long[] Games { get; init; } = [];
 
 	public bool Allows(long rules) => Games.Length == 0 || Games.Contains(rules);
@@ -53,6 +66,9 @@ public sealed record GamePlayerProfile
 
 	public bool Valid => new[] { Ability, Aggression, Caution, Deception, Sociability }.All(n => n is >= 0 and <= 100) &&
 		Patience is >= 30 and <= 3600 && Delay is >= 1 and <= 15 && Rounds is >= 1 and <= 100 &&
+		new[] { TrickChance, Risk, FocusChance, Suspicion, ChallengeChance, RefusalChance }.All(n => n is >= 0 and <= 100) &&
+		MemoryMinutes is >= 1 and <= 1440 && PreferredTricks.All(SupportedTrick) &&
+		PreferredTricks.Distinct().Count() == PreferredTricks.Length &&
 		Enum.IsDefined(Report) && PeriodMinutes is >= 1 and <= 43200 && Surface >= 0 && WillPlay >= 0 && Reaction >= 0 && Currency >= 0 &&
 		UnitLimit >= 0 && Keep >= 0 && LossLimit >= 0 && Games.All(n => n > 0) && Games.Distinct().Count() == Games.Length;
 
@@ -66,7 +82,12 @@ public sealed record GamePlayerProfile
 		new XAttribute("will", WillPlay), new XAttribute("reaction", Reaction),
 		new XAttribute("currency", Currency), new XAttribute("unit", UnitLimit),
 		new XAttribute("loss", LossLimit), new XAttribute("keep", Keep), new XAttribute("period", PeriodMinutes),
-		Games.Select(id => new XElement("Game", id)));
+		new XAttribute("trickChance", TrickChance), new XAttribute("risk", Risk),
+		new XAttribute("focusChance", FocusChance), new XAttribute("suspicion", Suspicion),
+		new XAttribute("challengeChance", ChallengeChance), new XAttribute("refusalChance", RefusalChance),
+		new XAttribute("memoryMinutes", MemoryMinutes),
+		Games.Select(id => new XElement("Game", id)),
+		PreferredTricks.Select(trick => new XElement("Trick", trick)));
 
 	public static GamePlayerProfile FromXml(XElement element)
 	{
@@ -93,7 +114,15 @@ public sealed record GamePlayerProfile
 			LossLimit = (decimal?)element.Attribute("loss") ?? 0,
 			Keep = (decimal?)element.Attribute("keep") ?? 0,
 			PeriodMinutes = (int?)element.Attribute("period") ?? defaults.PeriodMinutes,
-			Games = element.Elements("Game").Select(x => (long)x).ToArray()
+			Games = element.Elements("Game").Select(x => (long)x).ToArray(),
+			PreferredTricks = element.Elements("Trick").Select(x => Enum.Parse<GameTrick>(x.Value, true)).ToArray(),
+			TrickChance = (int?)element.Attribute("trickChance") ?? defaults.TrickChance,
+			Risk = (int?)element.Attribute("risk") ?? defaults.Risk,
+			FocusChance = (int?)element.Attribute("focusChance") ?? defaults.FocusChance,
+			Suspicion = (int?)element.Attribute("suspicion") ?? defaults.Suspicion,
+			ChallengeChance = (int?)element.Attribute("challengeChance") ?? defaults.ChallengeChance,
+			RefusalChance = (int?)element.Attribute("refusalChance") ?? defaults.RefusalChance,
+			MemoryMinutes = (int?)element.Attribute("memoryMinutes") ?? defaults.MemoryMinutes
 		};
 		return profile.Valid ? profile : throw new FormatException("Invalid GamePlayer AI settings.");
 	}

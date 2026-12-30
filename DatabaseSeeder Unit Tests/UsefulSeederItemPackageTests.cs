@@ -345,7 +345,23 @@ public class UsefulSeederItemPackageTests
 		var edited = PlayingCardPattern.FromXml(XElement.Parse(custom.Definition)) with { Back = "black vines" };
 		custom.Definition = edited.ToXml().ToString();
 		var games = context.GameItemComponentProtos.Where(x => x.Type == "GameRules").ToList();
-		Assert.IsTrue(games.Count > 0);
+		TableGameRules Rules(string name) => TableGameRules.FromXml(XElement.Parse(
+			games.Single(g => g.Name == "GameRules_" + name).Definition));
+		foreach (var baseline in new[] { "LastCup", "Flusso", "Zara" })
+			Assert.AreEqual(GameHandling.Protected, Rules(baseline).Handling);
+		foreach (var lesson in new[] { "WatchingTheLastCup", "WatchingFlusso" })
+		{
+			Assert.IsTrue(Rules(lesson).Demonstration);
+			Assert.AreEqual(GameTrick.Glimpse, Rules(lesson).Opportunities.Tricks);
+		}
+		Assert.AreEqual(GameHandling.Observed, Rules("ObservedFlusso").Handling);
+		Assert.AreEqual(GameHandling.Cards, Rules("HandledFlusso").Handling.Tricks);
+		Assert.IsTrue(Rules("GuestCastZara").Handling.Cast);
+		Assert.IsTrue(Rules("UnverifiedZara").Handling.Loaded);
+		Assert.AreEqual(GameTrick.None, Rules("UnverifiedZara").Handling.Tricks);
+		var weighted = XElement.Parse(context.GameItemComponentProtos.Single(c => c.Name == "Dice_WeightedTriple_d6").Definition);
+		Assert.AreEqual(3, (int)weighted.Attribute("DicePerItem")!);
+		Assert.AreEqual(2, weighted.Element("Weights")!.Elements().Select(w => (double)w.Element("Probability")!).Distinct().Count());
 		var firstLight = context.GameItemComponentProtos.First(x => x.Type == "Torch");
 		Assert.IsTrue(rows.Concat(games).All(x => x.Id < firstLight.Id),
 			"The next section must allocate fresh IDs after the packs and game rules.");
@@ -373,8 +389,11 @@ public class UsefulSeederItemPackageTests
 			Assert.IsTrue(printings.Any(p => p.Faces.Count == expected.Count && expected.SetEquals(p.Faces)), row.Name);
 		}
 
-		var changed = games[0];
-		var variant = TableGameRules.FromXml(XElement.Parse(changed.Definition)) with { Title = "River Watch", Seconds = 47 };
+		var changed = games.Single(x => x.Name == "GameRules_HandledFlusso");
+		var variant = TableGameRules.FromXml(XElement.Parse(changed.Definition)) with
+		{
+			Title = "River Watch", Seconds = 47, Handling = GameHandling.Observed
+		};
 		changed.Definition = variant.ToXml().ToString();
 		context.SaveChanges();
 		seeder.SeedAntiquityComponentGapCoverageForTesting(context);

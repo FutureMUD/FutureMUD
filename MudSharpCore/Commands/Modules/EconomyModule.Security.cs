@@ -23,6 +23,7 @@ While employed or authorised:
 	#3security take|relieve <post> [confirm]#0 - report for work at the station or relieve an NPC
 	#3security duty|off#0 - review your brief or finish your watch
 	#3security admit|bar|readmit <guest>#0 - work the guest list
+	#3security focus <person>#0 - watch one visible guest before the deal or cast while on table duty
 	#3security inspect <pack>#0 - check the backs and count of a returned pack
 	#3security leave <person>#0 - end service and indicate the exit
 	#3security remove <person>#0 - call for removal after a valid warning and refusal
@@ -157,6 +158,9 @@ An invitation grants limited access for a shift. Locks still apply. Calling a gu
 		}
 		switch (action)
 		{
+			case "focus" when staff && input.IsFinished:
+				Send(service.Focus(site, actor, guest));
+				return;
 			case "vouch":
 				Send(service.Admission(site, actor, guest, true));
 				return;

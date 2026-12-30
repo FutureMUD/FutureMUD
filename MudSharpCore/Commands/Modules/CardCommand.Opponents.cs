@@ -124,7 +124,7 @@ internal sealed partial class CardCommand
 		}
 		if (ai.Profile.Teach)
 		{
-			Send(TableGameText.Guide(game.Rules, _actor));
+			Send(TableGameText.Guide(game.Rules, _actor, _session.Table.Game!.Handling));
 		}
 
 		ai.React(npc, _actor, "join");

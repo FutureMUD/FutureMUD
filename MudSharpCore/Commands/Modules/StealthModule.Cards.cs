@@ -1,6 +1,10 @@
 #nullable enable
 
+using MudSharp.Body.Traits;
+using MudSharp.Character;
 using MudSharp.Economy.Employment;
+using MudSharp.GameItems.Cards;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.GameItems;
 using MudSharp.RPG.Checks;
 using MudSharp.RPG.Law;
@@ -13,6 +17,47 @@ public partial class StealthModule
 	// (MinorPass versus MajorPass). A four-step Major opposed win requires a failed trick.
 	internal static bool ClearCardObservation(Outcome attempt, Outcome observer) =>
 		attempt == Outcome.MinorPass && observer == Outcome.MajorPass;
+
+	internal static bool ClearManagedObservation(Outcome attempt, Outcome observer, bool focused) =>
+		observer.IsPass() && (attempt.IsFail() || ClearCardObservation(attempt, observer) ||
+			focused && observer.SuccessDegrees() > attempt.SuccessDegrees());
+
+	internal static bool HasTraining(ICharacter actor, GameTrick kind)
+	{
+		if (kind == GameTrick.Glimpse) return PeekInspection.CanUse(actor);
+		var check = kind == GameTrick.Favour ? CheckType.CheatAtDiceCheck : CheckType.PalmCheck;
+		return actor.Gameworld.GetCheck(check)?.TargetNumberExpression?.Parameters.Values.Any(p =>
+			p.Trait is { TraitType: TraitType.Skill, OwnerScope: TraitOwnerScope.Character } trait &&
+			actor.HasTrait(trait) && actor.TraitRawValue(trait) > 0) == true;
+	}
+
+	internal sealed record HandlingResult(TrickResult Result, int Degrees,
+		IReadOnlyList<ICharacter> Noticers, IReadOnlyList<ICharacter> Clear, Action? Report);
+
+	// Never publish a result here. A whole deal, including all attempts, can still roll back.
+	internal static HandlingResult ObserveHandling(ICharacter actor, ICharacter? target, IGameItem item,
+		GameTrick kind, bool intervene, bool theft, Func<ICharacter, bool> eligible, Func<ICharacter, bool> focused)
+	{
+		var check = kind switch
+		{
+			GameTrick.Glimpse => CheckType.PeekCheck,
+			GameTrick.Favour => CheckType.CheatAtDiceCheck,
+			_ => CheckType.PalmCheck
+		};
+		var detection = ResolveStealthDetection(actor, target!, item, check, eligible, focused);
+		var stopped = intervene && detection.ClearNoticers.Any(w => eligible(w) && focused(w));
+		var result = !detection.ActorSucceeded ? TrickResult.Missed :
+			stopped ? TrickResult.Stopped : TrickResult.Completed;
+		Action? report = null;
+		if (theft && result == TrickResult.Completed && detection.ClearNoticers.Count > 0)
+		{
+			report = () => CrimeExtensions.CheckPossibleCrimeAllAuthorities(actor, CrimeTypes.Theft, target!,
+				item, string.Empty, detection.ClearNoticers, target is not null && detection.ClearNoticers.Contains(target));
+		}
+
+		return new HandlingResult(result, detection.ActorOutcome.Outcome.SuccessDegrees(), detection.Noticers,
+			detection.ClearNoticers, report);
+	}
 
 	private const string CardsHelp = @"Play cards freely, with no enforced rules, turns or stakes. Open a single pack on the ground or a table. A fan uses a real grip. Your private hand stays at your seat when laid down, and folds face down if you leave. Only a card explicitly removed from play travels with you.
 
@@ -61,6 +106,16 @@ Use #3game list#0 for games with enforced rules and practice counters. The deale
 	#3game winnings#0, #3game collect#0 - check reserves or collect unpaid returns
 	#3game rules#0, #3game status [<item>]#0, #3game actions#0 - review this table and your choices
 	#3game watch|unwatch [<item>]#0 - follow public play nearby
+	#3game focus <seat>#0 - watch one player before confirming, instead of trying a trick
+	#3game trick glimpse <seat>#0 - plan to see the first card actually dealt to another seat
+	#3game trick shuffle|second <first seat>#0 - a custodian may use known order before anyone confirms
+	#3game cut#0 - another player can interrupt a prepared deal by cutting before confirming
+	#3game trick mark <position> [nick|crease]#0 or #3game trick switch <position> with <loose card>#0
+	#3game trick signal <seat> <position>#0 - secretly indicate one of your own cards
+	#3game trick palm#0 and optionally #3game exchange <position>#0 - reserve a stock card until you decide
+	#3game trick favour <face>#0 - as caster try to influence one die before locking your call
+	#3game dispute <seat>#0 - raise a concern without stopping the clock or changing a result
+	#3game inspect faces|backs|dice [stock or held item]#0 - request a specific examination between hands
 	#3game hand#0, #3cards lay#0 - lift or lay down your cards using a free grip
 	#3game check|bet|match|fold#0 - decide on your turn
 	#3game guess <total>#0 - lock a secret dice call
@@ -72,9 +127,11 @@ Invite all players before confirming. The last confirmation funds and starts pla
 
 Some tables require invitations even for practice. A player can take a regular's seat before the deal if everyone is entitled to join. Use #3game invite <person>#0 to offer that seat at a private game.
 
+Protected play excludes managed tricks. Other rules may allow a single attempt per seat per hand. You need the appropriate training. Use game actions to see your choices. Mark, switch, palm or signal before your first betting decision. A failed attempt costs the opportunity. Finish your turn normally. A witness to fraud for money may use #3report gaming fraud#0 where configured.
+
 An unlicensed game requires your own equipment and #3game lock#0. The keeper risks a complaint even if nobody wins. Invitations only control seats. Other people may see the money change hands. Use #3report gaming#0 to recall a game you witnessed.
 
-#9Staff#0 can use #3game venue help#0 to configure establishments, #3game operation help#0 for unlicensed tables, #3game licence#0 to list local permissions and #3game licence help#0 for setup and recovery.";
+#9Staff#0 can use #3game handling help#0 for supervision, #3game venue help#0 to configure establishments, #3game operation help#0 for unlicensed tables, #3game licence#0 to list local permissions and #3game licence help#0 for setup and recovery.";
 
 	[PlayerCommand("Game", "game")]
 	[RequiredCharacterState(CharacterState.Able)]

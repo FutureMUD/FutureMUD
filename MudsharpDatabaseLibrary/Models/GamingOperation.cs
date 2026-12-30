@@ -5,6 +5,7 @@ namespace MudSharp.Models;
 /// <summary>Builder permission to offer a particular unlicensed game. An unbound draft grants nothing.</summary>
 public class GamingOperation
 {
+	public string? Handling { get; set; }
 	public long Id { get; set; }
 	public string Name { get; set; } = string.Empty;
 	public int Version { get; set; } = 1;

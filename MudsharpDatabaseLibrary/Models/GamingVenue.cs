@@ -23,6 +23,7 @@ public class GamingVenue
 
 public class GamingTable
 {
+	public string? Handling { get; set; }
 	public long SurfaceId { get; set; }
 	public long RoomId { get; set; }
 	public long VenueId { get; set; }

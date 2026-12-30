@@ -11,6 +11,8 @@ public sealed class GameRulesGameItemComponentProto : GameItemComponentProto, IT
 {
 	private const string Help = @"Publish a game through the normal component revision process. Current rules appear in #3game list#0. Play is free unless staff issue a licence and everyone agrees to stakes. Attach the component to a rule sheet if desired.
 	#3template lastcup|flusso|zara#0 - start over from a working example
+	#3handling " + SupervisedPlay.Syntax + @"#0 - replace the handling rules
+	#3demonstration on|off#0 - allow a counters-only teaching game (one-card glimpses included)
 	#3title <name>#0 - set the public game title
 	#3players <min> <max>#0 - allow two to twelve seats
 	#3seconds <number>#0 - allow 10 to 3600 seconds for a decision
@@ -68,7 +70,7 @@ Quote multi-word ranks and suits. Use a card template for card settings and a di
 	{
 		var option = command.PopSpeech().ToLowerInvariant();
 		if (option is not ("template" or "title" or "players" or "seconds" or "counters" or "dice" or "printing" or
-		    "ranks" or "suits" or "value" or "packs" or "hand" or "score" or "direction" or "lead"))
+		    "ranks" or "suits" or "value" or "packs" or "hand" or "score" or "direction" or "lead" or "handling" or "demonstration"))
 		{
 			return base.BuildingCommand(actor, command);
 		}
@@ -88,6 +90,24 @@ Quote multi-word ranks and suits. Use a card template for card settings and a di
 
 	internal static TableGameRules? Edit(TableGameRules rules, string option, StringStack command)
 	{
+		if (option == "handling")
+		{
+			return SupervisedPlay.Parse(command) is { } policy
+				? rules with { Handling = policy, Demonstration = rules.Demonstration && policy.Mode != GameSupervision.Protected }
+				: null;
+		}
+
+		if (option == "demonstration")
+		{
+			return command.SafeRemainingArgument.ToLowerInvariant() switch
+			{
+				"on" => rules with { Demonstration = true,
+					Handling = rules.Handling.Mode == GameSupervision.Protected ? GameHandling.Observed : rules.Handling },
+				"off" => rules with { Demonstration = false },
+				_ => null
+			};
+		}
+
 		var args = new List<string>();
 		if (option == "title")
 		{

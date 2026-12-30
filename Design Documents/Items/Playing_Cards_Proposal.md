@@ -64,7 +64,7 @@ A player can select a held loose card by a normal keyword, exact rank or quoted 
 
 Physical tricks use `PalmCheck`. Glimpsing uses `PeekCheck` and requires the game's [trained Peek configuration](../../MudSharpCore/Character/PeekInspection.cs). A five-second pause separates attempts. [Stealth detection](../../MudSharpCore/Commands/Modules/StealthModule.cs) checks eligible observers individually with `SpotStealthCheck`. A sufficiently alert target can stop a trick. Successful attempts can be noticed and a fumble can draw attention. The notice describes the movement without identifying the concealed card. Taking or switching another custodian's card also goes through the engine's theft prevention and crime reporting checks. A failed physical trick leaves the cards where they were.
 
-For a clear view of a successful trick, the handler must score a minor pass and the observer a major pass. This is the widest margin possible when both succeed. A [keeper or watcher](../Economy/Facility_Security.md) at that table can identify a specific manipulation only after it succeeds and the cards change. A near miss or a fumble can prompt a count. It supplies no proof of a completed act.
+For a clear view of a successful free-play trick, the handler must score a minor pass and the observer a major pass. This is the widest margin possible when both succeed. A [keeper or watcher](../Economy/Facility_Security.md) at that table can identify a specific manipulation only after it succeeds and the cards change. A near miss or a fumble can prompt a count. It supplies no proof of a completed act.
 
 ## Leaving and recovering a deal
 
@@ -118,7 +118,7 @@ Use `game list` to find current rules and `game rules <keyword>` to see the equi
 | Ada | `game rematch` | Offer a fresh round with Ben leading. Everyone confirms again. |
 | Ada | `game end` | Return to ordinary card play. `cards close` packs up. |
 
-Players can also use `game start flusso pack from bag here` and `game start zara dice on table`. `game status` shows the current round. Specify a pack, set of dice or surface if there are several nearby games. `game actions` gives a short prompt for the viewer. With a rule active, players can inspect their own cards, lift or lay a hand, count piles and leave. The table controls dealing and reveals. Attempts to change the pack, return a loose card, show or exchange cards, cheat or deal independently are refused.
+Players can also use `game start flusso pack from bag here` and `game start zara dice on table`. `game status` shows the current round. Specify a pack, set of dice or surface if there are several nearby games. `game actions` gives a short prompt for the viewer. With a rule active, players can inspect their own cards, lift or lay a hand, count piles and leave. The table controls dealing and reveals. Free-play commands that change equipment, deal or expose cards are refused. [Honesty and handling](#honesty-and-handling) describes optional moves under the game rules.
 
 ### Stock games
 
@@ -132,13 +132,66 @@ The stock games start in practice mode. Practice counters expire each round and 
 
 Only the hands competing at showdown are shown. If all but one player fold, the survivor wins without revealing a card. The game shuffles the cards back together before releasing the layout, including on early closure, so card position cannot identify a folded hand. An unmatched bet goes back to its maker. The winners divide the remaining pot exactly, including fractional shares. A two-person bet and fold leaves three counters with the bettor and one with the opponent. Three winners sharing seven counters each get two and one third. The result remains visible until the game ends or the dealer proposes a new round.
 
+### Honesty and handling
+
+The three stock games are protected. For a first supervised lesson, try `game challenge tutor watchingthelastcup` with an equipped teacher who offers that game. Read `game status`, then choose `game trick glimpse 1` or `game focus 1` if the tutor is in seat one. Confirm with `game ready`. The teacher can try the glimpse when asked to demonstrate through focus. A watcher might spot nothing, see a movement, or stop the attempt. A successful glimpse tells you the first card as delivered. Try `watchingflusso` to see why that leaves two cards unknown. These demonstrations use counters and give no lesson credit or fee.
+
+A seat can commit to **one attempt or one focus per hand**. Invalid input does not spend it. A fumble, interruption or lost opportunity does. The timer runs throughout. Use `game actions` for current choices, `game hand` to lift your fan, and `game status` to recall what you saw. A card you glimpsed may have changed hands.
+
+| When | Command | Effect when successful |
+| --- | --- | --- |
+| Before confirming | `game focus 2` | Concentrate on a visible player for this hand. A sufficiently clear sighting can interrupt a trick if the terms allow it. `game watch` still follows the public game. |
+| Before confirming | `game trick glimpse 2` | See the first card delivered to seat two, privately. One-card games reserve this for a demonstration. |
+| Before anyone confirms | `game trick shuffle` or `game trick second 1` | The dealer must have custody of all packs and a known face-up top card. A false shuffle preserves order. A second deal gives the lead seat the second card and passes the top card to the following seat. Specify the lead, even when it is yourself. |
+| Before confirming a guest deal | `game cut` | A different player may cut once. A cut defeats either dealing plan. It does not consume the player's trick. |
+| Before your first betting decision | `game trick mark 2 nick` or `game trick mark 2 crease` | Leave a persistent mark on a card you hold. A previously associated back can suggest a face. Repeated indistinguishable marks are ambiguous. |
+| Same window | `game trick switch 3 with "knave of cups"` | Exchange your third card for a compatible loose one in your other grip. You keep the displaced card. The contributing pack keeps the substitution even after a fold. |
+| Same window | `game trick signal 2 3` | Signal your third card to the visible player in seat two. The recipient must be able to see the handling. |
+| Same window | `game trick palm` then `game exchange 3` | Use a free second grip to reserve the top card. Exchange once before deciding, or abandon it to the muck. Exactly the normal hand scores. |
+| Before the caster locks a call | `game trick favour 4` | Try to favour four on one die. Finish with `game guess 11` or another legal call. The last call still triggers the cast. |
+
+To practise a dealer's move, use `cards open pack here` and `cards turn stock` before `game start handledflusso`. Invite a second player. A dealer can try a second deal on the opening lead. The other player can cut before confirming. To practise a switch, first remove a card from another pack in free play and close it. That pack now lacks a real card. For a paid hand, bring coin in hand and make room for the fan after confirmation.
+
+**What a witness knows.** Each eligible observer uses the [same detection check](../../MudSharpCore/Commands/Modules/StealthModule.cs) once per attempt. Seeing the person and equipment matters. A close watcher has an easier check and can distinguish a successful act by beating it by one degree. Passive witnesses need two degrees against a successful act. A vague movement does not reveal an action or a face. An interrupted switch leaves both grips alone. Records and private messages are produced only after the move commits. A failed save cannot give a player a free look.
+
+Use `game dispute 2` once during or after a hand to challenge a visible player. A dispute leaves bets, decisions and the deadline intact. Shown duplicates beyond the allowed pack count flag the equipment for a face check. Folded hands stay hidden. The result uses the cards actually shown. A count, an accusation or an irregular pack cannot identify a culprit. An assigned [facility watcher](../Economy/Facility_Security.md#from-a-complaint-to-an-intervention) can observe and call for assistance. A direct witness to a completed deception for money can use `report gaming fraud` where a manual fraud law applies. `report gaming` separately concerns the keeper of an unlicensed game. A demonstration supports neither charge.
+
+**Between hands.** `game inspect backs` counts pieces, unlike backs and visible marks. `game inspect faces` compares the actual inventory with the printing pattern, including missing and extra faces. A count of forty can conceal a substitution. The custodian can decline another player's request. `game inspect dice` lets the examiner assess balance with the ordinary dice check. A poor result is inconclusive. Name a stock for a multi-pack layout or a closed item held in your own hands. A full face inspection clears the requirement to inspect a disputed pack. It does not repair the pack or waive admission requirements.
+
+### Configuring supervision
+
+Use [GameRules](../../MudSharpCore/GameItems/Prototypes/GameRulesGameItemComponentProto.cs) to set the widest permitted opportunity. A [registered table, licence or operation](../../MudSharpCore/GameItems/Cards/SupervisedPlay.cs) can narrow it further. Missing or invalid limits on these records give protected play. A standalone practice layout takes the published rules. Registration, permission to charge money, staffing and admission still require their usual setup.
+
+For a separately reviewed variant of Flusso, start from `comp set template flusso` and set a distinct name and title. Choose one of the following settings before submitting the revision.
+
+| Setting | Use |
+| --- | --- |
+| `comp set handling protected` | Strict equipment and ordinary managed actions only. |
+| `comp set handling observed` | Allow a glimpse. Add `marked` to admit marked cards and let players recognise familiar backs. |
+| `comp set handling handled glimpse mark switch signal palm marked deal shuffle second` | Allow those opportunities on cards. `deal` permits guest custody, `marked` accepts visible marks and `mixed` separately accepts compatible substitutions at the next admission. |
+| `comp set handling handled cast favour` | The lead casts with fair dice and may attempt to influence one die. |
+| `comp set handling handled loaded` | Accept a set with unequal face weights. Use a neutral cup. Favouring and loaded equipment cannot be combined. |
+| `comp set demonstration on` | Restrict the exercise to counters and exclude host qualification and pay. Allows a one-card glimpse. |
+
+Add `passive` to a non-protected policy for observation without interruption. The skills come from the configured Peek, Palm and Cheat at Dice checks. A flat fallback without the required skill does not train or enable a trick. Builder examples with local IDs follow.
+
+```text
+game handling table 51 observed
+game handling licence 7 observed fraud 10
+game handling operation 2 handled mark switch marked passive
+```
+
+Omit the settings to read a limit. Supply the whole replacement to change it. Choose a manual fraud law in the relevant authority. Authorise the exact rule and revision when licensing a variant. Keep the original protected table available. Review the combined terms before confirming. Changing the lineup or offer clears commitments and host checks. A funded hand keeps its agreement even when service later ends.
+
+The [handling state](../../MudSharpCore/GameItems/Cards/PracticeGame.Handling.cs) records seats, intended recipients, observations, commitments and the physical composition of a managed round. [Inventory and settlement](../../MudSharpCore/GameItems/Cards/PracticeGame.Persistence.cs) validate distinct card identities, sizes, scores, exposed duplicates and winners on recovery. The [transaction](../../MudSharpCore/GameItems/Cards/CardPersistence.cs) includes any loose card, wager, private audit and individual witness statements. `GamingTrickRecords` holds internal results. `GamingWitnesses` holds only a witness's perceptible account with recognition and reporting state. Keeping a venue and deceiving another player are independent allegations.
+
 ### Playing a regular
 
 `game challenge Tessa lastcup` asks Tessa to lend her pack for a free game. She needs an accessible complete pack in hand or in an open carried container, a free place to play and the ability to handle the pieces. The challenger deals. A teaching opponent gives a short guide. An outgoing teacher can offer a free game to a new arrival, who may use `accept game` or `decline game` within thirty seconds. Neither accepting an invitation nor borrowing the pack risks any money.
 
 To provide the pieces yourself, start a game and use `game invite Tessa`. She considers the invitation and checks the current conditions again before joining. NPCs wait for all players to confirm. Use `game actions` for the next choice. A human can take a non-dealer regular's seat at a full table before play. At a private table the dealer must invite the replacement. A change of seats clears every confirmation. During a round nobody can replace a participant.
 
-The [strategy](../../MudSharpCore/GameItems/Cards/GameStrategy.cs) sees the regular's own cards, the rules, the number of opponents, whether there is a bet to answer and past public betting frequency. An experienced Flusso player looks at one suit. A novice may overvalue scattered high cards. An experienced dice player favours central totals. Nobody sees another hand, a locked call or a future cast. A bluff is an ordinary legal bet. Free-play sleight of hand remains unavailable during a defined game.
+The [strategy](../../MudSharpCore/GameItems/Cards/GameStrategy.cs) sees the regular's own cards, the rules, the number of opponents, whether there is a bet to answer and past public betting frequency. An experienced Flusso player looks at one suit. A novice may overvalue scattered high cards. An experienced dice player favours central totals. A regular can remember a face from a permitted glimpse, a familiar mark or a signal. This memory may be stale. The strategy has no access to hidden hands, locked calls or future casts. A bluff is an ordinary legal bet.
 
 Use `game end` to finish with a borrowed pack or dice. The lender retrieves the pieces when present and able, stowing them if possible. If the lender cannot retrieve them, the real items stay reserved for that lender. The closed component records the pending return across restart and retries every ten seconds. The playing surface is available again immediately. No replacement pieces or cash are generated. The table releases an unattended game after its last human seat leaves and the round ends.
 
@@ -182,6 +235,8 @@ ai set invite
 The optional `ai set will <prog>` predicate takes (NPC, player, game title, unit stake) and returns a boolean. The stake is zero for practice. It can run more than once, so keep it free of side effects. The optional `ai set reaction <prog>` receives (NPC, player, public action) and returns void. Actions include `join`, `check`, `bet`, `match`, `fold` and `guess`. Use `none` to remove either prog.
 
 `ai set purse 1 2 8 8 90` permits at most two base units per counter in currency 1. The NPC must keep at least eight base units in held coin after reserving its full exposure. Gross losses in the last 90 real minutes plus outstanding stakes and the proposed maximum must fit within eight units. Wins do not reset that limit. Each NPC has its own coins and history, even when several share the AI. `ai set purse none` permits only practice.
+
+Use `ai set tricks glimpse` to select a preferred trick, then `ai set trickchance 25` and `ai set risk 30` to allow attempts. Other choices include `mark`, `switch` and `favour`. A switch needs a real spare card. `ai set focus 40` sets the chance of close attention. Tune `suspicion`, `challenge`, `refusal` and `memory` for responses to observed behaviour. A regular can be an honest and suspicious opponent. Read the [AI guide](../AI/NPC_AI_and_Group_AI_Runtime.md) for the separate financial and willingness checks.
 
 ### Licensing a game
 
@@ -274,7 +329,7 @@ comp set seconds 60
 comp edit submit
 ```
 
-Use the normal component review process. `comp typehelp gamerules` describes the settings. The card templates accept `printing french` or `printing italian`, custom `ranks` and `suits`, individual `value` settings, `score high|low|suit`, a `fixed` or `rotate` lead, and one to six complete packs. Use `cards add` to bring the other packs to an open layout before proposing a multi-pack game. Private hands and personal piles must be empty. Each printing must contain exactly one of each required rank and suit, with the original identities and no added marks. A short or substituted pack remains usable for free play. A dice template accepts `dice <count> <sides>` and requires a single matching set with equal face weights and labels 1 through the side count.
+Use the normal component review process. `comp typehelp gamerules` describes the settings. The card templates accept `printing french` or `printing italian`, custom `ranks` and `suits`, individual `value` settings, `score high|low|suit`, a `fixed` or `rotate` lead, and one to six complete packs. Use `cards add` to bring the other packs to an open layout before proposing a multi-pack game. Private hands and personal piles must be empty. Protected games require exactly one of each face per printing with the original identities and no added marks. A short or substituted pack remains usable for free play. A dice template accepts `dice <count> <sides>` and requires a single matching set with labels 1 through the side count. Protected games require equal face weights. See [configuring supervision](#configuring-supervision) for deliberate exceptions.
 
 ### Recovery and custody
 
@@ -330,7 +385,7 @@ Staff can inspect outstanding work and earned claims with `game venue audit <id>
 
 ## Further game designs
 
-The sections below describe additional layouts and rule operations for future games. The current definitions use the card comparison and exact dice call procedures above. A [professional house](#running-a-professional-house) can charge a fee for completed rounds. House banking and dishonest play in a rules-controlled game remain future work.
+The sections below describe additional layouts and rule operations for future games. The current definitions use the card comparison and exact dice call procedures above. A [professional house](#running-a-professional-house) can charge a fee for completed rounds. House banking remains future work. Managed games can already offer [supervised handling](#honesty-and-handling).
 
 A game attaches to an existing area by agreement. Players can also open a fresh area in a named game. A game validates its starting layout and obtains consent before the first shuffle or transfer. Ending the game leaves an ordinary area for another deal, game or packing up. A game cannot be switched under an unresolved wager.
 

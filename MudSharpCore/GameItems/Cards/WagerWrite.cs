@@ -107,7 +107,8 @@ internal sealed class WagerWrite(CardSession session, long componentId, Practice
 
 	private bool Fund(FuturemudDatabaseContext db, DateTime now)
 	{
-		if (_evidence is null || !Authorised(db) || GameVenues.Refusal(session, next, _terms.Unit) is not null ||
+		if (next.Demonstration || next.Handling != SupervisedPlay.At(session.Table, next, db) ||
+		    _evidence is null || !Authorised(db) || GameVenues.Refusal(session, next, _terms.Unit) is not null ||
 		    db.TableGameWagers.Any(x => x.RoundKey == _key))
 		{
 			return false;

@@ -19,8 +19,38 @@ public partial class FuturemudDatabaseContext
 	public virtual DbSet<SecurityPost> SecurityPosts { get; set; } = null!;
 	public virtual DbSet<SecurityRecord> SecurityRecords { get; set; } = null!;
 
+	public virtual DbSet<GamingTrickRecord> GamingTrickRecords { get; set; } = null!;
+	public virtual DbSet<GamingWitness> GamingWitnesses { get; set; } = null!;
+
 	private static void ConfigureTableGames(ModelBuilder builder)
 	{
+		builder.Entity<GamingTrickRecord>(entity =>
+		{
+			entity.ToTable("GamingTrickRecords");
+			entity.HasKey(e => new { e.RoundKey, e.SubjectId }).HasName("PRIMARY");
+			entity.Property(e => e.RoundKey).HasMaxLength(32).HasCharSet("ascii");
+			entity.Property(e => e.Act).IsRequired().HasMaxLength(32).HasCharSet("ascii");
+			entity.Property(e => e.Result).IsRequired().HasMaxLength(32).HasCharSet("ascii");
+			entity.Property(e => e.Transfer).HasMaxLength(320).HasCharSet("ascii");
+			entity.HasIndex(e => e.ResolvedAt);
+		});
+
+		builder.Entity<GamingWitness>(entity =>
+		{
+			entity.ToTable("GamingWitnesses");
+			entity.HasKey(e => e.Id).HasName("PRIMARY");
+			entity.HasIndex(e => new { e.RoundKey, e.SubjectId, e.WitnessId }).IsUnique();
+			entity.HasIndex(e => new { e.WitnessId, e.ReportedAt, e.ObservedAt });
+			entity.HasIndex(e => new { e.AuthorityId, e.ReportedAt });
+			entity.Property(e => e.RoundKey).IsRequired().HasMaxLength(32).HasCharSet("ascii");
+			entity.Property(e => e.Account).IsRequired().HasColumnType("text").HasCharSet("utf8mb4");
+			entity.Property(e => e.GameTime).IsRequired().HasColumnType("text").HasCharSet("utf8mb4");
+			entity.Property(e => e.Reporter).HasColumnType("text").HasCharSet("utf8mb4");
+			entity.Property(e => e.Recognised).HasColumnType("bit(1)");
+			entity.Property(e => e.Completed).HasColumnType("bit(1)");
+			entity.Property(e => e.ReportedAt).IsConcurrencyToken();
+		});
+
 		builder.Entity<SecuritySite>(entity =>
 		{
 			entity.ToTable("SecuritySites");
@@ -60,6 +90,7 @@ public partial class FuturemudDatabaseContext
 
 		builder.Entity<GamingOperation>(entity =>
 		{
+			entity.Property(e => e.Handling).HasMaxLength(1000).HasCharSet("utf8mb4");
 			entity.ToTable("GamingOperations");
 			entity.HasKey(e => e.Id).HasName("PRIMARY");
 			entity.HasIndex(e => e.Name).IsUnique();
@@ -76,6 +107,7 @@ public partial class FuturemudDatabaseContext
 
 		builder.Entity<GamingRound>(entity =>
 		{
+			entity.Property(e => e.Handling).HasMaxLength(1000).HasCharSet("utf8mb4");
 			entity.ToTable("GamingRounds");
 			entity.HasKey(e => e.RoundKey).HasName("PRIMARY");
 			entity.HasIndex(e => new { e.SittingKey, e.KeeperId, e.AuthorityId });
@@ -118,6 +150,7 @@ public partial class FuturemudDatabaseContext
 
 		builder.Entity<GamingTable>(entity =>
 		{
+			entity.Property(e => e.Handling).HasMaxLength(1000).HasCharSet("utf8mb4");
 			entity.ToTable("GamingTables");
 			entity.HasKey(e => e.SurfaceId).HasName("PRIMARY");
 			entity.Property(e => e.SurfaceId).ValueGeneratedNever();
@@ -158,6 +191,7 @@ public partial class FuturemudDatabaseContext
 
 		builder.Entity<TableGameLicence>(entity =>
 		{
+			entity.Property(e => e.Handling).HasMaxLength(1000).HasCharSet("utf8mb4");
 			entity.ToTable("TableGameLicences");
 			entity.HasKey(e => e.Id).HasName("PRIMARY");
 			entity.HasIndex(e => new { e.RoomId, e.SurfaceId, e.RulesId }).IsUnique();

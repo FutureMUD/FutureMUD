@@ -8,7 +8,7 @@ internal enum PracticePhase { Forming, Choosing, Calling, Finished }
 internal enum PracticeResult { None, Showdown, Uncontested, Hit, Miss, Cancelled }
 internal enum PracticeMove { Check, Bet, Match, Fold, Guess }
 
-internal sealed class PracticeSeat(int number)
+internal sealed partial class PracticeSeat(int number)
 {
 	internal int Number { get; } = number;
 	internal bool Ready { get; set; }
@@ -79,7 +79,7 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 
 	internal void Quote(StakeTerms? terms, CardTable table)
 	{
-		if (Phase != PracticePhase.Forming || terms?.Valid(Rules.Allowance * Rules.MaximumPlayers) == false)
+		if (Phase != PracticePhase.Forming || Demonstration && terms is not null || terms?.Valid(Rules.Allowance * Rules.MaximumPlayers) == false)
 		{
 			throw new InvalidOperationException("Only a valid offer before play can change the stakes.");
 		}
@@ -106,6 +106,7 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 		Players.AddRange(table.Seats.Select(s => new PracticeSeat(s.Number)));
 		var preferred = preferredLead == 0 ? Lead : preferredLead;
 		Lead = Players.Any(p => p.Number == preferred) ? preferred : table.Dealer;
+		AssignHandling(table);
 	}
 
 	internal static IEnumerable<int> Order(IReadOnlyList<int> seats, int first, bool clockwise)
@@ -130,14 +131,14 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 	private IEnumerable<int> From(int seat) => Order(Players.Select(p => p.Number).ToArray(), seat, Rules.Clockwise);
 
 	internal bool Ready(int number, CardTable table, IReadOnlyDictionary<long, CardPackState> packs, DateTime now,
-		decimal? acceptedMaximum = null, bool acceptedIllicit = false, bool acceptedHouse = false)
+		decimal? acceptedMaximum = null, bool acceptedIllicit = false, bool acceptedHouse = false, Action? beforeDeal = null)
 	{
-		if (acceptedHouse != (Stake?.Professional == true) ||
+		if (Demonstration && Stake is not null || acceptedHouse != (Stake?.Professional == true) ||
 		    acceptedIllicit != (Stake is { Illicit: true, Professional: false }) ||
 		    Stake?.Unlicensed is { } offer && (!table.ByInvitation || offer.House is null && table.Dealer != offer.Seat) ||
 		    acceptedMaximum != Stake?.Maximum(this) || Phase != PracticePhase.Forming || Players.Count < Rules.MinimumPlayers ||
 		    Players.Count > Rules.MaximumPlayers || Players.Find(p => p.Number == number) is not { Ready: false } player ||
-		    table.Seats.Any(s => s.ReservedUntil.HasValue) || !TableGameEquipment.Ready(Rules, table, packs))
+		    table.Seats.Any(s => s.ReservedUntil.HasValue) || !TableGameEquipment.Ready(Rules, table, packs, Handling))
 		{
 			return false;
 		}
@@ -156,7 +157,8 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 		else
 		{
 			table.Gather();
-			CardMoves.Shuffle(table.Stock);
+			beforeDeal?.Invoke();
+			PrepareStock(table, Random.Shared);
 			var hands = Pending.Select(n => table.Hand(table.Seats.Single(s => s.Number == n))).ToList();
 			if (!CardMoves.Deal(table.Stock, hands, Rules.HandSize))
 			{
@@ -166,6 +168,7 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 			Phase = PracticePhase.Choosing;
 		}
 
+		Seal(packs);
 		ResetClock(now);
 		return true;
 	}
@@ -207,6 +210,8 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 		}
 
 		var player = Players.Single(p => p.Number == number);
+		player.Decided = true;
+		player.Sleeve = null;
 		Pending.RemoveAt(0);
 		switch (move)
 		{
@@ -237,7 +242,9 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 			return false;
 		}
 
-		Players.Single(p => p.Number == number).Call = total;
+		var caller = Players.Single(p => p.Number == number);
+		caller.Call = total;
+		caller.Decided = true;
 		if (Pending.Count != 0)
 		{
 			return true;
@@ -293,6 +300,12 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 				player.Score = TableGameEquipment.Score(Rules, player.Shown.Select(id => faces[id]));
 			}
 
+			Discrepancy = DuplicateShown(Rules, remaining.SelectMany(p => p.Shown).Select(id => faces[id]));
+			if (Discrepancy)
+			{
+				foreach (var pack in packs.Values) pack.Review = true;
+			}
+
 			var best = Rules.Scoring == TableGameScoring.LowTotal ? remaining.Min(p => p.Score) : remaining.Max(p => p.Score);
 			foreach (var player in remaining)
 			{
@@ -307,6 +320,15 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 
 	private void Finish(PracticeResult result)
 	{
+		foreach (var seat in Players)
+		{
+			seat.Sleeve = null;
+			if (seat.Trick is { Result: TrickResult.Planned } pending)
+			{
+				seat.Trick = pending with { Result = TrickResult.Lost };
+			}
+		}
+
 		Result = result;
 		Pending.Clear();
 		Phase = PracticePhase.Finished;
@@ -333,6 +355,7 @@ internal sealed partial class PracticeGame(long definition, int revision, TableG
 		{
 			var wasTurn = Turn == seat.Number;
 			var previous = Deadline;
+			player.Sleeve = null;
 			player.Folded = true;
 			Muck(table, seat.Number);
 			Pending.Remove(seat.Number);

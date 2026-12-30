@@ -348,7 +348,7 @@ public sealed partial class DiscordConnection : IDiscordConnection
 
 			PumpStoryDeliveries();
         }
-        catch (Exception error) when (error is SocketException or IOException or DecoderFallbackException)
+        catch (Exception error) when (error is SocketException or IOException or InvalidDataException or DecoderFallbackException)
         {
             CloseTcpConnection();
         }

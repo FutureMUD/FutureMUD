@@ -15,7 +15,7 @@ Version-two traffic in both directions uses the shared `DiscordBridgeFrameDecode
 
 The updated bot can detect legacy engine notification framing (UTF-16 terminated by byte 1) for deployment compatibility. Legacy replies retain newline-delimited UTF-16 and escape line breaks. Expanded remote operations require version two; deploy the updated bot before the engine. Do not mix protocols within a connection.
 
-Both endpoints handle complete writes and bounded input; the engine admits at most eight received commands per game-loop pass. Idle peer closure and failed authentication release the connection.
+Both endpoints handle complete writes and bounded input; the engine admits at most eight received commands per game-loop pass. Idle peer closure, failed authentication and malformed framing release the connection. The engine discards the partial frame and gameplay continues while the bridge waits to reconnect.
 
 ## Authentication and command routing
 

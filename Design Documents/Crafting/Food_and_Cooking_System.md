@@ -29,6 +29,12 @@ The eating path allows `PerStackUnit` prepared foods to be eaten from a stack wi
 ## Freshness
 Prepared food stores `CreatedAt`, optional stale and spoiled timers, stale/spoiled nutrition multipliers, and stale/spoiled drug doses. Freshness is evaluated lazily at consumption and display time.
 
+`FreshnessAssessment` reports the current stage, remaining effective fresh and usable durations and the current ageing rate. Equality with a stage boundary enters the new stage. A known profile without a deadline has no upper limit. A missing assessment cannot fulfil an explicit promise. For composites, use the worst stage and earliest applicable deadlines. Existing commodity spoilage deadlines and owned liquid mixtures keep their native clocks and transformations. Biological decay maps Fresh to fresh, Recent to stale and later stages to spoiled. Its unpredictable lifetime cannot establish a positive minimum.
+
+Prepared food persists accumulated `effectiveAgeSeconds` and an `ageClockTicks` anchor in component XML. Legacy saves use the last UTC resolution as the anchor and preserve accrued age. Splits copy it and compatible merges keep the older age. Resolve the elapsed interval at the old rate before a change in storage. The [clock and storage settings](../Builder%20Guides/Food_Cooking_and_Preservation_Builder_Guide.md#shelf-life-leftovers-and-preserved-stock) apply only to prepared food.
+
+The world clock starts on the UTC tick scale. A single `FoodAgeCheckpoints` row persists progress for running-time and calendar worlds, periodically and at clean shutdown. A calendar high-water mark prevents charging the same interval twice after a backward adjustment. Returning to real time includes downtime from the saved checkpoint. Selecting running time cannot reconstruct historical uptime or reverse past deterioration. Audit opening stock separately before changing clocks.
+
 A cooked product starts at the age of its newly created output. Cooking a prepared ingredient carries its ingredient entries forward, including their existing non-empty roles. Its accumulated age and stale/spoiled timers do not transfer to the new dish.
 
 By default, stale food is less useful nutritionally and spoiled food can be made nutritionally worthless. Builders can make stale or spoiled food actively harmful by configuring stale drug doses or a stale-eat FutureProg.

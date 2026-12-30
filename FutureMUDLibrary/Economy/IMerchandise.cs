@@ -46,6 +46,7 @@ namespace MudSharp.Economy
         bool IgnoreMarketPricing { get; }
         bool DefaultMerchandiseForItem { get; }
         bool PermitItemDecayOnStockedItems { get; }
+        MerchandiseFreshnessPolicy FreshnessPolicy => null;
         decimal SalesMarkupMultiplier { get; set; }
 
         void Delete();

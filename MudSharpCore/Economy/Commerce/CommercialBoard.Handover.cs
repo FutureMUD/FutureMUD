@@ -23,9 +23,10 @@ internal sealed partial class CommercialBoard
 		!LoanService.IsRetainedPawn(item) && item.GetItemType<IContainer>()?.Contents.Any() != true &&
 		item.GetItemType<ICurrencyPile>() == null;
 
-	internal bool Matches(CommercialTerms t, IReadOnlyCollection<IGameItem> goods, double amount) =>
+	internal bool Matches(CommercialTerms t, IReadOnlyCollection<IGameItem> goods, double amount, bool checkFreshness = true) =>
 		Goods(t) is { } line && goods.Count > 0 && goods.DistinctBy(x => x.Id).Count() == goods.Count &&
 		goods.All(x => Clean(x) && PublicSupply.Whole(x) &&
+		               (!checkFreshness || t.Freshness?.Accepts(x, DateTime.UtcNow) != false) &&
 		               line.IsMerchandiseFor(x, true) && Measure(x, t) > 0) &&
 		Math.Abs(goods.Sum(x => Measure(x, t)) - amount) < 1e-7;
 
@@ -130,6 +131,10 @@ internal sealed partial class CommercialBoard
 		    (custody ? b.Status is not (CommercialStatus.InCustody or CommercialStatus.Recovery or CommercialStatus.Disputed) :
 			    b.Status != CommercialStatus.Accepted || Clock(t).Now >= b.Deadline))
 			throw new CommercialRefusal("Deliver accepted goods at the named destination. Resolve overdue work with the principal.");
+		if (t.Freshness is { } required && items.Any(x => !required.Accepts(x, DateTime.UtcNow)))
+			throw new CommercialRefusal(custody
+				? "These goods have too little shelf life. Return the actual goods for review. No further expenditure is authorised."
+				: "These goods do not meet the agreed freshness or shelf life. You retain them.");
 		var quantity = items.Sum(x => Measure(x, t));
 		var remaining = t.Quantity - b.Delivered;
 		if (!(quantity > 0 && quantity <= remaining + 1e-7) ||

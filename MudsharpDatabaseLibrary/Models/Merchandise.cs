@@ -33,6 +33,7 @@ namespace MudSharp.Models
         public int MaximumStockLevelsToBuy { get; set; }
         public bool IgnoreMarketPricing { get; set; }
         public bool PermitItemDecayOnStockedItems { get; set; }
+        public string FreshnessPolicy { get; set; }
 
         public virtual GameItem PreferredDisplayContainer { get; set; }
         public virtual Shop Shop { get; set; }

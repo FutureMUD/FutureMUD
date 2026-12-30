@@ -28,6 +28,14 @@ A claimant may hand over multiple distinct items together by listing held keywor
 
 `orders release a1234567` and `commission surrender 21` release unspent work. An unclaimed or expired public window lets staff take over the same task. An order involving money already spent or goods in custody stays blocked until delivery, return or reconciliation.
 
+## Freshness at handover
+
+On a draft, use `commission set 21 freshness fresh 24` for whole goods that must still have at least 24 effective hours before they go stale. Use `agreement set 7 freshness usable 0 12` to allow stale goods with at least 12 effective hours before spoilage. Omitted minima are zero. `freshness off` removes that draft's requirement. A positive minimum needs a known shelf life or a product with no such deadline. Items with no freshness assessment cannot satisfy a freshness requirement.
+
+The shop's incoming standard and the contract must both be met. Review `orders show` and `commission show` before accepting. Each new call takes its agreed limits with it. A later edit to the source policy leaves existing work intact. Refrigeration slows ageing but does not increase the effective hours available on handover.
+
+An independent supplier keeps a rejected lot. For a funded purchase, check the goods at source and leave enough time to travel. If paid goods fall short, take the actual items to the buyer and use `commission return 21 345 346`. The receiving shop keeps them off display. The principal reviews the account and can use `commission settle 21 insufficient shelf life on return` to record a loss. A rejected lot earns no delivery fee. The original task holds the purchasing authority until reconciliation.
+
 ## Draft and issue work
 
 Use `commission new <template> private`, `commission new <template> shop` at a shop you manage, or `commission new <template> clan <clan> [appointment]` as staff. The appointment permits current holders to administer that organisation's work. Private principals deposit coins. Shop and clan principals spend available working funds. Use `commission set <id> pickup here` and `commission set <id> destination here` at the agreed places. Staff may also specify room IDs.

@@ -266,6 +266,13 @@ namespace MudSharp.Database
                     .HasConstraintName("Materials_Tags_Tags");
             });
 
+			modelBuilder.Entity<FoodAgeCheckpoint>(entity =>
+			{
+				entity.HasKey(e => e.Id);
+				entity.Property(e => e.Id).ValueGeneratedNever();
+				entity.Property(e => e.SavedUtc).HasColumnType("datetime(6)");
+			});
+
             modelBuilder.Entity<Merchandise>(entity =>
             {
                 entity.HasIndex(e => e.PreferredDisplayContainerId)
@@ -283,6 +290,8 @@ namespace MudSharp.Database
                 entity.Property(e => e.BasePrice).HasColumnType("decimal(58,29)");
 
                 entity.Property(e => e.MerchandiseType).HasColumnType("int(11)").HasDefaultValue(0);
+				entity.Property(e => e.FreshnessPolicy).HasColumnType("text").IsRequired(false)
+					.HasCharSet("utf8mb4").UseCollation("utf8mb4_unicode_ci");
 
                 entity.Property(e => e.CommodityMaterialId).HasColumnType("bigint(20)");
 

@@ -80,6 +80,8 @@ internal partial class EconomyModule
 				{
 					var price = shop.Currency.Describe(offer.Payment, CurrencyDescriptionPatternType.ShortDecimal);
 					var status = offer.ClaimantId is null ? "Open" : "Yours";
+					if (task.Provenance.PurchaseFreshness is { } rule)
+						status += $" · {PerishableStock.Describe(rule, actor)}";
 					rows.Add($"{reference}  {shop.Name.ColourName()} pays {price.ColourValue()} for {amount} {line.Name}. {status} until {until}.");
 				}
 				if (action == "show")

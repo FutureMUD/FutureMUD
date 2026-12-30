@@ -320,7 +320,8 @@ internal sealed class PopulationShopper : ShopperBase
 
 				var item = stock.FirstOrDefault(x => (purchase ? 0 : taken.GetValueOrDefault(x.Id)) < Shop.VirtualUnits(merch, x));
 					if (item is null) break;
-					var calculation = shop.GetPriceCalculation(null, merch, 1);
+					var calculation = shop is Shop seller && merch.FreshnessPolicy?.Sale is not null
+						? seller.QuoteStock(null, merch, 1, null, [item]) : shop.GetPriceCalculation(null, merch, 1);
 					if (calculation.UnavailableReason is not null)
 					{
 						skipped.Add($"{label} has no available sale price.");

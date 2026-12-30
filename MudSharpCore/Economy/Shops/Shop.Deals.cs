@@ -2,6 +2,7 @@
 
 using MudSharp.Economy;
 using MudSharp.Economy.Employment;
+using MudSharp.GameItems;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Time;
@@ -33,9 +34,9 @@ public abstract partial class Shop
 	}
 
 	private (decimal BaseUnitPrice, decimal AdjustedUnitPrice, decimal Adjustment,
-		List<IShopDeal> SelectedDeals, ReplacementPrice Protection) CalculateUnitPrice(
+		List<IShopDeal> SelectedDeals, ReplacementPrice Protection, decimal Discounted) CalculateUnitPrice(
 			ICharacter actor, IMerchandise merchandise, int quantity, ICharacter negotiatingCustomer,
-			ShopDealApplicability applicability, MudDateTime now, ReplacementQuotePath? path = null, decimal workmanship = 1m)
+			ShopDealApplicability applicability, MudDateTime now, ReplacementQuotePath? path = null, decimal workmanship = 1m, decimal stalePrice = 1m)
 	{
         decimal baseUnitPrice = applicability switch
         {
@@ -65,6 +66,7 @@ public abstract partial class Shop
 		adjustedUnitPrice = workmanship <= 0m ? 0m :
 			ApplyHagglePrice(negotiatingCustomer ?? actor, merchandise, applicability, adjustedUnitPrice,
 				workmanship > 1m && applicability == ShopDealApplicability.Buy);
+		var discounted = Math.Min(adjustedUnitPrice, Math.Max(1m, adjustedUnitPrice * stalePrice));
 		ReplacementPrice protection = default;
 		if (applicability == ShopDealApplicability.Sell && (HadPriceGoalsAtStartup || !HasUnloadedEmployment))
 		{
@@ -72,6 +74,7 @@ public abstract partial class Shop
 			if (protection.Minimum is { } minimum)
 			{
 				adjustedUnitPrice = Math.Max(adjustedUnitPrice, minimum);
+				discounted = Math.Max(discounted, minimum);
 			}
 		}
 
@@ -89,32 +92,46 @@ public abstract partial class Shop
 			adjustedUnitPrice = decimal.Ceiling(adjustedUnitPrice);
 		}
 
-		return (baseUnitPrice, adjustedUnitPrice, adjustment, selectedDeals, protection);
+		return (baseUnitPrice, adjustedUnitPrice, adjustment, selectedDeals, protection, discounted);
 	}
 
 	public IShopPriceCalculation GetPriceCalculation(ICharacter actor, IMerchandise merchandise, int quantity,
 		ICharacter negotiatingCustomer, ShopDealApplicability applicability = ShopDealApplicability.Sell) =>
-		QuoteMerchandise(actor, merchandise, quantity, negotiatingCustomer, applicability, null);
+		applicability == ShopDealApplicability.Sell && merchandise.FreshnessPolicy is { Sale.AllowStale: true, StalePrice: < 1m }
+			? QuoteStock(actor, merchandise, quantity, negotiatingCustomer, this.ForPurchase(merchandise))
+			: QuoteMerchandise(actor, merchandise, quantity, negotiatingCustomer, applicability, null);
+
+	internal ShopPriceCalculation QuoteStock(ICharacter? actor, IMerchandise merchandise, int quantity,
+		ICharacter? negotiatingCustomer, IEnumerable<IGameItem> stock) =>
+		QuoteMerchandise(actor!, merchandise, quantity, negotiatingCustomer!, ShopDealApplicability.Sell, null,
+			staleUnits: PerishableStock.DiscountedUnits(merchandise, stock, quantity));
 
 	internal IShopPriceCalculation GetSupplierQuote(IMerchandise merchandise, int quantity, ReplacementQuotePath path,
 		decimal? weightUnits) =>
 		QuoteMerchandise(null!, merchandise, quantity, null!, ShopDealApplicability.Sell, path, weightUnits);
 
 	private ShopPriceCalculation QuoteMerchandise(ICharacter actor, IMerchandise merchandise, int quantity,
-		ICharacter negotiatingCustomer, ShopDealApplicability applicability, ReplacementQuotePath? path, decimal? weightUnits = null, decimal workmanship = 1m)
+		ICharacter negotiatingCustomer, ShopDealApplicability applicability, ReplacementQuotePath? path, decimal? weightUnits = null, decimal workmanship = 1m, int staleUnits = 0)
 	{
 		var now = EconomicZone.ZoneForTimePurposes.DateTime();
-		var (baseUnitPrice, adjustedUnitPrice, adjustment, selectedDeals, protection) =
-			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now, path, workmanship);
+		var (baseUnitPrice, adjustedUnitPrice, adjustment, selectedDeals, protection, discounted) =
+			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now, path, workmanship,
+				staleUnits > 0 ? merchandise.FreshnessPolicy!.StalePrice : 1m);
 		var weighed = weightUnits.HasValue || merchandise.MerchandiseType == MerchandiseType.Commodity;
 		var sale = applicability == ShopDealApplicability.Sell;
 		var terms = sale
-			? new ShopSaleTerms(adjustedUnitPrice, Currency, EconomicZone.SalesTaxes, merchandise, actor)
+			? new ShopSaleTerms(adjustedUnitPrice, Currency, EconomicZone.SalesTaxes, merchandise, actor, staleUnits, discounted)
 			: default;
 		var (totalPretax, includedTax) = sale
 			? terms.Settle(weightUnits ?? quantity, weighed)
 			: (weightUnits.HasValue ? adjustedUnitPrice * weightUnits.Value : decimal.Truncate(adjustedUnitPrice * quantity), 0M);
         decimal totalPrice = totalPretax + includedTax;
+		if (staleUnits > 0)
+		{
+			adjustedUnitPrice = ((quantity - staleUnits) * adjustedUnitPrice + staleUnits * discounted) / quantity;
+			if (baseUnitPrice >= 1m || baseUnitPrice > 0m && adjustedUnitPrice < decimal.MaxValue * baseUnitPrice)
+				adjustment = adjustedUnitPrice / baseUnitPrice - 1m;
+		}
 
         return new ShopPriceCalculation
         {

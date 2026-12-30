@@ -676,6 +676,9 @@ public abstract partial class Shop : SaveableItem, IShop
             return (false, "the goods already belong to this shop or contain shop stock");
         }
 
+		if (merchandise.FreshnessPolicy?.Receipt?.Accepts(item, DateTime.UtcNow) == false)
+			return (false, "the goods are incomplete or do not meet the shop's freshness and shelf life requirements");
+
         if (Math.Min(item.Condition, item.DamageCondition) < merchandise.MinimumConditionToBuy)
         {
             return (false, "the item is in too poor a condition for this shop to accept");
@@ -811,6 +814,11 @@ public abstract partial class Shop : SaveableItem, IShop
         }
 
         ArgumentNullException.ThrowIfNull(method);
+		if (merchandise.FreshnessPolicy?.Receipt?.Accepts(item, DateTime.UtcNow) == false)
+		{
+			actor.OutputHandler.Send("The goods no longer meet this shop's freshness requirements.");
+			return;
+		}
         if (method is BankPayment card && !card.TryGivePayment(calculation.Price))
         {
             actor.OutputHandler.Send("The bank could not settle the shop's payout.");
@@ -855,7 +863,7 @@ public abstract partial class Shop : SaveableItem, IShop
 
     private List<IGameItem> SelectPurchaseStock(ICharacter actor, IMerchandise merchandise, string extraArguments)
     {
-        return StockedItems(merchandise)
+        return this.ForPurchase(merchandise)
 			.Where(x => !ReservedStock(x) && !PlayingCardCustody.ContainsReservation(x))
             .Where(x => !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x))
             .Where(x => !EmploymentEquipmentRegister.ContainsRegistered(x))
@@ -885,6 +893,10 @@ public abstract partial class Shop : SaveableItem, IShop
         }
 
         stockedItems ??= SelectPurchaseStock(actor, merchandise, extraArguments);
+		var requirement = FreshnessRequirement.Combine(merchandise.FreshnessPolicy?.Sale,
+			(method as IFreshnessCheckout)?.RequiredFreshness);
+		if (requirement is not null && stockedItems.Any(x => !CanReleaseStock(x) || !requirement.Accepts(x, DateTime.UtcNow)))
+			return (false, "the selected goods no longer meet the freshness requirements");
 		if (stockedItems.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (stockedItems.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
 		if (stockedItems.Any(PlayingCardCustody.ContainsReservation)) return (false, PlayingCardCustody.Reserved);
@@ -914,7 +926,7 @@ public abstract partial class Shop : SaveableItem, IShop
 
         var pricingActor = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
             ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true) : actor;
-        var quote = GetPriceCalculation(pricingActor, merchandise, quantity, negotiatingCustomer: actor);
+		var quote = QuoteStock(pricingActor, merchandise, quantity, actor, stockedItems);
         if (quote.UnavailableReason is not null) return (false, ShopReplacementPricing.Unavailable);
         var price = quote.TotalPrice;
 
@@ -1063,6 +1075,10 @@ public abstract partial class Shop : SaveableItem, IShop
         }
 
         var candidateStock = SelectCommodityStock(merchandise, exactStockItems).ToList();
+		var requirement = FreshnessRequirement.Combine(merchandise.FreshnessPolicy?.Sale,
+			(method as IFreshnessCheckout)?.RequiredFreshness);
+		if (requirement is not null && candidateStock.Any(x => !CanReleaseStock(x) || !requirement.Accepts(x, DateTime.UtcNow)))
+			return (false, "the selected goods no longer meet the freshness requirements");
 		if (candidateStock.Any(ReservedStock)) return (false, "the goods are held in custody");
 		if (candidateStock.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (candidateStock.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
@@ -1185,7 +1201,7 @@ public abstract partial class Shop : SaveableItem, IShop
     private IShopPriceCalculation VirtualSaleQuote(IMerchandise merchandise, IGameItem item, int quantity)
     {
         if (merchandise.MerchandiseType != MerchandiseType.Commodity)
-            return GetPriceCalculation(null, merchandise, quantity);
+			return QuoteStock(null, merchandise, quantity, null, [item]);
 
         if (quantity != 1 || item.GetItemType<ICommodity>() is not { Weight: > 0 } commodity ||
             !merchandise.IsMerchandiseForCommodity(commodity)) return null;
@@ -1197,7 +1213,8 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper shopper = null)
     {
-        if (!merchandise.WillSell || quantity <= 0 || ReservedStock(item)) return;
+        if (!merchandise.WillSell || quantity <= 0 || ReservedStock(item) ||
+		    !PerishableStock.Saleable(merchandise, item)) return;
         var calculation = VirtualSaleQuote(merchandise, item, quantity);
         if (calculation is not { UnavailableReason: null }) return;
         SettleVirtualShopper(merchandise, item, quantity, shopper, calculation);
@@ -1205,7 +1222,14 @@ public abstract partial class Shop : SaveableItem, IShop
 
 	// Preview and checkout must count the same saleable units. Items in a
 	// customer's hands and equipment cannot satisfy a protected reserve.
+	internal static bool CanReleaseStock(IGameItem item) =>
+		!item.Deleted && !item.Destroyed && item.InInventoryOf is null &&
+		!ReservedStock(item) && !PlayingCardCustody.ContainsReservation(item) &&
+		!SpellOwnedItemValuePolicy.ContainsTemporaryValue(item) && !EmploymentEquipmentRegister.ContainsRegistered(item);
+
     private static bool EligibleVirtualStockItem(IGameItem item, IMerchandise merchandise) =>
+		PerishableStock.Saleable(merchandise, item) &&
+		(merchandise.FreshnessPolicy?.Sale is null || !SpellOwnedItemValuePolicy.ContainsTemporaryValue(item)) &&
         !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null &&
 		!ReservedStock(item) && !PlayingCardCustody.ContainsReservation(item) &&
         (merchandise.MerchandiseType == MerchandiseType.Commodity) == (item.GetItemType<ICommodity>() is not null) &&
@@ -1214,6 +1238,7 @@ public abstract partial class Shop : SaveableItem, IShop
     internal static List<IGameItem> AvailableVirtualStock(IShop shop, IMerchandise merchandise) =>
         shop.StockedItems(merchandise)
             .Where(x => EligibleVirtualStockItem(x, merchandise))
+			.Rotate(merchandise.FreshnessPolicy?.Sale)
 			.DistinctBy(x => x.Id)
 			.ToList();
 
@@ -1369,6 +1394,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		private readonly double? _mass = source.GetItemType<ICommodity>()?.Weight;
 		internal IGameItem Container { get; } = source.ContainedIn;
 		internal long SourceId => source.Id;
+		internal IGameItem Source => source;
 
 		private bool Unchanged() => !source.Deleted && !source.Destroyed && !ReservedStock(source) &&
 			ReferenceEquals(ComponentItemTransfer.DirectLocationOf(source), _room) &&
@@ -1456,7 +1482,7 @@ public abstract partial class Shop : SaveableItem, IShop
         var pricingActor = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
             ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true)
             : actor;
-        var quote = QuoteMerchandise(pricingActor, merchandise, quantity, actor, ShopDealApplicability.Sell, null);
+		var quote = QuoteStock(pricingActor, merchandise, quantity, actor, stockedItems);
         if (quote.UnavailableReason is not null) return [];
 		var order = new List<PurchaseLine>();
 		var remaining = quantity;
@@ -1518,6 +1544,13 @@ public abstract partial class Shop : SaveableItem, IShop
 		int quantity, double? weight = null)
 	{
 		if (order.Count == 0) return [];
+		var required = FreshnessRequirement.Combine(merchandise.FreshnessPolicy?.Sale,
+			(method as IFreshnessCheckout)?.RequiredFreshness);
+		if (required is not null && order.Any(x => !CanReleaseStock(x.Source) || !required.Accepts(x.Source, DateTime.UtcNow)))
+		{
+			actor.OutputHandler.Send("The selected goods no longer meet the freshness requirements. No payment was taken.");
+			return [];
+		}
 		var price = quote.TotalPrice;
 		var pretax = quote.TotalPretaxPrice;
 		var tax = quote.IncludedTax;
@@ -1559,7 +1592,8 @@ public abstract partial class Shop : SaveableItem, IShop
 				var units = weight.HasValue
 					? (Math.Min(weight.Value, delivered) / PricingWeightFor(merchandise)).ToAccountingDecimal()
 					: Math.Min(quantity, removed);
-				(pretax, tax) = quote.SaleTerms.Settle(units, weight.HasValue);
+				(pretax, tax) = quote.SaleTerms.Settle(units, weight.HasValue,
+					PerishableStock.DiscountedUnits(merchandise, boughtItems, removed));
 				price = pretax + tax;
 				quantity = weight.HasValue ? Math.Max(1, (int)Math.Ceiling(delivered / PricingWeightFor(merchandise))) : removed;
 				actor.OutputHandler.Send("The shop could only fill part of your order. You will be charged for the goods released.".ColourError());
@@ -1621,7 +1655,7 @@ public abstract partial class Shop : SaveableItem, IShop
 	private void RestockAfterSale(IMerchandise merchandise, List<(IGameItem Item, IGameItem Container)> purchases)
 	{
 		if (merchandise.AutoReordering &&
-		    (HasWeightTarget(merchandise) || _stockedMerchandiseCounts[merchandise] < merchandise.MinimumStockLevels))
+		    (HasWeightTarget(merchandise) || ReorderCount(merchandise) < merchandise.MinimumStockLevels))
 		{
 			DoAutoRestockForMerchandise(merchandise, purchases);
 		}
@@ -1636,7 +1670,8 @@ public abstract partial class Shop : SaveableItem, IShop
 				: 0.0;
 
 		var before = StockedItems(merchandise).ToDictionary(item => item.Id, StockWeight);
-		var deficit = merchandise.MinimumStockLevelsByWeight - before.Values.Sum();
+		var deficit = merchandise.MinimumStockLevelsByWeight -
+			(PerishableStock.ForUse(merchandise) is null ? before.Values.Sum() : PerishableStock.UsableWeight(this, merchandise));
 		if (!double.IsFinite(deficit) || deficit <= 0.0 || merchandise.CommodityMaterial is null ||
 		    merchandise.Item is not { } prototype)
 		{
@@ -1905,7 +1940,7 @@ public abstract partial class Shop : SaveableItem, IShop
 
         var pricingActor = method is LineOfCreditPayment credit && !credit.Account.IsAccountOwner(actor)
             ? Gameworld.TryGetCharacter(credit.Account.AccountOwnerId, true) : actor;
-        var quote = GetPriceCalculation(pricingActor, merchandise, quantity, negotiatingCustomer: actor);
+		var quote = QuoteStock(pricingActor, merchandise, quantity, actor, stockedItems);
         return quote.UnavailableReason is null ? (quote.TotalPrice, boughtItems) : (0M, []);
     }
 
@@ -1988,7 +2023,8 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public IEnumerable<IMerchandise> StockedMerchandise =>
         _stockedMerchandise
-            .Where(x => x.Key.WillSell && x.Value.Any())
+            .Where(x => x.Key.WillSell && x.Value.Any() &&
+			            (x.Key.FreshnessPolicy?.Sale is null || this.ForPurchase(x.Key).Any()))
             .Select(x => x.Key)
             .OrderBy(x => x.Name);
 
@@ -2006,17 +2042,21 @@ public abstract partial class Shop : SaveableItem, IShop
     {
         if (merchandise.MerchandiseType != MerchandiseType.Commodity)
         {
+			if (merchandise.FreshnessPolicy?.Sale is not null)
+				return this.ForPurchase(merchandise).Sum(x => (long)x.Quantity).ToString("N0", voyeur);
             return (countStock.InStockroomCount + countStock.OnFloorCount).ToString("N0", voyeur);
         }
 
         var weight = StocktakeMerchandiseWeight(merchandise);
-        return Gameworld.UnitManager.DescribeExact(weight.OnFloorWeight + weight.InStockroomWeight,
+        var total = merchandise.FreshnessPolicy?.Sale is null ? weight.OnFloorWeight + weight.InStockroomWeight :
+            PerishableStock.UsableWeight(this, merchandise);
+        return Gameworld.UnitManager.DescribeExact(total,
             Framework.Units.UnitType.Mass, voyeur);
     }
 
     private string DescribeMerchandiseFits(IMerchandise merchandise, IPerceiver voyeur)
     {
-        var fitDescriptions = StockedItems(merchandise)
+        var fitDescriptions = this.ForPurchase(merchandise)
             .Select(x => x.GetItemType<IWearable>())
             .OfType<IWearable>()
             .Where(x => x.UsesSizing)
@@ -2071,7 +2111,7 @@ public abstract partial class Shop : SaveableItem, IShop
             {
                     merchIndexes[merch.Key].ToString("N0", actor),
                     merch.Key.Name,
-                    merch.Key.ListDescription.ColourObject(),
+                    merch.Key.ListDescription.ColourObject() + StockLabel(merch.Key, null, actor),
                     DescribeMerchandiseFits(merch.Key, actor),
                     DescribeMerchandisePrice(merch.Key, priceInfo.TotalPrice, actor),
                     Currency.Describe(priceInfo.IncludedTax, CurrencyDescriptionPatternType.Short),
@@ -2109,7 +2149,7 @@ public abstract partial class Shop : SaveableItem, IShop
             {
                 merchIndexes[merch.Key].ToString("N0", actor),
                     merch.Key.Name,
-                    merch.Key.ListDescription.ColourObject(),
+                    merch.Key.ListDescription.ColourObject() + StockLabel(merch.Key, null, actor),
                     DescribeMerchandiseFits(merch.Key, actor),
                     DescribeMerchandisePrice(merch.Key, priceInfo.TotalPrice, actor),
                     DescribeDealSummary(merch.Key, purchaser, actor, priceInfo),
@@ -2186,7 +2226,7 @@ public abstract partial class Shop : SaveableItem, IShop
                 {
                     merchIndexes[merch.Key].ToString("N0", actor),
                     merch.Key.Name,
-                    merch.Key.ListDescription.ColourObject(),
+                    merch.Key.ListDescription.ColourObject() + StockLabel(merch.Key, null, actor),
                     DescribeMerchandiseFits(merch.Key, actor),
                     DescribeMerchandisePrice(merch.Key, priceInfo.TotalPrice, actor),
                     Currency.Describe(priceInfo.IncludedTax, CurrencyDescriptionPatternType.Short),
@@ -2224,7 +2264,7 @@ public abstract partial class Shop : SaveableItem, IShop
                 {
                     merchIndexes[merch.Key].ToString("N0", actor),
                     merch.Key.Name,
-                    merch.Key.ListDescription.ColourObject(),
+                    merch.Key.ListDescription.ColourObject() + StockLabel(merch.Key, null, actor),
                     DescribeMerchandiseFits(merch.Key, actor),
                     DescribeMerchandisePrice(merch.Key, priceInfo.TotalPrice, actor),
                     DescribeDealSummary(merch.Key, purchaser, actor, priceInfo),
@@ -2270,10 +2310,10 @@ public abstract partial class Shop : SaveableItem, IShop
         }
 
         sb.AppendLine($"Variants for merchandise {merchandise.ListDescription.Colour(Telnet.BoldMagenta)}:");
-        IEnumerable<IGameItem> stock = StockedItems(merchandise);
+		IEnumerable<IGameItem> stock = this.ForPurchase(merchandise);
         foreach (IGameItem item in stock)
         {
-            sb.AppendLine($"\t{item.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee)}");
+            sb.AppendLine($"\t{item.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee)}{StockLabel(merchandise, item, actor)}");
         }
 
         actor.OutputHandler.Send(sb.ToString(), false);

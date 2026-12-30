@@ -26,6 +26,8 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
         dbitem.TransactionType = (int)TransactionType;
         dbitem.CurrencyId = Currency.Id;
         dbitem.MerchandiseId = Merchandise?.Id;
+		dbitem.StockItemId = StockItemId;
+		dbitem.StockQuantity = StockQuantity;
         Changed = false;
     }
 
@@ -44,6 +46,8 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
         dbitem.ShopId = Shop.Id;
         dbitem.TransactionType = (int)TransactionType;
         dbitem.MerchandiseId = Merchandise?.Id;
+		dbitem.StockItemId = StockItemId;
+		dbitem.StockQuantity = StockQuantity;
         return dbitem;
     }
 
@@ -85,6 +89,8 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
             StoredMudDateTimeFallback.CurrentDateTime, "ShopTransactionRecord", record.Id, null, "MudDateTime");
         RealDateTime = record.RealDateTime;
         ThirdPartyId = record.ThirdPartyId;
+		StockItemId = record.StockItemId;
+		StockQuantity = record.StockQuantity;
         PretaxValue = record.PretaxValue;
         Tax = record.Tax;
         _salesTaxEvidence = record.SalesTaxEvidence;
@@ -98,6 +104,8 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
     public IShop Shop { get; private set; }
     public IEconomicZone EconomicZone { get; private set; }
     public long? ThirdPartyId { get; private set; }
+	public long? StockItemId { get; init; }
+	public int? StockQuantity { get; init; }
     public DateTime RealDateTime { get; private set; }
     public MudDateTime MudDateTime { get; private set; }
     public IMerchandise Merchandise { get; set; }
@@ -128,6 +136,8 @@ public class TransactionRecord : LateInitialisingItem, ITransactionRecord
                 case ShopTransactionType.Withdrawal:
                 case ShopTransactionType.AccessCashDraw:
                 case ShopTransactionType.TaxPayment:
+				case ShopTransactionType.Spoilage:
+				case ShopTransactionType.Salvage:
                     return 0.0M;
                 default:
                     return 0.0M;

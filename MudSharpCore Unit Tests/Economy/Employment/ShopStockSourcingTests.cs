@@ -730,6 +730,48 @@ public partial class UnifiedEmploymentDispatchTests
 	}
 
 	[TestMethod]
+	public void ShopStockOrder_PaidLotFallsBelowPromisedLifeInTransit_BlocksDeliveryAndDuplicateAuthority()
+	{
+		var shop = new StockOrder();
+		var rule = new FreshnessRequirement(false, TimeSpan.FromHours(24));
+		shop.Retail.SetupGet(x => x.FreshnessPolicy).Returns(new MerchandiseFreshnessPolicy(Receipt: rule));
+		var remaining = TimeSpan.FromHours(23);
+		var food = new Mock<IPerishable>();
+		food.Setup(x => x.AssessFreshness(It.IsAny<DateTime>()))
+			.Returns(() => new FreshnessAssessment(FoodFreshness.Fresh, remaining, remaining, 1));
+		shop.Pill.Setup(x => x.GetItemType<IPerishable>()).Returns(food.Object);
+		shop.Pill.SetupGet(x => x.Condition).Returns(1);
+		shop.Pill.SetupGet(x => x.DamageCondition).Returns(1);
+		var existing = Item(990, "old stock", prototypeId: 701);
+		existing.SetupGet(x => x.Quantity).Returns(2);
+		existing.SetupGet(x => x.Condition).Returns(1);
+		existing.SetupGet(x => x.DamageCondition).Returns(1);
+		existing.Setup(x => x.GetItemType<IPerishable>()).Returns(food.Object);
+		shop.Buyer.Setup(x => x.StockedItems(shop.Retail.Object)).Returns([existing.Object]);
+		Assert.IsEmpty(shop.Evaluate(), "A short-dated offer cannot commit working capital.");
+		shop.AssertNoSale();
+		remaining = TimeSpan.FromHours(25);
+		var task = shop.Order();
+		Assert.AreEqual(rule, task.Provenance.PurchaseFreshness);
+		var bought = shop.Dispatcher.AdvanceTask(task, shop.Context);
+		Assert.IsTrue(bought.Success, bought.Message);
+		shop.Retail.SetupGet(x => x.FreshnessPolicy).Returns((MerchandiseFreshnessPolicy)null!);
+		shop.Worker.SetupGet(x => x.Location).Returns(shop.Floor);
+		remaining = TimeSpan.FromHours(23);
+		var resumed = new EmploymentTaskContext(shop.Buyer.Object);
+		var delivery = AdvanceTaskOrAssignmentFailure(shop.Dispatcher, task, resumed, shop.Profile);
+		Assert.IsFalse(delivery.Success);
+		StringAssert.Contains(delivery.Message, "shelf life");
+		Assert.AreEqual(EmploymentTaskStatus.Blocked, task.Status);
+		Assert.AreEqual(1, shop.Sold);
+		Assert.AreEqual(3M, VirtualCashLedger.Balance(shop.Supplier.Object, shop.Money.Object));
+		Assert.AreEqual(1, shop.Shelf);
+		VirtualCashLedger.Credit(shop.Buyer.Object, shop.Money.Object, 3M, null, null, "Test", "New funds");
+		shop.Available = true;
+		Assert.IsEmpty(shop.Evaluate(), "The paid, blocked order must still cover its original requirement.");
+	}
+
+	[TestMethod]
 	public void ShopStockOrder_FillsOnlyTheGapAndRestoresPurchasedCustodyBeforeStocking()
 	{
 		var shop = new StockOrder();

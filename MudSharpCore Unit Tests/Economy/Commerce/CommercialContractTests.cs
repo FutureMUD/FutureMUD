@@ -221,7 +221,11 @@ public class CommercialContractTests
 	[TestMethod]
 	public void ContractedSchedule_ReleasedSupplier_ReopensAtOriginalPriceWithoutRefreshingFunds()
 	{
-		var policy = Agency with { Automatic = true, Renewable = true, Fee = 4, MaxPremium = 0.20M };
+		var policy = Agency with
+		{
+			Automatic = true, Renewable = true, Fee = 4, MaxPremium = 0.20M,
+			Freshness = new FreshnessRequirement(false, TimeSpan.FromHours(24), TimeSpan.FromDays(2))
+		};
 		var signed = new CommercialBook
 		{
 			Terms = policy with { Fee = 8 }, Standing = true, BasePolicy = policy,

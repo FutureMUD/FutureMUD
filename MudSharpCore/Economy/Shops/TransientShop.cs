@@ -72,10 +72,11 @@ public class TransientShop : Shop, ITransientShop
 			return RestockCommodityByWeight(merchandise, purchasedItems);
 		}
 
-        int quantityToRestock = merchandise.MinimumStockLevels - _stockedMerchandiseCounts[merchandise];
+        int quantityToRestock = merchandise.MinimumStockLevels - ReorderCount(merchandise);
+		if (quantityToRestock <= 0) return [];
         int originalQuantity = quantityToRestock;
         List<IGameItem> newItems = new();
-        if (merchandise.PreserveVariablesOnReorder && purchasedItems != null)
+        if (merchandise.FreshnessPolicy is null && merchandise.PreserveVariablesOnReorder && purchasedItems != null)
         {
             foreach ((IGameItem Item, IGameItem Container) item in purchasedItems)
             {

@@ -2785,6 +2785,15 @@ public sealed class ShopStockTransferActionStep : EmploymentActionStepBase, IEmp
 			return false;
 		}
 
+		var requirement = context is EmploymentTaskContext { CurrentTask: { } active } &&
+		                  active.ActionPlan.Steps.Any(x => x is PurchaseActionStep)
+			? active.Provenance.PurchaseFreshness : TargetMerchandise.FreshnessPolicy?.Receipt;
+		if (requirement is not null && transferItems.Any(x => !requirement.Accepts(x, DateTime.UtcNow)))
+		{
+			reason = "The goods no longer meet the agreed freshness or shelf life. Keep the lot for review before reordering.";
+			return false;
+		}
+
 		// Check the whole batch before moving anything or changing ownership and display effects.
 		foreach (var item in transferItems)
 		{

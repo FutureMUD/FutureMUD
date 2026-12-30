@@ -32,14 +32,17 @@ internal static class EmploymentFinanceService
 		string Description);
 
 	private sealed record PurchaseTarget(IShop Shop, IMerchandise Merchandise, decimal Price, int Quantity,
-		string? KeywordFilter, IReadOnlyList<IGameItem> ExactStockItems, double? CommodityWeight = null);
+		string? KeywordFilter, IReadOnlyList<IGameItem> ExactStockItems, double? CommodityWeight = null,
+		FreshnessRequirement? RequiredFreshness = null);
 
 	internal sealed record EmploymentPurchaseTargetPreview(IShop Shop, IMerchandise Merchandise, decimal Price, int Quantity,
 		double? CommodityWeight, IReadOnlyCollection<IRoom> Locations);
 
 	private sealed class EmploymentFundsPayment(FinanceHost finance, ICharacter actor, IShop supplier,
-		decimal quotedPrice, string reference, MudDateTime? mudDateTime) : IShopCheckoutPayment
+		decimal quotedPrice, string reference, MudDateTime? mudDateTime, FreshnessRequirement? required = null)
+		: IShopCheckoutPayment, IFreshnessCheckout
 	{
+		public FreshnessRequirement? RequiredFreshness => required;
 		public ICurrency Currency => finance.Currency;
 		public bool PreservePurchasedItemIdentity => true;
 		public bool Settled { get; private set; }
@@ -484,7 +487,7 @@ internal static class EmploymentFinanceService
 		}
 
 		var payment = new EmploymentFundsPayment(finance, actor, target.Shop, target.Price, reference,
-			EmploymentClock.CurrentDateTime(context.Employer));
+			EmploymentClock.CurrentDateTime(context.Employer), target.RequiredFreshness);
 		var canBuy = target.CommodityWeight.HasValue
 			? target.Shop.CanBuyCommodityWeight(actor, target.Merchandise, target.CommodityWeight.Value, payment,
 				target.ExactStockItems)
@@ -1876,12 +1879,12 @@ internal static class EmploymentFinanceService
 			EmploymentPurchaseTargetKind.Commodity when purchase.CommodityWeight.HasValue &&
 			                                       !string.IsNullOrWhiteSpace(purchase.CommodityDescriptor) =>
 				ResolveCommodityPurchaseTarget(context, actor, shop, purchase, stockLine),
-			_ => ResolveMerchandisePurchaseTarget(actor, shop, purchase)
+			_ => ResolveMerchandisePurchaseTarget(actor, shop, purchase, ReceiptRequirement(context, stockLine))
 		};
 	}
 
 	private static PurchaseTarget? ResolveMerchandisePurchaseTarget(ICharacter? actor, IShop shop,
-		PurchaseActionStep purchase)
+		PurchaseActionStep purchase, FreshnessRequirement? required)
 	{
 		var merchandise = long.TryParse(purchase.MerchandiseSelector, out var id)
 			? shop.Merchandises.FirstOrDefault(x => x.Id == id)
@@ -1899,7 +1902,7 @@ internal static class EmploymentFinanceService
 		}
 
 		var quantity = purchase.Quantity ?? 1;
-		var stockedItems = shop.StockedItems(merchandise).ToList();
+		var stockedItems = shop.ForPurchase(merchandise, required).ToList();
 		if (!string.IsNullOrWhiteSpace(purchase.KeywordFilter))
 		{
 			stockedItems = stockedItems
@@ -1912,9 +1915,20 @@ internal static class EmploymentFinanceService
 			return null;
 		}
 
-		return new PurchaseTarget(shop, merchandise, shop.PriceForMerchandise(actor, merchandise, quantity),
-			quantity, purchase.KeywordFilter, []);
+		var price = PriceForLot(shop, actor, merchandise, quantity, stockedItems);
+		return new PurchaseTarget(shop, merchandise, price, quantity, purchase.KeywordFilter,
+			required is null && merchandise.FreshnessPolicy?.Sale is null ? [] : SelectExactStockItemsForQuantity(stockedItems, quantity),
+			RequiredFreshness: required);
 	}
+
+	private static decimal PriceForLot(IShop shop, ICharacter? actor, IMerchandise line, int quantity,
+		IEnumerable<IGameItem> stock) =>
+		shop is Shop seller && line.FreshnessPolicy?.Sale is not null
+			? seller.QuoteStock(actor, line, quantity, actor, stock).TotalPrice
+			: shop.PriceForMerchandise(actor, line, quantity);
+
+	private static FreshnessRequirement? ReceiptRequirement(EmploymentTaskContext context, IMerchandise? line) =>
+		context.CurrentTask is { } task ? task.Provenance?.PurchaseFreshness : line?.FreshnessPolicy?.Receipt;
 
 	private static PurchaseTarget? ResolveItemPurchaseTarget(EmploymentTaskContext context, ICharacter? actor,
 		IShop shop, PurchaseActionStep purchase, IMerchandise? stockLine, EquipmentRequirement? equipment)
@@ -1930,7 +1944,8 @@ internal static class EmploymentFinanceService
 				continue;
 			}
 
-			var matching = shop.StockedItems(merchandise)
+			var required = ReceiptRequirement(context, stockLine);
+			var matching = shop.ForPurchase(merchandise, required)
 				.Where(x => ItemThresholdCondition.MatchesSelector(context, x, purchase.ItemSelector!) &&
 				            (equipment is null || EmploymentEquipmentRegister.CanSource(equipment, x)) &&
 				            (stockLine is null || stockLine.IsMerchandiseFor(x, true)))
@@ -1940,12 +1955,12 @@ internal static class EmploymentFinanceService
 				continue;
 			}
 
-			var price = shop.PriceForMerchandise(actor, merchandise, quantity);
+			var price = PriceForLot(shop, actor, merchandise, quantity, matching);
 			if (stockLine is not null && price <= 0M) continue;
 			if (best is null || price < best.Price)
 			{
 				best = new PurchaseTarget(shop, merchandise, price, quantity, null,
-					SelectExactStockItemsForQuantity(matching, quantity));
+					SelectExactStockItemsForQuantity(matching, quantity), RequiredFreshness: required);
 			}
 		}
 
@@ -1965,7 +1980,8 @@ internal static class EmploymentFinanceService
 
 			var selected = new List<IGameItem>();
 			var accumulated = 0.0;
-			foreach (var item in shop.StockedItems(merchandise))
+			var required = ReceiptRequirement(context, stockLine);
+			foreach (var item in shop.ForPurchase(merchandise, required))
 			{
 				var weight = context.CommodityWeight(item, descriptor.Material, descriptor.Tag, descriptor.Characteristics);
 				if (!double.IsFinite(weight) || weight <= 0.0 ||
@@ -1996,7 +2012,7 @@ internal static class EmploymentFinanceService
 			}
 
 			return new PurchaseTarget(shop, merchandise, price,
-				quantity, null, selected, purchase.CommodityWeight.Value);
+				quantity, null, selected, purchase.CommodityWeight.Value, required);
 		}
 
 		return null;

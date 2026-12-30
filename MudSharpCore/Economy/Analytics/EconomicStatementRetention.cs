@@ -550,6 +550,7 @@ public static class EconomicStatementRetention
 			ShopTransactionType.Sale or ShopTransactionType.Refund or ShopTransactionType.Stock or
 			ShopTransactionType.Purchase or ShopTransactionType.StockRemoval or ShopTransactionType.PriceAdjustment => pretaxValue,
 			ShopTransactionType.Restock or ShopTransactionType.StockLoss => -pretaxValue,
+			ShopTransactionType.Spoilage or ShopTransactionType.Salvage => 0m,
 			_ => 0M
 		};
 	}

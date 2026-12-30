@@ -283,6 +283,7 @@ public sealed class ShopEmploymentTaskService
 		                           .ToHashSet();
 		return shop.StockedItems(merchandise)
 		           .Where(x => stockroomItemIds.Contains(x.Id))
-		           .OrderBy(x => x.Id);
+		           .OrderBy(x => x.Id)
+		           .Rotate(PerishableStock.ForUse(merchandise));
 	}
 }

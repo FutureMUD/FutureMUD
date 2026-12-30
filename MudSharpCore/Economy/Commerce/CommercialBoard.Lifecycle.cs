@@ -209,7 +209,11 @@ internal sealed partial class CommercialBoard
 			if (Identity(actor) != b.AgentId || b.Work != CommercialWork.Purchase)
 				throw new CommercialRefusal("Have the accountable agent return this lot to the shop.");
 			if (!b.AtRisk) b = Flag(b, actor, "Goods returned for review.", CommercialStatus.Recovery);
-			return Deliver(actor, b, items);
+			if (b.Terms.Freshness is not { } rule || items.All(x => rule.Accepts(x, DateTime.UtcNow)))
+				return Deliver(actor, b, items);
+			// A rejected paid lot is returned to its principal off display. Keep the task held
+			// until the principal explicitly reconciles the loss. It earns no delivery credit.
+			RequireTask(b, false);
 		}
 
 		if (items.DistinctBy(x => x.Id).Count() != items.Length)
@@ -217,13 +221,20 @@ internal sealed partial class CommercialBoard
 		foreach (var item in items) RequireHeld(actor, item);
 		var result = Post(actor, p =>
 		{
-			foreach (var item in items) Move(actor, item, Principal(b.Terms), actor.Location);
+			foreach (var item in items)
+			{
+				Move(actor, item, Principal(b.Terms), actor.Location);
+				if (b.TaskId.HasValue && Principal(b.Terms) is Shops.Shop buyer)
+					buyer.RecordSupply(actor, item, b.Expense * (decimal)Measure(item, b.Terms) / (decimal)b.Terms.Quantity, null);
+			}
 			var returned = b with { Items = b.Items.Except(items.Select(x => x.Id)).ToArray(),
+				ReturnedShortDated = b.ReturnedShortDated || b.Terms.Freshness is { } required &&
+					items.Any(x => x.IsWholeForTrade() && !required.Accepts(x, DateTime.UtcNow)),
 				Status = CommercialStatus.Recovery, Bid = 0M, Bidder = null, BidItems = [] };
 			if (returned.Items.Length == 0 && b.Expense == 0 && !b.AdvanceId.HasValue &&
 			    !(b.Terms.Review && b.Delivered > 0))
 				return Close(p, ReleaseEarned(returned), actor, CommercialStatus.Returned, "Goods returned.", false);
-			return p.Save(returned, "Returned", "Returned goods await reconciliation.", Clock(b.Terms).Now);
+			return p.Save(returned, "Returned", $"Returned goods #{string.Join(", #", items.Select(x => x.Id))} await reconciliation.", Clock(b.Terms).Now);
 		});
 		return result.Terminal ? "You return the goods." : "The return is recorded. The principal must reconcile the account.";
 	}
@@ -255,7 +266,8 @@ internal sealed partial class CommercialBoard
 		{
 			if (b.Terms.Funding == CommercialFunding.Reimbursement && b.ReceiptId.HasValue && b.Expense > 0)
 				b = b with { AgentDue = b.AgentDue + b.Expense, Escrow = b.Escrow - b.Expense };
-			return Close(p, ReleaseEarned(b), actor, CommercialStatus.Returned, reason, true);
+			return Close(p, ReleaseEarned(b), actor, CommercialStatus.Returned, reason,
+				!b.ReturnedShortDated || b.Items.Length > 0);
 		});
 		return "You reconcile the remaining loss and release unused funds. No personal debt has been imposed.";
 	}

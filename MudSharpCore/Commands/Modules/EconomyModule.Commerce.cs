@@ -11,6 +11,7 @@ internal partial class EconomyModule
 	private const string TermsHelp = @"
 	#3commission templates#0 - list available starting terms
 	#3commission new <template> [private|shop|clan <name> [appointment]]#0 - open a draft. Staff establish clan authority
+	#3commission set <id> freshness fresh|usable|off [minimum fresh hours] [minimum usable hours]#0
 	#3commission set <id> goods <source shop> <merchandise name or id> <count or weight>#0
 	#3commission set <id> price fixed|posted|market|costplus <price or limit> [premium%] [floor]#0
 	#3commission set <id> fee <fixed> [cap] [per unit or kg] [net%] [share%] [benchmark]#0
@@ -33,6 +34,7 @@ Quote prices and names containing spaces. Amounts use the agreed currency. Choos
 	private const string AgreementTermsHelp = @"
 	#3agreement templates#0 - list available starting terms
 	#3agreement new <template> [private|shop|clan <name> [appointment]]#0 - open a draft. Staff establish clan authority
+	#3agreement set <id> freshness fresh|usable|off [minimum fresh hours] [minimum usable hours]#0
 	#3agreement set <id> goods <source shop> <merchandise name or id> <count or weight>#0
 	#3agreement set <id> price fixed|posted|market|costplus <price or limit> [premium%] [floor]#0
 	#3agreement set <id> fee <fixed> [cap] [per unit or kg] [net%] [share%] [benchmark]#0

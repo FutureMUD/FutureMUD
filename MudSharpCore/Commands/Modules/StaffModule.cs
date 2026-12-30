@@ -4232,6 +4232,17 @@ The syntax is #3editstaticconfig <whichsetting>#0, which will drop you into an e
 			return;
 		}
 
+		if (which is "PreparedFoodClock" or "PreparedFoodStorageRates")
+		{
+			try { MudSharp.GameItems.FoodAgeClock.Validate((IFuturemud)args[1], which, text); }
+			catch (FormatException ex)
+			{
+				handler.Send(ex.Message.ColourError());
+				return;
+			}
+			handler.Send("This change applies at the next restart.");
+		}
+
 		if (which.EqualTo(MudSharp.Framework.Scheduling.OrdinaryNpcMaintenance.GraceSetting) &&
 		    (!int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture,
 		         out var graceDays) || graceDays is < 0 or > 36500))

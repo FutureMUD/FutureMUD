@@ -70,6 +70,7 @@ internal sealed partial class CommercialDesk(ICharacter actor, bool standing)
 		var sb = new StringBuilder(Summary(b));
 		sb.AppendLine();
 		var line = _board.Goods(t);
+		if (t.Freshness is not null) sb.AppendLine($"Required on delivery: {PerishableStock.Describe(t.Freshness, actor)}.");
 		sb.AppendLine($"Source {line?.Shop.Name.ColourName() ?? "unset"} · {line?.ListDescription ?? "no current match"}");
 		sb.AppendLine($"Collection {actor.Gameworld.Rooms.Get(t.Pickup)?.HowSeen(actor).ColourName()}");
 		sb.AppendLine($"Destination {actor.Gameworld.Rooms.Get(t.Destination)?.HowSeen(actor).ColourName()}" +

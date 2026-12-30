@@ -527,6 +527,9 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<ShopTransactionRecord>(entity =>
             {
+				entity.Property(e => e.StockItemId).HasColumnType("bigint");
+				entity.Property(e => e.StockQuantity).HasColumnType("int");
+
                 entity.HasIndex(e => e.CurrencyId)
                     .HasDatabaseName("FK_ShopTransactionRecords_Currencies_idx");
 

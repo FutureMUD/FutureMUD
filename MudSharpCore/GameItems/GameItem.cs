@@ -1767,7 +1767,17 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     public override IRoom Location
     {
 		get => SpatialHost?.Location ?? EffectSpatialHostLocation ?? base.Location ?? TrueLocations?.FirstOrDefault();
-        protected set => base.Location = value;
+		protected set
+		{
+			if (!ReferenceEquals(base.Location, value) && Gameworld is Futuremud { FoodClock.UsesRooms: true } world &&
+			    !world.SaveManager.MudBootingMode)
+			{
+				var now = DateTime.UtcNow;
+				foreach (var item in DeepItems)
+					item.GetItemType<PreparedFoodGameItemComponent>()?.ResolveTimeRate(now);
+			}
+			base.Location = value;
+		}
     }
 
 	// Custody checks must distinguish a spatial record from location inherited through a holder/container.
@@ -2839,6 +2849,9 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         if (thisStackable != null && thatStackable != null)
         {
 			if (ReferenceEquals(this, otherItem)) return;
+			if (GetItemType<PreparedFoodGameItemComponent>() is { } food &&
+			    otherItem.GetItemType<PreparedFoodGameItemComponent>() is { } absorbedFood)
+				food.PreserveOlderAge(absorbedFood);
 			if (otherItem is GameItem absorbed && thisStackable is StackableGameItemComponent survivor &&
 			    thatStackable is StackableGameItemComponent source)
 			{

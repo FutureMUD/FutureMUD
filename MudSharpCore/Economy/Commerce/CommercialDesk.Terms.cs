@@ -180,6 +180,9 @@ internal sealed partial class CommercialDesk
 		var updated = field switch
 		{
 			"goods" => Goods(t, args),
+			"freshness" => PerishableStock.TryRequirement(actor, args, out var freshness)
+				? t with { Freshness = freshness }
+				: throw new CommercialRefusal("Use freshness fresh|usable|off [fresh hours] [usable hours]."),
 			"price" => Price(t, args),
 			"fee" => Fee(t, args),
 			"total" => t with { TotalLimit = Money(t, args) },

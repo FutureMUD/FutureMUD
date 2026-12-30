@@ -99,6 +99,12 @@ public partial class GameItem
             { "variables", ProgVariableTypes.Dictionary | ProgVariableTypes.Text},
             { "condition", ProgVariableTypes.Number },
             { "quality", ProgVariableTypes.Number },
+			{ "isperishable", ProgVariableTypes.Boolean },
+			{ "freshness", ProgVariableTypes.Text },
+			{ "freshlife", ProgVariableTypes.TimeSpan },
+			{ "usablelife", ProgVariableTypes.TimeSpan },
+			{ "ageingrate", ProgVariableTypes.Number },
+			{ "wholefood", ProgVariableTypes.Boolean },
             { "qualityname", ProgVariableTypes.Text  },
             { "rawquality", ProgVariableTypes.Number },
             { "rawqualityname", ProgVariableTypes.Text  }
@@ -190,6 +196,12 @@ public partial class GameItem
             { "variables", "Returns a dictionary of variable names and variable values"},
             { "condition", "A value from 0.0 to 1.0 representing the current condition percentage of the item" },
             { "quality", "The quality of the item as a number between 0 (terrible) and 11 (legendary)" },
+			{ "isperishable", "Whether this item has a freshness assessment" },
+			{ "freshness", "The current state, fresh, stale or spoiled. Empty for items without a freshness assessment" },
+			{ "freshlife", "Effective time left fresh, or null when no deadline is known" },
+			{ "usablelife", "Effective time left unspoiled, or null when no deadline is known" },
+			{ "ageingrate", "Current storage rate, with 1 for ordinary storage. Zero for non-perishables" },
+			{ "wholefood", "Whether this is undamaged, uneaten food" },
             { "qualityname", "The name of the quality level of the item (e.g. Terrible, ExtremelyBad, Bad, Poor, Substandard, Standard, Good, Very Good, Great, Excellent, Heroic, Legendary)" },
             { "rawquality", "The raw (base) quality of the item as a number between 0 (terrible) and 11 (legendary)" },
             { "rawqualityname", "The name of the raw (base) quality level of the item (e.g. Terrible, ExtremelyBad, Bad, Poor, Substandard, Standard, Good, Very Good, Great, Excellent, Heroic, Legendary)" }
@@ -475,6 +487,18 @@ public partial class GameItem
                 return new NumberVariable(Condition);
             case "quality":
                 return new NumberVariable((int)Quality);
+			case "isperishable":
+				return new BooleanVariable(this.AssessFreshness(DateTime.UtcNow).HasValue);
+			case "freshness":
+				return new TextVariable(this.AssessFreshness(DateTime.UtcNow)?.State.ToString().ToLowerInvariant() ?? "");
+			case "freshlife":
+				return this.AssessFreshness(DateTime.UtcNow)?.FreshLife is { } fresh ? new TimeSpanVariable(fresh) : null;
+			case "usablelife":
+				return this.AssessFreshness(DateTime.UtcNow)?.UsableLife is { } usable ? new TimeSpanVariable(usable) : null;
+			case "ageingrate":
+				return new NumberVariable(this.AssessFreshness(DateTime.UtcNow)?.Rate ?? 0);
+			case "wholefood":
+				return new BooleanVariable(IsItemType<IEdible>() && this.IsWholeForTrade());
             case "qualityname":
                 return new TextVariable(Quality.DescribeEnum());
             case "rawquality":

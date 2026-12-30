@@ -45,7 +45,7 @@ public abstract partial class Shop
 		reason = units == 0 && stock.Sum(x => (long)VirtualUnits(merch, x)) > line.Reserve
 			? "No ordinary stock is safe to consume." : "Stock protected.";
 		if (!PopulationShoppingPolicy.CanTakeUnit(units, line.Reserve)) return null;
-		var item = ordinary.MinBy(x => x.Id)!;
+		var item = merch.FreshnessPolicy?.Sale is null ? ordinary.MinBy(x => x.Id)! : ordinary.First();
 		var quote = line.Weight.HasValue
 			? QuoteMerchandise(null!, merch, 1, null!, ShopDealApplicability.Sell, null, 1M)
 			: VirtualSaleQuote(merch, item, 1);

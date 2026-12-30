@@ -1767,11 +1767,10 @@ public sealed record StockThresholdCondition(string StockKey, int Threshold, boo
 		}
 
 		name = merchandise.Name;
-		var stocktake = shop.StocktakeMerchandise(merchandise);
-		var onHand = (long)stocktake.OnFloorCount + stocktake.InStockroomCount;
+		var onHand = PerishableStock.UnitsOnHand(shop, merchandise);
 		var incoming = IncludeWorkshopOrders && shop is IPermanentShop source &&
 		               merchandise is { WillSell: true, MerchandiseType: MerchandiseType.Item }
-			? EmploymentCraftService.IncomingRetailUnits(source, merchandise)
+			? EmploymentCraftService.IncomingRetailUnits(source, merchandise) + PerishableStock.IncomingPurchases(source, merchandise)
 			: 0L;
 		if (incoming > 0)
 		{
@@ -3617,6 +3616,11 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 			priority,
 			createdAt,
 			dueAt);
+		if (actionPlan.Steps.LastOrDefault() is ShopStockTransferActionStep transfer &&
+		    actionPlan.Steps.Any(x => x is PurchaseActionStep))
+		{
+			taskProvenance = taskProvenance with { PurchaseFreshness = transfer.TargetMerchandise.FreshnessPolicy?.Receipt };
+		}
 		var task = new EmploymentActiveTask(_host, name, actionPlan, actualCorrelationId, _persistence, taskProvenance)
 		{
 			IdempotencyKey = string.IsNullOrWhiteSpace(idempotencyKey) ? string.Empty : idempotencyKey.Trim()

@@ -50,6 +50,6 @@ public class ScriptedEventSessionTests
 		var question = new Mock<IScriptedEventMultipleChoiceQuestion>();
 		question.SetupGet(x => x.Answers).Returns([first.Object, second.Object, third.Object]);
 
-		CollectionAssert.AreEqual(new[] { third.Object }, ScriptedEventMenu.GetEligibleAnswers(question.Object, character.Object, 1));
+		CollectionAssert.AreEqual(new[] { third.Object }, ScriptedEventSession.GetEligibleAnswers(question.Object, character.Object, 1));
 	}
 }

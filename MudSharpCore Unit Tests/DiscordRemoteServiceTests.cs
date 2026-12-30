@@ -1,13 +1,18 @@
 #nullable enable
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Accounts;
 using MudSharp.Construction;
+using MudSharp.Commands.Trees;
 using MudSharp.Discord;
 using MudSharp.Economy;
 using MudSharp.Economy.Currency;
@@ -22,6 +27,66 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public partial class DiscordRemoteServiceTests
 {
+	[TestMethod]
+	public void OpenTcpConnection_Disabled_DoesNotReadEndpointOrCredentials()
+	{
+		var world = new Mock<IFuturemud>(MockBehavior.Strict);
+		world.Setup(x => x.GetStaticBool("UseDiscordBot")).Returns(false);
+		var bridge = new DiscordConnection(world.Object);
+
+		Assert.IsFalse(bridge.OpenTcpConnection());
+		bridge.NotifyAccountCreated("newcomer");
+		bridge.HandleMessages();
+		world.Verify(x => x.GetStaticBool("UseDiscordBot"), Times.AtLeastOnce);
+		world.VerifyNoOtherCalls();
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void HandleMessages_InvalidFrameClosesOnlyTheBridge(bool version2)
+	{
+		using var listener = new TcpListener(IPAddress.Loopback, 0);
+		listener.Start();
+		var world = new Mock<IFuturemud>(MockBehavior.Strict);
+		world.Setup(x => x.GetStaticBool("UseDiscordBot")).Returns(true);
+		world.Setup(x => x.GetStaticConfiguration("DiscordBotIpAddress")).Returns(IPAddress.Loopback.ToString());
+		world.Setup(x => x.GetStaticInt("DiscordBotPort")).Returns(((IPEndPoint)listener.LocalEndpoint).Port);
+		world.Setup(x => x.GetStaticConfiguration("DiscordAuthToken")).Returns("local-test");
+		var bridge = new DiscordConnection(world.Object);
+		try
+		{
+			Assert.IsTrue(bridge.OpenTcpConnection());
+			using var peer = listener.AcceptTcpClient();
+			peer.ReceiveTimeout = 5000;
+			var stream = peer.GetStream();
+			// Drain the greeting so readability below signals the connection closing.
+			var header = new byte[DiscordBridgeProtocol.HeaderBytes];
+			stream.ReadExactly(header);
+			var length = BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(4));
+			Assert.IsTrue(length is > 0 and <= DiscordBridgeProtocol.MaximumPayloadBytes);
+			stream.ReadExactly(new byte[length]);
+
+			// Both an invalid v2 length and an odd number of UTF-16 bytes are framing failures.
+			byte[] invalid = version2 ? DiscordBridgeProtocol.EncodeFrame("") : [1, 2, 3, (byte)'\n'];
+			if (version2) BinaryPrimitives.WriteInt32BigEndian(invalid.AsSpan(4), -1);
+			stream.Write(invalid);
+
+			Assert.IsTrue(SpinWait.SpinUntil(() =>
+			{
+				bridge.HandleMessages();
+				return peer.Client.Poll(0, SelectMode.SelectRead);
+			}, TimeSpan.FromSeconds(5)));
+			Assert.AreEqual(-1, stream.ReadByte());
+			bridge.HandleMessages();
+			Assert.IsFalse(listener.Pending());
+		}
+		finally
+		{
+			bridge.CloseTcpConnection();
+		}
+	}
+
 	[TestMethod]
 	public void BridgeWrite_ClosedTransport_DoesNotEscapeIntoGameplay()
 	{
@@ -209,9 +274,27 @@ public partial class DiscordRemoteServiceTests
 	}
 
 	[TestMethod]
+	public void DiscordAdminCommands_AreRegisteredOnlyAtTheirRequiredRanks()
+	{
+		Assert.IsFalse(PlayerCommandTree.Instance.Commands.TCommands.ContainsKey("discordconfig"));
+		Assert.IsFalse(AdminCommandTree.StandardAdminCommandTree.Commands.TCommands.ContainsKey("discordhook"));
+		var senior = AdminCommandTree.SeniorAdminCommandTree.Commands.TCommands;
+		Assert.AreEqual(PermissionLevel.SeniorAdmin, senior["discordhook"].PermissionRequired);
+		Assert.IsFalse(senior.ContainsKey("discordconfig"));
+		Assert.AreEqual(PermissionLevel.HighAdmin,
+			AdminCommandTree.HighAdminCommandTree.Commands.TCommands["discordconfig"].PermissionRequired);
+	}
+
+	[TestMethod]
 	public void Policy_AllPlannedOperationsHaveExplicitAuthority()
 	{
-		Assert.AreEqual(55, DiscordRemotePolicy.Operations.Count);
+		Assert.AreEqual(59, DiscordRemotePolicy.Operations.Count);
+		foreach (var operation in new[] { "events.list", "events.show", "events.answer", "events.alerts" })
+		{
+			Assert.AreEqual(PermissionLevel.Player, DiscordRemotePolicy.Operations[operation]);
+			Assert.IsFalse(DiscordRemotePolicy.CanUse(operation, null));
+			Assert.AreEqual(operation == "events.answer", DiscordRemotePolicy.RequiresConfirmation(operation, "{}"));
+		}
 		Assert.IsFalse(DiscordRemotePolicy.CanUse("unknown", null));
 		Assert.IsFalse(DiscordRemotePolicy.CanUse("admin.ban", null));
 		Assert.IsTrue(DiscordRemotePolicy.CanUse("game.info", null));

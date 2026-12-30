@@ -66,6 +66,12 @@ internal sealed class StoryClock(IFuturemud world)
 					var definition = StoryDefinition.Read(next);
 					if (!_callbacks.Eligible(definition.Gate)) continue;
 					_callbacks.Validate(definition);
+					if (definition.Opinion && definition.PreludeMinutes > 0)
+					{
+						StoryProgress.BeginPrelude(db, next, definition, DateTime.UtcNow,
+							step => _callbacks.Apply(definition, next, step));
+						return;
+					}
 					Scan(id, next.Id, definition);
 					return;
 				}
@@ -80,6 +86,18 @@ internal sealed class StoryClock(IFuturemud world)
 			}
 
 			var plan = StoryDefinition.Read(arc);
+			if (arc.Phase == StoryProgress.Investigating)
+			{
+				var now = DateTime.UtcNow;
+				var opens = arc.StartedUtc!.Value.AddMinutes(plan.PreludeMinutes);
+				if (now >= opens && now < arc.EndsUtc)
+				{
+					Scan(id, arc.Id, plan);
+					return;
+				}
+				StoryProgress.AdvancePrelude(db, arc, plan, now, step => _callbacks.Apply(plan, arc, step));
+				return;
+			}
 			StoryProgress.Advance(db, arc, plan, DateTime.UtcNow,
 				() => _callbacks.Resolve(plan, arc), step => _callbacks.Apply(plan, arc, step));
 		}
@@ -140,10 +158,18 @@ internal sealed class StoryClock(IFuturemud world)
 						return;
 					}
 
-					var arc = db.StoryArcs.SingleOrDefault(x => x.Id == arcId && x.Phase == StoryProgress.Queued);
+					var arc = db.StoryArcs.SingleOrDefault(x => x.Id == arcId &&
+						(x.Phase == StoryProgress.Queued || plan.Opinion && x.Phase == StoryProgress.Investigating));
 					if (arc is not null)
 					{
-						var copies = StoryProgress.Open(db, arc, plan, areaName, voters, DateTime.UtcNow);
+						var now = DateTime.UtcNow;
+						if (arc.Phase == StoryProgress.Investigating && now >= arc.EndsUtc)
+						{
+							StoryProgress.AdvancePrelude(db, arc, plan, now, _ => { });
+							_scanning.Remove(areaId);
+							return;
+						}
+						var copies = StoryProgress.Open(db, arc, plan, areaName, voters, now);
 						foreach (var copy in copies)
 						{
 							Event.RegisterCopy(copy, world);

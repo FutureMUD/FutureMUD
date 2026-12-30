@@ -5,6 +5,29 @@ using System.Threading.Tasks;
 
 namespace Discord_Bot.Modules;
 
+[SlashCommandGroup("events", "Private scripted events for your linked account")]
+public sealed class EventCommands : ApplicationCommandModule
+{
+	[SlashCommand("list", "List your currently available scripted events")]
+	public Task ListAsync(InteractionContext context, [Option("page", "Optional page")] long? page = null) =>
+		RemoteDiscordCommands.SubmitAsync(context, "events.list", page);
+
+	[SlashCommand("show", "Read your event and its current question")]
+	public Task ShowAsync(InteractionContext context, [Option("id", "Your event assignment ID")] long id,
+		[Option("page", "Optional page")] long? page = null) =>
+		RemoteDiscordCommands.SubmitAsync(context, "events.show", id, page);
+
+	[SlashCommand("answer", "Submit a response for confirmation")]
+	public Task AnswerAsync(InteractionContext context, [Option("id", "Your event assignment ID")] long id,
+		[Option("prompt", "Prompt token from events show")] string prompt,
+		[Option("response", "Option number or your complete text")] string response) =>
+		RemoteDiscordCommands.SubmitAsync(context, "events.answer", id, prompt, response);
+
+	[SlashCommand("alerts", "View or change private event alerts")]
+	public Task AlertsAsync(InteractionContext context, [Option("enabled", "Enable event alerts")] bool? enabled = null) =>
+		RemoteDiscordCommands.SubmitAsync(context, "events.alerts", enabled);
+}
+
 [SlashCommandGroup("game", "Public information about the game")]
 public sealed class GameCommands : ApplicationCommandModule
 {

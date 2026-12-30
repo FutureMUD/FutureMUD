@@ -17,6 +17,8 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Check and Decorator Editors](../Builder%20Guides/Check_and_Decorator_Editors.md)
 - [Building and staging a performance](../Builder%20Guides/Staged_Performance_Builder_Guide.md)
 - [Scripted login events and room attendance](../Builder%20Guides/Scripted_Login_Events_Builder_Guide.md)
+- [Timed investigations and personal opinions](../Builder%20Guides/Story_Opinion_Builder_Guide.md)
+- [Combining NPC scenes, Scripted Events and Discord](../Core/Story_Scenes_and_Discord.md)
 - [Terrain Planner and Engine API](Terrain_Planner_and_Engine_API.md)
 
 ## Dated reviews and verification records

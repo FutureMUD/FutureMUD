@@ -91,9 +91,17 @@ internal static class RemoteDiscordCommands
 
 				Task ExecuteAsync(CommandContext context, [RemainingText] string arguments = "")
 				{
+					if (operation == "events.answer" && context.Guild is not null)
+					{
+						return context.RespondAsync("Use /events answer in a server, or send the prefix command in a direct message. Remove any message containing private answers.");
+					}
+
 					if (!TryParsePrefixArguments(operation, arguments, out var payload, out var error))
 					{
-						return context.RespondAsync($"{error}\nUsage: `{context.Prefix}{group.Name} {command.Usage}`");
+						var message = $"{error}\nUsage: `{context.Prefix}{group.Name} {command.Usage}`";
+						return operation.StartsWith("events.", StringComparison.Ordinal)
+							? DiscordBot.SendPrivateCommandResponseAsync(context.User.Id, message)
+							: context.RespondAsync(message);
 					}
 
 					return DiscordBot.Instance.SubmitRemoteCommandAsync(context, operation, payload);
@@ -147,7 +155,7 @@ internal static class RemoteDiscordCommands
 			}
 
 			// These arguments have their own command grammar. Keep quoted names and cursor punctuation.
-			if ((operation, option.Name) == ("hooks.run", "arguments") ||
+			if ((operation, option.Name) is ("hooks.run", "arguments") or ("events.answer", "response") ||
 			    (operation == "economy.search" && input[0] is not ('"' or '“' or '”')))
 			{
 				values[index] = input;

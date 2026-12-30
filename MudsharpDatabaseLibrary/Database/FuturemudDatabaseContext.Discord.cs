@@ -8,18 +8,34 @@ namespace MudSharp.Database;
 public partial class FuturemudDatabaseContext
 {
 	public virtual DbSet<DiscordAccountLink> DiscordAccountLinks { get; set; } = null!;
+	public virtual DbSet<DiscordStoryDispatch> DiscordStoryDispatches { get; set; } = null!;
 	public virtual DbSet<DiscordHook> DiscordHooks { get; set; } = null!;
 	public virtual DbSet<DiscordRemoteInvocation> DiscordRemoteInvocations { get; set; } = null!;
 	public virtual DbSet<DiscordIntegrationSetting> DiscordIntegrationSettings { get; set; } = null!;
 
 	private static void ConfigureDiscordIntegration(ModelBuilder modelBuilder)
 	{
+		modelBuilder.Entity<Board>().Property(x => x.DiscordChannelId).HasMaxLength(20)
+			.UseCollation("ascii_bin").HasCharSet("ascii");
+		modelBuilder.Entity<DiscordStoryDispatch>(entity =>
+		{
+			entity.ToTable("DiscordStoryDispatches");
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Id).HasMaxLength(36).UseCollation("ascii_bin").HasCharSet("ascii");
+			entity.Property(x => x.Destination).HasMaxLength(20).UseCollation("ascii_bin").HasCharSet("ascii");
+			entity.HasIndex(x => x.NextAttemptUtc);
+			entity.HasOne(x => x.ScriptedEvent).WithOne().HasForeignKey<DiscordStoryDispatch>(x => x.ScriptedEventId)
+				.OnDelete(DeleteBehavior.Cascade);
+			entity.HasOne(x => x.BoardPost).WithOne().HasForeignKey<DiscordStoryDispatch>(x => x.BoardPostId)
+				.OnDelete(DeleteBehavior.Cascade);
+		});
 		modelBuilder.Entity<DiscordAccountLink>(entity =>
 		{
 			entity.ToTable("DiscordAccountLinks");
 			entity.HasKey(x => x.DiscordUserId);
 			entity.Property(x => x.DiscordUserId).HasMaxLength(20).UseCollation("ascii_bin").HasCharSet("ascii");
 			entity.HasIndex(x => x.AccountId).IsUnique();
+			entity.Property(x => x.EventAlertsEnabled).HasDefaultValue(false);
 			entity.Property(x => x.EconomyRiskDigestState).HasColumnType("mediumtext");
 			entity.HasOne(x => x.Account).WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
 		});

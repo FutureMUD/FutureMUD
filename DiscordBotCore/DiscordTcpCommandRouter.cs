@@ -15,6 +15,7 @@ internal static class DiscordTcpCommandRouter
 		"request",
 		"remote",
 		"accountnotification",
+		"storydelivery",
 		"accountcreated",
 		"shutdown",
 		"crash",

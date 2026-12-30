@@ -34,6 +34,7 @@ internal class AdminCommandTree : GuideCommandTree
         base.ProcessCommands();
         Commands.AddFrom(StorytellerModule.Instance.Commands);
 		Commands.AddFrom(StageModule.Instance.Commands);
+		Commands.AddFrom(DiscordModule.Instance.Commands);
         Commands.AddFrom(AIStorytellerModule.Instance.Commands);
         Commands.AddFrom(RoomBuilderModule.Instance.Commands);
         Commands.AddFrom(StaffModule.Instance.Commands);

@@ -136,6 +136,22 @@ comp set cantpost Only market clerks may post here.
 
 Create a companion help topic called `Market Notices` to explain what belongs on the board and how to report outdated information. Give it category `Community`, subcategory `Market`, a tagline such as `Read and post notices at the market board`, and keywords including `market`, `notice`, `board`, and `post`. Keep the basic instructions in the public text. Add an extra paragraph restricted by a Boolean(Character) prog only if market clerks need further operational details.
 
+## Mirror a public board to Discord
+
+Choose a dedicated public board. Provide at least one current board component that uses the configured `AlwaysTrueProg` for viewing. Every current reading component for that board must use that unrestricted prog. A login count by itself gives no reading access. The engine excludes employment-host boards and the configured deaths, petitions and typo boards. Restrict writing separately if the channel should carry only official notices.
+
+A HighAdmin can inspect the board, enable a new route or switch it off. Replace 17 and the channel ID with the actual numbers. Confirm that the bot has access to send messages in that guild channel.
+
+```text
+discordconfig mirror 17
+discordconfig mirror 17 123456789012345678 public
+discordconfig mirror 17 off
+```
+
+The final `public` is deliberate. Enabling the route publishes **new** titles and bodies outside the game. Use a board where writers know their words will be public. Posts by players, staff, the system and FutureProgs follow the same path. Author account IDs and stored character descriptions stay out of the copied message. Older posts stay in game. Replies in Discord cannot change the board.
+
+An edit can affect a post that has not yet started sending. Changing or disabling the route cancels queued retries, and removing the post cancels an unsent delivery. A send already in progress may still arrive. Editing or deleting a delivered post does not change the external copy. If a correction matters, publish a follow-up. See [delivery and receipts](../Core/Discord_Bot_Protocol_and_Settings.md#story-delivery-and-receipts) for retry limits.
+
 ## Worked example: a read-only quest crier
 
 Create a separate board record called `MarketQuestNotices` with `board create MarketQuestNotices <calendar-id>`. Make and approve a Board component and fixture as in the market example, using the settings below. Leave author names hidden if you want each notice to read as something the crier is saying.

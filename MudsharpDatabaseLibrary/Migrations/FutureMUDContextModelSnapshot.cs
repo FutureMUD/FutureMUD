@@ -3489,6 +3489,13 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("CalendarId")
                     .HasColumnType("bigint(20)");
 
+                var discordChannelId = b.Property<string>("DiscordChannelId")
+                    .HasMaxLength(20)
+                    .HasColumnType("varchar(20)")
+                    .UseCollation("ascii_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(discordChannelId, "ascii");
+
                 var name = b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("varchar(45)")
@@ -9689,6 +9696,11 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<string>("EconomyRiskDigestState")
                     .HasColumnType("mediumtext");
 
+                b.Property<bool>("EventAlertsEnabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("tinyint(1)")
+                    .HasDefaultValue(false);
+
                 b.Property<bool>("NotificationsEnabled")
                     .HasColumnType("tinyint(1)");
 
@@ -9868,6 +9880,51 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("HookId", "CreatedUtc");
 
                 b.ToTable("DiscordRemoteInvocations");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.DiscordStoryDispatch", b =>
+            {
+                var id = b.Property<string>("Id")
+                    .HasMaxLength(36)
+                    .HasColumnType("varchar(36)")
+                    .UseCollation("ascii_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(id, "ascii");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("int");
+
+                b.Property<long?>("BoardPostId")
+                    .HasColumnType("bigint(20)");
+
+                b.Property<DateTime?>("DeliveredUtc")
+                    .HasColumnType("datetime(6)");
+
+                var destination = b.Property<string>("Destination")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("varchar(20)")
+                    .UseCollation("ascii_bin");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(destination, "ascii");
+
+                b.Property<DateTime?>("NextAttemptUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long?>("ScriptedEventId")
+                    .HasColumnType("bigint(20)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BoardPostId")
+                    .IsUnique();
+
+                b.HasIndex("NextAttemptUtc");
+
+                b.HasIndex("ScriptedEventId")
+                    .IsUnique();
+
+                b.ToTable("DiscordStoryDispatches");
             });
 
         modelBuilder.Entity("MudSharp.Models.DisfigurementTemplate", b =>
@@ -34743,6 +34800,23 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Prog");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.DiscordStoryDispatch", b =>
+            {
+                b.HasOne("MudSharp.Models.BoardPost", "BoardPost")
+                    .WithOne()
+                    .HasForeignKey("MudSharp.Models.DiscordStoryDispatch", "BoardPostId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("MudSharp.Models.ScriptedEvent", "ScriptedEvent")
+                    .WithOne()
+                    .HasForeignKey("MudSharp.Models.DiscordStoryDispatch", "ScriptedEventId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.Navigation("BoardPost");
+
+                b.Navigation("ScriptedEvent");
             });
 
         modelBuilder.Entity("MudSharp.Models.DisfigurementTemplate", b =>

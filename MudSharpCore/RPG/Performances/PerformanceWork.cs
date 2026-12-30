@@ -26,7 +26,10 @@ public enum PerformanceVerb
 	Stage,
 	Unstage,
 	Wait,
-	Trigger
+	Trigger = 12,
+	// Stored numerically in work definitions. Keep scene-only cues clear of ordinary stage actions.
+	Ask = 20,
+	EndScene = 21
 }
 
 public sealed class PerformanceRole
@@ -48,12 +51,23 @@ public sealed class PerformanceExit
 
 public sealed class PerformanceCue
 {
+	public string Label { get; set; } = string.Empty;
 	public string Role { get; set; } = string.Empty;
 	public string Place { get; set; } = string.Empty;
 	public PerformanceVerb Verb { get; set; }
 	public string Target { get; set; } = string.Empty;
 	public string Text { get; set; } = string.Empty;
 	public int Seconds { get; set; }
+	public List<SceneAnswer> Answers { get; set; } = [];
+	public int TimeoutCue { get; set; } = -1;
+}
+
+public sealed class SceneAnswer
+{
+	public string Text { get; set; } = string.Empty;
+	public string Key { get; set; } = string.Empty;
+	// Zero-based cue index, or -1 to finish.
+	public int NextCue { get; set; } = -1;
 }
 
 public sealed class PerformanceWork
@@ -66,6 +80,7 @@ public sealed class PerformanceWork
 	public int Revision { get; set; } = 1;
 	public bool Published { get; set; }
 	public bool StaffAuthored { get; set; }
+	public bool RestrictedScene { get; set; }
 	public List<PerformanceRole> Roles { get; set; } = new();
 	public List<string> Places { get; set; } = new();
 	public List<PerformanceExit> Exits { get; set; } = new();

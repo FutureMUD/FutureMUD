@@ -418,6 +418,8 @@ shop goals draft finalise
 
 The target is three **in total**. The 3d limit covers the **whole order**, including tax. With one missing, the worker can buy one. If two are missing at 3d each, the same cap refuses the 6d order. A single supplier offer must cover the shortage, and the worker needs enough usable hands for the separate items or stacks. A closed supplier, missing stock, an excessive quote or insufficient business funds leaves the goal waiting for the next evaluation. The worker stays available for other tasks. Read `shop goals show <id>` after the next evaluation.
 
+If a named supplier closes after a capped stock or material order is issued, the unpaid order can wait for reopening. The worker can take another job. The original spending limit and any funds already reserved still apply. Check `shop tasks` before creating a replacement. If the supplier has closed permanently, review and cancel the outstanding order before switching suppliers.
+
 The shop generates an authorisation, a reservation for the quote, a native purchase and a stock transfer to the first shopfront or the approved stall. Leave the steps to the goal. A price increase or a smaller shortfall while the worker is travelling needs another check before payment. If an item goes missing after payment, inspect the existing task and recover the goods before ordering again.
 
 Use a separate `craftstock` goal for goods you make. The maker waits for ingredients. A failed craft normally needs attention unless you allowed a retry for spoilage. The shop buys only the lines you explicitly approve. Turn off automatic merchandise reordering on those profiles while testing.
@@ -491,7 +493,7 @@ Check `list` and the physical contents after delivery. A direct transfer records
 
 ### Move takings into working capital
 
-A permanent shop can leave change in its registered tills and move surplus coins to its virtual working funds. Check the till contents, tax liability and change needed at the counter. Preview first.
+A permanent shop can leave change in its registered tills and move surplus coins to its working funds. A stallholder can use the same commands for shop-owned coins directly in the linked, trading stall. The sweep leaves private money, sale goods, protected items and coins inside other containers alone. It waits while the stall is closed. Fixed register fills still require permanent premises. Check the till contents, tax liability and change needed at the counter. Preview first.
 
 ```text
 shop float

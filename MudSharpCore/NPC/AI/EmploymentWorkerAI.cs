@@ -878,6 +878,11 @@ public class EmploymentWorkerAI : PathingAIBase
 			// another operation on this employee after a handoff, partial step or purchase.
 			if (task.AssignedEmployee is null)
 			{
+				if (task.Status == EmploymentTaskStatus.Pending)
+				{
+					RemoveOwnedPathingEffects(worker);
+				}
+
 				RemoveTaskContext(worker, host, task);
 				return true;
 			}
@@ -1184,6 +1189,13 @@ public class EmploymentWorkerAI : PathingAIBase
 		}
 
 		if (task.ActionPlan.Steps[index] is not IEmploymentActionStepLocationHint hint)
+		{
+			return null;
+		}
+
+		// Let the dispatcher release this order here, before starting or continuing
+		// a route to the supplier. Paid deliveries keep their normal destination.
+		if (hint is PurchaseActionStep && EmploymentTaskDispatcher.ClosedSupplier(concrete, context) is not null)
 		{
 			return null;
 		}

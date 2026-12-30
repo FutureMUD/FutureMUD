@@ -26,6 +26,8 @@ internal sealed record WageGroup(long Id, long ZoneId, long CurrencyId, string N
 	public int DelayMinutes { get; init; } = 5;
 	public bool Commissioned { get; init; }
 	public bool IncomeEnabled { get; init; }
+	public WageChoiceReview? ShoppingReview { get; init; }
+	public long[] SuspendedLines { get; init; } = [];
 	public string ApprovedFrom { get; init; } = "";
 	public bool ValidPolicy => Id > 0 && ZoneId > 0 && CurrencyId > 0 &&
 		LocalPercent is >= 0 and <= 100 && SavePercent is >= 0 and <= 100 &&
@@ -87,9 +89,13 @@ internal sealed record WageBook(long ClanId)
 	public bool Review { get; init; }
 }
 
+internal sealed record WageChoiceReview(string Effective, WageChoiceRevision[] Revisions);
+internal sealed record WageChoiceRevision(long ShopperId, WageShoppingChoice[] Before, WageShoppingChoice[] After);
+internal sealed record WageOffer(long ShopId, long Line, long? Stock, int Reserve, decimal Limit, decimal? Quote, string Result);
 internal sealed record WageReceipt(long GroupId, long CharacterId, string Date, string Action,
 	long SourceId, decimal Gross, decimal Household = 0M, decimal Supplement = 0M, decimal Tax = 0M,
-	long Reference = 0, long Line = 0, string Detail = "", long ActorId = 0, long AwardId = 0);
+	long Reference = 0, long Line = 0, string Detail = "", long ActorId = 0, long AwardId = 0,
+	WageOffer[]? Offers = null);
 internal sealed record WageAllocation(WageAccount Account, decimal Expenses, decimal Local, decimal Saved);
 internal sealed record WageShare(long Key, decimal Amount);
 
@@ -153,11 +159,11 @@ internal static class WagePolicy
 	}
 
 	internal static WageAccount? Buy(WageAccount account, decimal balance, decimal amount, decimal allowance,
-		bool overdue, bool essential)
+		bool overdue, bool essential, bool allowRelief = true)
 	{
 		if (amount <= 0 || account.Frozen || account.Available(balance) < 0 || overdue && !essential) return null;
 		var draw = Math.Max(0M, amount - account.Available(balance));
-		if (draw > 0 && (!overdue || !essential || draw > account.Savings || draw + account.ReliefSpent > allowance)) return null;
+		if (draw > 0 && (!allowRelief || !overdue || !essential || draw > account.Savings || draw + account.ReliefSpent > allowance)) return null;
 		return account with { Savings = account.Savings - draw, ReliefSpent = account.ReliefSpent + draw };
 	}
 

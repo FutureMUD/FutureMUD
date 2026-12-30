@@ -73,6 +73,12 @@ internal static partial class WageService
 		}
 
 		var maximum = 0M;
+		var proposed = 0M;
+		var draft = false;
+		if (group.ShoppingReview is { } review)
+			sb.AppendLine($"Shopping revision due {When(Date(world, review.Effective))}.");
+		if (group.SuspendedLines.Length > 0)
+			sb.AppendLine($"Suspended merchandise {group.SuspendedLines.Select(x => x.ToStringN0(actor)).ListToString()}.".ColourError());
 		foreach (var buyer in Shoppers(world, group))
 		{
 			var date = buyer.NextShop;
@@ -89,13 +95,101 @@ internal static partial class WageService
 				if (later <= next) break;
 				next = later;
 			}
-			maximum += visits * buyer.Limit;
-			sb.AppendLine($"#{buyer.Id.ToStringN0(actor)} {buyer.Name.ColourName()} after #{buyer.PopulationShopperId.ToStringN0(actor)}. First {When(date)}, {visits.ToStringN0(actor)} possible, up to {Money(zone, buyer.Limit)} each. {PreviewLine(buyer, world)}");
+			maximum += visits * buyer.VisitLimit;
+			proposed += visits * buyer.DraftLimit;
+			draft |= buyer.DraftChoices != null;
+			sb.AppendLine($"#{buyer.Id.ToStringN0(actor)} {buyer.Name.ColourName()} after #{buyer.PopulationShopperId.ToStringN0(actor)}. First {When(date)}, {visits.ToStringN0(actor)} possible, up to {Money(zone, buyer.VisitLimit)} each. {PreviewLine(buyer, world, actor)}");
 		}
 		var receipts = CivilRegistry.For(world).All<WageReceipt>(ReceiptKind).Where(x => x.GroupId == group.Id).ToArray();
 		sb.AppendLine($"Over {days.ToStringN0(actor)} game days if active now, maximum {Money(zone, maximum)}. Historical missed visits {receipts.Count(x => x.Action == "Skipped").ToStringN0(actor)}.");
+		if (draft)
+			sb.AppendLine($"Maximum for the same visits under the draft {Money(zone, proposed)}.");
 		sb.AppendLine($"Paid {Money(zone, receipts.Where(x => x.Action is "Payment" or "EstatePay").Sum(x => x.Gross))}, background income {Money(zone, receipts.Sum(x => x.Supplement))}, household costs {Money(zone, receipts.Sum(x => x.Household))}.");
 		sb.AppendLine((Validate(world, group) ?? "Mandates and schedules agree.").ColourValue());
+		return sb.ToString().TrimEnd();
+	}
+
+	internal static string Visits(ICharacter actor, WageGroup group, int page)
+	{
+		const int size = 10;
+		var world = actor.Gameworld;
+		var zone = Zone(world, group);
+		var visits = CivilRegistry.For(world).All<WageReceipt>(ReceiptKind)
+			.Where(x => x.GroupId == group.Id && x.Action is "Purchase" or "Skipped")
+			.OrderByDescending(x => Date(world, x.Date))
+			.ThenBy(x => x.SourceId)
+			.ToList();
+		var pages = Math.Max(1, (visits.Count + size - 1) / size);
+		if (page > pages) return $"Choose a page from 1 to {pages.ToStringN0(actor)}.".ColourError();
+		var sb = new StringBuilder();
+		sb.AppendLine($"{group.Name.ColourName()} visits, page {page.ToStringN0(actor)} of {pages.ToStringN0(actor)}.");
+		foreach (var visit in visits.Skip((page - 1) * size).Take(size))
+		{
+			var result = visit.Action == "Purchase"
+				? $"Household #{visit.CharacterId.ToStringN0(actor)} bought #{visit.Line.ToStringN0(actor)} for {Money(zone, visit.Gross)}, " +
+				  $"including {Money(zone, visit.Tax)} tax, sale #{visit.Reference.ToStringN0(actor)}."
+				: visit.Offers is { Length: > 0 } ? "Skipped." : visit.Detail;
+			sb.AppendLine($"{When(Date(world, visit.Date))} shopper #{visit.SourceId.ToStringN0(actor)}. {result}");
+			foreach (var offer in visit.Offers ?? [])
+			{
+				var price = offer.Quote is { } quoted ? Money(zone, quoted) : "unquoted";
+				var stock = offer.Stock is { } units ? units.ToStringN0(actor) : "unchecked";
+				sb.AppendLine($"  Shop #{offer.ShopId.ToStringN0(actor)}, line #{offer.Line.ToStringN0(actor)}, " +
+				              $"stock {stock}, leave {offer.Reserve.ToStringN0(actor)}, {price}, cap {Money(zone, offer.Limit)}. {offer.Result}");
+			}
+		}
+
+		return sb.ToString().TrimEnd();
+	}
+
+	internal static string Purchases(ICharacter actor, WageGroup group, int days)
+	{
+		var world = actor.Gameworld;
+		var zone = Zone(world, group);
+		var now = zone.FinancialPeriodReferenceCalendar.CurrentDateTime;
+		var receipts = CivilRegistry.For(world).All<WageReceipt>(ReceiptKind)
+			.Where(x => x.GroupId == group.Id && x.Action is "Payment" or "Purchase" or "Skipped")
+			.Where(x =>
+			{
+				var age = now.Date.SignedDaysDifference(Date(world, x.Date).Date);
+				return age >= 0 && age < days;
+			})
+			.ToArray();
+		var paid = receipts.Where(x => x.Action == "Payment").Sum(x => x.Gross);
+		var purchases = receipts.Where(x => x.Action == "Purchase").ToLookup(x => x.Line);
+		var sales = purchases.SelectMany(x => x).ToArray();
+		var gross = sales.Sum(x => x.Gross);
+		var offers = receipts.SelectMany(x => x.Offers ?? []).ToLookup(x => x.Line);
+		var lines = Shoppers(world, group).Where(x => x.Line != null).SelectMany(x => x.EffectiveChoices)
+			.DistinctBy(x => x.MerchandiseId).ToDictionary(x => x.MerchandiseId);
+		var sb = new StringBuilder();
+		string Amount(decimal amount) => Money(zone, amount);
+		var share = paid == 0 ? "no pay in window" : (gross / paid).ToString("P2", actor);
+		sb.AppendLine($"{group.Name.ColourName()}, last {days.ToStringN0(actor)} game days including today. Gross pay {Amount(paid)}, " +
+		              $"spent {Amount(gross)} ({share}), including {Amount(sales.Sum(x => x.Tax))} tax.");
+		sb.AppendLine($"{sales.Length.ToStringN0(actor)} purchases across {purchases.Count.ToStringN0(actor)} lines, " +
+		              $"{receipts.Count(x => x.Action == "Skipped").ToStringN0(actor)} skipped visits.");
+		foreach (var person in group.Sources.Select(x => x.CharacterId).Distinct().Order())
+		{
+			var mine = sales.Where(x => x.CharacterId == person).ToArray();
+			var label = $"#{person.ToStringN0(actor)} {world.NPCs.Get(person)?.Name ?? "Absent"}";
+			sb.AppendLine($"{(mine.Length == 0 ? label.ColourError() : label.ColourName())} bought {mine.Length.ToStringN0(actor)}, " +
+			              $"{mine.DistinctBy(x => x.Line).Count().ToStringN0(actor)} lines, {Amount(mine.Sum(x => x.Gross))}.");
+		}
+
+		foreach (var id in lines.Keys.Union(purchases.Select(x => x.Key)).Union(offers.Select(x => x.Key)).Order())
+		{
+			var shop = world.Shops.Get(lines.GetValueOrDefault(id)?.ShopId ?? offers[id].FirstOrDefault()?.ShopId ?? 0);
+			var name = shop?.Merchandises.FirstOrDefault(x => x.Id == id)?.Name ?? "former line";
+			var declines = offers[id].Where(x => x.Result != "Selected").GroupBy(x => x.Result)
+				.Select(x => $"{x.Count().ToStringN0(actor)} {x.Key}");
+			var value = purchases[id].Sum(x => x.Gross);
+			var fraction = gross == 0 ? "" : (value / gross).ToString("P1", actor);
+			var held = group.SuspendedLines.Contains(id) ? " suspended".ColourError() : "";
+			sb.AppendLine($"#{id.ToStringN0(actor)} {name.ColourName()} {shop?.Name}{held}, " +
+			              $"{purchases[id].Count().ToStringN0(actor)} for {Amount(value)} {fraction}. {string.Join(" ", declines)}".TrimEnd());
+		}
+
 		return sb.ToString().TrimEnd();
 	}
 

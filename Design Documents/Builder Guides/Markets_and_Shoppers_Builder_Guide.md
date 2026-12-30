@@ -165,13 +165,50 @@ wagegroup <id> approve confirm Reviewed the roster and treasury
 - Pair only a running, recurring daily population schedule with one line and a one-unit cap. The first paid household activates the split. Both schedules then repeat at twice the former interval. The next appointment stays ordinary. For a standalone buyer, replace the pair instruction with `shopper set line <population> <shop> <merchandise> essential <reserve> <price-cap>` and configure its own interval and next visit. Use `discretionary` for a stress-sensitive line and omit the staple toggle. Use `shopper set gap 30` for a personal 30-day minimum between purchases of one line.
 - Compare `wagegroup <id> preview 30`, `wagegroup <id> statement <npc>`, `wagegroup <id> audit`, `shopper log <shopper>` and shop transactions. Preview gives an upper bound at the proposed cadence. Stock floors, price caps, eligibility and actual funds can all prevent a sale. `wagebill <clan>` gives authorised treasury members the employer's position without disclosing private purchases.
 
+### Give a wage visit alternatives
+
+A household may buy one ordinary item or one priced weight per appointment. A choice list can include the original line and up to three alternatives. A higher price limit on a wage choice leaves the paired population buyer's budget alone. Keep the original merchandise, unit and reserve somewhere in the list. An empty list uses the original price and personal gap.
+
+With a choice list, a shop takes exact payment in its registered till or trading stall when possible. A deposit can enter a locked register. The shop uses its own coins or receives a new pile, subject to size and weight limits. A shop with no usable register, or a price it cannot make in coins, receives the same amount in its abstract cash balance. The original single-line shopper without a list keeps paying that balance. Only physical receipts can enter a till sweep. Check the change reserve, sweep rule, worker authority and available working funds before raising an order limit.
+
+For example, keep the original flour reserve of two priced units. Let a household buy grain every five days or bread every two, with at least seven days between bread purchases by the group. The example uses placeholders for local IDs and currency amounts.
+
+```text
+shopper edit <wage-shopper>
+shopper set choice set 1 2 5 0 <flour-limit>
+shopper set choice add <bakery> <bread> 3 2 7 <bread-limit>
+shopper set preview
+shopper close
+wagegroup <id> preview 120
+```
+
+The numbers after the position or merchandise ID give the **reserve**, **personal gap** and **group gap**, in that order. Gaps use whole game dates. Use zero to turn off a gap. The final amount includes sales tax. For a commodity each unit is the shop's pricing weight. Three units of a product priced per 250 g protect 750 g. Changing that weight requires review. A shop must belong to the same economic zone and pricing market and use the local currency. Each listed good needs a safe ordinary unit for approval. Keep each choice on a single wage schedule in the group.
+
+The first choice tried is the one the group bought least recently. Untried goods come first, with ties in list order. Use `shopper set choice move 2 1` to change that order or `shopper set choice remove 2` to remove an alternative. A held line, a recent purchase, a high price, unavailable stock or a lack of eligible buyers lets the shopper try the next choice. A discretionary visit gets one stress check for the whole list. A successful sale ends the visit. The preview uses the highest single limit for each visit.
+
+A household can buy at most once per game day. Among eligible buyers the shopper prefers the person who has waited longest for that good and rotates ties. A due staple can keep a buyer available later in the day. Alternatives use the ordinary local purse. When pay is overdue, only the original essential purchase within its original price, personal gap and relief allowance may draw on savings.
+
+For a new group, include the choices in the ordinary approval. For a running group, editing creates a draft. Check the current and draft lists, the stock and the total exposure before a senior administrator approves the change.
+
+```text
+wagegroup <id> choices approve confirm Reviewed prices and stock
+wagegroup <id> visits 1
+wagegroup <id> purchases 30
+```
+
+The revision takes effect on the first collection check at or after the next employer payday. An interrupted visit keeps its rules until it closes or its day ends. If a reviewed line or its partner fails validation, the whole revision is rejected and the earlier choices stay in force. Inspect `wagegroup <id> audit`. Use `wagegroup <id> choices cancel confirm <reason>` to unlock a pending draft. In the shopper editor, `choice discard` drops unapproved changes and `choice reset` proposes returning to the original single line. Neither operation reverses a sale.
+
+Use `visits` to inspect offers in order, including refusals, quoted prices and the shop receipt for a sale. Use `purchases` for the last 1 to 366 game days including today. Compare purchases with gross household pay actually collected in that window. A household may also have a balance from an earlier period. Sales include tax. The total excludes population purchases, supplier orders and background funding.
+
+If stock repeatedly reaches the reserve, use `wagegroup <id> hold <merchandise-id> confirm <reason>`. Check the supplier's offer, order budget, assigned worker, materials, craft results and display before using `release` in place of `hold`. This leaves ordinary customers, pay and the other choices available.
+
 ### Pausing and reconciling pay
 
 Append `confirm <reason>` to each action below. Check the preview afterwards.
 
 | Action after `wagegroup <id>` | Effect |
 | --- | --- |
-| `pause purchases` or `pause all` | Close unused visits. The first keeps paying wages. The second also stops automatic collection. Native pay can still accrue. |
+| `pause purchases` or `pause all` | Close unused visits. The first keeps paying wages. The second also stops automatic collection and cancels a pending shopping review. Stopping before the first funded collection returns the mandate to editing and clears unapproved lists. Native pay can still accrue. |
 | `resume` | Recheck and resume an approved, paused plan. |
 | `close <clan>` or `open <clan>` | Suspend or resume one desk. |
 | `separate <clan> <npc> <excess>` | Identify an exact extra amount such as a verified bonus on a held payroll. It remains owed outside the household. This step changes no balances. |

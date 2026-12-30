@@ -22,7 +22,7 @@ internal static partial class WageService
 	private static void Commission(IFuturemud world, WageGroup group, MudDateTime now)
 	{
 		var buyers = Shoppers(world, group);
-		if (buyers.Any(b => !ValidPair(world, group, b))) return;
+		if (CheckChoices(world, group) != null) return;
 		Atomic(world, group.ZoneId, $"arm:{group.Id}", () =>
 		{
 			foreach (var buyer in buyers) buyer.Arm(group, true);
@@ -34,20 +34,10 @@ internal static partial class WageService
 		});
 	}
 
-	internal static string PreviewLine(WageShopper shopper, IFuturemud world)
-	{
-		if (shopper.Line is not { } line || world.Shops.Get(line.ShopId) is not Shop shop) return "No retail line.";
-		if (shopper.WageGroupId > 0 && (Group(world, shopper.WageGroupId) is not { } group ||
-		                              !ValidPair(world, group, shopper))) return "Check the approved shop, market and schedule.";
-		var quote = shop.HouseholdQuote(line, shopper.Limit, out var reason);
-		return quote == null ? reason :
-			$"{quote.Line.Name} at {shop.Name} for {shop.Currency.Describe(quote.Price, CurrencyDescriptionPatternType.ShortDecimal)} including tax, leaving at least {line.Reserve}.";
-	}
-
 	private static Buyer? Choose(IFuturemud world, WageGroup group, MudDateTime now, WageShopper buyer,
-		Shop shop, WageQuote quote, long last, HashSet<long> busy)
+		WageShoppingChoice choice, Shop shop, WageQuote quote, long last, HashSet<long> busy, out string reason)
 	{
-		var line = buyer.Line!;
+		var line = buyer.RetailLine(choice);
 		var unit = Unit(shop.Currency);
 		// Use the same property links as the clan balance sheet. Include the
 		// leaseholder as well as every owner with a share in the premises.
@@ -63,6 +53,9 @@ internal static partial class WageService
 		bool HasInterest(IFrameworkItem owner) => interests.Contains((owner.FrameworkItemType, owner.Id)) ||
 			shop.BankAccount?.IsAccountOwner(owner) == true;
 		var options = new List<Buyer>();
+		var dailyLimit = false;
+		var personalLimit = false;
+		var insufficientFunds = false;
 		foreach (var id in group.Sources.Where(x => !x.Retired).Select(x => x.CharacterId).Distinct())
 		{
 			if (busy.Contains(id) || world.NPCs.Get(id) is not { } actor || !Autonomous(actor) ||
@@ -74,18 +67,32 @@ internal static partial class WageService
 			    world.Clans.Get(x.ClanId) is not { } clan || HasInterest(clan))) continue;
 
 			var account = CurrentAccount(world, group, id, now);
-			if (account.Frozen || account.LastPurchase.Length > 0 && Date(world, account.LastPurchase).Date >= now.Date)
+			if (account.Frozen) continue;
+			if (account.LastPurchase.Length > 0 && Date(world, account.LastPurchase).Date >= now.Date)
+			{
+				dailyLimit = true;
 				continue;
+			}
 			var wait = account.LastByLine.TryGetValue(line.MerchandiseId, out var previous)
 				? now.Date.SignedDaysDifference(Date(world, previous).Date) : int.MaxValue;
-			if (wait < buyer.Gap) continue;
+			if (wait < choice.PersonalDays)
+			{
+				personalLimit = true;
+				continue;
+			}
 			var overdue = desks.Any(x => Book(world, group, x.ClanId).Claims.Any(c =>
 				c.CharacterId == id && Date(world, c.CollectAfter) <= now));
 			var allowance = WagePolicy.Floor(group.Rate(id) * group.LocalPercent / 100M, unit);
 			var after = WagePolicy.Buy(account, VirtualCashLedger.Balance(account, shop.Currency),
-				quote.Price, allowance, overdue, line.Essential);
+				quote.Price, allowance, overdue, line.Essential, line == buyer.Line && quote.Price <= buyer.Limit && wait >= buyer.Gap);
 			if (after != null) options.Add(new Buyer(actor, after, wait));
+			else insufficientFunds = true;
 		}
+		reason = insufficientFunds ? "No eligible household could cover this purchase."
+			: personalLimit ? "Personal interval has not elapsed."
+			: dailyLimit ? "Eligible buyers have already shopped today."
+			: busy.Count > 0 ? "No eligible buyer after allowing for staples."
+			: "No eligible household.";
 		return options.OrderByDescending(x => x.Wait).ThenBy(x => x.Actor.Id <= last).ThenBy(x => x.Actor.Id).FirstOrDefault();
 	}
 
@@ -126,12 +133,10 @@ internal static partial class WageService
 		var busy = new HashSet<long>();
 		foreach (var staple in DueStaples(world, group, now))
 		{
-			if (!ValidPair(world, group, staple) || staple.Line is not { Essential: true } line ||
-			    world.Shops.Get(line.ShopId) is not Shop shop ||
-			    shop.HouseholdQuote(line, staple.Limit, out _) is not { } quote) continue;
+			if (!ValidPair(world, group, staple) || staple.Line is not { Essential: true }) continue;
 			var last = CivilRegistry.For(world).Get<Cursor>(group.ZoneId, "WageCursor", Key(staple.Id));
-			var selected = Choose(world, group, now, staple, shop, quote, last?.CharacterId ?? 0, busy);
-			if (selected != null) busy.Add(selected.Actor.Id);
+			var selected = FindPurchase(world, group, staple, now, last?.CharacterId ?? 0, busy, null);
+			if (selected != null) busy.Add(selected.Customer.Actor.Id);
 		}
 		return busy;
 	}
@@ -165,31 +170,36 @@ internal static partial class WageService
 
 		return Atomic(world, group.ZoneId, $"visit:{shopper.Id}", () =>
 		{
-			string Finish(long owner, string detail, decimal amount = 0, decimal tax = 0, long sale = 0)
+			var offers = new List<WageOffer>();
+			string Finish(long owner, string detail, decimal amount = 0, decimal tax = 0, long sale = 0, long? purchased = null)
 			{
+				if (shopper.Choices.Count > 0)
+					foreach (var offer in offers.Where(x => x.Result != "Selected"))
+						detail += $" #{offer.Line} {offer.Result}";
 				Receipt(world, group.ZoneId, key, new WageReceipt(group.Id, owner, shopper.Slot,
 					owner > 0 ? "Purchase" : "Skipped", shopper.Id, amount, Tax: tax, Reference: sale,
-					Line: shopper.Line?.MerchandiseId ?? 0, Detail: detail));
+					Line: purchased ?? shopper.Line?.MerchandiseId ?? 0, Detail: detail,
+					Offers: shopper.Choices.Count == 0 ? null : offers.ToArray()));
 				records.Put(group.ZoneId, "WageCursor", Key(shopper.Id),
 					new Cursor(owner > 0 ? owner : cursor?.CharacterId ?? 0, shopper.Slot));
 				return detail;
 			}
 
-			if (!ValidPair(world, group, shopper) || shopper.Line is not { } line ||
-			    world.Shops.Get(line.ShopId) is not Shop shop) return Finish(0, "Check the shop, market and schedule.");
-			if (!line.Essential && PopulationShoppingPolicy.DiscretionaryUnits(1, shopper.Stress, shopper.Roll) == 0)
+			if (!ValidPair(world, group, shopper) || shopper.Line is not { } original)
+				return Finish(0, "Check the shop, market and schedule.");
+			if (!original.Essential && PopulationShoppingPolicy.DiscretionaryUnits(1, shopper.Stress, shopper.Roll) == 0)
 				return Finish(0, "Stress left no discretionary allowance.");
-			var quote = shop.HouseholdQuote(line, shopper.Limit, out var reason);
-			if (quote == null) return Finish(0, reason);
-
-			var chosen = Choose(world, group, now, shopper, shop, quote, cursor?.CharacterId ?? 0,
-				shopper.Staple ? [] : PriorityBuyers(world, group, now));
-			if (chosen == null) return Finish(0, "No eligible household could cover this purchase.");
+			var order = FindPurchase(world, group, shopper, now, cursor?.CharacterId ?? 0,
+				shopper.Staple ? [] : PriorityBuyers(world, group, now), offers);
+			if (order == null) return Finish(0, shopper.Choices.Count == 0 && offers.Count == 1
+				? offers[0].Result : "No approved choice was available.");
+			var (choice, shop, quote, chosen) = order;
+			var line = shopper.RetailLine(choice);
 			var (actor, after, _) = chosen;
 			if (!VirtualCashLedger.Debit(after, zone.Currency, quote.Price, null, shop, "WageShop",
 				    "Household purchase", null, now, out var error, shopper, key))
 				throw new InvalidOperationException(error);
-			var sale = shop.SellToHousehold(line, shopper.Limit, quote, actor);
+			var sale = shop.SellToHousehold(line, choice.Limit, quote, actor, payIntoTill: shopper.Choices.Count > 0);
 			if (sale <= 0) throw new InvalidOperationException("The shop has no sale record.");
 			Save(world, after with
 			{
@@ -198,7 +208,7 @@ internal static partial class WageService
 			});
 			var description = line.Weight is { } weight ? $"{weight} base weight units" : "one item";
 			return Finish(actor.Id, $"Household #{actor.Id} bought {description} of {quote.Line.Name} at {shop.Name} from stock #{quote.Item.Id}, sale #{sale}.",
-				quote.Price, quote.Tax, sale);
+				quote.Price, quote.Tax, sale, line.MerchandiseId);
 		});
 	}
 }

@@ -1,7 +1,9 @@
 #nullable enable
 using MySql.Data.MySqlClient;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace MudSharp.Database;
 
@@ -25,9 +27,75 @@ public sealed class MySqlDatabaseBackupService : IDatabaseBackupService
         connection.Open();
         backup.ExportInfo.AddCreateDatabase = true;
         backup.ExportInfo.AddDropDatabase = true;
-        backup.ExportToFile(destination);
-        return destination;
-    }
+		// A custom SELECT list also filters the tables exported by MySqlBackup.NET.
+		// Include every base table and verify the provider discovered the same set.
+		var queries = BuildExportQueries(ReadBackupColumns(connection));
+		backup.ExportInfo.TablesToBeExportedDic = queries;
+		var pending = $"{destination}.{Guid.NewGuid():N}.tmp";
+		try
+		{
+			backup.ExportToFile(pending);
+			if (backup.Database.Tables.Count != queries.Count ||
+			    backup.Database.Tables.Any(table => !queries.ContainsKey(table.Name)))
+			{
+				throw new InvalidOperationException("The database table list changed during backup. Retry the backup.");
+			}
+
+			File.Move(pending, destination, overwrite: true);
+			return destination;
+		}
+		finally
+		{
+			File.Delete(pending);
+		}
+	}
+
+	private static IEnumerable<(string Table, string Column, string DataType)> ReadBackupColumns(MySqlConnection connection)
+	{
+		using var command = connection.CreateCommand();
+		command.CommandText = """
+			SELECT c.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE
+			FROM INFORMATION_SCHEMA.COLUMNS c
+			JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME
+			WHERE c.TABLE_SCHEMA = DATABASE() AND t.TABLE_TYPE = 'BASE TABLE'
+			  AND c.EXTRA NOT LIKE '%INVISIBLE%'
+			ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION
+			""";
+		using var reader = command.ExecuteReader();
+		while (reader.Read())
+		{
+			yield return (reader.GetString(0), reader.GetString(1), reader.GetString(2));
+		}
+	}
+
+	internal static Dictionary<string, string> BuildExportQueries(
+		IEnumerable<(string Table, string Column, string DataType)> columns)
+	{
+		static bool IsDecimal(string type) => type.Equals("decimal", StringComparison.OrdinalIgnoreCase);
+		static string Quote(string name) => $"`{QueryExpress.EscapeIdentifier(name)}`";
+
+		// The connector can round or overflow before the backup writer sees a CLR decimal.
+		// Ask MySQL for exact text under the original column name. SQL NULL stays NULL.
+		var queries = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var table in columns.GroupBy(column => column.Table, StringComparer.Ordinal))
+		{
+			var selection = "*";
+			if (table.Any(column => IsDecimal(column.DataType)))
+			{
+				selection = string.Join(", ", table.Select(column =>
+				{
+					var name = Quote(column.Column);
+					return IsDecimal(column.DataType)
+						? $"CAST({name} AS CHAR) AS {name}"
+						: name;
+				}));
+			}
+
+			queries.Add(table.Key, $"SELECT {selection} FROM {Quote(table.Key)};");
+		}
+
+		return queries;
+	}
 
 	public void RestoreBackup(string connectionString, string backupFilePath)
 	{

@@ -29,6 +29,7 @@ public sealed partial class ReleaseStore
 	private readonly ReleaseProductCatalogue _products;
 	private readonly ILogger<ReleaseStore> _logger;
 	private readonly Func<string, long> _availableFreeSpace;
+	private readonly Action<string, bool> _deleteCopies;
 	private readonly bool _initialised;
 	private readonly ConcurrentDictionary<string, UploadLock> _locks = new(StringComparer.Ordinal);
 	private readonly SemaphoreSlim _releaseMutationLock = new(1, 1);
@@ -51,12 +52,14 @@ public sealed partial class ReleaseStore
 		IOptions<FutureMudWebOptions> options,
 		ReleaseProductCatalogue products,
 		ILogger<ReleaseStore> logger,
-		Func<string, long> availableFreeSpace)
+		Func<string, long> availableFreeSpace,
+		Action<string, bool>? deleteCopies = null)
 	{
 		_options = options.Value;
 		_products = products;
 		_logger = logger;
 		_availableFreeSpace = availableFreeSpace;
+		_deleteCopies = deleteCopies ?? Directory.Delete;
 		try
 		{
 			Directory.CreateDirectory(StagingRoot);
@@ -426,7 +429,6 @@ public sealed partial class ReleaseStore
 				if (Directory.Exists(live))
 				{
 					Directory.Move(live, previous);
-					Directory.SetLastWriteTimeUtc(previous, DateTime.UtcNow);
 				}
 				Directory.Move(candidate, live);
 
@@ -476,6 +478,7 @@ public sealed partial class ReleaseStore
 				throw;
 			}
 
+			PruneCommittedCopies(journal);
 			_logger.LogInformation(
 				"Publishing draft {UploadId} promoted as {Product} {Version}.",
 				SanitiseLogValue(uploadId),
@@ -546,12 +549,18 @@ public sealed partial class ReleaseStore
 
 	public void Cleanup(DateTimeOffset now)
 	{
-		if (!_releaseMutationLock.Wait(0))
+		if (!_initialised || !_releaseMutationLock.Wait(0))
 		{
 			return;
 		}
 		try
 		{
+			// A failed recovery can still need every copy, including the upload metadata.
+			if (File.Exists(PromotionJournalPath))
+			{
+				return;
+			}
+
 			foreach (var directory in Directory.EnumerateDirectories(StagingRoot))
 			{
 				var uploadId = Path.GetFileName(directory);
@@ -572,7 +581,11 @@ public sealed partial class ReleaseStore
 						: Directory.GetLastWriteTimeUtc(directory);
 					if (now - lastActivity > _options.DraftLifetime)
 					{
-						Directory.Delete(directory, true);
+						TryDeleteCopies(directory);
+					}
+					else if (File.Exists(metadata) && Directory.Exists(GetChunksPath(uploadId)))
+					{
+						PrunePromotedChunks(metadata, uploadId);
 					}
 				}
 				finally
@@ -582,15 +595,62 @@ public sealed partial class ReleaseStore
 			}
 			foreach (var directory in Directory.EnumerateDirectories(PreviousRoot))
 			{
-				if (now - Directory.GetLastWriteTimeUtc(directory) > _options.PreviousReleaseLifetime)
+				if (File.Exists(Path.Combine(LiveRoot, Path.GetFileName(directory), "release.json")))
 				{
-					Directory.Delete(directory, true);
+					TryDeleteCopies(directory);
 				}
+			}
+			if (File.Exists(Path.Combine(DocumentationRoot, "catalogue.json")))
+			{
+				TryDeleteCopies($"{DocumentationRoot}.previous");
 			}
 		}
 		finally
 		{
 			_releaseMutationLock.Release();
+		}
+	}
+
+	private void PrunePromotedChunks(string metadata, string uploadId)
+	{
+		try
+		{
+			using var stream = File.OpenRead(metadata);
+			var staged = JsonSerializer.Deserialize<StagedRelease>(stream, _jsonOptions);
+			if (staged is { Status: "promoted" } && staged.UploadId == uploadId)
+			{
+				TryDeleteCopies(GetChunksPath(uploadId));
+			}
+		}
+		catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+		{
+			_logger.LogWarning(exception, "Skipping unreadable publishing draft {UploadId} during cleanup.", SanitiseLogValue(uploadId));
+		}
+	}
+
+	private void PruneCommittedCopies(PromotionJournal journal)
+	{
+		// Only called after the journal has been removed. Keep the status receipt for publisher retries.
+		TryDeleteCopies(GetChunksPath(journal.UploadId));
+		TryDeleteCopies(Path.Combine(PreviousRoot, journal.Product));
+		if (journal.HasDocumentation)
+		{
+			TryDeleteCopies($"{DocumentationRoot}.previous");
+		}
+	}
+
+	private void TryDeleteCopies(string directory)
+	{
+		try
+		{
+			if (Directory.Exists(directory))
+			{
+				_deleteCopies(directory, true);
+			}
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			_logger.LogWarning(exception, "Release cleanup will retry removing {Directory}.", directory);
 		}
 	}
 
@@ -788,6 +848,7 @@ public sealed partial class ReleaseStore
 			WriteStagedReleaseSynchronously(staged);
 		}
 		File.Delete(PromotionJournalPath);
+		PruneCommittedCopies(journal);
 	}
 
 	private StagedRelease RequirePromotionDraft(PromotionJournal journal)

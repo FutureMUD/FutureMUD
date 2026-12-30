@@ -24,6 +24,54 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class SeederRepeatabilityHelperTests
 {
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void EnsureProg_ReloadedSignature_ReconcilesParametersByIndex(bool lazyLoading)
+	{
+		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseInMemoryDatabase(Guid.NewGuid().ToString())
+			.UseLazyLoadingProxies(lazyLoading)
+			.Options;
+		static FutureProg Seed(FuturemudDatabaseContext context, params (ProgVariableTypes Type, string Name)[] parameters)
+			=> SeederRepeatabilityHelper.EnsureProg(context, "FixtureProg", "Tests", "Repeatability",
+				ProgVariableTypes.Boolean, "Fixture", "return true", true, false,
+				MudSharp.FutureProg.FutureProgStaticType.NotStatic, parameters);
+
+		long id;
+		using (var initial = new FuturemudDatabaseContext(options))
+		{
+			var prog = Seed(initial, (ProgVariableTypes.Number, "amount"), (ProgVariableTypes.Text, "note"));
+			initial.SaveChanges();
+			id = prog.Id;
+		}
+
+		using (var rerun = new FuturemudDatabaseContext(options))
+		{
+			Assert.AreEqual(id, Seed(rerun, (ProgVariableTypes.Character, "actor")).Id);
+			rerun.SaveChanges();
+		}
+
+		using (var reader = new FuturemudDatabaseContext(options))
+		{
+			var parameter = reader.FutureProgsParameters.Single();
+			Assert.AreEqual(id, parameter.FutureProgId);
+			Assert.AreEqual(0, parameter.ParameterIndex);
+			Assert.AreEqual("actor", parameter.ParameterName);
+			Assert.AreEqual(ProgVariableTypes.Character, (ProgVariableTypes)parameter.ParameterType);
+		}
+
+		using (var clear = new FuturemudDatabaseContext(options))
+		{
+			Seed(clear);
+			clear.SaveChanges();
+		}
+
+		using var final = new FuturemudDatabaseContext(options);
+		Assert.IsFalse(final.FutureProgsParameters.Any());
+		Assert.AreEqual(id, final.FutureProgs.Single().Id);
+	}
+
     private sealed class WitnessProfileGuardContext : FuturemudDatabaseContext
     {
         public WitnessProfileGuardContext(DbContextOptions<FuturemudDatabaseContext> options)

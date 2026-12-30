@@ -362,7 +362,9 @@ public class UsefulSeederAiPackageTests
     }
 
     [TestMethod]
-    public void SeedAIExamplesForTesting_RerunRestoresMissingExamplesWithoutDuplicates()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SeedAIExamplesForTesting_RerunRestoresMissingExamplesWithoutDuplicates(bool clearTracker)
     {
         using var context = BuildContext();
         SeedAiPrerequisites(context);
@@ -378,6 +380,10 @@ public class UsefulSeederAiPackageTests
         context.ArtificialIntelligences.Remove(missingAi);
         context.FutureProgs.Remove(missingProg);
         context.SaveChanges();
+        if (clearTracker)
+        {
+            context.ChangeTracker.Clear();
+        }
 
         seeder.SeedAIExamplesForTesting(context);
         context.ChangeTracker.Clear();

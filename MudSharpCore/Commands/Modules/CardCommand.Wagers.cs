@@ -57,6 +57,7 @@ internal sealed partial class CardCommand
 			return;
 		}
 
+		Require(!game.Demonstration, "Demonstrations use practice counters only.");
 		Require(Dealer && game.Phase == PracticePhase.Forming, "Only the dealer can change the terms before play.");
 		var edit = _session.Edit();
 		if (Match(input, "house"))

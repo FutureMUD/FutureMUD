@@ -259,6 +259,11 @@ internal sealed partial class CardSession
 				var edit = Edit();
 				edit.Layout.Seats[edit.Layout.Seats.IndexOf(seat)] =
 					seat with { ReservedUntil = connected ? null : now.AddSeconds(grace) };
+				if (!connected && edit.Layout.Game is { Phase: PracticePhase.Forming } forming)
+				{
+					forming.SetRoster(edit.Layout);
+				}
+
 				if (connected && edit.Layout.Game is { InProgress: true } game && game.Awaiting(seat.Number))
 				{
 					game.ResetClock(now);

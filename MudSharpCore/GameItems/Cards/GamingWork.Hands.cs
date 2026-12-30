@@ -28,7 +28,7 @@ internal static partial class GamingWork
 		CardSession session, bool check)
 	{
 		if (session.Table.Surface != place.SurfaceId || !Current(host, place, work) ||
-		    session.Table.Game is not { Phase: PracticePhase.Forming } game || game.Stake?.Illicit == true ||
+		    session.Table.Game is not { Phase: PracticePhase.Forming, Demonstration: false } game || game.Stake?.Illicit == true ||
 		    !Together(session, host, guest) ||
 		    game.Stake is not null && (work.Lesson || session.Seat(host) is not null) ||
 		    check && !session.EquipmentReady(game))
@@ -76,6 +76,7 @@ internal static partial class GamingWork
 	internal static bool NeedsNewCheck(CardTable before, CardTable after, bool close, bool timedOut) =>
 		before.Surface != 0 && before.Game is { Phase: not PracticePhase.Finished } game &&
 		(close || timedOut || after.Game?.Round != game.Round || after.Game.Stake != game.Stake ||
+		 after.Game.Handling != game.Handling || before.ByInvitation != after.ByInvitation ||
 		 !before.Seats.Select(s => (s.Number, s.Actor, s.Body))
 			 .SequenceEqual(after.Seats.Select(s => (s.Number, s.Actor, s.Body))));
 
@@ -128,6 +129,7 @@ internal static partial class GamingWork
 	// abandoning a layout do not call this path. The receipt shares the physical hand's commit.
 	internal static Action<FuturemudDatabaseContext>? Evidence(CardSession session, PracticeGame game)
 	{
+		if (game.Demonstration) return null;
 		var surface = session.Table.Surface;
 		if (surface == 0 || game.Phase != PracticePhase.Finished || game.Stake?.Illicit == true ||
 		    AtTable(surface) is not { } work || !CanRecord(work, surface, game.Round.ToString("N"), game.Result) ||

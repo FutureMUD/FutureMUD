@@ -29,7 +29,10 @@ internal sealed partial class CardCommand
 		var index = 0;
 		foreach (var card in Hand.Cards)
 		{
-			output.AppendLine($"  {(++index).ToString("N0", _actor).ColourValue()}. {_session.Card(card.Id).Front}");
+			var held = _session.Card(card.Id);
+			CardSession.RememberBack(_actor, held);
+			output.AppendLine($"  {(++index).ToString("N0", _actor).ColourValue()}. {held.Front}" +
+			                  (held.Mark.Length == 0 ? "" : $" — {held.Mark}"));
 		}
 
 		if (Table.Game is { Phase: PracticePhase.Choosing } game)

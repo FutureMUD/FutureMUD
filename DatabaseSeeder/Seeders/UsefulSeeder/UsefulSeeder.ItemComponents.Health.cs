@@ -1949,6 +1949,8 @@ public partial class UsefulSeeder
             ]);
         CreateDice(ref nextId, "Dice_Triple_d6", "A set of three independently rolled six-sided dice.",
             [("1", 1.0), ("2", 1.0), ("3", 1.0), ("4", 1.0), ("5", 1.0), ("6", 1.0)], 3);
+        CreateDice(ref nextId, "Dice_WeightedTriple_d6", "All three dice in this set tend towards fours.",
+            [("1", 1.0), ("2", 1.0), ("3", 1.0), ("4", 1.5), ("5", 1.0), ("6", 1.0)], 3);
         context.SaveChanges();
 
         #endregion

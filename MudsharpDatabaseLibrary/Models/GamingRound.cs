@@ -7,6 +7,7 @@ namespace MudSharp.Models;
 /// <summary>Immutable funding facts. Authorisation and equipment may change after play.</summary>
 public class GamingRound
 {
+	public string? Handling { get; set; }
 	public string RoundKey { get; set; } = string.Empty;
 	public string SittingKey { get; set; } = string.Empty;
 	public long RoomId { get; set; }

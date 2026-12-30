@@ -7,10 +7,29 @@ namespace MudSharp.GameItems.Cards;
 
 /// <summary>The decision boundary. Never pass a session, another seat's hand, the shoe or the pending cast.</summary>
 internal sealed record GameView(TableGameRules Rules, IReadOnlyList<PlayingCardFace> Hand,
-	int Opponents, bool FacingBet, int PreviousBets, int PreviousHands);
+	int Opponents, bool FacingBet, int PreviousBets, int PreviousHands,
+	IReadOnlyList<PlayingCardFace>? Remembered = null);
 
 internal static class GameStrategy
 {
+	// These policies consume observations only. A dispute is friction, never proof of a trick.
+	internal static bool Attentive(int observedStrength, GamePlayerProfile profile) =>
+		observedStrength + (profile.Suspicion - 50) / 2 >= 40;
+
+	internal static bool Concerned(int observedStrength, GamePlayerProfile profile) =>
+		observedStrength + (profile.Suspicion - 50) / 2 >= 60;
+
+	internal static bool Avoid(int observedStrength, int refusalRoll, GamePlayerProfile profile) =>
+		Concerned(observedStrength, profile) && refusalRoll < profile.RefusalChance;
+
+	internal static bool Attempt(GamePlayerProfile profile, bool stakes, bool challenged, Func<int, int> draw)
+	{
+		var chance = profile.TrickChance;
+		if (stakes) chance = chance * (50 + profile.Risk / 2) / 100;
+		if (challenged) chance = chance * profile.Risk / 100;
+		return chance > 0 && draw(100) < chance;
+	}
+
 	internal static int Call(TableGameRules rules, GamePlayerProfile profile, Func<int, int> draw)
 	{
 		// The most frequent sums of identical fair dice are the middle one or two totals.
@@ -61,6 +80,21 @@ internal static class GameStrategy
 		if (skilled)
 		{
 			confidence -= Math.Min(24, 6 * (view.Opponents - 1));
+			if (view.Remembered is { Count: > 0 } remembered)
+			{
+				// A glimpse may have gone stale. Treat its rank as weak evidence of strength.
+				var rules = view.Rules;
+				var values = rules.Ranks.ToDictionary(r => r.Name, r => r.Points);
+				var min = values.Values.Min();
+				var max = values.Values.Max();
+				var known = remembered.Where(f => values.ContainsKey(f.Rank)).ToArray();
+				if (max > min && known.Length > 0)
+				{
+					var signal = known.Average(f => (double)(values[f.Rank] - min) / (max - min) - 0.5);
+					if (rules.Scoring == TableGameScoring.LowTotal) signal = -signal;
+					confidence -= 12 * signal * Math.Min(known.Length, rules.HandSize) / rules.HandSize;
+				}
+			}
 			if (view.FacingBet && view.PreviousHands >= 3)
 			{
 				confidence += 24.0 * view.PreviousBets / view.PreviousHands - 12;

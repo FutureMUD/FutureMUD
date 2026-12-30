@@ -2820,8 +2820,38 @@
         "Component Type":  "GameRules"
     },
     {
+        "Component Name":  "GameRules_GuestCastZara",
+        "Component Description":  "Zara with a guest caster and fair equipment.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_HandledFlusso",
+        "Component Description":  "Flusso with supervised physical handling and a cut.",
+        "Component Type":  "GameRules"
+    },
+    {
         "Component Name":  "GameRules_LastCup",
         "Component Description":  "The Last Cup, a two-player high-card game for practice counters.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_ObservedFlusso",
+        "Component Description":  "Flusso with glimpses and close observation.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_UnverifiedZara",
+        "Component Description":  "Zara with a neutral cast and no guarantee of fair equipment.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_WatchingFlusso",
+        "Component Description":  "Practice seeing one of three cards without wagering.",
+        "Component Type":  "GameRules"
+    },
+    {
+        "Component Name":  "GameRules_WatchingTheLastCup",
+        "Component Description":  "A voluntary one-card exercise in watching the deal.",
         "Component Type":  "GameRules"
     },
     {

@@ -28,6 +28,7 @@ internal sealed class CardPackState(Guid printing, IEnumerable<PlayingCard> card
 	internal List<PlayingCard> Cards { get; } = [.. cards];
 	internal long HostItemId { get; set; }
 	internal long ReturnTo { get; set; }
+	internal bool Review { get; set; }
 	internal Guid? Reservation { get; set; }
 	internal CardTable? Table { get; set; }
 
@@ -47,6 +48,7 @@ internal sealed class CardPackState(Guid printing, IEnumerable<PlayingCard> card
 	{
 		HostItemId = HostItemId,
 		ReturnTo = ReturnTo,
+		Review = Review,
 		Reservation = Reservation,
 		Table = Table?.Copy()
 	};
@@ -59,6 +61,7 @@ internal sealed class CardPackState(Guid printing, IEnumerable<PlayingCard> card
 	}
 
 	internal string Save() => new XElement("Definition", new XAttribute("printing", Printing),
+		Review ? new XAttribute("review", true) : null,
 		ReturnTo == 0 ? null : new XAttribute("returnTo", ReturnTo),
 		Reservation is null ? null : new XAttribute("area", Reservation.Value),
 		Reservation is null ? null : new XAttribute("host", HostItemId),
@@ -70,6 +73,7 @@ internal sealed class CardPackState(Guid printing, IEnumerable<PlayingCard> card
 		var state = new CardPackState((Guid)root.Attribute("printing")!, root.Elements("Card").Select(PlayingCard.Load))
 		{
 			HostItemId = (long?)root.Attribute("host") ?? 0,
+			Review = (bool?)root.Attribute("review") ?? false,
 			ReturnTo = (long?)root.Attribute("returnTo") ?? 0,
 			Reservation = (Guid?)root.Attribute("area"),
 			Table = root.Element("Table") is { } table ? CardTable.Load(table) : null

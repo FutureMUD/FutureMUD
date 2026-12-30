@@ -37,6 +37,7 @@ public sealed class GamePlayerAI : ArtificialIntelligenceBase, IGamePlayerAI
 
 	internal bool Accepts(ICharacter npc, ICharacter opponent, PracticeGame game) =>
 		Active(npc) == this && Profile.Allows(game.Definition) && opponent.IsPlayerCharacter &&
+		!CardSession.NpcAvoids(npc, opponent, Profile) &&
 		npc.ColocatedWith(opponent) && opponent.State.IsAble() && npc.CanSee(opponent) &&
 		(game.Stake is null || Profile.WillWager(game.Stake.Currency, game.Stake.Unit, game.Stake.Illicit)) &&
 		(Profile.WillPlay == 0 || Gameworld.FutureProgs.Get(Profile.WillPlay)?.ExecuteBool(npc, opponent,
@@ -89,6 +90,9 @@ public sealed class GamePlayerAI : ArtificialIntelligenceBase, IGamePlayerAI
 	#3will <prog|none>#0 tests (NPC, player, game name, stake per counter) -> boolean
 	#3reaction <prog|none>#0 calls (NPC, player, public action) -> void
 	#3purse <currency> <unit cap> <loss limit> <keep> <minutes>#0 uses base units and a rolling loss window
+	#3tricks none|glimpse|mark|switch|favour ...#0 sets preferred tricks in order
+	#3trickchance|risk|focus|suspicion|challenge|refusal <0-100>#0 sets conduct and reactions
+	#3memory <1-1440>#0 sets how many real minutes a concern is remembered
 	#3purse none#0 permits only practice. The NPC must hold its own real coins.";
 
 	public override string Show(ICharacter actor)
@@ -101,6 +105,8 @@ public sealed class GamePlayerAI : ArtificialIntelligenceBase, IGamePlayerAI
 		output.AppendLine($"Unlicensed guest {p.Illicit.ToColouredString()}, reporting {p.Report.DescribeEnum().ColourName()}");
 		output.AppendLine($"Delay {TimeSpan.FromSeconds(p.Delay).Describe(actor)}, patience {TimeSpan.FromSeconds(p.Patience).Describe(actor)}, hands {N(p.Rounds)}");
 		output.AppendLine($"Games {(p.Games.Length == 0 ? "all" : p.Games.Select(x => N(x)).ListToString())}, willingness prog {N(p.WillPlay)}, reaction prog {N(p.Reaction)}");
+		output.AppendLine($"Tricks {(p.PreferredTricks.Length == 0 ? "none" : p.PreferredTricks.Select(x => x.DescribeEnum()).ListToString())}, chance {N(p.TrickChance)}, risk {N(p.Risk)}");
+		output.AppendLine($"Focus {N(p.FocusChance)}, suspicion {N(p.Suspicion)}, challenge {N(p.ChallengeChance)}, refusal {N(p.RefusalChance)}, memory {TimeSpan.FromMinutes(p.MemoryMinutes).Describe(actor)}");
 		output.Append(p.Currency == 0 ? "Practice only." :
 			$"Currency #{N(p.Currency)}, unit cap {N(p.UnitLimit)}, keep {N(p.Keep)}, loss limit {N(p.LossLimit)} per {TimeSpan.FromMinutes(p.PeriodMinutes).Describe(actor)} (base units).");
 		return output.ToString();
@@ -178,6 +184,39 @@ public sealed class GamePlayerAI : ArtificialIntelligenceBase, IGamePlayerAI
 
 				p = will ? p with { WillPlay = progId } : p with { Reaction = progId };
 				command = new StringStack("");
+				break;
+			case "tricks":
+				if (command.IsFinished) return Invalid();
+				var tricks = new List<GameTrick>();
+				if (command.PeekSpeech().EqualTo("none"))
+				{
+					command.PopSpeech();
+				}
+				else
+				{
+					while (!command.IsFinished)
+					{
+						if (!Enum.TryParse<GameTrick>(command.PopSpeech(), true, out var trick) ||
+						    !GamePlayerProfile.SupportedTrick(trick)) return Invalid();
+						tricks.Add(trick);
+					}
+				}
+
+				p = p with { PreferredTricks = tricks.ToArray() };
+				break;
+			case "trickchance": case "risk": case "focus": case "suspicion":
+			case "challenge": case "refusal": case "memory":
+				if (!int.TryParse(command.PopSpeech(), out var conduct)) return Invalid();
+				p = verb switch
+				{
+					"trickchance" => p with { TrickChance = conduct },
+					"risk" => p with { Risk = conduct },
+					"focus" => p with { FocusChance = conduct },
+					"suspicion" => p with { Suspicion = conduct },
+					"challenge" => p with { ChallengeChance = conduct },
+					"refusal" => p with { RefusalChance = conduct },
+					_ => p with { MemoryMinutes = conduct }
+				};
 				break;
 			case "purse":
 				var name = command.PopSpeech();

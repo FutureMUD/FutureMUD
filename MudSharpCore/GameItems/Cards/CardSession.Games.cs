@@ -77,6 +77,18 @@ internal sealed partial class CardSession
 			output.AppendLine(TableGameText.Report(game, mine, Name, id => Card(id).Front, viewer));
 		}
 
+		if (game.Phase == PracticePhase.Forming || !promptOnly)
+		{
+			output.AppendLine(SupervisedPlay.Describe(game.Handling, game.Rules.UsesDice));
+			if (game.Demonstration) output.AppendLine("Voluntary demonstration for counters only. No lesson credit.");
+			if (game.Caster > 0) output.AppendLine($"Seat {game.Caster.ToString("N0", viewer)} takes the cup.");
+			if (game.Handler > 0) output.AppendLine($"Seat {game.Handler.ToString("N0", viewer)} handles the cards." +
+				(game.CutBy > 0 ? " Another player has cut." :
+					mine is { } seat && game.CanCut(seat) ? " Use game cut before confirming." : ""));
+		}
+
+		if (mine is { } number) output.Append(PrivateHandling(viewer, game, number, promptOnly));
+
 		if (game.Stake is not null && (game.Phase == PracticePhase.Forming || !promptOnly))
 		{
 			output.AppendLine(Quote(game, viewer));

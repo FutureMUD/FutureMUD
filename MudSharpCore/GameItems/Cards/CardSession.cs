@@ -84,7 +84,7 @@ internal sealed partial class CardSession
 	private CardTable? Layout => _host is PlayingCardPackGameItemComponent pack ? pack.State.Table : Dice?.Table;
 	internal CardTable Table => Layout!;
 	internal bool EquipmentReady(PracticeGame game) => Intact && TableGameEquipment.Ready(game.Rules, Table,
-		_packs.ToDictionary(x => x.Key, x => x.Value.State));
+		_packs.ToDictionary(x => x.Key, x => x.Value.State), game.Handling);
 	internal bool Current => !_closed && !_broken && !_host.InDoubt && Layout is not null && !_packs.Values.Any(p => p.InDoubt);
 	internal CardSeat? Seat(ICharacter actor) => Current ? Table.Seats.Find(x => x.Matches(actor)) : null;
 	internal ICharacter? Player(int number) => _players.GetValueOrDefault(number);
@@ -110,7 +110,7 @@ internal sealed partial class CardSession
 		(item == Anchor || item.ColocatedWith(Anchor));
 
 	internal bool Intact => Current && _packs.Values.All(x => AtAnchor(x.Parent) && x.Session == this) &&
-		(Dice is null || Dice.Session == this && AtAnchor(Anchor) && Table.Game is { } game && Dice.Supports(game.Rules)) &&
+		(Dice is null || Dice.Session == this && AtAnchor(Anchor) && Table.Game is { } game && Dice.Supports(game.Rules, game.Handling)) &&
 		(_surface is null || AtAnchor(_surface));
 
 	internal static CardSession? Open(ICharacter actor, PlayingCardPackGameItemComponent pack, IGameItem? surface,
@@ -129,7 +129,7 @@ internal sealed partial class CardSession
 		{
 			table.Game = game;
 			table.ByInvitation |= GameLedger.Licence(table, game)?.InvitationOnly == true;
-			game.SetRoster(table);
+			game.ApplyHandling(table, SupervisedPlay.At(table, game));
 			if (!table.AccountsFor(new Dictionary<long, CardPackState> { [pack.Parent.Id] = next }))
 			{
 				return null;
@@ -191,7 +191,8 @@ internal sealed partial class CardSession
 		}
 
 		table.ByInvitation = privateVenue is not null || GameLedger.Licence(table, game)?.InvitationOnly == true;
-		if (dice.InPlay || !dice.Supports(game.Rules) || !table.AccountsFor(new Dictionary<long, CardPackState>()) ||
+		game.ApplyHandling(table, SupervisedPlay.At(table, game));
+		if (dice.InPlay || !dice.Supports(game.Rules, game.Handling) || !table.AccountsFor(new Dictionary<long, CardPackState>()) ||
 		    !CardPersistence.Commit([CardPersistence.Update(dice, table)]))
 		{
 			return null;
@@ -207,7 +208,7 @@ internal sealed partial class CardSession
 		var table = dice.Table!;
 		var surface = table.Surface == 0 ? null : dice.Gameworld.Items.Get(table.Surface);
 		if (table.Dice != dice.Parent.Id || !table.AccountsFor(new Dictionary<long, CardPackState>()) ||
-		    !dice.Supports(table.Game!.Rules) || table.Surface != 0 && surface is null)
+		    !dice.Supports(table.Game!.Rules, table.Game.Handling) || table.Surface != 0 && surface is null)
 		{
 			CardPersistence.Commit([CardPersistence.Update(dice, null)]);
 			return;
@@ -227,7 +228,7 @@ internal sealed partial class CardSession
 
 	internal CardEdit Edit() => new(this, _packs);
 
-	internal sealed class CardEdit
+	internal sealed partial class CardEdit
 	{
 		private readonly CardSession _owner;
 		private readonly CardTable _original;
@@ -257,9 +258,18 @@ internal sealed partial class CardSession
 		internal bool Commit(CardPersistence.Change? loose = null, bool close = false, bool decision = false,
 			bool timedOut = false)
 		{
+			if (!close && Layout.Game is { Phase: PracticePhase.Forming } offer &&
+			    (_original.Game?.Round != offer.Round || _original.Game.Stake != offer.Stake ||
+			     _original.ByInvitation != Layout.ByInvitation))
+			{
+				offer.ApplyHandling(Layout, SupervisedPlay.At(Layout, offer));
+			}
+
 			if (_owner._busy || !_owner.Intact || _owner.Table != _original ||
 			    _addition is not null && (_addition.InPlay || !_owner.AtAnchor(_addition.Parent)) ||
-			    !Layout.AccountsFor(Packs))
+			    !Layout.AccountsFor(Packs) ||
+			    !close && _owner.Dice is { } set && Layout.Game is { } proposed &&
+			    !set.Supports(proposed.Rules, proposed.Handling))
 			{
 				return false;
 			}
@@ -298,6 +308,11 @@ internal sealed partial class CardSession
 				var evidence = GamingWork.NeedsNewCheck(_original, Layout, close, timedOut)
 					? GamingWork.Invalidate(_original)
 					: decision && after is { Phase: PracticePhase.Finished } ? GamingWork.Evidence(_owner, after) : null;
+				if (_attempts.Count > 0)
+				{
+					evidence += WriteAttempts;
+				}
+
 				if (!CardPersistence.Commit(changes, wager, evidence))
 				{
 					return false;
@@ -329,12 +344,14 @@ internal sealed partial class CardSession
 
 				_owner.AfterMove(_original, Layout, close);
 				wager?.Finish();
-				return true;
 			}
 			finally
 			{
 				_owner._busy = false;
 			}
+
+			PublishAttempts();
+			return true;
 		}
 	}
 }

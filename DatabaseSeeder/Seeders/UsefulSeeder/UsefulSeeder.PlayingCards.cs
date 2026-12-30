@@ -23,7 +23,36 @@ public partial class UsefulSeeder
 		         {
 			         ("GameRules_LastCup", "The Last Cup, a two-player high-card game for practice counters.", TableGameRules.LastCup()),
 			         ("GameRules_Flusso", "Flusso, a three-card game scored by the best single suit.", TableGameRules.Flusso()),
-			         ("GameRules_Zara", "Zara, a secret call on the total of three dice.", TableGameRules.Zara())
+			         ("GameRules_Zara", "Zara, a secret call on the total of three dice.", TableGameRules.Zara()),
+			         ("GameRules_WatchingTheLastCup", "A voluntary one-card exercise in watching the deal.",
+				         TableGameRules.LastCup() with
+				         {
+					         Title = "Watching The Last Cup", Demonstration = true, Handling = GameHandling.Observed
+				         }),
+			         ("GameRules_WatchingFlusso", "Practice seeing one of three cards without wagering.",
+				         TableGameRules.Flusso() with
+				         {
+					         Title = "Watching Flusso", Demonstration = true, Handling = GameHandling.Observed
+				         }),
+			         ("GameRules_ObservedFlusso", "Flusso with glimpses and close observation.",
+				         TableGameRules.Flusso() with { Title = "Observed Flusso", Handling = GameHandling.Observed }),
+			         ("GameRules_HandledFlusso", "Flusso with supervised physical handling and a cut.",
+				         TableGameRules.Flusso() with
+				         {
+					         Title = "Handled Flusso",
+					         Handling = new GameHandling(GameSupervision.Handled, GameHandling.Cards, Marked: true, Deal: true)
+				         }),
+			         ("GameRules_GuestCastZara", "Zara with a guest caster and fair equipment.",
+				         TableGameRules.Zara() with
+				         {
+					         Title = "Guest Cast Zara",
+					         Handling = new GameHandling(GameSupervision.Handled, GameTrick.Favour, Cast: true)
+				         }),
+			         ("GameRules_UnverifiedZara", "Zara with a neutral cast and no guarantee of fair equipment.",
+				         TableGameRules.Zara() with
+				         {
+					         Title = "Unverified Zara", Handling = new GameHandling(GameSupervision.Handled, Loaded: true)
+				         })
 		         })
 		{
 			CreateComponent(context, ref nextId, account, now, "GameRules", name, description,

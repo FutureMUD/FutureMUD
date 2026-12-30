@@ -11,7 +11,8 @@ internal sealed partial class PracticeGame
 		var copy = new PracticeGame(Definition, Revision, Rules)
 		{
 			Round = Round, Lead = Lead, Phase = Phase, Deadline = Deadline, Result = Result, Roll = Roll,
-			Stake = Stake, Lender = Lender
+			Stake = Stake, Lender = Lender, Handling = Handling, Handler = Handler, CutBy = CutBy,
+			Inventory = Inventory, Discrepancy = Discrepancy
 		};
 		copy.Players.AddRange(Players.Select(p => p.Copy()));
 		copy.Pending.AddRange(Pending);
@@ -23,10 +24,15 @@ internal sealed partial class PracticeGame
 		new XAttribute("lead", Lead), new XAttribute("phase", Phase), new XAttribute("result", Result),
 		Deadline.HasValue ? new XAttribute("until", Deadline.Value) : null,
 		Lender != 0 ? new XAttribute("lender", Lender) : null, Rules.ToXml(), Stake?.Save(),
+		Handling == GameHandling.Protected ? null : Handling.ToXml(),
+		Handler == 0 ? null : new XElement("Handler", Handler),
+		CutBy == 0 ? null : new XElement("Cut", CutBy),
+		Inventory is null ? null : new XElement("Inventory", Inventory),
+		Discrepancy ? new XElement("Discrepancy") : null,
 		Players.Select(p => new XElement("Player", new XAttribute("seat", p.Number),
 			new XAttribute("ready", p.Ready), new XAttribute("folded", p.Folded), new XAttribute("bet", p.AddedBet),
 			new XAttribute("won", p.Winner), p.Call is null ? null : new XAttribute("call", p.Call),
-			p.Score is null ? null : new XAttribute("score", p.Score), p.Shown.Select(id => new XElement("Show", id)))),
+			p.Score is null ? null : new XAttribute("score", p.Score), p.HandlingState(), p.Shown.Select(id => new XElement("Show", id)))),
 		Pending.Select(n => new XElement("Pending", n)), Roll.Select(n => new XElement("Die", n)));
 
 	internal static PracticeGame Load(XElement element)
@@ -35,6 +41,9 @@ internal sealed partial class PracticeGame
 			TableGameRules.FromXml(element.Element("Definition")!))
 		{
 			Round = (Guid)element.Attribute("round")!, Lead = (int)element.Attribute("lead")!,
+			Handling = GameHandling.Read(element.Element("Handling")), Handler = (int?)element.Element("Handler") ?? 0,
+			CutBy = (int?)element.Element("Cut") ?? 0, Discrepancy = element.Element("Discrepancy") is not null,
+			Inventory = (string?)element.Element("Inventory"),
 			Stake = element.Element("Stake") is { } quote ? StakeTerms.Load(quote) : null,
 			Lender = (long?)element.Attribute("lender") ?? 0,
 			Phase = Enum.Parse<PracticePhase>((string)element.Attribute("phase")!),
@@ -48,6 +57,8 @@ internal sealed partial class PracticeGame
 			Call = (int?)x.Attribute("call"), Score = (int?)x.Attribute("score"),
 			Shown = x.Elements("Show").Select(id => (Guid)id).ToArray()
 		}));
+		foreach (var (player, state) in game.Players.Zip(element.Elements("Player")))
+			player.LoadHandling(state.Element("Handling"));
 		game.Pending.AddRange(element.Elements("Pending").Select(x => (int)x));
 		return game;
 	}
@@ -61,7 +72,7 @@ internal sealed partial class PracticeGame
 		        offer.House is null && (Players.All(x => x.Number != offer.Seat) ||
 		            Phase == PracticePhase.Forming && table.Dealer != offer.Seat)) ||
 		    !Enum.IsDefined(Phase) || !Enum.IsDefined(Result) || Rules.UsesDice != (table.Dice != 0) ||
-		    packs.Count != Rules.Packs || packs.Values.Any(p => !TableGameEquipment.Matches(Rules, p)) ||
+		    packs.Count != Rules.Packs || !HandlingValid(table) || !PhysicalIntegrity(packs) ||
 		    Players.Count > Rules.MaximumPlayers || Players.All(p => p.Number != Lead) ||
 		    Players.Select(p => p.Number).Distinct().Count() != Players.Count ||
 		    !seats.IsSubsetOf(Players.Select(p => p.Number)) ||
@@ -76,7 +87,7 @@ internal sealed partial class PracticeGame
 
 		if (Phase == PracticePhase.Forming)
 		{
-			return Players.Count == seats.Count && TableGameEquipment.Ready(Rules, table, packs) &&
+			return Players.Count == seats.Count && TableGameEquipment.Ready(Rules, table, packs, Handling) &&
 			       Players.All(p => !p.Folded && !p.AddedBet && p.Call is null && !p.Winner && p.Shown.Length == 0);
 		}
 
@@ -129,8 +140,16 @@ internal sealed partial class PracticeGame
 		}
 
 		var available = table.Stock.Cards.Select(x => x.Id).ToHashSet();
-		return Result == PracticeResult.Showdown && Players.Count(p => !p.Folded) > 1 &&
-		       Players.All(p => p.Folded ? p.Shown.Length == 0 && p.Score is null :
-			       p.Shown.Length == Rules.HandSize && p.Score.HasValue && p.Shown.All(available.Remove));
+		var competing = Players.Where(p => !p.Folded).ToList();
+		if (Result != PracticeResult.Showdown || competing.Count < 2 ||
+		    Players.Any(p => p.Folded ? p.Shown.Length != 0 || p.Score is not null :
+			    p.Shown.Length != Rules.HandSize || p.Score is null || !p.Shown.All(available.Remove))) return false;
+
+		// Check the physical cards that were shown, including a replacement from another pack.
+		var faces = packs.Values.SelectMany(pack => pack.Cards).ToDictionary(c => c.Id, c => c.Face);
+		var best = Rules.Scoring == TableGameScoring.LowTotal ? competing.Min(p => p.Score) : competing.Max(p => p.Score);
+		return competing.All(p => p.Winner == (p.Score == best) &&
+				p.Score == TableGameEquipment.Score(Rules, p.Shown.Select(id => faces[id]))) &&
+			Discrepancy == DuplicateShown(Rules, competing.SelectMany(p => p.Shown).Select(id => faces[id]));
 	}
 }

@@ -380,6 +380,8 @@ The syntax for this command is as follows:
 	#3report gaming#0 - recall recent games where you saw someone take stakes
 	#3report gaming <number>#0 - give an account to a local officer in person
 	#3report gaming statements [number]#0 - local officers can review delivered accounts and licence history
+	#3report gaming fraud [number]#0 - recall or report a completed act of gaming fraud
+	#3report gaming fraud statements [number]#0 - local officers can review delivered fraud accounts
  	#3report body <corpse>#0 - report a corpse for morgue collection", AutoHelp.HelpArg)]
     protected static void Report(ICharacter actor, string input)
     {
@@ -387,6 +389,13 @@ The syntax for this command is as follows:
         if (ss.PeekSpeech().EqualTo("gaming"))
         {
             ss.PopSpeech();
+            if (ss.PeekSpeech().EqualTo("fraud"))
+            {
+                ss.PopSpeech();
+                actor.OutputHandler.Send(GamingFraud.Report(actor, ss));
+                return;
+            }
+
             actor.OutputHandler.Send(GamingStatements.Report(actor, ss));
             return;
         }
@@ -499,9 +508,10 @@ The syntax for this command is as follows:
 	#3accuse [<jurisdiction>] <target> list item <item>#0 - list charges that apply with evidence
 	#3accuse [<jurisdiction>] <target> <law> [victim <person>] [item <item>] [reason <statement>]#0
 	#3accuse [<jurisdiction>] <keeper> <law> gaming <statement number> [reason <corroboration>]#0
+	#3accuse [<jurisdiction>] <player> <fraud law> fraud <statement number> victim <person> [reason <corroboration>]#0
 	#3accuse [<jurisdiction>] <keeper> <law> unmanaged reason <account>#0 - only for play outside managed games
 
-Use REPORT GAMING STATEMENTS to review a witnessed wager. Explain how you identified the keeper if the witness only saw a stranger.
+Use REPORT GAMING STATEMENTS to review a witnessed wager. Use REPORT GAMING FRAUD STATEMENTS for completed acts of deception. Specify another funded player as victim for fraud. Explain how you identified the accused if the witness only saw a stranger.
 
 Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify the jurisdiction when you serve more than one here. Identify an item you can target and put any statement last. The court retains a record of the item and statement.", AutoHelp.HelpArg)]
     protected static void Accuse(ICharacter actor, string input)
@@ -583,10 +593,21 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
         string reason = null;
         long? statement = null;
         var unmanaged = false;
+        var fraud = false;
         while (!ss.IsFinished)
         {
             switch (ss.PopForSwitch())
             {
+                case "fraud" when !list && statement is null && !unmanaged:
+                    if (!long.TryParse(ss.PopSpeech(), out var fraudAccount) || fraudAccount <= 0)
+                    {
+                        actor.OutputHandler.Send("Which delivered gaming fraud statement supports this charge?");
+                        return;
+                    }
+
+                    statement = fraudAccount;
+                    fraud = true;
+                    break;
                 case "gaming" when !list && statement is null && !unmanaged:
                     if (!long.TryParse(ss.PopSpeech(), out var account) || account <= 0)
                     {
@@ -648,6 +669,21 @@ Use a law ID, its full name or a unique prefix. Quote names with spaces. Specify
         if (DocumentaryRegistry.Manages(law))
         {
             actor.OutputHandler.Send("Bring financial charges through the complaints desk. See HELP CASEFILE.");
+            return;
+        }
+
+        if (fraud)
+        {
+            if (victim is null || item is not null || statement is not { } fraudId ||
+                !legal.Laws.Contains(law) || !legal.EnforcementZones.Contains(actor.Location.Zone) ||
+                !GamingFraud.TryAccuse(actor, who, victim, law, fraudId, reason))
+            {
+                actor.OutputHandler.Send($"You cannot bring a charge of {law.Name.ColourName()} against {who.HowSeen(actor)} with that evidence.");
+                return;
+            }
+
+            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ accuse|accuses $1=0 of $2.", actor, actor,
+                who, new DummyPerceivable(_ => law.Name))));
             return;
         }
 

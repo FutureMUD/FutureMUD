@@ -11,25 +11,30 @@ internal static class TableGameText
 		rules.MinimumPlayers == rules.MaximumPlayers ? $"{rules.MinimumPlayers.ToString("N0", voyeur)} players" :
 			$"{rules.MinimumPlayers.ToString("N0", voyeur)} to {rules.MaximumPlayers.ToString("N0", voyeur)} players";
 
-	internal static string Equipment(TableGameRules rules, IPerceiver voyeur)
+	internal static string Equipment(TableGameRules rules, IPerceiver voyeur, GameHandling? agreement = null)
 	{
 		if (rules.UsesDice)
 		{
-			return $"one fair set of {rules.Dice.ToString("N0", voyeur)}d{rules.Sides.ToString("N0", voyeur)}";
+			return $"one {((agreement ?? rules.Opportunities).Loaded ? "matching" : "fair")} set of {rules.Dice.ToString("N0", voyeur)}d{rules.Sides.ToString("N0", voyeur)}";
 		}
 
 		var size = (rules.Suits.Count * rules.Ranks.Count).ToString("N0", voyeur);
-		return $"{rules.Packs.ToString("N0", voyeur)} complete {size}-card {(rules.Packs == 1 ? "pack" : "packs")} " +
+		var complete = (agreement ?? rules.Opportunities).Mixed ? "full-size" : "complete";
+		return $"{rules.Packs.ToString("N0", voyeur)} {complete} {size}-card {(rules.Packs == 1 ? "pack" : "packs")} " +
 		       $"({rules.Suits.ListToString()})";
 	}
 
-	internal static string Guide(TableGameRules rules, IPerceiver voyeur)
+	internal static string Guide(TableGameRules rules, IPerceiver voyeur, GameHandling? agreement = null)
 	{
 		string N(int n) => n.ToString("N0", voyeur).ColourValue();
 		var output = new StringBuilder();
-		output.AppendLine($"{rules.Title.ColourName()} for {Seats(rules, voyeur)}. Use {Equipment(rules, voyeur)}.");
+		var handling = agreement ?? rules.Opportunities;
+		output.AppendLine($"{rules.Title.ColourName()} for {Seats(rules, voyeur)}. Use {Equipment(rules, voyeur, handling)}.");
+		output.AppendLine(SupervisedPlay.Describe(handling, rules.UsesDice));
+		if (rules.Demonstration) output.AppendLine("Voluntary demonstration. No stakes, pay or lesson credit.");
 		output.AppendLine($"Each player starts with {N(rules.Allowance)} {(rules.Allowance == 1 ? "counter" : "counters")} and puts in {N(rules.Ante)}. " +
-		                  "Practice counters have no value and reset each round. Coin play requires explicit agreement to the terms.");
+		                  "Practice counters have no value and reset each round." +
+		                  (rules.Demonstration ? "" : " Coin play requires explicit agreement to the terms."));
 		if (rules.UsesDice)
 		{
 			output.AppendLine($"Everyone secretly calls a total from {N(rules.Dice)} to {N(rules.HighestCall)} with " +
@@ -42,7 +47,9 @@ internal static class TableGameText
 		{
 			var direction = rules.Clockwise ? "clockwise" : "anticlockwise";
 			var lead = rules.RotateLead ? "The lead rotates each round." : "The same player leads again if present.";
-			output.AppendLine($"Use complete unmarked packs with their original cards. Each player gets {N(rules.HandSize)} " +
+			if (!handling.Mixed) output.AppendLine("Each pack must start with its own original cards.");
+			if (!handling.Marked) output.AppendLine("Use unmarked cards.");
+			output.AppendLine($"Each player gets {N(rules.HandSize)} " +
 			                  $"private {(rules.HandSize == 1 ? "card" : "cards")}. Play goes {direction}. {lead}");
 			output.AppendLine(rules.Scoring switch
 			{
@@ -66,7 +73,8 @@ internal static class TableGameText
 			                  "A timeout checks if free and folds if facing a bet. Leaving forfeits the hand.");
 		}
 
-		output.Append("Use game ready for practice or game ready <maximum loss> for stakes. A change of players clears all confirmations.");
+		output.Append(rules.Demonstration ? "Use game ready for the demonstration." :
+			"Use game ready for practice or game ready <maximum loss> for stakes. A change of players clears all confirmations.");
 		return output.ToString();
 	}
 

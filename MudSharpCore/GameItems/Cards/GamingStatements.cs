@@ -19,7 +19,7 @@ internal static class GamingStatements
 
 	internal sealed record Charge(string Incident, string Statement, IRoom Location, MudDateTime When, DateTime Utc);
 
-	private static ICharacter? Officer(ICharacter witness, ILegalAuthority court)
+	internal static ICharacter? Officer(ICharacter witness, ILegalAuthority court)
 	{
 		if (!court.EnforcementZones.Contains(witness.Location.Zone)) return null;
 		if (court.GetEnforcementAuthority(witness) is not null) return witness;

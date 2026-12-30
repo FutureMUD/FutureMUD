@@ -204,7 +204,7 @@ You can demonstrate with counters. Stay out of any game for money you supervise.
 			  (game.Stake is null ? "Only practice counters are at stake." : session.Quote(game, viewer)) + " Use game rules for details."
 			: $"{host.HowSeen(viewer, true)} {(viewer == host ? "welcome" : "welcomes")} {guest.HowSeen(viewer)} to the table.");
 		host.OutputHandler.Send(checking
-			? "The equipment matches the published game. Stay here to see the outcome. Use game host status afterwards."
+			? "You checked the count and visible features. This does not certify every face or the balance of the dice. Stay for the outcome, then use game host status."
 			: "Use game host check before the deal.");
 		GamingWork.Notify(place, host, guest, checking ? "check" : "introduce");
 	}

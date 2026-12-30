@@ -33,6 +33,8 @@ internal sealed class GamingEvidence(GamingRound round)
 		round.RoundKey == game.Round.ToString("N") && round.SittingKey == table.Id.ToString("N") &&
 		round.RoomId == table.Room && round.SurfaceId == table.Surface && round.Equipment == Pieces(table) &&
 		round.RulesId == game.Definition && round.Revision == game.Revision &&
+		(round.Handling == SupervisedPlay.Receipt(game) ||
+		 round.Handling is null && game.Handling == Prototypes.GameHandling.Protected) &&
 		round.OperationId == offer.Operation && round.OperationVersion == offer.Version &&
 		round.LawId == offer.Law && round.KeeperId == offer.KeeperId &&
 		round.Terms == terms.Save().ToString(SaveOptions.DisableFormatting) &&
@@ -61,6 +63,7 @@ internal sealed class GamingEvidence(GamingRound round)
 			RoundKey = game.Round.ToString("N"), SittingKey = table.Id.ToString("N"),
 			RoomId = table.Room, SurfaceId = table.Surface, Equipment = Pieces(table),
 			RulesId = game.Definition, Revision = game.Revision, Title = game.Rules.Title,
+			Handling = SupervisedPlay.Receipt(game),
 			LicenceId = terms.Licence, OperationId = unlicensed?.Operation, OperationVersion = unlicensed?.Version,
 			KeeperId = unlicensed?.KeeperId, LawId = unlicensed?.Law, AuthorityId = authority?.Id,
 			Terms = terms.Save().ToString(SaveOptions.DisableFormatting), GameTime = now.GetDateTimeString()

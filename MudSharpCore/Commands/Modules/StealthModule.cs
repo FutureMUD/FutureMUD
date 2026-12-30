@@ -1383,7 +1383,8 @@ The syntax is as follows:
     }
 
     private static StealthDetectionResult ResolveStealthDetection(ICharacter actor, ICharacter victim,
-        IGameItem focusItem, CheckType check, Func<ICharacter, bool> eligibleObserver = null)
+        IGameItem focusItem, CheckType check, Func<ICharacter, bool> eligibleObserver = null,
+        Func<ICharacter, bool> focused = null)
     {
         IPerceivable checkTarget = victim is not null ? victim : focusItem;
         var result = new StealthDetectionResult
@@ -1405,8 +1406,11 @@ The syntax is as follows:
 
         foreach (var observer in observers)
         {
+            var concentrating = focused?.Invoke(observer) == true;
+            var difficulty = observer.Location.SpotDifficulty(observer);
             var observerOutcome = actor.Gameworld.GetCheck(CheckType.SpotStealthCheck)
-                                       .Check(observer, observer.Location.SpotDifficulty(observer), actor);
+                                       .Check(observer, concentrating && difficulty != Difficulty.Impossible
+                                           ? difficulty.StageDown(2) : difficulty, actor);
             var opposed = new OpposedOutcome(result.ActorOutcome.Outcome, observerOutcome.Outcome);
             var notices = opposed.Outcome != OpposedOutcomeDirection.Proponent &&
                           (observerOutcome.IsPass() || result.ActorOutcome.IsFail());
@@ -1416,7 +1420,8 @@ The syntax is as follows:
             }
 
             result.Noticers.Add(observer);
-            if (ClearCardObservation(result.ActorOutcome.Outcome, observerOutcome.Outcome))
+            if (focused is null ? ClearCardObservation(result.ActorOutcome.Outcome, observerOutcome.Outcome) :
+                ClearManagedObservation(result.ActorOutcome.Outcome, observerOutcome.Outcome, concentrating))
             {
                 result.ClearNoticers.Add(observer);
             }

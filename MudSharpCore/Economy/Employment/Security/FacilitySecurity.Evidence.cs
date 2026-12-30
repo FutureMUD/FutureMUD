@@ -1,6 +1,9 @@
 #nullable enable
 
+using MudSharp.Effects;
+using MudSharp.Effects.Interfaces;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Cards;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Models;
@@ -35,19 +38,24 @@ internal sealed partial class FacilitySecurity
 	internal static string? ObservedAct(string? action) => action switch
 	{
 		"out" => "slipping a card out of a hand",
+		"stock" => "slipping a card out of the stock",
 		"in" => "slipping an extra card into a hand",
 		"switch" => "exchanging a card with a concealed one",
 		"mark" => "making a mark on a card back",
+		"shuffle" => "preserving the order of the cards through a false shuffle",
+		"second" => "dealing from beneath the top card",
+		"favour" => "controlling a die as it leaves the cup",
 		_ => null
 	};
 
 	// Only observers selected by the normal line-of-sight and stealth checks reach this point.
 	// A poor view supplies a cue, never a name, a card face or a basis for punishment.
 	internal static void ObserveCards(ICharacter actor, IGameItem pack, IReadOnlyCollection<ICharacter> observers,
-		string? action)
+		string? action, bool alreadyNotified = false)
 	{
 		if (observers.Count == 0 || !Worlds.TryGetValue(actor.Gameworld, out var service) ||
-		    pack.GetItemType<PlayingCardPackGameItemComponent>()?.Session is not { Intact: true } session ||
+		    (pack.GetItemType<PlayingCardPackGameItemComponent>()?.Session ??
+		     pack.GetItemType<DiceGameItemComponent>()?.Session) is not { Intact: true } session ||
 		    session.Table.Surface == 0) return;
 		var act = ObservedAct(action);
 		foreach (var site in service.Local(actor.Location))
@@ -61,11 +69,11 @@ internal sealed partial class FacilitySecurity
 				if (act is null)
 				{
 					if (witness.IsPlayerCharacter)
-						witness.OutputHandler.Send("You could ask for a count when the pack is returned.");
+						witness.OutputHandler.Send("You could ask to examine the equipment after play.");
 					continue;
 				}
 
-				witness.OutputHandler.Send($"You see {actor.HowSeen(witness)} {act}.");
+				if (!alreadyNotified) witness.OutputHandler.Send($"You see {actor.HowSeen(witness)} {act}.");
 				var station = service.DutyOf(witness)?.Post.Name ?? "Keeper";
 				service.Record(site, witness, actor, "Handling", $"{station} observed {act}.");
 				if (!service.Identified(witness, actor)) continue;
@@ -75,6 +83,50 @@ internal sealed partial class FacilitySecurity
 					service.Warn(site, witness, actor, FacilityIncident.ObservedHandling);
 			}
 		}
+	}
+
+	private sealed class TableAttention(ICharacter worker, SecurityPost post, Guid round, ICharacter guest)
+		: Effect(worker), IRemoveOnMovementEffect
+	{
+		internal long Site { get; } = post.Site.Id;
+		internal int Version { get; } = post.Site.Version;
+		internal long Post { get; } = post.Id;
+		internal Guid Round { get; } = round;
+		internal long Guest { get; } = guest.InstanceId;
+		internal long Body { get; } = guest.Body.Id;
+		public bool ShouldRemove() => true;
+		protected override string SpecificEffectType => "TableAttention";
+		public override string Describe(IPerceiver voyeur) => "Watching one person's handling at a table.";
+	}
+
+	internal string Focus(SecuritySite site, ICharacter worker, ICharacter guest)
+	{
+		if (!Free(worker) || !Together(worker, guest) || !worker.CanSee(guest) || worker == guest)
+			return "Choose someone visible at your station.";
+		var post = site.Posts.FirstOrDefault(p => p.SurfaceId is > 0 &&
+			(Is(p, FacilityDuty.Table) || Is(p, FacilityDuty.Keeper)) && Attendant(p) == worker);
+		var session = post is null ? null : CardSession.Nearby(worker, true)
+			.FirstOrDefault(s => s.Table.Surface == post.SurfaceId);
+		// Do not confirm whether the guest is a player or reveal a private seating plan.
+		if (session?.Table.Game is not { Phase: PracticePhase.Forming } game || session.Seat(worker) is not null ||
+		    !CardSession.CanObserve(worker, guest, session.Anchor) || !worker.CanManipulateItem(session.Anchor).Truth)
+			return "You must be on duty beside a table before play begins.";
+		if (worker.EffectsOfType<TableAttention>().Any(e => e.Round == game.Round))
+			return "You are already watching someone for this hand.";
+		worker.RemoveAllEffects(e => e is TableAttention);
+		worker.AddEffect(new TableAttention(worker, post!, game.Round, guest), TimeSpan.FromMinutes(65));
+		return $"You concentrate on {guest.HowSeen(worker)} for this hand.";
+	}
+
+	internal static bool Watching(CardSession session, ICharacter witness, ICharacter actor)
+	{
+		if (session.Table.Surface == 0 || session.Seat(witness) is not null || !Free(witness) ||
+		    !Together(witness, actor) || !Worlds.TryGetValue(actor.Gameworld, out var service)) return false;
+		var focus = witness.EffectsOfType<TableAttention>().FirstOrDefault(x => x.Round == session.Table.Game?.Round);
+		return focus is not null && focus.Guest == actor.InstanceId && focus.Body == actor.Body.Id &&
+			service.Local(witness.Location).Any(site => site.Id == focus.Site && site.Version == focus.Version &&
+				site.Posts.Any(p => p.Id == focus.Post && p.SurfaceId == session.Table.Surface &&
+					(Is(p, FacilityDuty.Table) || Is(p, FacilityDuty.Keeper)) && service.Attendant(p) == witness));
 	}
 
 	internal string Complain(SecuritySite site, ICharacter actor, ICharacter guest, string reason)

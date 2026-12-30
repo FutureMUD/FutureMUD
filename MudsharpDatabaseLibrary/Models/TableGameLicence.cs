@@ -4,6 +4,7 @@ namespace MudSharp.Models;
 
 public class TableGameLicence
 {
+	public string? Handling { get; set; }
 	public long Id { get; set; }
 	public long RoomId { get; set; }
 	public long SurfaceId { get; set; }

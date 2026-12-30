@@ -27,7 +27,7 @@ internal class TakeFunction : BuiltInFunction
             return StatementResult.Error;
         }
 
-        if (ParameterFunctions[0].Result?.GetObject is not IGameItem item)
+        if (ParameterFunctions[0].Result?.GetObject is not IGameItem item || item.IsInProtectedCustody)
         {
             Result = new NullVariable(ProgVariableTypes.Item);
             return StatementResult.Normal;

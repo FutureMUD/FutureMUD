@@ -25,7 +25,7 @@ internal class DeleteItemFunction : BuiltInFunction
             return StatementResult.Error;
         }
 
-        if (ParameterFunctions[0].Result is not IGameItem itemFunction)
+        if (ParameterFunctions[0].Result is not IGameItem itemFunction || itemFunction.IsInProtectedCustody)
         {
             Result = new BooleanVariable(false);
             return StatementResult.Normal;

@@ -130,8 +130,7 @@ public partial class CombatSeeder
             ).ToString();
         }
 
-        TraitDefinition? armourUseSkill = context.TraitDefinitions.FirstOrDefault(x => x.Name == "Armour Use");
-        bool useStats = armourUseSkill?.Expression.Expression != "70";
+		var useStats = UsesAttributeSkillCaps(context);
 
         TraitDefinition CreateSkill(string name)
         {
@@ -262,7 +261,6 @@ public partial class CombatSeeder
                 skill = CreateSkill("Polearm");
                 skills["Halberd"] = skill;
                 parrySkills["Halberd"] = parrySkill ?? skill;
-                skill = CreateSkill("Dual-Wielding");
                 break;
             case "broad":
                 skill = CreateSkill("Bludgeoning Weapons");

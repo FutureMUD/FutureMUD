@@ -699,12 +699,11 @@ public partial class Body
 
 		if (!HealthStrategySupportsOrganicTrauma())
 		{
-			foreach (var infection in _partInfections.ToList())
+			if (_partInfections.Count > 0)
 			{
 				removedAny = true;
 				removedBleedSource = true;
-				infection.Delete();
-				_partInfections.Remove(infection);
+				CurePartInfections(this, _partInfections);
 			}
 
 			foreach (var effect in EffectsOfType<InternalBleeding>().ToList())

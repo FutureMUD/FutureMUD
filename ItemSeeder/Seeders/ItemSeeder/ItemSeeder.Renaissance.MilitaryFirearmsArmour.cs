@@ -28,19 +28,22 @@ public partial class ItemSeeder
 		string Name,
 		IReadOnlyList<string> ItemStableReferences);
 
-	private static IReadOnlyList<string> RenaissanceMilitaryRequiredMaterials => RenaissanceMilitaryItemSpecs
+	private static IEnumerable<CatalogueItemDefinition> RenaissanceMilitaryStock =>
+		RenaissanceMilitaryItemSpecs.Concat(CrossbowSpanningToolsForEra("renaissance"));
+
+	private static IReadOnlyList<string> RenaissanceMilitaryRequiredMaterials => RenaissanceMilitaryStock
 		.Select(x => x.Material)
 		.Distinct(StringComparer.OrdinalIgnoreCase)
 		.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
 		.ToArray();
 
-	private static IReadOnlyList<string> RenaissanceMilitaryRequiredTags => RenaissanceMilitaryItemSpecs
+	private static IReadOnlyList<string> RenaissanceMilitaryRequiredTags => RenaissanceMilitaryStock
 		.SelectMany(x => x.Tags)
 		.Distinct(StringComparer.OrdinalIgnoreCase)
 		.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
 		.ToArray();
 
-	private static IReadOnlyList<string> RenaissanceMilitaryRequiredComponents => RenaissanceMilitaryItemSpecs
+	private static IReadOnlyList<string> RenaissanceMilitaryRequiredComponents => RenaissanceMilitaryStock
 		.SelectMany(x => EnsureBeltCapacityComponent(x.Noun, x.ShortDescription, x.Tags, x.Components))
 		.Distinct(StringComparer.OrdinalIgnoreCase)
 		.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
@@ -62,7 +65,8 @@ public partial class ItemSeeder
 			_materials.Keys,
 			_tagsByFullPath.Keys,
 			_components.Keys);
-		if (!_manifestCaptureOnly && issues.Count > 0)
+		// Collection members validate their own dependencies in InstallCatalogueItem.
+		if (!_manifestCaptureOnly && _collection is null && issues.Count > 0)
 		{
 			throw BuildRenaissanceMilitaryPrerequisiteException(issues);
 		}
@@ -174,5 +178,6 @@ public partial class ItemSeeder
 		}
 
 		SeedRenaissanceMilitaryFirearmsAndArmour();
+		SeedCrossbowSpanningTools("renaissance");
 	}
 }

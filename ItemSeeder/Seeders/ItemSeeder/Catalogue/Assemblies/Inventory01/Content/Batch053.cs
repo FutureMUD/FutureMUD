@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "preindustrial_door_panel_door_43", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a92020fb90ad47f445c68c46f1452fdde8e02931433daf26d4d8653e04a5539a"),
 		new("item", "preindustrial_door_secure_door_46", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee8399b5dfbafaa3b57f65cf1f40d4909b76b07c09da143f064b86b2b86fdac4"),
 		new("item", "preindustrial_door_wicket_14", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd1cc8aafe8b36309ed8d8f379c44667414a5507d54b2e1b971efb8dc2f69762"),
 		new("item", "preindustrial_firearms_bullet_mould", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "68314f62e4aef544668caf4c02fc1f9298e2f9528ce54cafb377affaa549d0f8"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "preindustrial_food_duck_and_barley_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7bb2e303b477b3b20ac58ca7b7876a0d341ed67be997358843b798bb2fff706b"),
 		new("item", "preindustrial_food_eggs_baked_in_cream", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d834009f2a64b80c06138fa6c4cc041b9d76faacf1bcea9dbf4ae0bdf344cc8f"),
 		new("item", "preindustrial_food_famine_husk_loaf", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2151ba7863479621e1a41372e4677f1916a12385079274a8a785070cdd6363f"),
-		new("item", "preindustrial_food_fat_enriched_porridge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "592ebd977a5a29aa234f765bc29b413981055c88abe10c5a1265c1ed5bd0e71a"),
 	];
 }

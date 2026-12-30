@@ -19,6 +19,7 @@ internal readonly struct ShopSaleTerms
 		}
 	}
 
+	internal bool Taxable { get; }
 	private readonly decimal _unitPrice;
 	private readonly decimal _unitTax;
 	private readonly decimal _coin;
@@ -38,6 +39,7 @@ internal readonly struct ShopSaleTerms
 		foreach (var tax in taxes)
 		{
 			if (!tax.Applies(merchandise, actor)) continue;
+			Taxable = true;
 			var rate = tax.TaxValue(merchandise, actor, unitPrice);
 			if (rate == 0M) continue;
 			if (tax.MinimumTax > 0M || tax.TaxIncrement > 0M || tax.MinimumPrice > 0M)

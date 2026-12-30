@@ -5,34 +5,67 @@ namespace MudSharp.RPG.ScriptedEvents;
 #nullable enable
 internal partial class ScriptedEvent
 {
-	internal bool TryVote(long characterId, IScriptedEventMultipleChoiceQuestion question,
+	public bool TryRecordChoice(long characterId, IScriptedEventMultipleChoiceQuestion question,
 		IScriptedEventMultipleChoiceQuestionAnswer answer, DateTime now)
 	{
-		if (characterId != CharacterId || question is not ScriptedEventMultipleChoiceQuestion concrete ||
-		    question.IsAnswered || BallotClosesUtc is null || now < EarliestDate || now >= BallotClosesUtc)
+		if (!ScriptedEventAvailability.IsDue(this, characterId, now) ||
+		    question is not ScriptedEventMultipleChoiceQuestion concrete || !question.Answers.Contains(answer) ||
+		    !ReferenceEquals(ScriptedEventQuestionPath.FindFirstUnanswered(this).Question, question))
 		{
 			return false;
 		}
 
+		if (Changed || question.Changed) Gameworld.SaveManager.Flush();
+		var timed = BallotClosesUtc.HasValue;
+		var state = !timed && answer.AfterChoiceProg is not null ? 1 : 2;
+		DateTime? voted = timed ? now : null;
 		using (new FMDB())
 		{
-			// A stale menu or second instance must never replace the first accepted choice.
+			// A stale menu, confirmation or loaded copy cannot replace a choice or replay its prog.
 			var accepted = FMDB.Context.ScriptedEventMultipleChoiceQuestions
 				.Where(q => q.Id == question.Id && q.ScriptedEventId == Id && q.ChosenAnswerId == null &&
-				            q.ScriptedEvent.CharacterId == characterId && q.ScriptedEvent.BallotClosesUtc > now &&
-				            q.Answers.Any(a => a.Id == answer.Id && a.BallotOption != null))
+				            q.ScriptedEvent.CharacterId == characterId && q.ScriptedEvent.IsReady &&
+				            !q.ScriptedEvent.IsTemplate && !q.ScriptedEvent.IsFinished && q.ScriptedEvent.EarliestDate <= now &&
+				            (timed ? q.ScriptedEvent.BallotClosesUtc > now : q.ScriptedEvent.BallotClosesUtc == null) &&
+				            q.Answers.Any(a => a.Id == answer.Id && (!timed || a.BallotOption != null)))
 				.ExecuteUpdate(update => update
 					.SetProperty(q => q.ChosenAnswerId, answer.Id)
-					.SetProperty(q => q.VotedUtc, now)
-					.SetProperty(q => q.ConsequenceState, 2)) == 1;
-			if (accepted) concrete.AcceptPersistedVote(answer);
+					.SetProperty(q => q.VotedUtc, voted)
+					.SetProperty(q => q.ConsequenceState, state)) == 1;
+			if (accepted) concrete.AcceptPersistedChoice(answer, state);
+			return accepted;
+		}
+	}
+
+	public bool TryRecordText(long characterId, IScriptedEventFreeTextQuestion question, string text, DateTime now)
+	{
+		if (!ScriptedEventAvailability.IsDue(this, characterId, now) || BallotClosesUtc.HasValue ||
+		    question is not ScriptedEventFreeTextQuestion concrete ||
+		    !ReferenceEquals(ScriptedEventQuestionPath.FindFirstUnanswered(this).Question, question))
+		{
+			return false;
+		}
+
+		if (Changed || question.Changed) Gameworld.SaveManager.Flush();
+		using (new FMDB())
+		{
+			var accepted = FMDB.Context.ScriptedEventFreeTextQuestions
+				.Where(q => q.Id == question.Id && q.ScriptedEventId == Id && !q.IsAnswered &&
+				            (q.Answer == null || q.Answer == "") && q.ScriptedEvent.CharacterId == characterId &&
+				            q.ScriptedEvent.IsReady && !q.ScriptedEvent.IsTemplate && !q.ScriptedEvent.IsFinished &&
+				            q.ScriptedEvent.BallotClosesUtc == null && q.ScriptedEvent.EarliestDate <= now)
+				.ExecuteUpdate(update => update
+					.SetProperty(q => q.Answer, text)
+					.SetProperty(q => q.IsAnswered, true)) == 1;
+			if (accepted) concrete.AcceptPersistedText(text);
 			return accepted;
 		}
 	}
 
     public void SetFinished()
     {
-        ICharacter character = Character ?? throw new InvalidOperationException("A scripted event cannot be completed without its assigned character being loaded.");
+        if (IsFinished) return;
+        ICharacter character = (CharacterId is { } id ? Gameworld.TryGetCharacter(id, true) : null) ?? Character ?? throw new InvalidOperationException("A scripted event cannot be completed without its assigned character being loaded.");
         Gameworld.SaveManager.Flush();
         StringBuilder sb = new();
         sb.AppendLine($"{character.PersonalName.GetName(MudSharp.Character.Name.NameStyle.FullName).ColourName()} had the {Name.ColourValue()} offline event.");

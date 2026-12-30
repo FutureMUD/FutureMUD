@@ -722,6 +722,9 @@ virulence1 and family `arm.effect.disease`. Intensity/virulence must be fixed, f
 exact before payment; this rule leaves ordinary unowned builder disease definitions intact.
 The native infection begins health processing and retains original body/infection identity
 across saved parents. Purge Disease removes only the matching owned family/infection.
+When a body infection heals or staff cure it, the matching disease child leaves the spell
+parent through its normal removal path. This keeps a saved parent from reapplying a
+cured illness or retaining a reference to a deleted infection. Other children remain.
 Toxin-origin persistence and retained toxin detection remain separate unresolved adapters.
 
 Vital Siphon and Devouring Touch heal at most both `5*grade` and new/aggravated native

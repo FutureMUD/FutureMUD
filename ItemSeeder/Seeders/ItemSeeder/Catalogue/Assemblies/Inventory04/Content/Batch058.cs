@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "preindustrial_food_mushroom_omelette", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20d30101fa09d62c2e2fae10f841824774e7e5800bce5a9a5ae029e86d13d028"),
 		new("item", "preindustrial_food_mushroom_savoury_spread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bc812fabbdfc325076b3e09df69a018d313e85e36334448ba994b92413e7cb4"),
 		new("item", "preindustrial_food_mutton_and_lentil_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b72fdeab915c7d3b08a4ce7d1b42230a94e401f7cc9069fe8e9b1ffbf5f4539"),
 		new("item", "preindustrial_food_mutton_and_turnip_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "229163a554c81090b37b6d5c44538965c31359d1669bd683d544283cb98bc6a8"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "preindustrial_food_smoked_meat_crumb_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "654b813ba766a4466c63738d629567329e2a57dcb2052ed26f375dd9847e3e99"),
 		new("item", "preindustrial_food_smoked_roe_sac", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d208f1579928caf78b236a54eb58fb58bcca7e0587b94d2475e1b8aa9dd23b6"),
 		new("item", "preindustrial_food_smoked_tongue", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "78171146a49a971a73680a67c212a28c40f5f5063588447073a973048a56e5ed"),
-		new("item", "preindustrial_food_sour_chickpea_relish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "95bfdb38844534f8ec402fae7a46ec8d44191f1bdaa01b63d9246fc5fc068216"),
 	];
 }

@@ -37,6 +37,12 @@ internal class PutFunction : BuiltInFunction
         }
 
         IGameItem target = (IGameItem)ParameterFunctions[1].Result?.GetObject;
+        if (target?.IsInProtectedCustody == true)
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
+
         if (target == null)
         {
             ErrorMessage = "Target GameItem was null in Put function.";
@@ -44,6 +50,11 @@ internal class PutFunction : BuiltInFunction
         }
 
         IGameItem container = (IGameItem)ParameterFunctions[2].Result?.GetObject;
+		if (container?.IsInProtectedCustody == true)
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
         if (container == null)
         {
             ErrorMessage = "Container GameItem was null in Put function.";
@@ -160,6 +171,12 @@ internal class PutContainerFunction : BuiltInFunction
         }
 
         IGameItem target = (IGameItem)ParameterFunctions[0].Result?.GetObject;
+        if (target?.IsInProtectedCustody == true)
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
+
         if (target == null)
         {
             ErrorMessage = "Target GameItem was null in Put function.";
@@ -179,7 +196,7 @@ internal class PutContainerFunction : BuiltInFunction
             return StatementResult.Normal;
         }
 
-        if (!ForcePut && !container.CanPut(target))
+        if (containerItem.IsInProtectedCustody || (!ForcePut && !container.CanPut(target)))
         {
             Result = new BooleanVariable(false);
             return StatementResult.Normal;
@@ -262,6 +279,12 @@ internal class PutLocationFunction : BuiltInFunction
         }
 
         IGameItem target = (IGameItem)ParameterFunctions[0].Result?.GetObject;
+        if (target?.IsInProtectedCustody == true)
+		{
+			Result = new BooleanVariable(false);
+			return StatementResult.Normal;
+		}
+
         if (target == null)
         {
             ErrorMessage = "Target GameItem was null in Put function.";

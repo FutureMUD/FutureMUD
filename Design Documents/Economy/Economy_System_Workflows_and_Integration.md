@@ -2,6 +2,38 @@
 
 `builderrefs banktype <id|name>` reports loaded accounts using an account type; `builderrefs prog <id|name>` includes concrete bank account closing progs among its stated providers. These partial reports do not enable account-type deletion or replace account/transaction lifecycle checks. Bank/property/auction helper `capabilities` now reports actual supported operations, and helper lists accept page/limit/count/sort/CSV output options. See the [shared builder guide](../Builder%20Guides/Generic_Editable_Item_Builder_Workflows.md).
 
+## Filing and reviewing sales tax returns
+
+Use independent player characters to test the controls. Staff have broader access.
+
+1. At the public filing counter an administrator uses `revenue setup <zone> <skill> 7 14 6` to set the accounting skill, filing window in game days, payment deadline in game days and review period in calendar months. The payment deadline is an arrears marker. An assessed amount is immediately payable, including by enabled autopay.
+2. At each office, use `revenue post <zone> <appointment> <role>`. Choose an appointment of the zone's controlling clan. Use `register` to read filings, `audit` to examine, query and inspect with consent, `inspect` to inspect without consent and compare buyer evidence, `assess` to decide ordinary assessments or `senior` for all duties. Roles are checked at the office, except during visits. Use `none` to remove a post.
+3. Use `revenue enrol <zone> <shop> standard` or `senior` for a permanent business using the zone currency. Senior review restricts decisions on that firm's returns. Check `revenue policy <zone>`. Use `off` to suspend participation. Already accrued sales still go through close.
+4. At the counter the proprietor can `shop return grant <employee> books|sign|both|none`. Delegation depends on the active contract. A signatory can `shop return mode next` to take personal responsibility for the upcoming close, `manual` for continuing control, or `standing` for automatic honest filing. The default is standing. A missed personal filing is assessed automatically from the original books.
+5. Use `shop returns` and `shop return show <id>`. Compare `shop return books <id> [page]` with `shop return schedule <id> [page] [version]`. Use `prepare`, then `sign` at the business. A current signatory uses `shop return file <id>` at the filing room. A grant to keep the books alone cannot bind the business. A manager can pay with `shop paytax all`. Before the deadline a new prepared and signed version can correct a filing that has not already been decided.
+6. The draft permits an `allowance` for an additional amount of duty claimed back. Give a reason. Use `remove` for a mistaken claim. A trained bookkeeper may `omit` a sale, `classify` a taxed sale as exempt or rework a supporting `copy`. A copy alone does not change duty. Use `restore` to recover the original sale. None of these actions edits a sale or issues a real refund.
+7. At the civic office use `revenue returns`, `overdue`, `show`, `history`, `schedule` and `examine`. A desk examiner can `revenue request <id> books`. The business may `shop return disclose <id> yes` or withdraw consent with `no`. Use `revenue inspect <id>` at the seller and `revenue compare <id> <sale>` at a purchasing business with an independent commercial advance counterfoil.
+8. Use `revenue query <id> <reason>` to request a revision. Use `revenue accept <id> <reason>` for the latest submission or `revenue assess <id> "<total duty>" <reason>` to make an explicit decision. Give the full revised amount, including `0` to waive it. After inspection, `books` uses the recorded figure. An increase above the filed sum needs an inspection of that version. Officials cannot decide their own business. The review deadline ends ordinary amendments and reassessments. It does not forgive unpaid taxes.
+
+See `shop return help` and `help revenue` for the command lists.
+
+## Employee purchase advances
+
+1. At the permanent shop the proprietor or administrator uses `advance setup "<limit>" <skill> manual` or `standing`. Choose an exact coin amount. Standing authorises all current shop employees to `advance draw <purpose>` for the full limit for seven game days. A manager can instead `advance issue <employee> "<amount>" <days> <purpose>` for 1–90 days. The employee uses `advance collect <id>`. An uncollected offer can be cancelled. `advance off` stops new payouts.
+2. After shopping, use `advance purchases <id>`. At the employer attach a sale with `advance receipt <id> <sale>` or declare an unsupported expense with `advance expense <id> "<amount>" <details>`. Deliver the goods separately. Use `advance show <id>`, `advance return <id> "<amount>"` and `advance submit <id>`. Leaving employment or passing the due date does not clear the balance.
+3. Use `amend` to correct a declaration, `void` to withdraw it visibly, and `restore` to recover the supplier version. `alter` changes the presented slip and amount. `conceal` suppresses an entry. Neither erases the journal. See `help advance` for argument order.
+4. Management may `advance assign <id> <employee>` for independent review. Examine with `advance audit <id>` at the employer and `advance verify <id> <line>` at the supplier. Management uses `advance query <id> <reason>` for corrections or `advance accept <id> <reason>` for final settlement. No one decides their own statement. Retain the number for `advance history <id>` after closure.
+
+## Reporting a disputed account
+
+Use the [court setup guide](../Builder%20Guides/Justice_System_Builder_Guide.md#enable-financial-complaints) first. Keep the complaint receipt, the advance or return number and any eventual crime number separate.
+
+1. Report a concern at the desk with `casefile complaint <statement>`. At a municipal counter the usual clerk takes the complaint. Use `casefile refer <receipt>` to refer an oral complaint or attach a record to begin an investigation.
+2. For an advance, use `casefile attach <receipt> advance <id> [version]`. A manager or authorised auditor can attach `till <id>` to document payment. After checking a slip at its supplier, attach `verification <id> <line> [version]`. A borrower can provide their own statement even after dismissal.
+3. At the appropriate revenue post, an independent examiner, assessor, inspector or senior officer can `revenue refer <id> <grounds>`. This forwards a personal filing and its recorded findings. Standing and default assessments cannot be referred this way. A registered reader has no referral power. Use `casefile attach <receipt> return <id> [version] [sale]`, `assessment <id> [version]`, `inspection <id> [version]` or `comparison <id> <sale> [version]` for additional exhibits you are authorised to provide.
+4. Use `casefile list` and `casefile show <receipt> [exhibit]`. A complainant may `casefile settle <receipt> <reason>` before charge. An independent investigator may `casefile decline <receipt> <reason>`. The record retains the decision. Pay separately with `advance return <id> "<sum>"` on an open advance or `advance repay <id> "<sum>"` after acceptance or a final order.
+5. After charge the defence can inspect exhibits, `casefile challenge <receipt> <exhibit> <explanation>` and attach contrary records while evidence remains open. Use the normal court process to answer, appoint counsel and appeal. Reassess duty with the revenue commands whether the court convicts or acquits.
+
 ## Money flows and settlement records
 
 If a loan diagnostic names a missing zone, currency or lender, check the stored contract against that record before retrying the operation. A missing reference does not authorise a replacement lender or a currency conversion.
@@ -16,6 +48,32 @@ The following traces identify which questions an operator can answer today. The 
 | Loans, auctions and estates | A loan separates principal, interest, security and recoveries. Auctions hold bids, settle proceeds and owe refunds. A probate distribution can change ownership without a cash sale. | Loan principal is a balance-sheet transfer. The zone can tax realised lending interest. A successful auction sale and a bidder refund serve different reporting purposes. An inherited house changes wealth without generating sale consideration. |
 | Bail | For both payers, check physical remand, absence of existing bail and at least one charge supporting remand. All such charges must allow bail. Omit summonses from both the eligibility check and the amount. A voluntary return creates a refund claim and debits the authority before paying it. A cash denomination problem or empty treasury leaves the saved claim collectible at the prison desk. | The authority’s ledger records receipts and paid refunds. Case and refund references connect the receipt, liability and payout. Forfeiture releases the authority's obligation without bringing new cash into its treasury. |
 | Payroll | Legacy jobs, employment hosts, projects and clan paydays have different funding and claim points. | PC income measures settled or collected job, project and clan pay. An advertised wage or an adjustment to backpay is insufficient. Zones can enable withholding for job salaries and employment-host wages. Independently funded project claims and clan backpay retain their own collection rules. |
+
+### Table game stakes
+
+[Licensed card and dice games](../Items/Playing_Cards_Proposal.md#playing-for-coin) use player-funded pots. `TableGameLicences` identifies the room, surface, published rules and revision, currency, cap, invitation requirement, eligibility prog and keeper. The keeper is a display name and receives no commission. Funding requires everyone to confirm their maximum for that hand. An NPC's rolling exposure is checked against its own wager rows.
+
+The serialized layout and each tendered pile are compared with their saved state. [WagerWrite](../../MudSharpCore/GameItems/Cards/WagerWrite.cs) debits the held coins and creates one `TableGameWagers` row per seat in the same transaction as the deal. Each subsequent decision updates the committed amount. Settlement records all returns with the result. Guest awards plus any earned house fees equal the total reserved. Until collection, each outstanding return is owed to the character. `game collect` credits a held pile with a receipt in one transaction. Unavailable grip or carrying capacity leaves the claim outstanding. A confirmed receipt prevents a second payment.
+
+An optional [private table](../Items/Playing_Cards_Proposal.md#configuring-a-private-game) uses a versioned `GamingOperations` record. A circle keeper stakes personal coin as a player. A professional keeper supervises from outside the seats. The wager's `LicenceId` is null for both unlicensed paths. Each newly funded hand writes a `GamingRounds` receipt with the original equipment, place, rules, time and terms. It records the licence or the operation version, accountable keeper, law and authority. Older licensed saves keep their positive licence ID. The same transaction stores [direct observations](Law_System_Runtime.md#gaming-complaints) before any public funding notice. Failed funding leaves no receipt, statement or debit. A report cannot alter an award.
+
+For reconciliation count held coin plus reserves from open rounds plus uncollected positive awards from closed rounds. Committed stakes are already part of the reserves. Use [audit and orphan recovery](../Items/Playing_Cards_Proposal.md#recovery-and-custody) if equipment is destroyed. Withdrawal of permission for future games leaves existing funded rounds and collection rights intact.
+
+### Professional house fees
+
+The [house quote](../Items/Playing_Cards_Proposal.md#running-a-professional-house) pins the keeper, site revision, shift, supported employer payee, currency and per-player fee. Funding repeats the checks against the current operation and [watch](Facility_Security.md) before debiting. The fee stays in the reserve while play continues. It cannot be spent on wages until earned.
+
+Settlement writes `GamingRounds.HouseEarnings`, the guest awards and any employer credit in one transaction. A null value on a house round means unsettled. Zero records a completed refund, including orphan recovery. A positive amount credits the original beneficiary using [VirtualCashLedger](../../MudSharpCore/Economy/VirtualCashLedger.cs). The round key identifies the receipt. Include earned house credits when reconciling a professional game. Changing the current operator or restarting cannot transfer or repeat that credit.
+
+### Hosting fees
+
+A [gaming venue](../Items/Playing_Cards_Proposal.md#gaming-establishments) links actual furniture and available games to a keeper, a calendar and optionally a shop and regular Job. Its licence still controls the exact round. A host can introduce a guest and explain terms without occupying a betting seat.
+
+[GamingDuty](../../MudSharpCore/GameItems/Cards/GamingWork.cs) authorises a PC through their active Job on the configured listing, or an NPC through an active, on-duty contract at the configured shop. An introductory PC lesson is the sole exception. Work grants no payroll role, keys, till authority, betting money or clan membership. A Job with zero periodic pay can advertise the separate fee. Ordinary payroll and contract pay keep their own schedules.
+
+For a PC booking, subtract existing employment task reservations from the shop's virtual balance before promising exact change. Under a serializable transaction, `GamingBookings` and the shop debit share the booking key. Unique slot, introductory and active host keys enforce the limits. An NPC duty has no fee or paid slot. Unfinished work expires at the close of its window or when the associated employment ends. Cancellation or expiry returns the debit and releases the keys. Staff may release an unfinished booking without closing a game.
+
+[Hand evidence](../../MudSharpCore/GameItems/Cards/GamingWork.Hands.cs) records the checked round, host and distinct guest. A changed line-up, changed price, timeout or loss of the physical game cancels the check. A PC can check a fresh hand on the same booking. A requested NPC is free to take another assignment. The decision that settles the hand writes its evidence alongside the saved layout. Closing witnessed work converts the reservation to an earned fee. Collection credits a physical pile and writes its unique receipt together. For reconciliation, count the shop balance plus active reservations plus earned uncollected fees plus coin delivered to workers. Link each shop debit and release by its booking reference. Exclude these amounts from player stakes and from periodic wage calculations.
 
 ### Arena wagers
 
@@ -200,6 +258,12 @@ The current stock seeder path now covers two useful starting points:
 - `EconomySeeder` for a template economic zone shell, one market, market categories derived from `UsefulSeeder` market tags, seeded weighted combination-category examples for setting-agnostic family baskets, stock influence templates, broader era-specific populations including priestly and monastic households, and matching `SimpleShopper` records
 
 ## Minimum Viable Economy Setup
+### Examining and representing goods
+
+Follow the [commercial appraisal guide](../Builder%20Guides/Commercial_Appraisal_Builder_Guide.md) to configure the skill and reference rates, add a finish to a craft or require a particular grade on an incoming merchandise line. `appraise merchandise` uses current purchasable stock. `appraise lot` uses the local auction house's active items. Neither alters settlement or creates a bid.
+
+Customers can declare an imitation with `sell <item> disclosed [<profile>]`. For later inspection use `appraise stock <item>` under the purchasing shop's employment permissions. Bind `AppraisalDiscoveryProg` only to an idempotent receiver that accepts the sale reference, original seller, shop, item, represented grade, actual grade and seller knowledge. A disclosed sale is ineligible. Evidence of a discrepancy alone does not establish criminal responsibility.
+
 ### Enabling and authoring Haggle
 
 Set `HaggleTraitId` to a real skill, then opt in with `HagglingEnabled`. The dedicated `HaggleCheck` is seeded for new worlds and automatically created with a `variable` formula for existing worlds. Armageddon or another content package can bind its own trait without an engine dependency on that package. `HaggleDefaultDifficulty=Normal`, `HaggleActionDurationSeconds=20`, `HaggleWindowDurationHours=6`, `HaggleNegotiationScope=Shared`, and `HaggleMinimumSpread=0.05` are game-wide configuration. Only the global duration controls expiry.
@@ -342,6 +406,8 @@ Current player/admin-facing clan finance workflows include:
 - `clan budget <clan> list|view|audit|create|draw|close` for appointment budgets
 - `clan balance <clan>` or `clan balance sheet <clan>` for a cross-system balance sheet
 - `clan payroll <clan> [member|rank|appointment <which>]` for payroll audit history
+- `wagebill <clan>` for a treasury member's view of an approved NPC household payroll. Senior administrators can [configure collection and funded purchases](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages) through `wagegroup` and the shopper editor
+  - For a funded visit with [alternative goods](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#give-a-wage-visit-alternatives), review the draft with `wagegroup <id> preview 120`. Check the individual offers with `wagegroup <id> visits 1` and compare the selected sale with the till or cash account. The paired population budget stays unchanged.
 - `clan treasury <clan> balance|ledger|deposit|withdraw` for virtual treasury review and cash movements
 
 Budget creation and closure require the clan `CanCreateBudgets` privilege. Budget, balance-sheet, and payroll-history review require `CanViewTreasury`. Budget drawdown can also be performed by someone who holds or controls the budgeted appointment, so builders can give an office practical spending authority without exposing the whole treasury.
@@ -354,7 +420,24 @@ Practical note:
 - a drawdown issues cash to the actor and funds it from the clan virtual treasury first, then the default clan bank account when present
 - every drawdown stores an audit reason, actor, period window, amount, and balance after withdrawal, and also writes a virtual treasury ledger row
 - names must fit 200 characters and audit reasons 1000, with oversized direct inputs rejected before any debit or period rollover; generated bank withdrawal descriptions are truncated at whole Unicode text-element boundaries to fit 255 characters, while the clan record keeps the full audit reason
-- payroll history is clan payroll audit data, while the broader employment/job subsystem remains separate
+- `clan payroll` shows the 50 newest matching entries. Totals include older entries. Adjustments affect the accrued total and collections appear as positive payments. Zero-paying grades still apply the backpay cap without generating a payday entry. Employment and job records are separate.
+
+### Pay for a completed shift
+
+Check `job preview` as a recruit. A clan salary follows the clan's calendar. Check its rate, date and pay office separately from the listing's own payment terms. `jobs` labels the two amounts when both apply.
+
+For a job offered by invitation, check the invitation in a read-only eligibility prog. `jobs` can evaluate that prog even if the player never applies. Check the listing ID in a `CharacterStartedJob` hook on the employee and clear the invitation there. Declining an application or losing the vacancy then leaves the invitation intact. Use the active job ID if the hook needs to distinguish a later rehire.
+
+If a player signs during character creation, show the duties, pay and membership before they confirm. Put the corresponding start in a job finding room. In its commencement prog, verify that choice and call `startjob(@worker, 42)` once for listing 42. Check the result before issuing property or announcing employment. On failure explain how to check the offer with the clerk. A general login hook could rehire someone who resigned. Keep ordinary offers on the `job apply` and acceptance path.
+
+Use a [finite personal project](../Builder%20Guides/Projects_System_Builder_Workflows.md#pay-for-each-completed-shift) for optional duties. Put the ordinary wage in one place. A job that grants a paid clan rank can set its own regular pay to zero. Choose one debtor for each supplement.
+
+| Debtor | How to credit the worker | Funding and collection |
+| --- | --- | --- |
+| Clan | `addclanbackpay(worker, clan, currency, amount)` | `payday` uses the clan treasury and configured float at an administration room. Include the required paymaster at every advertised counter. |
+| Job listing | `addjobbackpay(worker, listingId, amount)` | The listing settles from its own funds and compatible bank account. Reserve may be partial. Use `job payday` for the funded portion. |
+
+A successful award records the debt. Collection is a separate event. If the same shift also drives a performance formula or an award from the other ledger, the character can earn two payments.
 
 ### Markets, Categories, Influences, Populations, and Shoppers
 The market system becomes useful when the world wants more than fixed shop pricing.
@@ -373,7 +456,9 @@ Current builder steps usually include:
 
 Population thresholds and simple shopper filters can call FutureProgs. A population shopper needs no selection prog. Its purchases affect retail stock and proceeds. The market heartbeat retains responsibility for household savings and stress.
 
-To test demand without advancing the clock, [run an extra visit](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#run-an-extra-visit). Compare the shopper log, stock and takings before and after. A visit can consume real stock and trigger restocking. It leaves the regular appointment in place.
+For a `wage` shopper, `shopper run` retries only an outstanding opportunity on its scheduled game day. A completed or missed visit and its original stress decision are final.
+
+To test simple or population demand without advancing the clock, [run an extra visit](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#run-an-extra-visit). Compare the shopper log, stock and takings before and after. A visit can consume real stock and trigger restocking. It leaves the regular appointment in place.
 
 Practical note on the stock seeder package:
 
@@ -730,15 +815,15 @@ Current economy-world setup now needs to account for both probate and morgue acc
 - probate offices expose the player-facing `estate` command surface
 - morgue offices expose the player-facing `morgue` command surface
 - morgue storage rooms are back-room custody spaces and should not be used as public traffic cells
-- the game-wide `NpcEstateProg` static configuration determines whether NPCs can enter the estate workflow at all, while guests are always excluded
+- [civil probate](Estate_Probate_and_Item_Ownership.md#optional-human-probate-policy) includes primary characters of the configured race and its descendants, even for empty cases. Other NPCs use `NpcEstateProg`. Guests are always excluded
 
 The underlying workflow is intentionally split across economy and legal systems:
 
 - the economic zone owns the probate and morgue locations
-- the legal authority for the corpse's zone owns the pickup queue and patrol response
+- the designated authority owns the report queue. A [civil mortuary](Civil_Mortuary_and_Court_Custody.md) uses civilian bearers and accepts physical hand-in. Other authorities can use the existing patrol response
 - estate claim timing is opened either by the normal discovery timer or by morgue intake/admin action
 - corpses can still be recovered into morgue storage even when no estate is created, in which case belongings remain on the corpse
-- corpse recovery patrol dispatch now prefers patrols configured for the dedicated corpse-recovery strategy
+- patrol recovery prefers patrols configured for the dedicated corpse-recovery strategy
 - probate offices are also where characters create will estates, manage bequests, and collect persisted cash payouts that could not be delivered straight into bank accounts
 
 ### Seeder depth is narrow
@@ -852,3 +937,19 @@ Players enable automatic repayment with `loan autopay <loan id> from <account>`,
 The game checks enabled mandates approximately once per real minute against the zone calendar. It attempts the full amount currently due, including arrears, through the same guarded settlement as a manual repayment. Failed attempts make no withdrawal and leave the loan due. Automatic retries occur on the next game day or when a new instalment becomes due. A borrower can pay manually, refill or replace the account, or use RETRY sooner. Account authority, currency, fees, balance and bank reserves are checked again on every attempt.
 
 An unresolved failure appears on the statement, when the failure reason changes for an online borrower, and on login while a payment remains due. Paying all arrears clears the failure. Death, probate and collateral recovery stop automatic withdrawals. An accepted refinance carries the mandate onto the replacement loan. Mandates, retry dates and failure reasons are stored with the loan's signed terms and survive restart.
+
+## Municipal warrants and receipts
+
+Use [the council roll](../Builder%20Guides/Municipal_Council_Builder_Guide.md) to decide which exact transfer is authorised. After the vote closes, the treasury checks the approving motion, the current pay period, the unspent allocation or reserve, and the receipt. Both the appointed custodian on duty and authorised players use the same financial checks. An expired resolution cannot shadow a later one with the same terms. See [municipal finance](Municipal_Finance_Runtime.md) for the order, payroll and tax flows.
+
+## Public purchase requests
+
+Use [workshop logistics](Employment_Workshop_Logistics.md#public-first-refusal) for authoring. An independent supplier claims a local order, obtains the goods at their own expense and returns to the buyer. Ordinary customer prices, negotiation and taxes still govern sourcing. The advertised payment stays fixed while the claim is valid. No purchase advance, salary, reimbursement or delivery deposit is generated. Use `list buying` and `sell` for ordinary finished goods buybacks.
+
+## Commercial work and ongoing supply
+
+See [commercial contracts](../Builder%20Guides/Commercial_Contracts_Builder_Guide.md) for worked examples. `orders` shows available local procurement, `orders commissions` lists published one-off work, and `orders agreements` lists standing policies. A personal supply claim transfers a matching lot for the agreed payment. An account-funded agency purchase uses the principal's reserved funds at a named supplier and pays a separate fee. A commissioned transaction does not create a salaried job.
+
+A standing shop policy intercepts matching requirements only. A preferred opportunity passes to the public when its window expires or all eligible preferred contractors become unavailable. Only then can the public window expire into the existing employee plan. An explicitly scheduled institution creates a bounded commitment of its own. Delivery can place goods in a room, consume them, recognise an abstract reserve or split physical goods from consumption. A recorded completion can invoke a game-specific FutureProg after commit.
+
+Use the commission journal and related shop sale, advance or employment reference when reconciling an interruption. An expired claim with paid goods does not issue another purchase. A worker holding commissioned goods can still deliver or return them for review. A failed or missing handover must be resolved separately from a cash advance. Only a recorded loss releases the hold on a missing paid lot.

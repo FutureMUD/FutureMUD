@@ -17,6 +17,18 @@ public class GameItemComponentRegistrationAuditTests
 		var entries = manager.RegistrationAuditEntries;
 
 		Assert.IsNotEmpty(entries);
+		foreach (var type in new[] { "PlayingCard", "PlayingCardPack", "GameRules" })
+		{
+			Assert.AreEqual(GameItemComponentTypeTechnology.None,
+				entries.Single(e => e.CanonicalDatabaseType == type).Technology);
+		}
+
+		foreach (var type in new[] { "Grave", "Ossuary" })
+		{
+			var entry = entries.Single(x => x.CanonicalDatabaseType == type);
+			Assert.AreEqual(GameItemComponentTypeTechnology.None, entry.Technology);
+			CollectionAssert.Contains(entry.ExclusiveCapabilities.ToList(), "IContainer");
+		}
 		Assert.AreEqual(entries.Count,
 			entries.Select(x => x.CanonicalDatabaseType).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 		Assert.IsTrue(entries.All(x => x.HasDatabaseLoader));

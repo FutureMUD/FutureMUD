@@ -627,44 +627,63 @@ public partial class CombatSeeder
         AddAmmoType("45ACP", ".45 ACP", ".45 ACP", "(9+(pointblank*6))*quality*sqrt(degree+1)", DamageType.Ballistic);
     }
 
-    private void SeedDataMuskets(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> questionAnswers)
+	private static TraitDefinition FirearmAttribute(FuturemudDatabaseContext context)
+	{
+		var attributes = context.TraitDefinitions.Where(x => x.Type == 1 || x.Type == 3)
+			.ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
+		return attributes.GetValueOrDefault("Agility") ??
+		       attributes.GetValueOrDefault("Dexterity") ??
+		       attributes.GetValueOrDefault("Speed") ??
+		       attributes["Body"];
+	}
+
+	private static TraitDefinition EnsureIgnitionSkill(FuturemudDatabaseContext context, string name, TraitDefinition dex)
+	{
+		var existing = context.TraitDefinitions.SingleOrDefault(x => x.Name == name);
+		if (existing is not null)
+		{
+			if (existing.Type != (int)TraitType.Skill)
+			{
+				throw new InvalidOperationException($"Cannot install early firearms. '{name}' is already used by a non-skill trait.");
+			}
+
+			return existing;
+		}
+
+		var skill = new TraitDefinition
+		{
+			Name = name,
+			Type = (int)TraitType.Skill,
+			Expression = new TraitExpression
+			{
+				Name = $"{name} Skill Cap",
+				Expression = $"min(99,5.5*{dex.Alias}:{dex.Id})"
+			},
+			TraitGroup = "Combat",
+			AvailabilityProg = context.FutureProgs.First(x => x.FunctionName == "AlwaysTrue"),
+			TeachableProg = context.FutureProgs.First(x => x.FunctionName == "AlwaysFalse"),
+			LearnableProg = context.FutureProgs.First(x => x.FunctionName == "AlwaysTrue"),
+			TeachDifficulty = 7,
+			LearnDifficulty = 7,
+			Hidden = false,
+			ImproverId = context.Improvers.First(x => x.Name == "Skill Improver").Id,
+			DecoratorId = context.TraitDecorators.First(x => x.Name == "General Skill").Id,
+			ChargenBlurb = string.Empty,
+			BranchMultiplier = 1.0
+		};
+		context.TraitDefinitions.Add(skill);
+		context.SaveChanges();
+		return skill;
+	}
+
+	internal void SeedDataMuskets(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> questionAnswers)
     {
         Account dbaccount = context.Accounts.First();
         DateTime now = DateTime.UtcNow;
-        Dictionary<string, TraitDefinition> attributes = context.TraitDefinitions.Where(x => x.Type == 1 || x.Type == 3)
-            .ToDictionary(x => x.Name, x => x, StringComparer.OrdinalIgnoreCase);
-        TraitDefinition dex =
-            attributes.GetValueOrDefault("Agility") ??
-            attributes.GetValueOrDefault("Dexterity") ??
-            attributes.GetValueOrDefault("Agility") ??
-            attributes.GetValueOrDefault("Speed") ??
-            attributes["Body"];
-
-        TraitExpression expression = new()
-        {
-            Name = "Flintlocks Skill Cap",
-            Expression = $"min(99,5.5*{dex.Alias}:{dex.Id})"
-        };
-        TraitDefinition flintlocks = new()
-        {
-            Name = "Flintlocks",
-            Type = (int)TraitType.Skill,
-            Expression = expression,
-            TraitGroup = "Combat",
-            AvailabilityProg = context.FutureProgs.First(x => x.FunctionName == "AlwaysTrue"),
-            TeachableProg = context.FutureProgs.First(x => x.FunctionName == "AlwaysFalse"),
-            LearnableProg = context.FutureProgs.First(x => x.FunctionName == "AlwaysTrue"),
-            TeachDifficulty = 7,
-            LearnDifficulty = 7,
-            Hidden = false,
-            ImproverId = context.Improvers.First(x => x.Name == "Skill Improver").Id,
-            DecoratorId = context.TraitDecorators.First(x => x.Name == "General Skill").Id,
-            DerivedType = 0,
-            ChargenBlurb = string.Empty,
-            BranchMultiplier = 1.0
-        };
-        context.TraitDefinitions.Add(flintlocks);
-        context.SaveChanges();
+		var dex = FirearmAttribute(context);
+		var meleeTypeId = context.WeaponTypes.Single(x => x.Name == "Mace").Id;
+		var flintlocks = EnsureIgnitionSkill(context, "Flintlocks", dex);
+		TraitExpression expression;
 
         #region Pistols
         TraitDefinition pistols;
@@ -759,15 +778,15 @@ public partial class CombatSeeder
    <ReadyEmote><![CDATA[$0 pull|pulls the cock into the fire position on $1.]]></ReadyEmote>
    <UnloadEmote><![CDATA[@ empty|empties the barrel of $1 and recover|recovers $2.]]></UnloadEmote>
    <UnreadyEmote><![CDATA[$0 gently lower|lowers the cock of $1 out of the firing position.]]></UnreadyEmote>
-   <StartUnjamEmote><![CDATA[$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.]]></StartUnjamEmote>
-   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.]]></FailUnjamEmote>
+   <StartUnjamEmote><![CDATA[$0 work|works at the jam in $1 with $2.]]></StartUnjamEmote>
+   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the blockage in $1 and try|tries again.]]></FailUnjamEmote>
    <FinishUnjamEmote><![CDATA[$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.]]></FinishUnjamEmote>
    <FireEmote><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1.]]></FireEmote>
    <FireEmoteJam><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1, with a larger than usual kick.]]></FireEmoteJam>
    <FireEmoteMisfire><![CDATA[@ squeeze|squeezes the trigger on $2 and it misfires, discharging its ammunition harmlessly and ineffectively with a thunderous blast of smoke.]]></FireEmoteMisfire>
    <FireEmoteCatastrophy><![CDATA[@ squeeze|squeezes the trigger on $2 and it catastrophically explodes in &0's face!]]></FireEmoteCatastrophy>
-   <RangedWeaponType>14</RangedWeaponType>
-   <MeleeWeaponType>7</MeleeWeaponType>
+   <RangedWeaponType>{ranged.Id}</RangedWeaponType>
+   <MeleeWeaponType>{meleeTypeId}</MeleeWeaponType>
    <PowderVolumePerShot>5.1839128</PowderVolumePerShot>
    <BarrelBore>0.65</BarrelBore>
    <MisfireChance>Max(0, sqrt(max(0, 70-operate))*0.075 + taploaded*0.1 + skipclean*0.1 + if(precipitation&lt;3,precipitation,pow(precipitation,1.5))+(5-gunquality)*0.03+cartridgeused*(5-cartridgequality)*0.03+(1-sqrt(condition))*0.5-wadused*0.2+wetpowder*0.5)</MisfireChance>
@@ -808,15 +827,15 @@ public partial class CombatSeeder
    <ReadyEmote><![CDATA[$0 pull|pulls the cock into the fire position on $1.]]></ReadyEmote>
    <UnloadEmote><![CDATA[@ empty|empties the barrel of $1 and recover|recovers $2.]]></UnloadEmote>
    <UnreadyEmote><![CDATA[$0 gently lower|lowers the cock of $1 out of the firing position.]]></UnreadyEmote>
-   <StartUnjamEmote><![CDATA[$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.]]></StartUnjamEmote>
-   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.]]></FailUnjamEmote>
+   <StartUnjamEmote><![CDATA[$0 work|works at the jam in $1 with $2.]]></StartUnjamEmote>
+   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the blockage in $1 and try|tries again.]]></FailUnjamEmote>
    <FinishUnjamEmote><![CDATA[$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.]]></FinishUnjamEmote>
    <FireEmote><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1.]]></FireEmote>
    <FireEmoteJam><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1, with a larger than usual kick.]]></FireEmoteJam>
    <FireEmoteMisfire><![CDATA[@ squeeze|squeezes the trigger on $2 and it misfires, discharging its ammunition harmlessly and ineffectively with a thunderous blast of smoke.]]></FireEmoteMisfire>
    <FireEmoteCatastrophy><![CDATA[@ squeeze|squeezes the trigger on $2 and it catastrophically explodes in &0's face!]]></FireEmoteCatastrophy>
-   <RangedWeaponType>14</RangedWeaponType>
-   <MeleeWeaponType>7</MeleeWeaponType>
+   <RangedWeaponType>{ranged.Id}</RangedWeaponType>
+   <MeleeWeaponType>{meleeTypeId}</MeleeWeaponType>
    <PowderVolumePerShot>3.8879346</PowderVolumePerShot>
    <BarrelBore>0.55</BarrelBore>
    <MisfireChance>Max(0, sqrt(max(0, 70-operate))*0.075 + taploaded*0.1 + skipclean*0.1 + if(precipitation&lt;3,precipitation,pow(precipitation,1.5))+(5-gunquality)*0.03+cartridgeused*(5-cartridgequality)*0.03+(1-sqrt(condition))*0.5-wadused*0.2+wetpowder*0.5)</MisfireChance>
@@ -857,15 +876,15 @@ public partial class CombatSeeder
    <ReadyEmote><![CDATA[$0 pull|pulls the cock into the fire position on $1.]]></ReadyEmote>
    <UnloadEmote><![CDATA[@ empty|empties the barrel of $1 and recover|recovers $2.]]></UnloadEmote>
    <UnreadyEmote><![CDATA[$0 gently lower|lowers the cock of $1 out of the firing position.]]></UnreadyEmote>
-   <StartUnjamEmote><![CDATA[$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.]]></StartUnjamEmote>
-   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.]]></FailUnjamEmote>
+   <StartUnjamEmote><![CDATA[$0 work|works at the jam in $1 with $2.]]></StartUnjamEmote>
+   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the blockage in $1 and try|tries again.]]></FailUnjamEmote>
    <FinishUnjamEmote><![CDATA[$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.]]></FinishUnjamEmote>
    <FireEmote><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1.]]></FireEmote>
    <FireEmoteJam><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1, with a larger than usual kick.]]></FireEmoteJam>
    <FireEmoteMisfire><![CDATA[@ squeeze|squeezes the trigger on $2 and it misfires, discharging its ammunition harmlessly and ineffectively with a thunderous blast of smoke.]]></FireEmoteMisfire>
    <FireEmoteCatastrophy><![CDATA[@ squeeze|squeezes the trigger on $2 and it catastrophically explodes in &0's face!]]></FireEmoteCatastrophy>
-   <RangedWeaponType>14</RangedWeaponType>
-   <MeleeWeaponType>7</MeleeWeaponType>
+   <RangedWeaponType>{ranged.Id}</RangedWeaponType>
+   <MeleeWeaponType>{meleeTypeId}</MeleeWeaponType>
    <PowderVolumePerShot>3.8879346</PowderVolumePerShot>
    <BarrelBore>0.45</BarrelBore>
    <MisfireChance>Max(0, sqrt(max(0, 70-operate))*0.075 + taploaded*0.1 + skipclean*0.1 + if(precipitation&lt;3,precipitation,pow(precipitation,1.5))+(5-gunquality)*0.03+cartridgeused*(5-cartridgequality)*0.03+(1-sqrt(condition))*0.5-wadused*0.2+wetpowder*0.5)</MisfireChance>
@@ -961,15 +980,15 @@ public partial class CombatSeeder
    <ReadyEmote><![CDATA[$0 pull|pulls the cock into the fire position on $1.]]></ReadyEmote>
    <UnloadEmote><![CDATA[@ empty|empties the barrel of $1 and recover|recovers $2.]]></UnloadEmote>
    <UnreadyEmote><![CDATA[$0 gently lower|lowers the cock of $1 out of the firing position.]]></UnreadyEmote>
-   <StartUnjamEmote><![CDATA[$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.]]></StartUnjamEmote>
-   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.]]></FailUnjamEmote>
+   <StartUnjamEmote><![CDATA[$0 work|works at the jam in $1 with $2.]]></StartUnjamEmote>
+   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the blockage in $1 and try|tries again.]]></FailUnjamEmote>
    <FinishUnjamEmote><![CDATA[$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.]]></FinishUnjamEmote>
    <FireEmote><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1.]]></FireEmote>
    <FireEmoteJam><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1, with a larger than usual kick.]]></FireEmoteJam>
    <FireEmoteMisfire><![CDATA[@ squeeze|squeezes the trigger on $2 and it misfires, discharging its ammunition harmlessly and ineffectively with a thunderous blast of smoke.]]></FireEmoteMisfire>
    <FireEmoteCatastrophy><![CDATA[@ squeeze|squeezes the trigger on $2 and it catastrophically explodes in &0's face!]]></FireEmoteCatastrophy>
-   <RangedWeaponType>14</RangedWeaponType>
-   <MeleeWeaponType>7</MeleeWeaponType>
+   <RangedWeaponType>{ranged.Id}</RangedWeaponType>
+   <MeleeWeaponType>{meleeTypeId}</MeleeWeaponType>
    <PowderVolumePerShot>7.7758692</PowderVolumePerShot>
    <BarrelBore>0.8</BarrelBore>
    <MisfireChance>Max(0, sqrt(max(0, 70-operate))*0.075 + taploaded*0.1 + skipclean*0.1 + if(precipitation&lt;3,precipitation,pow(precipitation,1.5))+(5-gunquality)*0.03+cartridgeused*(5-cartridgequality)*0.03+(1-sqrt(condition))*0.5-wadused*0.2+wetpowder*0.5)</MisfireChance>
@@ -1010,15 +1029,15 @@ public partial class CombatSeeder
    <ReadyEmote><![CDATA[$0 pull|pulls the cock into the fire position on $1.]]></ReadyEmote>
    <UnloadEmote><![CDATA[@ empty|empties the barrel of $1 and recover|recovers $2.]]></UnloadEmote>
    <UnreadyEmote><![CDATA[$0 gently lower|lowers the cock of $1 out of the firing position.]]></UnreadyEmote>
-   <StartUnjamEmote><![CDATA[$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.]]></StartUnjamEmote>
-   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.]]></FailUnjamEmote>
+   <StartUnjamEmote><![CDATA[$0 work|works at the jam in $1 with $2.]]></StartUnjamEmote>
+   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the blockage in $1 and try|tries again.]]></FailUnjamEmote>
    <FinishUnjamEmote><![CDATA[$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.]]></FinishUnjamEmote>
    <FireEmote><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1.]]></FireEmote>
    <FireEmoteJam><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1, with a larger than usual kick.]]></FireEmoteJam>
    <FireEmoteMisfire><![CDATA[@ squeeze|squeezes the trigger on $2 and it misfires, discharging its ammunition harmlessly and ineffectively with a thunderous blast of smoke.]]></FireEmoteMisfire>
    <FireEmoteCatastrophy><![CDATA[@ squeeze|squeezes the trigger on $2 and it catastrophically explodes in &0's face!]]></FireEmoteCatastrophy>
-   <RangedWeaponType>14</RangedWeaponType>
-   <MeleeWeaponType>7</MeleeWeaponType>
+   <RangedWeaponType>{ranged.Id}</RangedWeaponType>
+   <MeleeWeaponType>{meleeTypeId}</MeleeWeaponType>
    <PowderVolumePerShot>7.7758692</PowderVolumePerShot>
    <BarrelBore>0.75</BarrelBore>
    <MisfireChance>Max(0, sqrt(max(0, 70-operate))*0.075 + taploaded*0.1 + skipclean*0.1 + if(precipitation&lt;3,precipitation,pow(precipitation,1.5))+(5-gunquality)*0.03+cartridgeused*(5-cartridgequality)*0.03+(1-sqrt(condition))*0.5-wadused*0.2+wetpowder*0.5)</MisfireChance>
@@ -1059,15 +1078,15 @@ public partial class CombatSeeder
    <ReadyEmote><![CDATA[$0 pull|pulls the cock into the fire position on $1.]]></ReadyEmote>
    <UnloadEmote><![CDATA[@ empty|empties the barrel of $1 and recover|recovers $2.]]></UnloadEmote>
    <UnreadyEmote><![CDATA[$0 gently lower|lowers the cock of $1 out of the firing position.]]></UnreadyEmote>
-   <StartUnjamEmote><![CDATA[$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.]]></StartUnjamEmote>
-   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.]]></FailUnjamEmote>
+   <StartUnjamEmote><![CDATA[$0 work|works at the jam in $1 with $2.]]></StartUnjamEmote>
+   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the blockage in $1 and try|tries again.]]></FailUnjamEmote>
    <FinishUnjamEmote><![CDATA[$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.]]></FinishUnjamEmote>
    <FireEmote><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1.]]></FireEmote>
    <FireEmoteJam><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1, with a larger than usual kick.]]></FireEmoteJam>
    <FireEmoteMisfire><![CDATA[@ squeeze|squeezes the trigger on $2 and it misfires, discharging its ammunition harmlessly and ineffectively with a thunderous blast of smoke.]]></FireEmoteMisfire>
    <FireEmoteCatastrophy><![CDATA[@ squeeze|squeezes the trigger on $2 and it catastrophically explodes in &0's face!]]></FireEmoteCatastrophy>
-   <RangedWeaponType>14</RangedWeaponType>
-   <MeleeWeaponType>7</MeleeWeaponType>
+   <RangedWeaponType>{ranged.Id}</RangedWeaponType>
+   <MeleeWeaponType>{meleeTypeId}</MeleeWeaponType>
    <PowderVolumePerShot>7.7758692</PowderVolumePerShot>
    <BarrelBore>0.70</BarrelBore>
    <MisfireChance>Max(0, sqrt(max(0, 70-operate))*0.075 + taploaded*0.1 + skipclean*0.1 + if(precipitation&lt;3,precipitation,pow(precipitation,1.5))+(5-gunquality)*0.03+cartridgeused*(5-cartridgequality)*0.03+(1-sqrt(condition))*0.5-wadused*0.2+wetpowder*0.5)</MisfireChance>
@@ -1108,15 +1127,15 @@ public partial class CombatSeeder
    <ReadyEmote><![CDATA[$0 pull|pulls the cock into the fire position on $1.]]></ReadyEmote>
    <UnloadEmote><![CDATA[@ empty|empties the barrel of $1 and recover|recovers $2.]]></UnloadEmote>
    <UnreadyEmote><![CDATA[$0 gently lower|lowers the cock of $1 out of the firing position.]]></UnreadyEmote>
-   <StartUnjamEmote><![CDATA[$0 push|pushes the worm-end of $2 into the barrel of $1, laboriously attempting to remove the jam.]]></StartUnjamEmote>
-   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the debris in the barrel of $1, but continue|continues with &his efforts.]]></FailUnjamEmote>
+   <StartUnjamEmote><![CDATA[$0 work|works at the jam in $1 with $2.]]></StartUnjamEmote>
+   <FailUnjamEmote><![CDATA[$0 fail|fails to dislodge the blockage in $1 and try|tries again.]]></FailUnjamEmote>
    <FinishUnjamEmote><![CDATA[$0 successfully dislodge|dislodges the blockage in the barrel of $1, and discard|discards the debris.]]></FinishUnjamEmote>
    <FireEmote><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1.]]></FireEmote>
    <FireEmoteJam><![CDATA[@ squeeze|squeezes the trigger on $2 and it lets off a thundering blast towards $1, with a larger than usual kick.]]></FireEmoteJam>
    <FireEmoteMisfire><![CDATA[@ squeeze|squeezes the trigger on $2 and it misfires, discharging its ammunition harmlessly and ineffectively with a thunderous blast of smoke.]]></FireEmoteMisfire>
    <FireEmoteCatastrophy><![CDATA[@ squeeze|squeezes the trigger on $2 and it catastrophically explodes in &0's face!]]></FireEmoteCatastrophy>
-   <RangedWeaponType>14</RangedWeaponType>
-   <MeleeWeaponType>7</MeleeWeaponType>
+   <RangedWeaponType>{ranged.Id}</RangedWeaponType>
+   <MeleeWeaponType>{meleeTypeId}</MeleeWeaponType>
    <PowderVolumePerShot>7.7758692</PowderVolumePerShot>
    <BarrelBore>0.6</BarrelBore>
    <MisfireChance>Max(0, sqrt(max(0, 70-operate))*0.075 + taploaded*0.1 + skipclean*0.1 + if(precipitation&lt;3,precipitation,pow(precipitation,1.5))+(5-gunquality)*0.03+cartridgeused*(5-cartridgequality)*0.03+(1-sqrt(condition))*0.5-wadused*0.2+wetpowder*0.5)</MisfireChance>
@@ -1138,6 +1157,7 @@ public partial class CombatSeeder
             {
                 Id = context.GameItemProtos.Max(x => x.Id) + 1,
                 Name = "ball",
+				MorphEmote = "$0 $?1|morphs into $1|decays into nothing$.",
                 RevisionNumber = 0,
                 EditableItem = new EditableItem
                 {
@@ -1182,6 +1202,7 @@ public partial class CombatSeeder
             {
                 Id = context.GameItemProtos.Max(x => x.Id) + 1,
                 Name = "ball",
+				MorphEmote = "$0 $?1|morphs into $1|decays into nothing$.",
                 RevisionNumber = 0,
                 EditableItem = new EditableItem
                 {
@@ -1221,6 +1242,7 @@ public partial class CombatSeeder
             {
                 Id = context.GameItemProtos.Max(x => x.Id) + 1,
                 Name = "cartridge",
+				MorphEmote = "$0 $?1|morphs into $1|decays into nothing$.",
                 RevisionNumber = 0,
                 EditableItem = new EditableItem
                 {

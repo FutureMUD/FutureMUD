@@ -17,6 +17,7 @@ internal partial class StorytellerModule
 	#3storyarea show <area id>#0 - lists the queue and history
 	#3storyarea preview <area id> <arc id>#0 - shows the frozen ballot and bindings
 	#3storyarea queue <area id> <template id> <vote minutes> <caretaker minutes> <gate> <resolver> <effect> <key> <minutes> <key> <minutes> ... [weight <prog>] [at <minute> ...]#0
+	#3storyarea queueopinion <area id> <template id> <investigation minutes> <reply minutes> <gate> <effect> [at <minute> ...]#0
 	#3storyarea remove <area id> <queued arc id>#0
 	#3storyarea pause|resume <area id>#0 - stops or restarts dispatch. Deadlines still run.
 	#3storyarea acknowledge <area id> <arc id> <reason>#0 - confirm an interrupted effect after repair, without replaying it
@@ -70,6 +71,23 @@ Example for a two-answer template with a seven-day vote and no callbacks
 			var arcs = db.StoryArcs.Where(x => x.StoryAreaId == id);
 			switch (action)
 			{
+				case "queueopinion":
+					try
+					{
+						var opinion = ParseOpinion(actor.Gameworld, ss);
+						var consultation = new StoryArc
+						{
+							StoryAreaId = id, Definition = JsonSerializer.Serialize(opinion), Phase = StoryProgress.Queued
+						};
+						db.StoryArcs.Add(consultation);
+						db.SaveChanges();
+						actor.OutputHandler.Send($"Queued personal opinion consultation #{consultation.Id.ToString("N0", actor).ColourValue()}.");
+					}
+					catch (InvalidOperationException ex)
+					{
+						actor.OutputHandler.Send(ex.Message.ColourError());
+					}
+					return;
 				case "show":
 					var report = new StringBuilder(DescribeArea(actor, area));
 					foreach (var arc in arcs.OrderBy(x => x.Id))
@@ -77,6 +95,15 @@ Example for a two-answer template with a seven-day vote and no callbacks
 						var plan = StoryDefinition.Read(arc);
 						report.AppendLine();
 						report.Append($"#{arc.Id.ToString("N0", actor)} {plan.Name.ColourName()} {arc.Phase.ColourValue()}");
+						if (plan.Opinion)
+						{
+							if (arc.Phase == StoryProgress.Investigating && arc.StartedUtc is { } start)
+								report.Append($" | replies open {LocalTime(actor, start.AddMinutes(plan.PreludeMinutes))}");
+							if (arc.EndsUtc is { } end) report.Append($" | reply deadline {LocalTime(actor, end)}");
+							if (arc.Outcome is not null) report.Append(" | common outcome");
+							continue;
+						}
+
 						if (arc.ClosesUtc.HasValue) report.Append($" | voting deadline {LocalTime(actor, arc.ClosesUtc.Value)}");
 						if (arc.Winner is not null && arc.Tally is not null)
 						{
@@ -140,15 +167,27 @@ Example for a two-answer template with a seven-day vote and no callbacks
 						var plan = StoryDefinition.Read(target);
 						var text = new StringBuilder($"Arc #{arcId.ToString("N0", actor)} · {plan.Name.ColourName()} · {target.Phase.ColourValue()}");
 						text.AppendLine();
+						if (plan.Opinion)
+						{
+							var replyWindow = TimeSpan.FromMinutes(plan.VoteMinutes).Describe(actor);
+							text.AppendLine(plan.PreludeMinutes == 0
+								? $"Personal opinion consultation. Replies open immediately for {replyWindow}."
+								: $"Personal opinion consultation. Investigation {TimeSpan.FromMinutes(plan.PreludeMinutes).Describe(actor)}, replies {replyWindow}.");
+							text.AppendLine("Everyone reaches the same outcome. Abstention is available.");
+						}
 						string DisplayId(long? progId, string fallback = "none") =>
 							progId is { } value ? $"#{value.ToString("0", actor)}".ColourValue() : fallback;
-						text.AppendLine($"Template {DisplayId(plan.TemplateId)}, electorate {DisplayId(plan.Electorate, "all active PCs")}, gate {DisplayId(plan.Gate)}, resolver {DisplayId(plan.Resolve)}, effect {DisplayId(plan.Effect)}");
+						text.Append($"Template {DisplayId(plan.TemplateId)}, electorate {DisplayId(plan.Electorate, "all active PCs")}, gate {DisplayId(plan.Gate)}");
+						if (!plan.Opinion) text.Append($", resolver {DisplayId(plan.Resolve)}");
+						text.AppendLine($", effect {DisplayId(plan.Effect)}");
 						if (plan.Weighted) text.AppendLine("Weighted electorate. Each positive point total is fixed at opening.");
-						text.AppendLine($"Vote {TimeSpan.FromMinutes(plan.VoteMinutes).Describe(actor)}, caretaker {TimeSpan.FromMinutes(plan.CaretakerMinutes).Describe(actor)}");
+						if (!plan.Opinion)
+							text.AppendLine($"Vote {TimeSpan.FromMinutes(plan.VoteMinutes).Describe(actor)}, caretaker {TimeSpan.FromMinutes(plan.CaretakerMinutes).Describe(actor)}");
 						text.AppendLine(plan.Question.SubstituteANSIColour());
 						foreach (var option in plan.Options)
 						{
-							text.AppendLine($"{option.Key.ColourName()} ({TimeSpan.FromMinutes(option.WorkMinutes).Describe(actor)}) {option.Before.SubstituteANSIColour()}");
+							if (!plan.Opinion) text.Append($"{option.Key.ColourName()} ({TimeSpan.FromMinutes(option.WorkMinutes).Describe(actor)}) ");
+							text.AppendLine(option.Before.SubstituteANSIColour());
 							text.AppendLine(option.After.SubstituteANSIColour());
 						}
 
@@ -159,8 +198,8 @@ Example for a two-answer template with a seven-day vote and no callbacks
 						else
 						{
 							var offsets = plan.Developments.Select(x => TimeSpan.FromMinutes(x).Describe(actor));
-							text.AppendLine($"Developments occur {offsets.ListToString()} after work starts.");
-							if (target.Phase is StoryProgress.Active or StoryProgress.Developing &&
+							text.AppendLine($"Developments occur {offsets.ListToString()} after {(plan.Opinion ? "the investigation" : "work")} starts.");
+							if (target.Phase is StoryProgress.Active or StoryProgress.Developing or StoryProgress.Investigating &&
 							    target.NextStep < plan.Developments.Length &&
 							    target.StartedUtc?.AddMinutes(plan.Developments[target.NextStep]) is { } due &&
 							    due < target.EndsUtc)
@@ -264,5 +303,43 @@ Example for a two-answer template with a seven-day vote and no callbacks
 		if (weight.HasValue) definition = definition with { Electorate = weight, Weighted = true };
 		new StoryCallbacks(world).Validate(definition);
 		return definition;
+	}
+
+	internal static StoryDefinition ParseOpinion(IFuturemud world, StringStack ss)
+	{
+		if (!long.TryParse(ss.PopSpeech(), out var id) || world.ScriptedEvents.Get(id) is not { } template)
+			throw new InvalidOperationException("Supply a Scripted Event template ID.");
+		if (!int.TryParse(ss.PopSpeech(), out var prelude) || prelude < 0 || prelude > 525600 ||
+		    !int.TryParse(ss.PopSpeech(), out var replies) || replies < 1 || replies > 525600)
+			throw new InvalidOperationException("Supply investigation minutes (zero or more) and positive reply minutes.");
+		long? Prog()
+		{
+			var token = ss.PopSpeech();
+			if (token.EqualTo("none")) return null;
+			return long.TryParse(token, out var value) && value > 0 ? value :
+				throw new InvalidOperationException("Supply a numeric prog ID or none.");
+		}
+		var gate = Prog();
+		var effect = Prog();
+		List<int> steps = [];
+		if (!ss.IsFinished)
+		{
+			if (!ss.PopSpeech().EqualTo("at") || ss.IsFinished)
+				throw new InvalidOperationException("Use AT followed by increasing investigation minute offsets.");
+			while (!ss.IsFinished)
+			{
+				if (!int.TryParse(ss.PopSpeech(), out var minute) || minute <= 0 || minute >= prelude || steps.Count >= 32)
+					throw new InvalidOperationException("Use at most 32 positive offsets within the investigation.");
+				steps.Add(minute);
+			}
+		}
+		if (!steps.SequenceEqual(steps.Distinct().Order()) || prelude > 0 && effect is null || steps.Count > 0 && effect is null)
+			throw new InvalidOperationException("Offsets must increase and an investigation requires an effect prog.");
+		var choices = template.MultipleChoiceQuestions.SelectMany(x => x.Answers)
+			.Select((_, i) => ($"answer{i + 1}", 1)).ToList();
+		var plan = StoryDefinition.Capture(template, replies, 1, choices, gate, null, effect, []);
+		plan = plan with { Opinion = true, PreludeMinutes = prelude, Developments = steps.ToArray() };
+		new StoryCallbacks(world).Validate(plan);
+		return plan;
 	}
 }

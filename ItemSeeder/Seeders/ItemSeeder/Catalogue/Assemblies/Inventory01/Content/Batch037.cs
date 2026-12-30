@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_qing_noble_male_formal_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20ab3574970571a5c7d016860be60ee9155181ba6ffdbb7c8896e66de4869e74"),
 		new("item", "earlymodern_qing_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6d6e54ce8e8012954957b0f878ec07741d0e82c9bc878fba2b43d0fcc0c0c27"),
 		new("item", "earlymodern_religious_hindu_prayer_mala", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11419472f1727df88a44259684f098d9ba8a1a8518198733226822cb44c70352"),
 		new("item", "earlymodern_russian_clothing_long_linen_head_veil", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "566a62da85788261260aa6e80f3d7c9d05ee6ad7e8b2ce3b40ab5d73f490ec86"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "industrial_tools_repair_machinery_0035_field_lathe", "industrial", ["industrial"], ["item:industrial_tools_repair_machinery_0001_lined_plane"], ItemSeederOwnershipPolicy.RequiredRelationship, "2171757e6fc2ab4dc260c44818426444a360e17f23b51aad68d81744d6a03856"),
 		new("item", "industrial_tools_repair_machinery_0048_countertop_vise", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "58743a244e4863031bc98de2fcade2ddf7ed03c4cc61347744cb42970e6a8a13"),
 		new("item", "industrial_transport_support_spares_0015_compact_spring", "industrial", ["industrial"], ["item:industrial_transport_support_spares_0001_reinforced_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "710085eff6c5b88c6c5c31c8c9072b79e405b68d627aa4a8883941636f00bd7c"),
-		new("item", "industrial_transport_support_spares_0021_heavy_duty_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "06c5edd4d3ce4554ee9d0d0c9f82a12bd7f7c1634a8c9a2c395d55f486e90d9f"),
 	];
 }

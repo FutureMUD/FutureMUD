@@ -4,6 +4,7 @@ using System.Text.Json;
 using MudSharp.Database;
 using MudSharp.Framework.Diagnostics;
 using MudSharp.Models;
+using MudSharp.RPG.Performances;
 
 namespace MudSharp.RPG.Stories;
 
@@ -16,13 +17,56 @@ internal static class StoryProgress
 	internal const string Starting = "Starting";
 	internal const string Developing = "Developing";
 	internal const string Finishing = "Finishing";
+	internal const string Investigating = "Investigating";
+	internal const string PreStarting = "PreStarting";
+	internal const string PreDeveloping = "PreDeveloping";
 
-	internal static bool NeedsReview(string phase) => phase is Starting or Developing or Finishing;
+	internal static bool NeedsReview(string phase) => phase is Starting or Developing or Finishing or PreStarting or PreDeveloping;
+
+	internal static void BeginPrelude(FuturemudDatabaseContext db, StoryArc arc, StoryDefinition plan,
+		DateTime now, Action<string> apply)
+	{
+		if (arc.Phase != Queued || !plan.Opinion || plan.PreludeMinutes <= 0)
+			throw new InvalidOperationException("Invalid opinion prelude.");
+		arc.StartedUtc = now;
+		arc.EndsUtc = now.AddMinutes((long)plan.PreludeMinutes + plan.VoteMinutes);
+		arc.Winner = StoryDefinition.OpinionOutcome;
+		arc.Phase = PreStarting;
+		db.SaveChanges();
+		apply("start");
+		Confirm(arc, now);
+		db.SaveChanges();
+	}
+
+	internal static bool AdvancePrelude(FuturemudDatabaseContext db, StoryArc arc, StoryDefinition plan,
+		DateTime now, Action<string> apply)
+	{
+		if (arc.Phase != Investigating) return false;
+		// On restart skip expired clue releases. Never reopen an expired consultation.
+		if (now >= arc.EndsUtc)
+		{
+			arc.OpenedUtc = arc.StartedUtc!.Value.AddMinutes(plan.PreludeMinutes);
+			arc.ClosesUtc = arc.EndsUtc;
+			arc.Phase = Voting;
+			db.SaveChanges();
+			return true;
+		}
+		var opens = arc.StartedUtc!.Value.AddMinutes(plan.PreludeMinutes);
+		if (now >= opens) return true; // The audience scan opens the personal copies.
+		if (arc.NextStep >= plan.Developments.Length ||
+		    now < arc.StartedUtc.Value.AddMinutes(plan.Developments[arc.NextStep])) return true;
+		arc.Phase = PreDeveloping;
+		db.SaveChanges();
+		apply($"step{arc.NextStep + 1}");
+		Confirm(arc, now);
+		db.SaveChanges();
+		return true;
+	}
 
 	internal static List<Models.ScriptedEvent> Open(FuturemudDatabaseContext db, StoryArc arc, StoryDefinition plan,
 		string areaName, Dictionary<long, int> voters, DateTime now)
 	{
-		if (arc.Phase != Queued)
+		if (arc.Phase != Queued && !(plan.Opinion && arc.Phase == Investigating))
 		{
 			throw new InvalidOperationException("The ballot has already opened.");
 		}
@@ -32,11 +76,14 @@ internal static class StoryProgress
 			arc.Definition = JsonSerializer.Serialize(plan with { Weights = voters });
 		}
 
-		arc.OpenedUtc = now;
-		arc.ClosesUtc = now.AddMinutes(plan.VoteMinutes);
+		arc.OpenedUtc = plan.Opinion && arc.Phase == Investigating
+			? arc.StartedUtc!.Value.AddMinutes(plan.PreludeMinutes) : now;
+		arc.ClosesUtc = plan.Opinion && arc.Phase == Investigating
+			? arc.EndsUtc : now.AddMinutes(plan.VoteMinutes);
+		if (plan.Opinion) arc.EndsUtc = arc.ClosesUtc;
 		arc.Phase = Voting;
 		var copies = voters.Keys
-			.Select(id => plan.Ballot(arc.Id, areaName, id, now, arc.ClosesUtc.Value))
+			.Select(id => plan.Ballot(arc.Id, areaName, id, now, arc.ClosesUtc!.Value))
 			.ToList();
 		db.ScriptedEvents.AddRange(copies);
 		// One SaveChanges transaction publishes both the roll and its opening checkpoint.
@@ -49,17 +96,26 @@ internal static class StoryProgress
 	{
 		if (arc.Phase == Voting && now >= arc.ClosesUtc)
 		{
-			var votes = db.ScriptedEventMultipleChoiceQuestions
-				.Where(x => x.ScriptedEvent.StoryArcId == arc.Id && x.VotedUtc >= arc.OpenedUtc &&
-				            x.VotedUtc < arc.ClosesUtc && x.ChosenAnswerId != null)
-				.Select(x => new { x.ScriptedEvent.CharacterId, x.ChosenAnswer.BallotOption })
-				.ToList();
-			var (winner, counts) = plan.CountVotes(votes.Select(x => (x.CharacterId, x.BallotOption)));
-			arc.Winner = winner;
-			arc.Tally = JsonSerializer.Serialize(counts);
-			arc.StartedUtc = now;
-			arc.EndsUtc = now.AddMinutes(plan.Duration(winner));
-			arc.Phase = Starting;
+			if (plan.Opinion)
+			{
+				arc.Winner = StoryDefinition.OpinionOutcome;
+				arc.Outcome = StoryDefinition.OpinionOutcome;
+				arc.Phase = Finishing;
+			}
+			else
+			{
+				var votes = db.ScriptedEventMultipleChoiceQuestions
+					.Where(x => x.ScriptedEvent.StoryArcId == arc.Id && x.VotedUtc >= arc.OpenedUtc &&
+					            x.VotedUtc < arc.ClosesUtc && x.ChosenAnswerId != null)
+					.Select(x => new { x.ScriptedEvent.CharacterId, x.ChosenAnswer.BallotOption })
+					.ToList();
+				var (winner, counts) = plan.CountVotes(votes.Select(x => (x.CharacterId, x.BallotOption)));
+				arc.Winner = winner;
+				arc.Tally = JsonSerializer.Serialize(counts);
+				arc.StartedUtc = now;
+				arc.EndsUtc = now.AddMinutes(plan.Duration(winner));
+				arc.Phase = Starting;
+			}
 		}
 		else if (arc.Phase == Active && now >= arc.EndsUtc)
 		{
@@ -103,6 +159,11 @@ internal static class StoryProgress
 	{
 		switch (arc.Phase)
 		{
+			case PreStarting:
+			case PreDeveloping:
+				if (arc.Phase == PreDeveloping) arc.NextStep++;
+				arc.Phase = Investigating;
+				break;
 			case Starting:
 				arc.Phase = Active;
 				break;
@@ -198,8 +259,9 @@ internal sealed class StoryCallbacks(IFuturemud world)
 
 	internal void Apply(StoryDefinition plan, StoryArc arc, string step)
 	{
-		Run(Require(plan.Effect!.Value, ProgVariableTypes.Void, EffectParameters), arc.Id, arc.Winner!,
-			step, arc.Outcome ?? string.Empty, DateTime.SpecifyKind(arc.EndsUtc!.Value, DateTimeKind.Utc));
+		PerformanceService.For(world).RunStoryEffect(() =>
+			Run(Require(plan.Effect!.Value, ProgVariableTypes.Void, EffectParameters), arc.Id, arc.Winner!,
+				step, arc.Outcome ?? string.Empty, DateTime.SpecifyKind(arc.EndsUtc!.Value, DateTimeKind.Utc)));
 		world.SaveManager.Flush();
 	}
 }

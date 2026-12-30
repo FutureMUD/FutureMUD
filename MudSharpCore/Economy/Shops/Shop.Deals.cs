@@ -35,11 +35,11 @@ public abstract partial class Shop
 	private (decimal BaseUnitPrice, decimal AdjustedUnitPrice, decimal Adjustment,
 		List<IShopDeal> SelectedDeals, ReplacementPrice Protection) CalculateUnitPrice(
 			ICharacter actor, IMerchandise merchandise, int quantity, ICharacter negotiatingCustomer,
-			ShopDealApplicability applicability, MudDateTime now, ReplacementQuotePath? path = null)
+			ShopDealApplicability applicability, MudDateTime now, ReplacementQuotePath? path = null, decimal workmanship = 1m)
 	{
         decimal baseUnitPrice = applicability switch
         {
-            ShopDealApplicability.Buy => merchandise.EffectivePrice * merchandise.BaseBuyModifier,
+            ShopDealApplicability.Buy => merchandise.EffectivePrice * merchandise.BaseBuyModifier * workmanship,
             _ => merchandise.EffectivePrice
         };
 
@@ -62,7 +62,9 @@ public abstract partial class Shop
 
         decimal totalAdjustment = selectedDeals.Sum(x => x.PriceAdjustmentPercentage);
         decimal adjustedUnitPrice = Math.Max(0.0M, baseUnitPrice * (1.0M + totalAdjustment));
-		adjustedUnitPrice = ApplyHagglePrice(negotiatingCustomer ?? actor, merchandise, applicability, adjustedUnitPrice);
+		adjustedUnitPrice = workmanship <= 0m ? 0m :
+			ApplyHagglePrice(negotiatingCustomer ?? actor, merchandise, applicability, adjustedUnitPrice,
+				workmanship > 1m && applicability == ShopDealApplicability.Buy);
 		ReplacementPrice protection = default;
 		if (applicability == ShopDealApplicability.Sell && (HadPriceGoalsAtStartup || !HasUnloadedEmployment))
 		{
@@ -99,11 +101,11 @@ public abstract partial class Shop
 		QuoteMerchandise(null!, merchandise, quantity, null!, ShopDealApplicability.Sell, path, weightUnits);
 
 	private ShopPriceCalculation QuoteMerchandise(ICharacter actor, IMerchandise merchandise, int quantity,
-		ICharacter negotiatingCustomer, ShopDealApplicability applicability, ReplacementQuotePath? path, decimal? weightUnits = null)
+		ICharacter negotiatingCustomer, ShopDealApplicability applicability, ReplacementQuotePath? path, decimal? weightUnits = null, decimal workmanship = 1m)
 	{
 		var now = EconomicZone.ZoneForTimePurposes.DateTime();
 		var (baseUnitPrice, adjustedUnitPrice, adjustment, selectedDeals, protection) =
-			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now, path);
+			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now, path, workmanship);
 		var weighed = weightUnits.HasValue || merchandise.MerchandiseType == MerchandiseType.Commodity;
 		var sale = applicability == ShopDealApplicability.Sell;
 		var terms = sale

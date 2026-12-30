@@ -13,8 +13,10 @@ using MudSharp.Construction.Boundary;
 using MudSharp.Effects;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
+using MudSharp.Events;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
+using MudSharp.GameItems;
 using MudSharp.Movement;
 using MudSharp.PerceptionEngine;
 using System;
@@ -27,6 +29,59 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class MovementTests
 {
+	[TestMethod]
+	[DataRow(true, true, EventType.CharacterBeginMovementWitness)]
+	[DataRow(true, false, EventType.CharacterEnterRoomWitness)]
+	[DataRow(false, true, EventType.CharacterEnterRoomWitness)]
+	[DataRow(false, false, EventType.CharacterEnterRoomFinishWitness)]
+	public void MovementWitnesses_RemovingThemselvesDuringDispatch_OtherWitnessesStillReceiveTheEvent(
+		bool registering, bool origin, EventType expected)
+	{
+		var template = new Mock<IRoom>();
+		template.SetupGet(x => x.Gameworld).Returns(Mock.Of<IFuturemud>());
+		var room = new Room(template.Object, -11);
+		var exit = new Mock<IRoomExit>();
+		exit.SetupGet(x => x.Origin).Returns(origin ? room : Mock.Of<IRoom>());
+		exit.SetupGet(x => x.Destination).Returns(origin ? Mock.Of<IRoom>() : room);
+		var mover = CreateMoverMock(new Queue<string>());
+		var body = new Mock<IBody>();
+		mover.SetupGet(x => x.Body).Returns(body.Object);
+		var movement = new Mock<IMovement>();
+		movement.SetupGet(x => x.Exit).Returns(exit.Object);
+		movement.SetupGet(x => x.CharacterMovers).Returns([mover.Object]);
+
+		var departing = new Mock<ICharacter>();
+		var remaining = new Mock<ICharacter>();
+		var newcomer = new Mock<ICharacter>();
+		room.SetNativeCharacterMembership(departing.Object, true);
+		room.SetNativeCharacterMembership(remaining.Object, true);
+		departing.Setup(x => x.HandleEvent(expected, It.IsAny<object[]>())).Callback(() =>
+		{
+			room.SetNativeCharacterMembership(departing.Object, false);
+			room.SetNativeCharacterMembership(newcomer.Object, true);
+		});
+		var removed = new Mock<IGameItem>();
+		var retained = new Mock<IGameItem>();
+		var equipment = new List<IGameItem> { removed.Object, retained.Object };
+		body.SetupGet(x => x.ExternalItems).Returns(equipment);
+		removed.Setup(x => x.HandleEvent(expected, It.IsAny<object[]>())).Callback(() => equipment.Remove(removed.Object));
+
+		if (registering)
+		{
+			room.RegisterMovement(movement.Object);
+		}
+		else
+		{
+			room.ResolveMovement(movement.Object);
+		}
+
+		departing.Verify(x => x.HandleEvent(expected, It.IsAny<object[]>()), Times.Once);
+		remaining.Verify(x => x.HandleEvent(expected, It.IsAny<object[]>()), Times.Once);
+		newcomer.Verify(x => x.HandleEvent(expected, It.IsAny<object[]>()), Times.Never);
+		removed.Verify(x => x.HandleEvent(expected, It.IsAny<object[]>()), Times.Once);
+		retained.Verify(x => x.HandleEvent(expected, It.IsAny<object[]>()), Times.Once);
+	}
+
 	[TestMethod]
 	public void CharacterCommandManager_AttachedForceSuffix_NormalisesMovementCommand()
 	{

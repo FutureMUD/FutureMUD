@@ -16,7 +16,10 @@ public static class PhysicalReferenceGuard
 {
 	private const int RowLimit = 100000;
 	private const int PayloadLimit = 1048576;
-	public sealed record ComponentRow(long Id, long ItemId, string Type, string Definition);
+	public sealed record ComponentRow(long Id, long ItemId, string Type, string Definition)
+	{
+		internal ComponentRow() : this(0, 0, string.Empty, string.Empty) { }
+	}
 	private sealed record Payload(long Id, string? Value);
 
 	public static IQueryable<ComponentRow> RemainsComponents(FuturemudDatabaseContext context, long? excludingItemId = null) =>
@@ -31,7 +34,12 @@ public static class PhysicalReferenceGuard
 		where (remains && (prototype.Type == "Corpse" || prototype.Type == "Bodypart") ||
 		       creators && (prototype.Type == "TopicalCream" || prototype.Type == "ArmageddonEmberSeed")) &&
 			(excludingItemId == null || component.GameItemId != excludingItemId)
-		select new ComponentRow(component.Id, component.GameItemId, prototype.Type, component.Definition);
+		// Keep the projection composable. A positional constructor hides column bindings
+		// from the relational provider when a caller filters for a specific saved corpse.
+		select new ComponentRow
+		{
+			Id = component.Id, ItemId = component.GameItemId, Type = prototype.Type, Definition = component.Definition
+		};
 
 	public static bool PersistedReferencesAreClear(FuturemudDatabaseContext context, PhysicalReferenceTargets targets,
 		IReadOnlyCollection<long> removedCharacters, IReadOnlyCollection<long> removedBodies,

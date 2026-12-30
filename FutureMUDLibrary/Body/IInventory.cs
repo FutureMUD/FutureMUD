@@ -585,12 +585,23 @@ namespace MudSharp.Body
         public static string GetInventoryString<T>(this T inv, IPerceiver perceiver, bool ignoreCover = false)
             where T : IInventory
         {
+            return inv.GetInventoryString(perceiver, ignoreCover, describeEmpty: true);
+        }
+
+        public static string GetInventoryString<T>(this T inv, IPerceiver perceiver, bool ignoreCover, bool describeEmpty)
+            where T : IInventory
+        {
             if (!inv.HeldOrWieldedItems.Any(x => perceiver.CanSee(x)) &&
                 !inv.WornItems.Any(
                     x =>
                         perceiver.CanSee(x) && x.IsItemType<IWearable>() &&
                         x.GetItemType<IWearable>().DisplayInventoryWhenWorn))
             {
+                if (!describeEmpty)
+                {
+                    return string.Empty;
+                }
+
                 return string.Format("{0} {1} completely naked, and {1} not holding or wielding anything.",
                                      perceiver.IsSelf(inv) ? "You" : inv.ApparentGender(perceiver).Subjective(true),
                                      perceiver.IsSelf(inv) ? "are" : "is");

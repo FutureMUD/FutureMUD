@@ -18,6 +18,15 @@ internal sealed class InfluenceQueryFunction(IList<IFunction> parameters, IFutur
 		var subject = ParameterFunctions[0].Result?.GetObject;
 		var scale = (ParameterFunctions[1].Result?.GetObject as string)?.Trim().ToLowerInvariant();
 		var service = world.Influences;
+		if (name is "hasinfluenceservice" or "hasinfluencestudy")
+		{
+			Result = new BooleanVariable(subject is ICharacter worker && !string.IsNullOrEmpty(scale) &&
+				(name == "hasinfluenceservice"
+					? service?.HasServed(worker, scale) == true
+					: ParameterFunctions[2].Result?.GetObject is decimal id && id is > 0 and <= long.MaxValue &&
+					  id == decimal.Truncate(id) && service?.HasStudied(worker, scale, (long)id) == true));
+			return StatementResult.Normal;
+		}
 		if (name == "influenceeligible")
 		{
 			var role = (ParameterFunctions[2].Result?.GetObject as string)?.Trim().ToLowerInvariant();
@@ -61,6 +70,9 @@ internal sealed class InfluenceQueryFunction(IList<IFunction> parameters, IFutur
 		var number = ProgVariableTypes.Number;
 		Register("hasinfluencescale", character, boolean, "True if this character has an active reading.");
 		Register("hasinfluencescale", location, boolean, "True if this location has active, bound ground.");
+		Register("hasinfluenceservice", character, boolean, "True after accepted voluntary work on this scale.");
+		Register("hasinfluencestudy", character, boolean, "True once the assigned reading is complete.",
+			number, "project", "The personal project definition ID.");
 		Register("influencevalue", character, number, "Returns the character's present value, including temporary influence.");
 		Register("influenceband", character, text, "Returns the current band label, or empty text if the value has no band.");
 		Register("influenceeligible", character, boolean, "Tests a role without disclosing the reason for a refusal. An unknown role or scale returns false.",

@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_furniture_islamicate_low_writing_desk", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ff1b2945888a4deea14d672e9760bf8dd20f0f593823a8256763e810edbab67"),
 		new("item", "medieval_furniture_low_sleeping_platform", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "35a6fc55705ed6f91ac6b0fcef07ba89d70738c804caa09964861cadd4152f4d"),
 		new("item", "medieval_furniture_mediterranean_cypress_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "24668df31d17c1d451cbaebb4837344a8264542a6e1d2ed2918eaee7e75598bf"),
 		new("item", "medieval_furniture_narrow_side_table", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a0b4dd6f6f9e9d7bb54ecdc94a886eeb19549104e3eecd21b1d6d7f399cf0539"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "medieval_jewellery_ring_thin_copper_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8edb53e4e1863642b39706c16f35551c9719fddf00c1f292f137065163b6616e"),
 		new("item", "medieval_jewellery_waist_silver_gilt_girdle_jewel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ec5b5e1baaf45bdb51b2a0908e71f950f1002ae2ff0e2084ed7c2b16f7b3e08"),
 		new("item", "medieval_jewish_reading_lectern", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e1525207fa007617a704b8d69fb66bd846dc0d33b0984420879c3861870269c3"),
-		new("item", "medieval_jewish_scroll_rest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5e1a29cb993dbad9903e2b210292ca4b3591ff5b55c7b9324c5ba288d39c39b"),
 	];
 }

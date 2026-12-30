@@ -529,7 +529,7 @@ public sealed partial class EmploymentTaskContext : IEmploymentTaskContext
 	}
 	public bool CanPurchase(IEmploymentActionStep step, out string reason)
 	{
-		return EmploymentFinanceService.CanPurchase(this, step, out reason);
+		return EmploymentFinanceService.CanPurchase(this, step, out reason, out _);
 	}
 
 	public bool TryPurchase(ICharacter actor, IEmploymentActionStep step, out string reason,
@@ -3621,6 +3621,10 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		{
 			IdempotencyKey = string.IsNullOrWhiteSpace(idempotencyKey) ? string.Empty : idempotencyKey.Trim()
 		};
+		if (task.SourceGoalId is not null)
+		{
+			PublicSupply.TryOpen(task);
+		}
 		Lending.LoanService.PublishOnCommit(() => PublishTask(task));
 		_persistence?.SaveActiveTask(task);
 		_host.EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCreated, authorisedBy,
@@ -3645,6 +3649,11 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 		if (task.Status is EmploymentTaskStatus.Completed or EmploymentTaskStatus.Cancelled or EmploymentTaskStatus.Failed)
 		{
 			return false;
+		}
+
+		if (concrete.Provenance.PublicSupply?.CommissionId.HasValue == true)
+		{
+			return false; // Resolve the commissioned funds and custody before releasing the worker plan.
 		}
 
 		reason = string.IsNullOrWhiteSpace(reason) ? "Cancelled by a manager." : reason.Trim();
@@ -3797,7 +3806,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 			return false;
 		}
 
-		if (!concrete.CanResume(out _))
+		if (PublicSupply.Held(concrete) || !concrete.CanResume(out _))
 		{
 			return false;
 		}
@@ -3827,6 +3836,7 @@ public sealed partial class EmploymentTaskBoard : IEmploymentTaskBoard
 
 		context.HydrateTaskState(task, nextStepIndex);
 		var nextStep = task.ActionPlan.Steps[nextStepIndex];
+		if (FacilitySecurity.ConflictingTask(employee, task)) return false;
 		if (!nextStep.CanExecute(context, employee, out var stepReason))
 		{
 			concrete.Block(stepReason);
@@ -4998,6 +5008,61 @@ public sealed partial class EmploymentActiveTask : IEmploymentActiveTask
 
 public sealed class EmploymentTaskDispatcher
 {
+	// Only defer a bounded, unstarted purchase on a native shop supply order.
+	// A paid delivery or an uncertain financial step must follow normal recovery.
+	internal static string? ClosedSupplier(EmploymentActiveTask task, IEmploymentTaskContext? context = null)
+	{
+		if (task.Status is not (EmploymentTaskStatus.Pending or EmploymentTaskStatus.Assigned or EmploymentTaskStatus.InProgress) ||
+		    task.Employer is not IShop buyer || task.SourceGoalId is not { } id ||
+		    task.Provenance is { RequiresExplicitRetry: true } or { RecoveryIssue: not null } or { UncertainFinancialSteps.Count: > 0 } ||
+		    task.ActionPlan.Steps is not [CataloguedActionShellStep { ActionKey: "authorise" },
+			    CataloguedActionShellStep { ActionKey: "reserve" },
+			    PurchaseActionStep { MaximumAmount.Amount: > 0, SupplierSelector: { Length: > 0 } selector }, ..] ||
+		    task.NextStepIndex is < 0 or > 2 || task.StepStates[2] != EmploymentActionStepStatus.Pending ||
+		    !task.StepOperationalStates[2].IsEmpty || selector.EqualTo("any") ||
+		    buyer.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == id)?.GoalType is not
+			    (ManagerGoalType.MaintainCraftMaterialSupply or ManagerGoalType.MaintainPurchasedMerchandiseStock) ||
+		    buyer.Gameworld?.Shops.GetByIdOrName(selector) is not { IsTrading: false } supplier ||
+		    context is not null && task.AssignedEmployee is { } employee &&
+		    (context.CarriedTaskItems(employee).Any() ||
+		     EmploymentEquipmentRegister.For(task.Employer)?.Items.Any(x => x.TaskId == task.Id) == true))
+			return null;
+
+		return $"Waiting for {supplier.Name} to reopen before buying supplies.";
+	}
+
+	// A stock order reserves a specific quote. A later, higher quote must go back through
+	// the manager goal, including its cost ceiling, available funds and any public offer.
+	private static bool TryPrepareStep(EmploymentActiveTask task, IEmploymentTaskContext context,
+		IEmploymentActionStep step, ICharacter employee, out string reason)
+	{
+		if (step is not PurchaseActionStep purchase)
+		{
+			return step.CanExecute(context, employee, out reason);
+		}
+
+		if (purchase.CanStartPurchase(context, employee, out reason, out var aboveMaximum)) return true;
+		if (!aboveMaximum || task.Employer is not IShop shop || task.SourceGoalId is not { } goalId ||
+		    task.Status is not (EmploymentTaskStatus.Pending or EmploymentTaskStatus.Assigned or EmploymentTaskStatus.InProgress) ||
+		    task.Provenance is { RequiresExplicitRetry: true } or { RecoveryIssue: not null } or { UncertainFinancialSteps.Count: > 0 } ||
+		    task.ActionPlan.Steps is not [CataloguedActionShellStep { ActionKey: "authorise" },
+			    CataloguedActionShellStep { ActionKey: "reserve" }, PurchaseActionStep, ShopStockTransferActionStep] ||
+		    task.StepStates is not [EmploymentActionStepStatus.Completed, EmploymentActionStepStatus.Completed,
+			    EmploymentActionStepStatus.Pending, EmploymentActionStepStatus.Pending] ||
+		    !task.StepOperationalStates[2].IsEmpty || !task.StepOperationalStates[3].IsEmpty ||
+		    shop.ManagerGoalBoard.Goals.FirstOrDefault(x => x.Id == goalId)?.GoalType !=
+			    ManagerGoalType.MaintainPurchasedMerchandiseStock ||
+		    context.CarriedTaskItems(employee).Any() ||
+		    EmploymentEquipmentRegister.For(shop)?.Items.Any(x => x.TaskId == task.Id) == true)
+		{
+			return false;
+		}
+
+		var expired = $"{reason} The unpaid stock order needs a fresh quote.";
+		if (shop.TaskBoard.CancelActiveTask(task, null, expired)) reason = expired;
+		return false;
+	}
+
 	public bool TryAssignTask(IEmploymentActiveTask task, IEnumerable<EmploymentCandidateProfile> candidates,
 		IEmploymentTaskContext context, out string reason, bool blockWhenNoCandidateMatches = true)
 	{
@@ -5008,7 +5073,18 @@ public sealed class EmploymentTaskDispatcher
 			return false;
 		}
 
+		if (PublicSupply.Held(concrete))
+		{
+			reason = "Independent suppliers have first refusal on this order.";
+			return false;
+		}
+
 		if (!concrete.CanResume(out reason)) return false;
+		if (ClosedSupplier(concrete) is { } waiting)
+		{
+			reason = waiting;
+			return false;
+		}
 
 		var rejectionReasons = new List<string>();
 		foreach (var candidate in candidates)
@@ -5032,6 +5108,11 @@ public sealed class EmploymentTaskDispatcher
 			}
 
 			var nextStep = task.ActionPlan.Steps[nextStepIndex];
+			if (FacilitySecurity.ConflictingTask(candidate.Candidate, task))
+			{
+				rejectionReasons.Add($"{candidate.Candidate.Name}: already committed to another duty");
+				continue;
+			}
 			var missingCapabilities = nextStep.RequiredCapabilities
 			                          .Where(x => !candidate.Capabilities.Contains(x))
 			                          .ToList();
@@ -5045,8 +5126,14 @@ public sealed class EmploymentTaskDispatcher
 			}
 
 			context.HydrateTaskState(task, nextStepIndex);
-			if (!nextStep.CanExecute(context, candidate.Candidate, out var stepReason))
+			if (!TryPrepareStep(concrete, context, nextStep, candidate.Candidate, out var stepReason))
 			{
+				if (task.Status == EmploymentTaskStatus.Cancelled)
+				{
+					reason = stepReason;
+					return false;
+				}
+
 				rejectionReasons.Add($"{candidate.Candidate.Name}: {stepReason}");
 				context.Employer.DebugEmployment(
 					$"Skipped {candidate.Candidate.Name} for task {task.Name}: next step cannot execute ({stepReason}).");
@@ -5092,6 +5179,18 @@ public sealed class EmploymentTaskDispatcher
 			return EmploymentActionStepResult.Failed("Unsupported active task implementation.");
 		}
 
+		if (PublicSupply.Held(task))
+		{
+			return EmploymentActionStepResult.Blocked("Independent suppliers have first refusal on this order.");
+		}
+
+		if (concrete.NextStepIndex is >= 0 and <= 2 && concrete.CanResume(out _) && !PublicSupply.Needed(concrete))
+		{
+			const string stale = "The buyer no longer needs the advertised supply.";
+			concrete.Employer.TaskBoard.CancelActiveTask(concrete, null, stale);
+			return EmploymentActionStepResult.Blocked(stale);
+		}
+
 		if (!concrete.CanResume(out var recoveryReason))
 		{
 			concrete.Block(recoveryReason);
@@ -5116,9 +5215,20 @@ public sealed class EmploymentTaskDispatcher
 		var step = task.ActionPlan.Steps[index];
 		ApplyDurablePaymentAuthorisations(concrete, context, index);
 		context.HydrateTaskState(task, index);
-		var reason = ShopCraftRetry.ExecutionHold(task, step, index);
-		if (reason is not null || !step.CanExecute(context, task.AssignedEmployee, out reason))
+		if (ClosedSupplier(concrete, context) is { } waiting)
 		{
+			// Keep the same task, approval and any existing reservation. Assignment
+			// will recheck the supplier and the purchase itself rechecks the quote.
+			var employee = task.AssignedEmployee;
+			concrete.ReleaseAssignment(waiting);
+			context.RecordRegister(EmploymentRegisterEntryType.ActiveTaskRequeued, employee, waiting, task.CorrelationId);
+			return new EmploymentActionStepResult(true, waiting, false);
+		}
+
+		var reason = ShopCraftRetry.ExecutionHold(task, step, index);
+		if (reason is not null || !TryPrepareStep(concrete, context, step, task.AssignedEmployee, out reason))
+		{
+			if (task.Status == EmploymentTaskStatus.Cancelled) return EmploymentActionStepResult.Blocked(reason);
 			concrete.MarkStep(index, EmploymentActionStepStatus.Blocked,
 				concrete.StepOperationalStates[index].WithFailure(reason));
 			concrete.Block(reason);
@@ -5230,7 +5340,8 @@ public sealed class EmploymentTaskDispatcher
 		ApplyDurablePaymentAuthorisations(task, context, nextStepIndex);
 		context.HydrateTaskState(task, nextStepIndex);
 		var nextStep = task.ActionPlan.Steps[nextStepIndex];
-		if (nextStep.CanExecute(context, previousEmployee, out var stepReason))
+		if (TryPrepareStep(task, context, nextStep, previousEmployee, out var stepReason) ||
+		    task.Status == EmploymentTaskStatus.Cancelled)
 		{
 			return false;
 		}
@@ -5847,7 +5958,7 @@ public sealed class ManagerGoalBoard : IManagerGoalBoard
 			? $"No task created. {reason}"
 			: $"Goal is satisfied: {reason}";
 
-	private static bool GoalConditionsSatisfied(IManagerGoal goal, IEmploymentTaskContext context, DateTimeOffset now,
+	internal static bool GoalConditionsSatisfied(IManagerGoal goal, IEmploymentTaskContext context, DateTimeOffset now,
 		out string reason)
 	{
 		var conditions = goal.Configuration.Conditions?.ToList() ?? [];

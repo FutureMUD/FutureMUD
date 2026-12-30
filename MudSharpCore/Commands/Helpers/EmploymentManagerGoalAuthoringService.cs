@@ -479,7 +479,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 
 		if (input.IsFinished)
 		{
-			message = "Use goals draft risk tasks <count|none>, steps <count|none>, unbounded <on|off> or spoilage <0|1|2>.";
+			message = "Use goals draft risk tasks <count|none>, steps <count|none>, unbounded <on|off> spoilage <0|1|2> or public <fee|off>.";
 			return false;
 		}
 
@@ -509,6 +509,28 @@ internal sealed class EmploymentManagerGoalAuthoringService
 				}
 
 				updated = risk with { MaximumActionSteps = maximumActionSteps };
+				break;
+			case "public":
+				var text = input.SafeRemainingArgument;
+				if (text.EqualTo("off"))
+				{
+					updated = risk with { PublicSupplyFee = null };
+					break;
+				}
+				if (host is not IPermanentShop ||
+				    draft.GoalType is not (ManagerGoalType.MaintainCraftMaterialSupply or ManagerGoalType.MaintainPurchasedMerchandiseStock))
+				{
+					message = "Only a permanent shop can advertise a materials or purchased stock goal.";
+					return false;
+				}
+				if (!TryParseMoney(host, text, out var fee, out message)) return false;
+				if (fee.Amount <= 0M)
+				{
+					message = "Specify a positive delivery fee or off.";
+					return false;
+				}
+
+				updated = risk with { PublicSupplyFee = fee.Amount };
 				break;
 			case "spoilage":
 				if (!int.TryParse(input.PopSpeech(), NumberStyles.None, actor, out var retries) ||
@@ -595,7 +617,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		IEmploymentTaskCondition condition;
 		if (draft.GoalType == ManagerGoalType.SweepExcessFloat)
 		{
-			if (host is not IPermanentShop shop || draft.Conditions.Count != 0 || !input.PopSpeech().EqualTo("sweep"))
+			if (host is not IShop shop || draft.Conditions.Count != 0 || !input.PopSpeech().EqualTo("sweep"))
 			{
 				message = "Specify one sweep condition for this shop.";
 				return false;
@@ -668,7 +690,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		var selector = input.PopSpeech();
 		if (host is not IShop shop || string.IsNullOrWhiteSpace(selector) || !input.PopSpeech().EqualTo("below"))
 		{
-			var syntax = $"goals condition {(inputs ? "buyinputs" : "buystock")} <merchandise> below <quantity|mass> [batch <mass>] from <supplier> max <amount>";
+			var syntax = $"goals condition {(inputs ? "buyinputs" : "buystock")} <merchandise> below <quantity|mass> [batch <amount>] [reorder <amount>] from <supplier> max <amount>";
 			message = $"Use {syntax.ColourCommand()}.";
 			return false;
 		}
@@ -686,6 +708,8 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		}
 
 		var target = 0;
+		int? countBatch = null;
+		double? reorderAt = null;
 		ShopPurchaseWeight? weight = null;
 		if (merchandise.MerchandiseType == MerchandiseType.Commodity)
 		{
@@ -716,6 +740,34 @@ internal sealed class EmploymentManagerGoalAuthoringService
 			return false;
 		}
 
+		if (weight == null && input.PeekSpeech().EqualTo("batch"))
+		{
+			input.PopSpeech();
+			if (!int.TryParse(input.PopSpeech(), NumberStyles.Integer, actor, out var lot) || lot <= 0 || lot > target)
+			{
+				message = "Supply a positive whole batch no larger than the target.";
+				return false;
+			}
+			countBatch = lot;
+		}
+		if (input.PeekSpeech().EqualTo("reorder"))
+		{
+			input.PopSpeech();
+			if (input.PeekSpeech() == "0")
+			{
+				input.PopSpeech();
+				reorderAt = 0;
+			}
+			else if (weight != null && TryReadMass(actor, input, out var threshold)) reorderAt = threshold;
+			else if (weight == null && int.TryParse(input.PopSpeech(), NumberStyles.Integer, actor, out var count))
+				reorderAt = count;
+			else
+			{
+				message = "Specify the low-stock trigger in the same units as the target.";
+				return false;
+			}
+		}
+
 		if (!input.PopSpeech().EqualTo("from"))
 		{
 			message = $"Specify {"from <supplier> max <amount>".ColourCommand()} after the target.";
@@ -741,8 +793,14 @@ internal sealed class EmploymentManagerGoalAuthoringService
 			return false;
 		}
 
-		condition = new ShopStockPurchaseCondition(merchandise.Id, merchandise.Item.Id, supplier.Id, cap.Currency.Id,
-			target, cap.Amount, inputs ? store!.Id : null, weight);
+		var rule = new ShopStockPurchaseCondition(merchandise.Id, merchandise.Item.Id, supplier.Id, cap.Currency.Id,
+			target, cap.Amount, inputs ? store!.Id : null, weight, reorderAt, countBatch);
+		if (!rule.ValidLot)
+		{
+			message = "Choose a reorder level below the target and leave space for a full batch.";
+			return false;
+		}
+		condition = rule;
 		return true;
 	}
 
@@ -900,7 +958,7 @@ internal sealed class EmploymentManagerGoalAuthoringService
 			{
 				ManagerGoalType.MaintainEquipment => "Add one goals condition equipment <requirement>.",
 				ManagerGoalType.MaintainPurchasedMerchandiseStock =>
-					$"Add one {"goals condition buystock|buyinputs <merchandise> below <quantity|mass> [batch <mass>] from <supplier> max <amount>".ColourCommand()}.",
+					$"Add one {"goals condition buystock|buyinputs <merchandise> below <quantity|mass> [batch <amount>] [reorder <amount>] from <supplier> max <amount>".ColourCommand()}.",
 				_ when IsNativeRestaurantStockGoal(draft.GoalType) =>
 					"Restaurant ingredient manager goals require a restaurant stock condition.",
 				_ => "Hospital stock manager goals require a matching hospital stock or theatre stock condition."
@@ -1123,9 +1181,9 @@ internal sealed class EmploymentManagerGoalAuthoringService
 	private static bool TryValidateGoalTypeForHost(IEmploymentHost host, EmploymentManagerGoalDefinition definition,
 		out string message)
 	{
-		if (definition.GoalType == ManagerGoalType.SweepExcessFloat && host is not IPermanentShop)
+		if (definition.GoalType == ManagerGoalType.SweepExcessFloat && host is not (IPermanentShop or ITransientShop))
 		{
-			message = "A standing sweep requires a permanent shop with registered tills.";
+			message = "A standing sweep requires registered tills or a trading market stall.";
 			return false;
 		}
 
@@ -1587,6 +1645,10 @@ internal sealed class EmploymentManagerGoalAuthoringService
 		var losses = risk.MaximumSpoilageRetries > 0
 			? $", spoilage retries {risk.MaximumSpoilageRetries.ToString(CultureInfo.InvariantCulture).ColourValue()}"
 			: string.Empty;
+		if (risk.PublicSupplyFee is { } fee)
+		{
+			losses += $", public delivery fee {fee.ToString(CultureInfo.InvariantCulture).ColourValue()} base units";
+		}
 		return $"active tasks {activeTasks.ColourValue()}, action steps {actionSteps.ColourValue()}, unbounded financial {unboundedFinancial.ColourValue()}{losses}";
 	}
 

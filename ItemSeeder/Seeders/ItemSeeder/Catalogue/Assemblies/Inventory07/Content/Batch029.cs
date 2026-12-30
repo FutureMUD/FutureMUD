@@ -34,7 +34,7 @@ public static partial class Inventory07Stock
 		new("item", "antiquity_tenter_frame", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d971f39bb0df0bece88a9e376064574005a79a207ebb0e24236b418fe8490802"),
 		new("item", "antiquity_two_toothed_bronze_lever_key", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "726ab6aeb2dd77d591c8181291882510d24872245fbe6f6b2cdfefa67a80bc4d"),
 		new("item", "antiquity_wax_writing_tablet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "81c96b51d64232bc8871c4b4ba5ca1e12dddd115ed9c0ceb604c8cb2aad6d4ef"),
-		new("item", "antiquity_weapon_common_bronze_utility_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "08bd7aeb18006e5e909f94ad62c025e9b184f8e7c12a92cc1c37e7c090fe32c9"),
+		new("item", "antiquity_weapon_common_bronze_utility_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7d177fe79a9825a2d0acf9033561b9a4fe163e1afc743c5e7cd34892a9ad903"),
 		new("item", "antiquity_weapon_hellenic_belly_drawn_bow", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "511b50ad91bff54938c04ad1c9d3992f09fa0d25ee664e18ac43a60f7f5b43d2"),
 		new("item", "antiquity_weapon_kushite_iron_dagger", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ec2ee68036450b04cd49340b62a209a0ff8a5566774634dee266017552aebe7"),
 		new("item", "antiquity_weapon_punic_balearic_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9483d52ce475055a7cb403565214564c9594330e0c489fb21cf57c891c4ea2a2"),

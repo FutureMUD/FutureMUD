@@ -4084,6 +4084,15 @@ namespace MudSharp.Database
                 entity.HasIndex(e => e.OwnerId)
                     .HasDatabaseName("FK_Infections_Bodies_idx");
 
+				entity.HasIndex(e => e.SeveredItemId)
+					.HasDatabaseName("FK_Infections_SeveredItems_idx");
+				entity.Property(e => e.SeveredItemId).HasColumnType("bigint(20)");
+				entity.HasOne(e => e.SeveredItem)
+					.WithMany()
+					.HasForeignKey(e => e.SeveredItemId)
+					.OnDelete(DeleteBehavior.Cascade)
+					.HasConstraintName("FK_Infections_SeveredItems");
+
                 entity.HasIndex(e => e.WoundId)
                     .HasDatabaseName("FK_Infections_Wounds_idx");
 

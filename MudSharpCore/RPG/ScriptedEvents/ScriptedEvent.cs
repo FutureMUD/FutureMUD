@@ -101,6 +101,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
         CharacterFilterProg = Gameworld.FutureProgs.Get(dbitem.CharacterFilterProgId ?? 0L);
         IsReady = dbitem.IsReady;
         IsFinished = dbitem.IsFinished;
+		StoryArcId = dbitem.StoryArcId;
 		BallotClosesUtc = dbitem.BallotClosesUtc is { } closes ? DateTime.SpecifyKind(closes, DateTimeKind.Utc) : null;
         IsTemplate = dbitem.IsTemplate;
         AssignOnChargen = IsTemplate && dbitem.AssignOnChargen;
@@ -178,6 +179,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
     public DateTime? ChargenAssignmentUntilUtc { get; private set; }
     public DateTime EarliestDate { get; private set; }
 	public DateTime? BallotClosesUtc { get; }
+	internal long? StoryArcId { get; }
     public long? CharacterId => _characterId;
     public long? SourceTemplateId { get; private set; }
     public long? AudienceRoomId { get; private set; }
@@ -239,7 +241,7 @@ internal partial class ScriptedEvent : SaveableItem, IScriptedEvent
             sb.AppendLine(question.Question.SubstituteANSIColour().Wrap(target.InnerLineFormatLength));
             if (question is IScriptedEventMultipleChoiceQuestion multipleChoice)
             {
-                IEnumerable<IScriptedEventMultipleChoiceQuestionAnswer> visibleAnswers = ScriptedEventMenu.GetEligibleAnswers(multipleChoice, target, Id);
+                IEnumerable<IScriptedEventMultipleChoiceQuestionAnswer> visibleAnswers = ScriptedEventSession.GetEligibleAnswers(multipleChoice, target, Id);
                 int answerNumber = 0;
                 foreach (IScriptedEventMultipleChoiceQuestionAnswer answer in visibleAnswers)
                 {

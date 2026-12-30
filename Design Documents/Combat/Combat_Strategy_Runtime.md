@@ -151,6 +151,14 @@ Manual auxiliary commands require a visible, colocated target on the same room l
 
 NPC strategy integration does not add another percentage bucket. Existing weapon, natural, and auxiliary percentages still decide the action category. When a candidate action has one or more NPC-usable manual command bindings, the underlying action's normal weighting is multiplied by the highest applicable manual-command multiplier. The default comes from `ManualCombatCommand.DefaultAiWeightMultiplier`, and per-style overrides are persisted in `CharacterCombatSettings_ManualCombatCommands` through `combat config manual <verb> <multiplier|off|clear>`. A missing override row means the command's default multiplier applies.
 
+## Facility escorts
+
+A [facility officer](../Economy/Facility_Security.md#from-a-complaint-to-an-intervention) ordered to escort someone uses normal engagement, positioning, stamina, initiative and defence. The NPC can try one opposed shove at the designated public exit. A successful shove also tells the displaced character what moved them. A blocked or resisted attempt gives no automatic displacement.
+
+Elsewhere, or after an unsuccessful shove, the guard closes to melee, clinches, initiates a grapple and extends it until control is complete. Control-only selection avoids a takedown or an unrelated damaging attack. Grapple size adjustments use the two participants and their world settings. Once out of melee the guard converts the hold into an ordinary drag and moves one exit at a time. A guest can resist or escape. Closed doors, movement policy, the ability to cross and the guard's hauling limits still matter.
+
+Release the drag at the public boundary. Stop on surrender, withdrawal, expiry or an invalid route. A withdrawing guard must not reacquire the guest and resume ordinary attacks in the same encounter. Deliberate punishment and armed defence are separate, explicitly permitted orders limited to the identified opponent.
+
 ## Rescue and protecting allies
 
 Use `rescue <ally>` to try to draw one nearby melee attacker onto yourself, or `rescue none` to stop. You can join your ally's fight from nearby. Resolution checks that you are standing and can act, that the ally is still within reach in the same fight, and that the chosen attacker is still attacking them in melee. A manual attempt that becomes impossible ends with one brief reason. A successful rescue turns that attacker onto you and keeps the existing brief restriction on targeting the ally again.
@@ -182,6 +190,8 @@ The defender pays the weapon's normal firing cost once the weapon commits to the
 With Fire and Advance, the approaching character takes the shot. The strategy selects the move when the character can afford the configured `FireAndAdvanceToMeleeStaminaCost` movement cost and the readied weapon's firing cost. A skirmisher can contest the approach, then defend against the shot if they can afford both responses. Reaching melee and landing the shot are separate outcomes. Falling short can still leave a valid shot, and losing the shot after advancing preserves the movement already resolved. The character pays the firing cost and uses ammunition only when the weapon commits. An interrupted shot gives the approaching character one lost-shot message. The game reports falling short or reaching melee if that still describes the encounter.
 
 ## Fleeing and pursuit
+
+The stock escape and pursuit checks use the runner's movement skill plus half their Veterancy score. Mounted and unmounted movement checks both run at Normal difficulty. In `CombatMovementSpeedExpression`, `baseSpeed` is an elapsed time and `degree` ranges from −3 to +3. With the default formula a major success takes 70% of the original time and a major failure takes 130%. Faster pursuers can make the separate melee breakaway harder. Duration alone does not settle that contest.
 
 `flee` toggles the intent to escape. In a friendly spar it requests a truce. In a hostile fight, an opponent still in melee can stop a breakaway. Breaking away clears the melee and clinch relationship. The character may still be fighting at range and can attempt a further retreat on a later turn.
 
@@ -226,6 +236,8 @@ Takedowns normally bring both combatants down. A `TakedownMove` attack with a st
 `grapple` toggles the grappling stance and `grapple control` selects it explicitly. Starting and extending grapples support helpless or absent responses, dodge, counter-grapple, and magical defense. The move checks that the opponent is still within reach and that the same hold and any selected limb are still available before it applies control. An unusable response or interruption cancels that attempt. Automatic grappling stays quiet when a move cannot go ahead.
 
 `breakout` queues an attempt against the holds in place when the player gives the command. `struggle` also keeps the grapple it was queued against. A held character can take either escape action during their combat turn without selecting an opponent. If none of the original holds remains by their turn, the player gets one explanation and the cancelled attempt spends no stamina. `release` ends the holder's grip. Removing either effect clears its paired effect and event subscriptions. A valid grapple may continue outside combat, including after the grappler has subdued the opponent.
+
+Fresh stock checks give the captive a minimum base target of 10 for `struggle` and `breakout`. Difficulty, stamina, strength and the opponent still matter. Initiating, extending or defending a hold uses the configured grappling skill without that minimum.
 
 Breakout strength uses `BreakoutAttackerStrengthExpression` and `BreakoutDefenderStrengthExpression`. The runtime reads the legacy stock attacker formula with its missing closing parenthesis repaired in memory. Builder-authored formulas keep their configured values. A formula with a syntax error cancels the attempt before stamina is spent.
 

@@ -32,6 +32,22 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class PhysicalReferenceGuardTests
 {
+	[TestMethod]
+	public void RemainsComponents_FilteringOneBorrowedCorpse_TranslatesBeforeMaterialisation()
+	{
+		var options = new DbContextOptionsBuilder<FuturemudDatabaseContext>()
+			.UseMySql("server=localhost;database=translation_only", ServerVersion.Parse("8.0.36-mysql"))
+			.Options;
+		using var context = new FuturemudDatabaseContext(options);
+		var bodyItem = 317L;
+		var sql = PhysicalReferenceGuard.RemainsComponents(context)
+			.Where(x => x.ItemId == bodyItem && x.Type == "Corpse")
+			.Select(x => x.Definition).ToQueryString();
+		StringAssert.Contains(sql, "GameItemId");
+		StringAssert.Contains(sql, "Definition");
+		StringAssert.Contains(sql, "317");
+	}
+
 	private static PhysicalReferenceTargets Targets(PhysicalEntityKind kind, long id = 17) => new([new(kind, id, "candidate")]);
 	private static string Effect(string type, string fields) => $"<Effects><Effect><Type>{type}</Type><Effect>{fields}</Effect></Effect></Effects>";
 

@@ -4,6 +4,7 @@ using MudSharp.Body.Position;
 using MudSharp.Body.Position.PositionStates;
 using MudSharp.Construction.Boundary;
 using MudSharp.Effects.Interfaces;
+using MudSharp.Magic;
 using MudSharp.NPC;
 using MudSharp.NPC.AI;
 using MudSharp.PerceptionEngine.Lists;
@@ -16,6 +17,9 @@ public static class RoomPolicyRules
 		room?.EffectsOfType<IRoomPolicyEffect>().Any(x => x.Applies() && (x.Restrictions & restriction) != 0) == true;
 
 	public static bool AllowsWandering(IRoom? destination) => !Restricts(destination, RoomRestrictions.NpcWandering);
+
+	public static string? PowerDenial(IMagicPower power, ICharacter actor, IEnumerable<IPerceivable> targets) =>
+		(power.AllowInNoMagicRooms ?? power.IsPsionic) ? null : MagicDenial(actor, targets);
 
 	public static string? MagicDenial(ICharacter actor, IEnumerable<IPerceivable> targets)
 	{

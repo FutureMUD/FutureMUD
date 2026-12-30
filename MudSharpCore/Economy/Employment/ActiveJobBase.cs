@@ -41,7 +41,14 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
             BackpayOwed[currency] += decimal.Parse(item.Attribute("amount")!.Value);
         }
 
-        foreach (XElement item in XElement.Parse(dbitem.RevenueEarned).Elements("Pay"))
+		var revenue = XElement.Parse(dbitem.RevenueEarned);
+		AlreadyHadClanAppointment = (bool?)revenue.Attribute("AlreadyHadClanAppointment") ?? false;
+		if (revenue.Attribute("FinalPayAvailable") is { } available)
+		{
+			FinalPayAvailable = MudDateTime.FromStoredStringOrFallback(available.Value, gameworld,
+				StoredMudDateTimeFallback.CurrentDateTime, "ActiveJob", dbitem.Id, listing.Name, "FinalPayAvailable");
+		}
+		foreach (var item in revenue.Elements("Pay"))
         {
             ICurrency? currency = Gameworld.Currencies.Get(long.Parse(item.Attribute("currency")!.Value));
             if (currency is null)
@@ -56,7 +63,7 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
     }
 
     protected ActiveJobBase(IJobListing listing, ICharacter character, MudDateTime commenced, MudDateTime? ending,
-        bool alreadyHadClanPosition, IActiveProject? activeProject)
+		bool alreadyHadClanPosition, IActiveProject? activeProject, bool alreadyHadClanAppointment)
     {
         Gameworld = listing.Gameworld;
         Listing = listing;
@@ -64,8 +71,8 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
         _character = character;
         JobCommenced = new MudDateTime(commenced);
         JobDueToEnd = ending;
-        AlreadyHadClanPosition = alreadyHadClanPosition;
-        _activeProject = activeProject;
+		AlreadyHadClanPosition = alreadyHadClanPosition;
+		AlreadyHadClanAppointment = alreadyHadClanAppointment;
         _activeProjectId = activeProject?.Id;
         using (new FMDB())
         {
@@ -80,7 +87,7 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
                 AlreadyHadClanPosition = AlreadyHadClanPosition,
                 ActiveProjectId = activeProject?.Id,
                 BackpayOwed = new XElement("Pays").ToString(),
-                RevenueEarned = new XElement("Pays").ToString(),
+				RevenueEarned = SaveRevenue(),
                 CurrentPerformance = 0.0
             };
             FMDB.Context.ActiveJobs.Add(dbitem);
@@ -108,23 +115,80 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
         }
     }
 
-    protected virtual void EndEmployment()
+	// Two engagements may supply the same membership or appointment. A second contract
+	// does not turn a benefit from the first into an independent, permanent entitlement.
+	internal static (bool Membership, bool Appointment) IndependentPositions(IClanMembership? membership,
+		IAppointment? appointment, IEnumerable<IActiveJob> jobs)
+	{
+		if (membership is null or { IsArchivedMembership: true })
+		{
+			return (false, false);
+		}
+
+		var existing = jobs.Where(x => !x.IsJobComplete && x.Listing.ClanMembership == membership.Clan).ToList();
+		return (existing.All(x => x.AlreadyHadClanPosition),
+			appointment is not null && membership.Appointments.Contains(appointment) &&
+			existing.Where(x => x.Listing.ClanAppointment == appointment).All(x => x.AlreadyHadClanAppointment));
+	}
+
+	// If clan officials end a grant, a later independent reinstatement must survive
+	// the termination of the old job. Do not load offline employees to revoke it.
+	internal static void RelinquishClanGrants(IEnumerable<IActiveJob> jobs, IClanMembership membership,
+		IAppointment? appointment = null)
+	{
+		foreach (var job in jobs.OfType<ActiveJobBase>())
+		{
+			if (job.IsJobComplete || job._characterId != membership.MemberId ||
+			    job.Listing.ClanMembership != membership.Clan ||
+			    appointment is not null && job.Listing.ClanAppointment != appointment)
+			{
+				continue;
+			}
+
+			if (appointment is null)
+			{
+				job.AlreadyHadClanPosition = true;
+			}
+
+			job.AlreadyHadClanAppointment = job.Listing.ClanAppointment is not null;
+			job.Changed = true;
+		}
+	}
+
+	internal static void ReleaseClanPosition(IActiveJob job)
+	{
+		if (job.Listing.ClanMembership is not { } clan ||
+		    job.Character.ClanMemberships.FirstOrDefault(x => x.Clan == clan && !x.IsArchivedMembership) is not { } membership)
+		{
+			return;
+		}
+
+		var remaining = job.Character.ActiveJobs
+			.Where(x => x != job && !x.IsJobComplete && x.Listing.ClanMembership == clan)
+			.ToList();
+		// An election or independent appointment can give a previous recruit a new
+		// reason to remain a member. Only remove the office this engagement supplied.
+		var granted = job.AlreadyHadClanAppointment ? null : job.Listing.ClanAppointment;
+		if (!job.AlreadyHadClanPosition && remaining.All(x => x.AlreadyHadClanPosition) &&
+		    membership.Appointments.All(x => x == granted))
+		{
+			clan.RemoveMembership(membership);
+			return;
+		}
+
+		if (granted is not null && membership.Appointments.Contains(granted) &&
+		    remaining.All(x => x.Listing.ClanAppointment != granted || x.AlreadyHadClanAppointment))
+		{
+			clan.DismissAppointment(membership, granted);
+		}
+	}
+
+	protected virtual void EndEmployment()
     {
         IsJobComplete = true;
         JobEnded = Listing.EconomicZone.FinancialPeriodReferenceCalendar.CurrentDateTime;
         Changed = true;
-        if (Listing.ClanMembership is not null)
-        {
-            IClanMembership membership = Character.ClanMemberships.First(x => x.Clan == Listing.ClanMembership);
-            if (!AlreadyHadClanPosition)
-            {
-                Listing.ClanMembership.RemoveMembership(membership);
-            }
-            else if (Listing.ClanAppointment is not null)
-            {
-                membership.Clan.DismissAppointment(membership, Listing.ClanAppointment);
-            }
-        }
+		ReleaseClanPosition(this);
 
         if (BackpayOwed.All(x => x.Value <= 0.0M) && RevenueEarned.All(x => x.Value <= 0.0M))
         {
@@ -158,8 +222,10 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
     public MudDateTime JobCommenced { get; }
     public MudDateTime? JobDueToEnd { get; }
     public MudDateTime? JobEnded { get; set; }
+	public MudDateTime? FinalPayAvailable { get; set; }
     public bool IsJobComplete { get; protected set; }
-    public bool AlreadyHadClanPosition { get; }
+	public bool AlreadyHadClanPosition { get; private set; }
+	public bool AlreadyHadClanAppointment { get; private set; }
     public double FullTimeEquivalentRatio => Listing.FullTimeEquivalentRatio;
     protected double _currentPerformance;
 
@@ -173,24 +239,14 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
         }
     }
 
-    private long? _activeProjectId;
-    private IActiveProject? _activeProject;
+	private readonly long? _activeProjectId;
 
-    public IActiveProject? ActiveProject
-    {
-        get
-        {
-            if (_activeProject is null && _activeProjectId.HasValue)
-            {
-                _activeProject = Gameworld.ActiveProjects.Get(_activeProjectId.Value);
-            }
-
-            return _activeProject;
-        }
-    }
+	// A finite project may finish while its employment continues.
+	public IActiveProject? ActiveProject => _activeProjectId is { } id ? Gameworld.ActiveProjects.Get(id) : null;
 
     public DecimalCounter<ICurrency> BackpayOwed { get; } = new();
     public DecimalCounter<ICurrency> RevenueEarned { get; } = new();
+	public abstract bool TryAddBackpay(decimal amount);
     public abstract void QuitJob();
     public abstract void FireFromJob();
     public abstract void FinishFixedTerm();
@@ -211,7 +267,16 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
 
     #region Overrides of SaveableItem
 
-    public override void Save()
+	private string SaveRevenue()
+	{
+		return new XElement("Pays",
+			AlreadyHadClanAppointment ? new XAttribute("AlreadyHadClanAppointment", true) : null,
+			FinalPayAvailable is null ? null : new XAttribute("FinalPayAvailable", FinalPayAvailable.GetDateTimeString()),
+			RevenueEarned.Select(item => new XElement("Pay", new XAttribute("currency", item.Key.Id),
+				new XAttribute("amount", item.Value)))).ToString();
+	}
+
+	public override void Save()
     {
         ActiveJob? dbitem = FMDB.Context.ActiveJobs.Find(Id);
         if (dbitem is null)
@@ -227,10 +292,7 @@ public abstract class ActiveJobBase : SaveableItem, IActiveJob, ILazyLoadDuringI
             from item in BackpayOwed
             select new XElement("Pay", new XAttribute("currency", item.Key.Id), new XAttribute("amount", item.Value))
         ).ToString();
-        dbitem.RevenueEarned = new XElement("Pays",
-            from item in RevenueEarned
-            select new XElement("Pay", new XAttribute("currency", item.Key.Id), new XAttribute("amount", item.Value))
-        ).ToString();
+		dbitem.RevenueEarned = SaveRevenue();
         Save(dbitem);
         Changed = false;
     }

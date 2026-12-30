@@ -12,7 +12,7 @@ public static partial class Inventory13Stock
 		new("item", "earlymodern_military_firearm_miquelet_carbine_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "558a8eab8624612e2810445aee86edd67b72fb042fee0689a6e6f9a5071a6df3"),
 		new("item", "earlymodern_military_firearms_paper_cartridge_former", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8eb4847eda437b9ce13d07b7c4bef25dcb84873c8f500e20856c5d1c920c0327"),
 		new("item", "earlymodern_military_melee_boarding_cutlass_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "325e86ac2ebb0efce5b54fac7fce4c8b8c9ce0662d2d9747f4fa4bc7a86fc862"),
-		new("item", "earlymodern_military_melee_boarding_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "dffa79cc593b8588f39e2f63f0d81e68da8e3211707f0f872e3474c59154fd4e"),
+		new("item", "earlymodern_military_melee_boarding_knife_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf578f437e1b193d9c0f42174630e6a56c9b673a83c48df9c93493d788097e05"),
 		new("item", "earlymodern_military_melee_cut_and_thrust_sword_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b84cfb5ee0e83a511bc7c98e6dffd994dbfd8463296f21671e99298a0bfcdd38"),
 		new("item", "earlymodern_military_melee_cut_and_thrust_sword_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4efe831ca8c5a50af2791e901101d13182500e880e923b84e4109e20f207d42a"),
 		new("item", "earlymodern_military_melee_heavy_cavalry_lance_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c17bc724bd544cc5d08c27204af87d0348637deb9b4a032d34febd5424e0131a"),

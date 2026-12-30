@@ -243,9 +243,11 @@ public partial class ShopTests
 	}
 
 	[TestMethod]
-	public void BuyCommodityWeight_FractionalRate_BankRoundTripPreservesTheBuybackSpread()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void BuyCommodityWeight_FractionalRate_BankRoundTripPreservesTheBuybackSpread(bool premium)
 	{
-		var line = CreateTaxedCommodity(1.9M);
+		var line = CreateTaxedCommodity(premium ? 0.5M : 1.9M);
 		_salesTaxes.Clear();
 		var bank = CreateBankPaymentActor();
 		var actor = bank.Actor.Object;
@@ -255,6 +257,15 @@ public partial class ShopTests
 		bank.ShopAccount.Setup(x => x.CanWithdraw(It.IsAny<decimal>(), It.IsAny<bool>())).Returns((true, string.Empty));
 		var parcel = CreateCommodityItem(684, line.Item, line.CommodityMaterial, 10000.0);
 		parcel.Setup(x => x.GetByWeight(null, 10000.0)).Returns(parcel.Object);
+		if (premium)
+		{
+			_gameworld.Setup(x => x.GetStaticBool("AppraisalEnabled")).Returns(true);
+			_gameworld.Setup(x => x.GetStaticBool("HagglingEnabled")).Returns(false);
+			_gameworld.Setup(x => x.GetStaticDecimal("HaggleMinimumSpread")).Returns(0.1M);
+			_gameworld.Setup(x => x.GetStaticConfiguration("AppraisalRules"))
+				.Returns($"<Appraisal><Shop id='{_shop.Id}'/></Appraisal>");
+			parcel.SetupGet(x => x.Quality).Returns(ItemQuality.VeryGood);
+		}
 		EnableBuyback(line, actor, parcel);
 		Assert.IsTrue(line.BuildingCommand(actor, new StringStack("buymarkdown 90%")));
 		_shop.AddToStock(null, parcel.Object, line);
@@ -262,11 +273,12 @@ public partial class ShopTests
 		var bought = _shop.BuyCommodityWeight(actor, line, 10000.0, bank.Payment, [parcel.Object]).Single();
 		Assert.AreSame(parcel.Object, bought);
 		var paid = _shop.TransactionRecords.Last().PretaxValue;
-		Assert.AreEqual(20M, paid);
+		var buyback = premium ? 4.5M : 17.1M;
+		Assert.AreEqual(premium ? 5M : 20M, paid);
 		_shop.Sell(actor, line, bank.Payment, bought);
-		Assert.AreEqual(-17.1M, _shop.TransactionRecords.Last().PretaxValue);
-		bank.PlayerAccount.Verify(x => x.WithdrawFromTransaction(20M, It.IsAny<string>()), Times.Once);
-		bank.PlayerAccount.Verify(x => x.DepositFromTransaction(17.1M, It.IsAny<string>()), Times.Once);
+		Assert.AreEqual(-buyback, _shop.TransactionRecords.Last().PretaxValue);
+		bank.PlayerAccount.Verify(x => x.WithdrawFromTransaction(paid, It.IsAny<string>()), Times.Once);
+		bank.PlayerAccount.Verify(x => x.DepositFromTransaction(buyback, It.IsAny<string>()), Times.Once);
 	}
 
 	[TestMethod]

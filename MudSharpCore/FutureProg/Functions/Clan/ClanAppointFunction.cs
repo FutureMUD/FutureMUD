@@ -34,6 +34,12 @@ internal class ClanAppointFunction : BuiltInFunction
             return StatementResult.Error;
         }
 
+        if (MudSharp.Economy.Civil.MunicipalService.ManagedClan(clan.Gameworld, clan.Id))
+        {
+            Result = new BooleanVariable(false);
+            return StatementResult.Normal;
+        }
+
         if (appointment.Clan != clan)
         {
             ErrorMessage = $"Tried to add an appointment from a non-matching clan";

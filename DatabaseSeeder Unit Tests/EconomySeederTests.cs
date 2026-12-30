@@ -555,8 +555,20 @@ public class EconomySeederTests
         var idsMarketPopulations = context.MarketPopulations.Select(x => x.Id).OrderBy(x => x).ToArray();
         var idsShoppers = context.Shoppers.Select(x => x.Id).OrderBy(x => x).ToArray();
         var idsFutureProgs = context.FutureProgs.Select(x => x.Id).OrderBy(x => x).ToArray();
+		var topic = context.Helpfiles.Single(x => x.Name == "Commercial Advances");
+		Assert.IsFalse(string.IsNullOrWhiteSpace(topic.PublicText));
+		topic.PublicText = "Local purchasing rules";
+		context.Helpfiles.Single(x => x.Name == "Sales Tax Returns").PublicText = "Local filing rules";
+		context.Helpfiles.Single(x => x.Name == "Financial Complaints").PublicText = "Local court rules";
+		context.SaveChanges();
 
         seeder.SeedData(context, answers);
+		Assert.AreEqual("Local purchasing rules", context.Helpfiles.Single(x => x.Name == "Commercial Advances").PublicText);
+		Assert.IsFalse(context.CommercialAdvancePolicies.Any());
+		Assert.AreEqual("Local filing rules", context.Helpfiles.Single(x => x.Name == "Sales Tax Returns").PublicText);
+		Assert.AreEqual("Local court rules", context.Helpfiles.Single(x => x.Name == "Financial Complaints").PublicText);
+		Assert.IsFalse(context.CivilServiceRecords.Any(x => x.Kind == "DocumentaryJustice"));
+		Assert.IsFalse(context.EconomicZones.Any(x => x.SalesTaxOffice != null));
 
         CollectionAssert.AreEqual(idsEconomicZones, context.EconomicZones.Select(x => x.Id).OrderBy(x => x).ToArray());
         CollectionAssert.AreEqual(idsMarkets, context.Markets.Select(x => x.Id).OrderBy(x => x).ToArray());

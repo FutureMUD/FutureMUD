@@ -173,7 +173,11 @@ The balance sheet is gated by `CanViewTreasury`. It summarises clan-owned bank a
 
 `clan payroll <clan> appointment <appointment>`
 
-Payroll history is gated by `CanViewTreasury`. It records payroll accruals from normal payday processing, manual backpay adjustments, and pay collection events. Review commands can filter by individual member, rank, or appointment, and show both summary totals and recent audit rows.
+Payroll history requires `CanViewTreasury`. It records nonzero payday accruals, manual backpay adjustments and pay collection events. A zero-paying grade or appointment still applies the backpay cap. Earlier zero entries remain visible. The member, rank and appointment filters apply to both the all-time totals and the latest 50 matching entries.
+
+`wagebill <clan>` shows an approved household payroll, protected funds, arrears and the projected shortfall to active members with `CanViewTreasury` and to administrators. Personal balances, receipts and amendments require the administrator-only `wagegroup` command. Financial amendments require senior administrator authority. See [NPC wage setup](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md#fund-purchases-from-npc-wages).
+
+The `payday` command includes positive balances for the actor's former service and for current members who have no recurring grade. Neither case advertises a future salary. A former member can collect at the ordinary counter without regaining membership or authority. The paymaster callback runs after a successful payment, once for each paid clan. A supplement it awards remains due for a later collection. A rejected or unfunded claim never fires the callback for that clan.
 
 ### Clan hall cells
 
@@ -242,6 +246,8 @@ That is intentional for now. The priority of this pass was:
 
 `clan resign <clan> <appointment>` routes to the clan and enforces the appointment's resignation flag and employment restriction, then uses the shared dismissal/vacancy path. `clan appoint` and `clan dismiss` also accept the configured confirmation authority across clans when discretionary appointment is enabled. Builder settings, indefinite tenure and the pending/veto lifecycle are detailed in [Clan Elections and External Control](Clan_Elections_and_External_Control.md).
 
+Only a current job that supplied the appointment blocks ordinary resignation, dismissal and recall. A pre-existing office, a new elected term and a separate appointment after dismissal retain their own rules. Ending a job releases its grants once the last supporting job ends. It preserves a membership needed by an independently held office.
+
 Local `clan dismiss` cannot remove an externally appointed holder; an authorised liege must use `clan vassal dismiss`. Non-administrators cannot dismiss themselves through either route: use `clan resign`, which enforces `CanResign` and employment restrictions. Administrators retain their dismissal override.
 
 A successful recall of an externally appointed holder requires liege approval as well as any configured election confirmation office. Use `clan election confirm|veto <id>`; partial approvals survive save/reload. Liege authorities can discover their recall ballots through `clan elections` and login reminders, and inspect pending approvals with `clan election view <id>`. This grants no electoral participation or direct dismissal authority.
@@ -253,3 +259,7 @@ Rank and appointment editing include `address` rules, with the same creation/edi
 `clan set addresslook` requires clan-detail editing permission and toggles that clan's shared-clan look hint. `clan address <clan> <speaker|none> <subject> [hidden]` is an administrator-only local-character resolution preview; `hidden` is an explicit diagnostic disclosure override. NPC-facing text getters have no such override. The global wording is edited through `editstaticstring ClanFormOfAddressLookFormat`.
 
 See [Clan forms of address](Clan_Forms_of_Address.md) for commands, nullable-speaker behavior, conditional signatures and template-copy semantics.
+
+## Municipal roster protection
+
+Clans managed by an enabled municipal council charter use the municipal application and commission procedures. Generic roster changes, external control, recall and resignation are guarded for these clans. Chair elections continue through the native election commands with seated-councillor eligibility. The municipal command records applications and reasons, supports one independent review, and applies the relevant authority and location checks. See the [municipal council guide](../Builder%20Guides/Municipal_Council_Builder_Guide.md).

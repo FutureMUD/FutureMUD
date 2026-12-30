@@ -3,6 +3,7 @@ using MudSharp.Body.Traits;
 using MudSharp.Body.Traits.Subtypes;
 using MudSharp.Commands.Helpers;
 using MudSharp.Economy;
+using MudSharp.Economy.Burial;
 using MudSharp.Economy.Currency;
 using MudSharp.Effects.Concrete;
 using MudSharp.Framework.Revision;
@@ -13,6 +14,7 @@ using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.Work.Butchering;
 using MudSharp.Work.Crafts;
 using MudSharp.Work.Crafts.Products;
+using MudSharp.Work.Crafts.Inputs;
 using MudSharp.Work.Projects;
 using MudSharp.Work.Projects.ConcreteTypes;
 
@@ -116,6 +118,28 @@ The syntax is:
         List<ICraft> crafts = actor.Gameworld.Crafts.Where(x => x.AppearInCraftsList(actor)).ToList();
         string craftName = ss.SafeRemainingArgument.Trim();
         ICraft craft = crafts.GetByNameOrAbbreviation(craftName);
+		if (craft is null && craftName.LastIndexOf(" at ", StringComparison.OrdinalIgnoreCase) is var at && at >= 0)
+		{
+			var targetedCraft = crafts.GetByNameOrAbbreviation(craftName[..at].Trim());
+			var target = new StringStack(craftName[(at + 4)..].Trim());
+			if (targetedCraft is not MudSharp.Work.Crafts.Craft concrete || !concrete.Inputs.Any(x => x is GraveInput) ||
+			    target.IsFinished)
+			{
+				actor.Send("That craft does not accept a grave target.");
+				return;
+			}
+			var reference = target.PopSpeech();
+			var illicit = false;
+			if (!target.IsFinished)
+			{
+				illicit = target.PopForSwitch() == "illicit" && target.IsFinished;
+				if (!illicit) { actor.Send("Use craft begin <craft> at <grave> [illicit]."); return; }
+			}
+			var plot = BurialService.Find(actor, reference);
+			if (plot is null) { actor.Send("There is no such grave here."); return; }
+			concrete.BeginGraveCraft(actor, plot.ItemId, illicit);
+			return;
+		}
 
         if (craft == null)
         {
@@ -217,8 +241,7 @@ The syntax is:
         List<ICraft> crafts = actor.Gameworld.Crafts.Where(x => x.AppearInCraftsList(actor)).ToList();
         string craftName = ss.SafeRemainingArgument;
         ICraft craft = crafts.GetByNameOrAbbreviation(craftName);
-
-        if (craft == null)
+		if (craft == null)
         {
             actor.Send("You don't know any such craft. See CRAFTS for a list of crafts that you can do.");
             return;

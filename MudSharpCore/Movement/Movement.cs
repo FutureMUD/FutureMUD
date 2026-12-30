@@ -100,6 +100,7 @@ public class Movement : IMovement
     public RoomLayer OriginLayer { get; }
     private readonly ICharacter _originalMover;
 	private bool _completed;
+	private Action? _confirmRescue;
 
     /// <inheritdoc />
     public MovementPhase Phase { get; private set; }
@@ -1134,6 +1135,8 @@ public class Movement : IMovement
 		}
 		if (!CheckDraggedItemPermissions() || !StillConsenting()) { Cancel(); return; }
 		_guardChallenge?.Dispose();
+		if (DragEffects.Count > 0)
+			_confirmRescue = Exit.Origin.Gameworld?.Influences?.PrepareRescue(this);
         foreach (ICharacter mover in CharacterMovers)
         {
             mover.ExecuteMove(this);
@@ -1227,6 +1230,8 @@ public class Movement : IMovement
         Party?.Movement = null;
 
         Exit.Destination.ResolveMovement(this);
+		_confirmRescue?.Invoke();
+		_confirmRescue = null;
         foreach (ICharacter mover in CharacterMovers)
         {
             ZeroGravityMovementHelper.StartDriftAfterMovement(mover, Exit);

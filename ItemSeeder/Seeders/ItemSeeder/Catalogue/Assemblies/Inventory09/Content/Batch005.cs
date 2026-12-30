@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch005() =>
 	[
+		new("component", "PreparedFood_Catalogue_preindustrial_food_thick_beef_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7cff6476177559ec3e00a57fc16fb17f00abe9cb6b9f7291cbde75a6cf9797d4"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_thick_turnip_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "73614206018b50b214570a153eaa63960d3db257cb9d6ef9661e6bbbaf61f8b5"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_thickened_bread_sauce_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d651a785166f21e17e9b355dca7c4a03f710591c643254ef895d3afec1fb391"),
 		new("component", "PreparedFood_Catalogue_preindustrial_food_toasted_cheese_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9e57545c36a68c097e2656521856a3fc34136183c2ff7fdcd2c40a6af1e8e6c"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Basketry/make reed flute", "crafts", ["antiquity"], ["item:antiquity_reed_flute"], ItemSeederOwnershipPolicy.StockAggregate, "5dd3ef984592d134489844e257cadd9282cb4554e2ef496e4c779cecf7c82ac9"),
 		new("craft", "Basketry/make rush-seated wooden stool", "crafts", ["antiquity"], ["item:antiquity_rush_seated_stool"], ItemSeederOwnershipPolicy.StockAggregate, "885f0521de6535ce34963acdb38fb134910ac2f1c4c29a738d84b4f17faf18d7"),
 		new("craft", "Basketry/make shallow offering basket", "crafts", ["antiquity"], ["item:antiquity_shallow_offering_basket"], ItemSeederOwnershipPolicy.StockAggregate, "5b06d60cfb2dfe9f8e465564f31c47f75710a64a6f20d8b745eed16fd176ffe3"),
-		new("craft", "Blacksmithing/make broad bronze lanx", "crafts", ["antiquity"], ["item:antiquity_tableware_italic_lanx_platter"], ItemSeederOwnershipPolicy.StockAggregate, "a659f6dcb423d2d2291f5df03fc660efae0f90abcea5ca2538539550584a446f"),
 	];
 }

@@ -1,5 +1,4 @@
 using MudSharp.Body;
-using MudSharp.Character.Heritage;
 using MudSharp.Effects.Concrete;
 using MudSharp.RPG.Checks;
 using MudSharp.Vehicles;
@@ -54,12 +53,8 @@ public class InitiateGrappleMove : NaturalAttackMove
 		if (defenderMove is not (HelplessDefenseMove or DodgeMove or CounterGrappleMove or MagicDefenseMove))
 			return CombatMoveResult.Irrelevant;
 
-        GameItems.SizeCategory attackerSize = Assailant.CurrentContextualSize(SizeContext.GrappleAttack);
-        GameItems.SizeCategory defenderSize = Assailant.CurrentContextualSize(SizeContext.GrappleDefense);
-
-        double offset = (attackerSize - defenderSize) *
-                     Gameworld.GetStaticDouble("InitiateGrappleOffsetPerSizeDifference");
-        Difficulty attackerDifficulty = CheckDifficulty.ApplyBonus(offset);
+		var offset = GrappleCombat.SizeBonus(Assailant, CharacterTarget, "InitiateGrappleOffsetPerSizeDifference");
+		var attackerDifficulty = GrappleCombat.Adjust(Gameworld, CheckDifficulty, offset);
         Dictionary<Difficulty, CheckOutcome> attackRoll = CombatCheck.For(Gameworld, Check)
                                   .CheckAgainstAllDifficulties(Assailant, attackerDifficulty, null, CharacterTarget,
                                       Assailant.OffensiveAdvantage);
@@ -105,7 +100,7 @@ public class InitiateGrappleMove : NaturalAttackMove
         IReadOnlyDictionary<Difficulty, CheckOutcome> attackRoll, string attackEmote, double offset,
         Difficulty attackerDifficulty, Func<bool> isCurrent)
     {
-        Difficulty defenderDifficulty = Attack.Profile.BaseParryDifficulty.ApplyBonus(-1 * offset);
+		var defenderDifficulty = GrappleCombat.Adjust(Gameworld, Attack.Profile.BaseParryDifficulty, -offset);
         Dictionary<Difficulty, CheckOutcome> counterCheck = CombatCheck.For(Gameworld, defenderMove.Check)
                                     .CheckAgainstAllDifficulties(CharacterTarget, defenderDifficulty, null, Assailant,
                                         CharacterTarget.DefensiveAdvantage -
@@ -166,7 +161,7 @@ public class InitiateGrappleMove : NaturalAttackMove
         IReadOnlyDictionary<Difficulty, CheckOutcome> attackRoll, string attackEmote, double offset,
         Difficulty attackerDifficulty, Func<bool> isCurrent)
     {
-        Difficulty defenderDifficulty = Attack.Profile.BaseDodgeDifficulty.ApplyBonus(-1 * offset);
+		var defenderDifficulty = GrappleCombat.Adjust(Gameworld, Attack.Profile.BaseDodgeDifficulty, -offset);
         Dictionary<Difficulty, CheckOutcome> dodgeCheck = CombatCheck.For(Gameworld, defenderMove.Check)
                                   .CheckAgainstAllDifficulties(CharacterTarget, defenderDifficulty, null, Assailant,
                                       CharacterTarget.DefensiveAdvantage -

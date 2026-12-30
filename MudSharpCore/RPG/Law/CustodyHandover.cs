@@ -1,6 +1,7 @@
 #nullable enable
 
 using MudSharp.Character;
+using MudSharp.Economy.Civil;
 using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
 using MudSharp.NPC.AI;
@@ -61,6 +62,11 @@ public static class CustodyHandover
 		if (role is null || !role.ArrestableClasses.Contains(authority.GetLegalClass(target)) ||
 			!SameScene() || EnforcementCustodyHelper.SelectArrestableCrime(authority, target) is null) return false;
 		authority.IncarcerateCriminal(target);
+		if (MunicipalService.ControlsJustice(holder.Gameworld, authority))
+		{
+			if (!target.AffectedBy<AwaitingSentencing>(authority)) return false;
+			MunicipalService.RecordWatchHandover(holder, receiver, target, authority);
+		}
 		return true;
 	}
 }

@@ -1,5 +1,6 @@
 ﻿using MudSharp.Community;
 using MudSharp.Construction;
+using MudSharp.Economy.Civil;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Prototypes;
@@ -10,6 +11,11 @@ public static class MorgueService
 {
     public static IEstate EnsureEstate(IEconomicZone zone, ICharacter deceased)
     {
+		if (MortuaryService.Office(zone) is not null)
+		{
+			return Estate.ForCharacterDeath(deceased, zone, deceased.Corpse?.Parent.Id ?? 0);
+		}
+
         IEstate estate = deceased.Gameworld.Estates
             .Where(x => CharacterInstanceIdentityComparer.SameIdentity(x.Character, deceased) &&
                         x.EconomicZone == zone &&
@@ -47,6 +53,11 @@ public static class MorgueService
         {
 			return false;
         }
+
+		if (MortuaryService.Office(zone) is not null)
+		{
+			return MortuaryService.Intake(zone, corpseItem, null, out estate);
+		}
 
 		estate = EnsureEstate(zone, deceased);
 

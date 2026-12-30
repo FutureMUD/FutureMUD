@@ -119,6 +119,44 @@ public class DiscordCommandParityTests
 	}
 
 	[TestMethod]
+	public void BothEventPathsEncodeLongMultilingualAnswersWithinOneRequestFrame()
+	{
+		var answer = new string('港', 4000);
+		var payload = RemoteDiscordCommands.SerializeArguments("events.answer", [42L, "token", answer]);
+		Assert.IsTrue(RemoteDiscordCommands.TryParsePrefixArguments("events.answer", $"42 token {answer}",
+			out var prefix, out var error), error);
+		Assert.AreEqual(payload, prefix);
+		var frame = MudSharp.Discord.DiscordRemoteWire.SerializeRequest(new MudSharp.Discord.DiscordRemoteRequest
+		{
+			Operation = "events.answer", DiscordUserId = 42, ChannelId = 77, Arguments = payload
+		});
+		Assert.IsTrue(frame.Length + 7 <= MudSharp.Discord.DiscordBridgeProtocol.MaximumPayloadBytes);
+		using var parsed = JsonDocument.Parse(MudSharp.Discord.DiscordRemoteWire.DeserializeRequest(frame).Arguments);
+		Assert.AreEqual(answer, parsed.RootElement.GetProperty("response").GetString());
+	}
+
+	[TestMethod]
+	public void EventAnswersPreserveFreeTextAndMatchSlashPayload()
+	{
+		const string response = "I saw the cart: it had a red wheel.";
+		Assert.IsTrue(RemoteDiscordCommands.TryParsePrefixArguments("events.answer", $"42 token {response}",
+			out var payload, out var error), error);
+		Assert.AreEqual(RemoteDiscordCommands.SerializeArguments("events.answer", [42L, "token", response]), payload);
+	}
+
+	[TestMethod]
+	public void EventOptionsAndAlertsMatchSlashPayload()
+	{
+		foreach (var (operation, input, values) in new (string, string, object?[])[]
+		         { ("events.list", "2", [2L]), ("events.show", "42 3", [42L, 3L]),
+			         ("events.alerts", "false", [false]), ("events.alerts", "", [null]) })
+		{
+			Assert.IsTrue(RemoteDiscordCommands.TryParsePrefixArguments(operation, input, out var payload, out var error), error);
+			Assert.AreEqual(RemoteDiscordCommands.SerializeArguments(operation, values), payload);
+		}
+	}
+
+	[TestMethod]
 	[DataRow("game.landmark", "")]
 	[DataRow("game.landmark", "id:")]
 	[DataRow("game.landmark", "somewhere")]

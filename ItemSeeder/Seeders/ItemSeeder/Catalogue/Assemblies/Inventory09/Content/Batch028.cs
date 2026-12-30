@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_massive_barred_gateway", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "283c310343bd3e89b4d50197b8caf25624c2ef2ee46ffd5ca9a76a3b90186ffa"),
 		new("item", "antiquity_oracular_tripod", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c83f40759c72132a5a787bfe6c27fb914a036d574a07222e72dbb338889c66f9"),
 		new("item", "antiquity_persian_scale_anaxyrides", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2544068e308ee60a68d99d86af3124ba6a880bbb027c09014794be4ef49e03cd"),
 		new("item", "antiquity_plain_storage_chest", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7ea60c336ed42aec62f8c9f9a175e06096d1444ab348cb1e0ce6a2e788185fc"),
@@ -31,7 +32,7 @@ public static partial class Inventory09Stock
 		new("item", "antiquity_tableware_persian_bronze_dish", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f2f20efdeda70d78b8d20482dc00d97a4fcf2baa803e5fe19d1e172af540e22"),
 		new("item", "antiquity_weapon_anatolian_long_dagger", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "769edb4877b7431cd3b57d819306ae102d97ad6abd6950dd4684540374ba77b7"),
 		new("item", "antiquity_weapon_common_bronze_dagger", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "120fc8c5172fc6dfcbab4e869eb06226218f910aad7388ca4c0c08f09549889d"),
-		new("item", "antiquity_weapon_common_iron_utility_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b77f9dde9e10129d9ce25e3fa2af3006cde0cfb3be5baf8ef175d551f00d7bc"),
+		new("item", "antiquity_weapon_common_iron_utility_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c812e284e89464144925520efd72da4e51e93ff452de326aaa315b65fea9aa66"),
 		new("item", "antiquity_weapon_roman_pugio_dagger", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3e561b47be78c24374f39e146e47bbdc3fdd8f1ca3ebaa531092d0cdce46f26"),
 		new("item", "earlymodern_brazil_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2360c1a1b9bd4022b66b077df25fd8b903bdec6fb615a372e755dd984f65bf14"),
 		new("item", "earlymodern_british_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "59332f4559e51cb421c0eff6a6ffac1b52b12f6cbe6ed81377e66f2da7dd5cf2"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("item", "earlymodern_container_eng_linen_hamper_22", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "076da07bb4ea74d1cc125dcbf04e5c950b3450bf6baadd6959bb4e9f7f3020dc"),
 		new("item", "earlymodern_container_eng_storage_jar_32", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "66c88c9d763bf87064590f48185458a98ccfec52c5931a05326965cffb2345ef"),
 		new("item", "earlymodern_container_ger_bottle_28", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "de4b118306d99939025a7eb2844206c71daa9713e65fb69e57281abbd416ba28"),
-		new("item", "earlymodern_container_ibe_coffee_pot_24", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1270323c3c0ece575a5bb2d2c50cfd8de5d7bd016c4d0c0a76d6c8b88b23893b"),
 	];
 }

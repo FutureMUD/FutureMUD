@@ -336,9 +336,13 @@ public sealed class EnvironmentalExposureResolver
 		if (damage + pain + stun <= 0) return default;
 		// Continuous wounds can only accumulate on the addressed part. Avoid copying every
 		// other part's wounds for each patch, including when the target is a corpse.
+		var rescues = patch.Target is IBody && context.SourceKind is (ExposureSourceKind.Ground or
+			ExposureSourceKind.Immersion or ExposureSourceKind.Ambient or ExposureSourceKind.Atmosphere) &&
+			patch.Target.Gameworld?.Influences is { TracksEnvironmentalInjuries: true } observer ? observer : null;
 		var before = (patch.TargetBody?.Wounds ?? (patch.Target as IHaveWounds)?.Wounds)?
 			.Where(x => ReferenceEquals(x.Bodypart, patch.Part))
-			.ToDictionary(x => x, x => (x.CurrentDamage, x.CurrentPain, x.CurrentStun)) ?? new();
+			.ToDictionary(x => x, x => (x.CurrentDamage, x.CurrentPain, x.CurrentStun,
+				Severity: rescues is null ? WoundSeverity.None : x.Severity)) ?? new();
 		var delivery = new Damage { ExposureContext = context with { TargetBodyId = patch.TargetBody?.Id ?? 0 }, TargetBody = patch.TargetBody, DamageType = type, Bodypart = patch.Part,
 			DamageAmount = damage, PainAmount = pain, StunAmount = stun };
 		IEnumerable<IWound> wounds = Array.Empty<IWound>();
@@ -359,6 +363,9 @@ public sealed class EnvironmentalExposureResolver
 		{
 			var old = before.GetValueOrDefault(wound);
 			var increase = Math.Max(0, wound.CurrentDamage - old.CurrentDamage);
+			if (rescues is not null && increase > 0 && patch.Target is IBody living &&
+			    wound is IContinuousExposureWound continuous && wound.Severity > old.Severity)
+				rescues.RecordEnvironmentalInjury(living.Actor, continuous, context.SourceKind, old.Severity);
 			actual.Damage += increase;
 			actual.Pain += Math.Max(0, wound.CurrentPain - old.CurrentPain);
 			actual.Stun += Math.Max(0, wound.CurrentStun - old.CurrentStun);

@@ -92,6 +92,11 @@ This prog is used by the player-facing school command surface to determine:
 - whether the player can request spell help
 - whether the player can cast the spell through `<schoolverb> cast ...`
 
+An optional `<InfluenceScale>` in the spell XML delegates a fixed-power cast to [service practice](../../MudSharpCore/RPG/Influences/InfluenceService.Practices.cs). The scale maps this spell ID to a personal lesson and either a held-vessel conversion or a temporary protection on a character. Use a matching school capability, an uncached known-spell prog that checks the discovery, and a personal knowledge. The service checks the lesson and any authority prog in addition to the school and known-spell checks.
+
+These spells have one trigger power, no normal effect or cost lists, no grade profile and no scroll inscription. They require the learned school route. A different recipient accepts the proposed protection with `accept prayer`. A conversion waits for its timed action. At completion the service checks the original presence, scale revision, casting restrictions, target, cooldown, price and any required contents again. The receipt, debit, cooldown and converted contents or protection share one commit. Failure or a declined offer spends nothing.
+
+
 ### 2. Trigger resolution
 Each spell has one trigger, unless it is still incomplete in builder state.
 

@@ -10,7 +10,9 @@ public partial class Body
 	private BodySurfaceLiquidState? _surfaceLiquidState;
 	private bool _surfaceLiquidChanged;
 
-	public ISurfaceLiquidState SurfaceLiquidState => _surfaceLiquidState ??= new BodySurfaceLiquidState(Gameworld,
+	public ISurfaceLiquidState SurfaceLiquidState => BodyLiquids;
+
+	private BodySurfaceLiquidState BodyLiquids => _surfaceLiquidState ??= new BodySurfaceLiquidState(Gameworld,
 		() => Bodyparts.OfType<IExternalBodypart>(), SurfaceLiquidChanged, beforeMutation: () => EnvironmentalExposureService.SettleExisting(this));
 
 	public void SurfaceLiquidChanged()

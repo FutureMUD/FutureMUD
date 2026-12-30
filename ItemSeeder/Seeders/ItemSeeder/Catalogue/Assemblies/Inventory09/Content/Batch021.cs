@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch021() =>
 	[
+		new("craft", "Residual Stock/prepare bamboo tea crate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_regional_song_bamboo_tea_crate"], ItemSeederOwnershipPolicy.StockAggregate, "9212af7b4f229e86ea49a5c197ab9ee4e6236c9a6f907e19786d75949bef9554"),
 		new("craft", "Residual Stock/prepare banana judhab", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_banana_judhab_court_dish"], ItemSeederOwnershipPolicy.StockAggregate, "78fb63537d9dc24f051b90b22251813e967f4cce108bdff852a702d9c060e412"),
 		new("craft", "Residual Stock/prepare bead box", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_bead_box"], ItemSeederOwnershipPolicy.StockAggregate, "1714829dc3de53799df69f8af87014d172daf6fe7a1317eb81cd37479255d2e4"),
 		new("craft", "Residual Stock/prepare bedchamber coin chest", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_domestic_bedchamber_coin_chest"], ItemSeederOwnershipPolicy.StockAggregate, "f3f19ab197fec35d7e13381cc5fd3fada41436f68ceaeb89e6e6f8bdd56088d5"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Residual Stock/prepare hand-rolled unsteamed couscous granules", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_couscous_unsteamed_granules"], ItemSeederOwnershipPolicy.StockAggregate, "315dcd4831c0dd06ff76b5278f5dc208567455525386c5275c64fd3b776008de"),
 		new("craft", "Residual Stock/prepare heavy $colour wool brat", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_heavy_wool_brat"], ItemSeederOwnershipPolicy.StockAggregate, "890b91bf0da7be4d433c13c20c5323be86589d203e716526c42ba13a6f11b912"),
 		new("craft", "Residual Stock/prepare heavy $colour wool overtunic", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_wool_over_tunic"], ItemSeederOwnershipPolicy.StockAggregate, "f2a8f5221c349186444c872b4aad1c0f240abd7d01b85b38738069351c2825bb"),
-		new("craft", "Residual Stock/prepare heavy iron gate lock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shared_heavy_gate_lock"], ItemSeederOwnershipPolicy.StockAggregate, "856a375a60ade42d28e284db99fdba2bc68f30059adb4b8e80a9e87967f0bc2d"),
 	];
 }

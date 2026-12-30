@@ -26,6 +26,21 @@ namespace MudSharp_Unit_Tests;
 public class GrappleResponseTests
 {
 	[TestMethod]
+	public void SizeBonus_UsesTheOpponentsDefensiveSizeAndTheCurrentWorldsStage()
+	{
+		var f = new Fixture();
+		f.Actor.Setup(x => x.CurrentContextualSize(SizeContext.GrappleAttack)).Returns(SizeCategory.Large);
+		f.Actor.Setup(x => x.CurrentContextualSize(SizeContext.GrappleDefense)).Returns(SizeCategory.Huge);
+		f.Target.Setup(x => x.CurrentContextualSize(SizeContext.GrappleDefense)).Returns(SizeCategory.Small);
+		f.World.Setup(x => x.GetStaticDouble("ExtendGrappleOffsetPerSizeDifference")).Returns(3);
+		f.World.Setup(x => x.GetStaticInt("CheckBonusPerDifficultyLevel")).Returns(5);
+		var bonus = GrappleCombat.SizeBonus(f.Actor.Object, f.Target.Object, "ExtendGrappleOffsetPerSizeDifference");
+		Assert.AreEqual(6.0, bonus);
+		Assert.AreEqual(Difficulty.Normal.StageDown(1), GrappleCombat.Adjust(f.World.Object, Difficulty.Normal, bonus));
+		Assert.AreEqual(Difficulty.Normal.StageUp(1), GrappleCombat.Adjust(f.World.Object, Difficulty.Normal, -bonus));
+	}
+
+	[TestMethod]
 	public void InitiateGrapple_UsesExplicitTargetAndRejectsAnotherCharactersResponse()
 	{
 		var f = new Fixture();

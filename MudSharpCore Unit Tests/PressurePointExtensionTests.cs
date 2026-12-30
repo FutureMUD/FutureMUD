@@ -27,6 +27,20 @@ namespace MudSharp_Unit_Tests;
 public class PressurePointExtensionTests
 {
 	[TestMethod]
+	[DataRow(true, false, 1L)]
+	[DataRow(false, true, 2L)]
+	[DataRow(true, true, 2L)]
+	public void DefaultDefenseTrait_UsesTheStockDodgeCheckSpelling(bool dodge, bool dodging, long expected)
+	{
+		var traits = new All<ITraitDefinition>();
+		if (dodge) traits.Add(Mock.Of<ITraitDefinition>(x => x.Id == 1 && x.Name == "Dodge"));
+		if (dodging) traits.Add(Mock.Of<ITraitDefinition>(x => x.Id == 2 && x.Name == "Dodging"));
+		var world = Mock.Of<IFuturemud>(x => x.Traits == traits);
+
+		Assert.AreEqual(expected, PressurePoint.DefaultDefenseTrait(world)?.Id);
+	}
+
+	[TestMethod]
 	[DataRow("stomach", "stomach")]
 	[DataRow("leftarm", "leftarm")]
 	[DataRow("left arm", "leftarm")]

@@ -44,7 +44,7 @@ public partial class Body
 		{
 			var targetPart = sourceWound.Bodypart is null
 				? null
-				: Bodyparts.FirstOrDefault(x => x.Id == sourceWound.Bodypart.Id);
+				: Bodyparts.Concat(Organs).Concat(Bones).FirstOrDefault(x => x.Id == sourceWound.Bodypart.Id);
 			var wounds = SufferDamage(new Damage
 			{
 				DamageType = sourceWound.DamageType,
@@ -69,14 +69,32 @@ public partial class Body
 			woundMap[sourceWound] = wound;
 		}
 
-		foreach (var sourceInfection in source.PartInfections)
+		CopyCombatSimulationInfectionsFrom(source, woundMap);
+		CalculateOrganFunctions(true);
+		EvaluateWounds();
+	}
+
+	internal void CopyCombatSimulationInfectionsFrom(IBody source, IReadOnlyDictionary<IWound, IWound> woundMap)
+	{
+		if (!HealthStrategySupportsOrganicTrauma())
+		{
+			return;
+		}
+
+		foreach (var sourceInfection in source.PartInfections.Concat(source.Wounds.Select(x => x.Infection).OfType<IInfection>()))
 		{
 			var targetWound = sourceInfection.Wound is not null && woundMap.TryGetValue(sourceInfection.Wound, out var wound)
 				? wound
 				: null;
 			var targetPart = sourceInfection.Bodypart is null
 				? null
-				: Bodyparts.Concat(Organs).FirstOrDefault(x => x.Id == sourceInfection.Bodypart.Id);
+				: Bodyparts.Concat(Organs).Concat(Bones).FirstOrDefault(x => x.Id == sourceInfection.Bodypart.Id);
+			if (sourceInfection.Wound is not null && targetWound is null ||
+			    sourceInfection.Bodypart is not null && targetPart is null)
+			{
+				continue;
+			}
+
 			var infection = sourceInfection is MudSharp.Health.Infections.ConfiguredInfection configured
 				? new MudSharp.Health.Infections.ConfiguredInfection(configured, this)
 				: Infection.LoadNewInfection(
@@ -96,14 +114,14 @@ public partial class Body
 				}
 			}
 
-			AddInfection(infection);
 			if (targetWound is not null)
 			{
 				targetWound.Infection = infection;
 			}
+			else
+			{
+				AttachPartInfection(infection);
+			}
 		}
-
-		CalculateOrganFunctions(true);
-		EvaluateWounds();
 	}
 }

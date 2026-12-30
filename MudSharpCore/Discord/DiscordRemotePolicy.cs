@@ -36,6 +36,8 @@ internal static class DiscordRemotePolicy
 			["economy.trends"] = PermissionLevel.Admin, ["economy.wealth"] = PermissionLevel.Admin,
 			["economy.risks"] = PermissionLevel.Admin, ["economy.snapshotstatus"] = PermissionLevel.Admin,
 			["economy.snapshot"] = PermissionLevel.Admin, ["economy.configure"] = PermissionLevel.HighAdmin,
+			["events.list"] = PermissionLevel.Player, ["events.show"] = PermissionLevel.Player,
+			["events.answer"] = PermissionLevel.Player, ["events.alerts"] = PermissionLevel.Player,
 			["hooks.list"] = PermissionLevel.Player, ["hooks.show"] = PermissionLevel.Player,
 			["hooks.run"] = PermissionLevel.Player, ["hooks.history"] = PermissionLevel.Player,
 			["hooks.result"] = PermissionLevel.Player, ["hooks.enabled"] = PermissionLevel.SeniorAdmin
@@ -49,7 +51,7 @@ internal static class DiscordRemotePolicy
 	}
 
 	internal static bool RequiresConfirmation(string operation, string arguments) => operation is
-		"account.unlink" or "admin.addnote" or "admin.resources" or "admin.ban" or "admin.unban" or
+		"account.unlink" or "events.answer" or "admin.addnote" or "admin.resources" or "admin.ban" or "admin.unban" or
 		"admin.deauthorise" or "economy.snapshot" or "economy.configure" or "hooks.enabled" or
 		"storyteller.pause" or "storyteller.resume" ||
 		operation == "admin.maintenance" && arguments != "{}" && !string.IsNullOrWhiteSpace(arguments);

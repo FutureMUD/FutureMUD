@@ -41,6 +41,11 @@ public static class ItemReachExtensions
 				return (false, "That item is no longer accessible.");
 			}
 
+			if (current.IsInProtectedCustody)
+			{
+				return (false, "That item is in sealed custody.");
+			}
+
 			if (!actor.CanInteractPlanar(current, PlanarInteractionKind.Inventory, out var planarMessage))
 			{
 				return (false, planarMessage);

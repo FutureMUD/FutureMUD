@@ -175,17 +175,14 @@ namespace MudSharp.Communication.Language
                 return (LanguagePerceptionResult.Success, 0.0, 0.0);
             }
 
-            Proximity proximity = perceiver.IsSelf(Origin) || perceiver.IsSelf(Target)
-                ? Proximity.Intimate
-                : perceiver.GetProximity(Proxy);
-
             if (perceiver.IsSelf(Origin) || perceiver.IsSelf(Proxy) ||
                 ((perceiver as ICharacter)?.IsAdministrator() == true))
             {
                 return (LanguagePerceptionResult.Success, 0.0, 0.0);
             }
 
-            if (!perceiver.CanHear(Proxy ?? Origin))
+            var source = Proxy ?? Origin;
+            if (!perceiver.CanHear(source))
             {
                 return (LanguagePerceptionResult.CannotHear, 1.0, 0.0);
             }
@@ -195,8 +192,9 @@ namespace MudSharp.Communication.Language
                 return (LanguagePerceptionResult.Success, 0.0, 0.0);
             }
 
+            var proximity = perceiver.IsSelf(Target) ? Proximity.Intimate : perceiver.GetProximity(source);
             CheckOutcome listenResult = perceiver.Gameworld.GetCheck(CheckType.LanguageListenCheck)
-                .Check(perceiver, perceiver.Location.LocalAudioDifficulty(perceiver, Volume, proximity), Proxy);
+                .Check(perceiver, perceiver.Location.LocalAudioDifficulty(perceiver, Volume, proximity), source);
             if (listenResult == Outcome.MajorFail)
             {
                 return (LanguagePerceptionResult.ListenFailure, 1.0, 0.0);
@@ -295,6 +293,9 @@ namespace MudSharp.Communication.Language
 
     public class EmoteSpokenLanguageInfo : SpokenLanguageInfo
     {
+		/// <summary>Identify a deliberately selected language to listeners who can make out the words, even without MXP.</summary>
+		public bool ShowLanguage { get; init; }
+
         public EmoteSpokenLanguageInfo(ILanguage language, IAccent accent, AudioVolume volume, string text,
             Outcome originoutcome, IPerceivable origin, IPerceivable target, IPerceivable proxy = null)
             : base(language, accent, volume, text, originoutcome, origin, target, proxy)
@@ -309,6 +310,7 @@ namespace MudSharp.Communication.Language
             (LanguagePerceptionResult Result, double ListenObfuscation, double LanguageObfuscation) result = GetPerceptionResult(perceiver);
             var accent = AccentSuffixFor(Accent, perceiver);
             var accentHint = accent.Length > 0 ? $", Accent:{accent}" : string.Empty;
+			var introduction = ShowLanguage ? $"in {Language.Name.TitleCase().ColourName()}, " : string.Empty;
             switch (result.Result)
             {
                 case LanguagePerceptionResult.CannotHear:
@@ -322,18 +324,18 @@ namespace MudSharp.Communication.Language
                 case LanguagePerceptionResult.UnknownLanguage:
                     return $"*** something in {Language.UnknownLanguageSpokenDescription} ***".ColourBold(Telnet.Cyan);
                 case LanguagePerceptionResult.MutuallyIntelligableLanguage:
-                    return
+                    return introduction +
                         $"\"{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText.ProperSentences()), Math.Min(result.ListenObfuscation, 1.0), Math.Min(result.LanguageObfuscation, 1.0)).Fullstop()}\""
                             .FluentTagMXP("send",
                                           $"href='look' hint='Spoken, Language: {Language.Name.TitleCase()}'");
                 case LanguagePerceptionResult.PartialSuccess:
-                    return
+                    return introduction +
                         $"\"{perceiver.Gameworld.LanguageScrambler.Scramble(new ExplodedString(_rawText.ProperSentences()), Math.Min(result.ListenObfuscation, 1.0), Math.Min(result.LanguageObfuscation, 1.0)).Fullstop()}\""
                             .FluentTagMXP("send",
                                 $"href='look' hint='Spoken, Language: {Language.Name.TitleCase()}{accentHint}'");
 
                 case LanguagePerceptionResult.Success:
-                    return $"\"{_rawText.ProperSentences()}\""
+                    return introduction + $"\"{_rawText.ProperSentences()}\""
                         .FluentTagMXP("send",
                             $"href='look' hint='Spoken, Language: {Language.Name.TitleCase()}{accentHint}'");
                 default:

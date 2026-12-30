@@ -1,4 +1,5 @@
 using MudSharp.Accounts;
+using System.Linq;
 using MudSharp.Arenas;
 using MudSharp.Body;
 using MudSharp.Body.Disfigurements;
@@ -241,6 +242,9 @@ namespace MudSharp.Framework
         IUneditableAll<ITemporalListener> Listeners { get; }
         IUneditableAll<IMagicSchool> MagicSchools { get; }
         IUneditableAll<IMagicCapability> MagicCapabilities { get; }
+		IEnumerable<IMagicCapability> MagicCapabilitiesForRank(long rankId) =>
+			MagicCapabilities.Where(capability => capability.GrantingRankIds.Contains(rankId));
+		void RefreshMagicCapabilityRanks() { }
         IUneditableAll<IMagicPower> MagicPowers { get; }
         IUneditableAll<IMagicResource> MagicResources { get; }
         IUneditableAll<IMagicResourceRegenerator> MagicResourceRegenerators { get; }

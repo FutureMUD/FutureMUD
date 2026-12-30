@@ -517,11 +517,12 @@ You can use the following tokens in your emotes:
 	#6@#0 - equivalent to using ~ and targeting yourself, however it cannot be modified with ! or #.
 	#6*target#0 will substitute the short description of the target item
 
-You can also include speech in your emotes by putting the text in double quotes (#6""#0). This will use whatever language and accent you have set using the #3speak#0 command.
+Double quotes (#6""#0) use your current language and accent. To prefer another language for one quotation, put #6[lang=Language Name]#0 immediately before its opening quote. Use the full language name. If you cannot speak it, you use your usual language. This leaves #3speak#0 unchanged.
 
 Some examples are below:
 
 	#3emote brushes the hair out of her face with a soft sigh#0
+	#3emote bows and says [lang=Language Name]""Peace be with you.""#0
 	#3emote stares angrily at ~brute, his fury palpable#0
 	#3emote Without so much as a single word, @ turns around and leaves the room#0
 

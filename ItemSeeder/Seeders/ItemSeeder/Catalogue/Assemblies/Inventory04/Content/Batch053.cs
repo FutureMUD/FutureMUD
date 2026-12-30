@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "medieval_linen_toca", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc48425be3b913d6837952ff01d113512e7202ac79be6685456f10cc6386a151"),
 		new("item", "medieval_locking_domestic_household_strong_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5659c68657d5be98f43ff7c21fa343f767e079607c4a86337d1a8c74d811b7c"),
 		new("item", "medieval_locking_domestic_silver_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f072d6d97a36d9c07d3006d3b0e93c09f872a62a547cc3f80977ebe7b6d235a7"),
 		new("item", "medieval_locking_trade_cloth_merchant_coffer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a946a0c7dfd09f4ca80a14546a23e2d5a3411a76ec170cb43ec1d245a81ac31b"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "medieval_rough_felt_herder_hat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8c3fe54ad2a9126074f4ca8e11a84326c4d4d95078f072d1973e06a7c6e5101"),
 		new("item", "medieval_shared_broad_coffer_lock", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3b983c11b0d8d7fc21698eb85518ac8bd293dd5f112094f172bf37c0df94d15"),
 		new("item", "medieval_shared_door_hasp_set", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8123c36dc7691ae8b4fe76d089748302451b521bfde65fc73d8baf757c9271a"),
-		new("item", "medieval_shared_heavy_steward_keyring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "308f2f87826c10e8f83740b69eab9fb0a5802d69e29e6f5241e0537a427ff9b6"),
 	];
 }

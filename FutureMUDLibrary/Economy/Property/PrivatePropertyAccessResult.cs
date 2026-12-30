@@ -16,7 +16,8 @@ public enum PrivatePropertyAccessReason
 	Employee,
 	WorkPermit,
 	Unauthorised,
-	InvalidController
+	InvalidController,
+	FacilityAccess
 }
 
 public sealed record PrivatePropertyAccessResult(

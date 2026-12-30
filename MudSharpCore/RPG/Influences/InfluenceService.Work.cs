@@ -16,7 +16,8 @@ internal sealed partial class InfluenceService
 		_scales.Values.Any(x => x.Rules.Settlements.Values.Any(s => s.ProjectId == projectDefinitionId));
 
 	public bool RequiresWorkerVerification(long projectDefinitionId) =>
-		_scales.Values.Any(x => x.Rules.Service.Values.Any(s => s.ProjectId == projectDefinitionId));
+		_scales.Values.Any(x => x.Rules.Service.Values.Any(s => s.ProjectId == projectDefinitionId) ||
+		                        x.Rules.Devotion?.Shifts.ContainsKey(projectDefinitionId) == true);
 
 	private const string LabourPrefix = "labour-";
 	private static string Proof(long project, long actor) => $"{LabourPrefix}{project}-{actor}";

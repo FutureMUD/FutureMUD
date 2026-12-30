@@ -843,6 +843,51 @@ public static partial class Recipes01Stock
 		],
 	};
 
+	public static CatalogueRecipeDefinition PotteryFireUpdraftKiln() => new()
+	{
+		Metadata = new("Pottery/fire an updraft kiln", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:historic_lit_updraft_kiln"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "ItemSeeder/Seeders/ItemSeeder/Catalogue/Assemblies/Recipes01/Content/Batch001.cs", []),
+		RequiredAnyEra = [],
+		IndustrialCaptureOnly = false,
+		UseExplicitStableReference = true,
+		PreserveAuthoredText = false,
+		QualityPolicyVersion = 1,
+		Name = "fire an updraft kiln",
+		Category = "Pottery",
+		Blurb = "Bring an updraft kiln to firing heat by tending the oak fire beneath the chamber.",
+		Action = "firing an updraft kiln",
+		ActiveCraftItemSdesc = "a kiln with a newly kindled fire",
+		Gate = CatalogueRecipeGates.HistoricWorkshopFoundationsPottery15,
+		Trait = null,
+		AppearProg = null,
+		CanUseProg = null,
+		WhyCannotUseProg = null,
+		OnStartProg = null,
+		OnFinishProg = null,
+		OnCancelProg = null,
+		Difficulty = Difficulty.ExtremelyEasy,
+		Threshold = Outcome.Fail,
+		FreeChecks = 5,
+		FailPhase = 3,
+		Interruptable = false,
+		Phases = [
+			new(20, "$0 stack|stacks $i2 beneath the floor of $i1.", "$0 stack|stacks $i2 beneath the floor of $i1.", ExertionLevel.Stasis, 0),
+			new(25, "$0 coax|coaxes the fire along the wood and watch|watches the draught.", "$0 coax|coaxes the fire along the wood and watch|watches the draught.", ExertionLevel.Stasis, 0),
+			new(20, "Heat rises through the chamber of $p1.", "The wood smoulders out beneath $f1.", ExertionLevel.Stasis, 0),
+		],
+		Inputs = [
+			new CatalogueItemRecipeInput(ItemStableReference: "historic_updraft_kiln", Quantity: 1) { Compatibility = new("1x an unlit updraft kiln (@historic_updraft_kiln)", []), QualityWeight = 1 },
+			new CatalogueCommodityRecipeInput(Grams: 600.0, Material: "oak", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("600 grams of oak", []), QualityWeight = 1 },
+		],
+		Tools = [
+		],
+		Products = [
+			new CatalogueItemRecipeProduct(ItemStableReference: "historic_lit_updraft_kiln", Quantity: 1, SkinStableReference: null) { Compatibility = new("1x a lit updraft kiln (@historic_lit_updraft_kiln)", []), IsFailProduct = false, MaterialDefiningInputIndex = null },
+		],
+		FailProducts = [
+			new CatalogueUnusedRecipeProduct(InputIndex: 1, FractionRecovered: 1.0) { Compatibility = new("100.00% of 1x an unlit updraft kiln (@historic_updraft_kiln) ($i1)", []), IsFailProduct = true, MaterialDefiningInputIndex = null },
+		],
+	};
+
 	public static CatalogueRecipeDefinition CookingLightLitClayOilLamp() => new()
 	{
 		Metadata = new("Cooking/light lit clay oil lamp", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:historic_lit_oil_lamp"], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.HistoricFoundation.cs:39", []),

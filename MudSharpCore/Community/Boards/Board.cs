@@ -14,6 +14,7 @@ public class Board : FrameworkItem, IBoard, IHaveFuturemud, IProgVariable
         _id = board.Id;
         _name = board.Name;
         DisplayOnLogin = board.ShowOnLogin;
+		DiscordChannelId = board.DiscordChannelId;
         _calendarId = board.CalendarId;
         foreach (Models.BoardPost post in board.BoardPosts)
         {
@@ -30,6 +31,7 @@ public class Board : FrameworkItem, IBoard, IHaveFuturemud, IProgVariable
     #region Implementation of IBoard
 
     public bool DisplayOnLogin { get; set; }
+	internal string? DiscordChannelId { get; set; }
     private long? _calendarId;
     private ICalendar _calendar;
 

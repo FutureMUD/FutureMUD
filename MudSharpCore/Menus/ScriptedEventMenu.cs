@@ -66,7 +66,7 @@ public class ScriptedEventMenu : CharacterLoginMenu
 			if (ScriptedEvent.BallotClosesUtc is { } closes)
 			{
 				sb.AppendLine($"Responses close {closes.GetLocalDateString(Character).ColourValue()}. Your selection is final. Use {"back".ColourCommand()} to decide later and {"events".ColourCommand()} to return.");
-				sb.AppendLine("Ties favour the first listed of the leading options. If nobody expresses a preference, the caretaker response applies.");
+				sb.AppendLine(ScriptedEventSession.BallotExplanation(ScriptedEvent));
 			}
             _visibleAnswers = EligibleAnswers(multipleChoiceQuestion);
             if (_visibleAnswers.Count == 0)
@@ -101,54 +101,7 @@ public class ScriptedEventMenu : CharacterLoginMenu
 
     private List<IScriptedEventMultipleChoiceQuestionAnswer> EligibleAnswers(IScriptedEventMultipleChoiceQuestion question)
     {
-        return GetEligibleAnswers(question, Character, ScriptedEvent.Id);
-    }
-
-    internal static List<IScriptedEventMultipleChoiceQuestionAnswer> GetEligibleAnswers(
-        IScriptedEventMultipleChoiceQuestion question,
-        ICharacter character,
-        long eventId)
-    {
-        return question.Answers
-            .Where(answer => IsAnswerEligible(answer, character, eventId))
-            .ToList();
-    }
-
-    private static bool IsAnswerEligible(
-        IScriptedEventMultipleChoiceQuestionAnswer answer,
-        ICharacter character,
-        long eventId)
-    {
-        if (answer.AnswerFilterProg is not { } filter)
-        {
-            return true;
-        }
-
-        try
-        {
-            if (!FutureProg.WorldProgCallback.TryExecute(character.Gameworld,
-                    Framework.Diagnostics.RuntimeProgCallback.ScriptedEventAnswerFilter, filter, out var result, character))
-            {
-                return false;
-            }
-
-            return result switch
-            {
-                bool permitted => permitted,
-                _ => false
-            };
-        }
-        catch (Exception exception)
-        {
-            ExceptionReporter.Annotate(exception,
-                ("Operation", () => "Scripted event answer filter"),
-                ("EntityId", () => eventId),
-                ("EntityType", () => "ScriptedEvent"),
-                ("DefinitionId", () => filter.Id));
-            ExceptionReporter.WriteFallback(Console.Error,
-                ExceptionReporter.Format(exception, "Scripted event answer filter", false));
-            return false;
-        }
+        return ScriptedEventSession.GetEligibleAnswers(question, Character, ScriptedEvent.Id);
     }
 
     private void CancelFreeText(IOutputHandler handler, object[] args)
@@ -164,15 +117,18 @@ public class ScriptedEventMenu : CharacterLoginMenu
             return;
         }
 
-        freeTextQuestion.SetAnswer(text);
-        freeTextQuestion.SetIsAnswered(true);
-        Gameworld.SaveManager.Flush();
+        if (!ScriptedEventSession.SubmitText(ScriptedEvent, Character, freeTextQuestion, text, DateTime.UtcNow))
+        {
+            handler.Send(ScriptedEventSession.StaleMessage);
+            _cancelledFreeText = true;
+            return;
+        }
         AdvanceToNextQuestion();
     }
 
     private void FinishScriptedEvent()
     {
-        if (!_eventFinished)
+        if (!_eventFinished && !ScriptedEvent.IsFinished)
         {
             ScriptedEvent.SetFinished();
             _eventFinished = true;
@@ -323,82 +279,32 @@ public class ScriptedEventMenu : CharacterLoginMenu
             return true;
         }
 
-        List<IScriptedEventMultipleChoiceQuestionAnswer> answers = EligibleAnswers(multipleChoiceQuestion);
-        if (answers.Count == 0)
+        if (!int.TryParse(command, out int index) || index < 1 || index > _visibleAnswers.Count)
         {
-            OutputHandler.Send("No answers are currently available for this question. This event has been left pending for staff review.");
-            DeferEvent();
+            OutputHandler.Send($"You must enter a valid number between {1.ToString("N0", Character).ColourValue()} and {_visibleAnswers.Count.ToString("N0", Character).ColourValue()}.");
             return true;
         }
 
-        if (!_visibleAnswers.SequenceEqual(answers))
+        var answer = _visibleAnswers[index - 1];
+        switch (ScriptedEventSession.SubmitChoice(ScriptedEvent, Character, multipleChoiceQuestion,
+                    _visibleAnswers, index, DateTime.UtcNow))
         {
-            OutputHandler.Send("The available answers changed. Please choose from the updated list.");
-            OutputHandler.Send(ShowMenuText());
-            return true;
-        }
-
-        if (!int.TryParse(command, out int index) || index < 1 || index > answers.Count)
-        {
-            OutputHandler.Send($"You must enter a valid number between {1.ToString("N0", Character).ColourValue()} and {answers.Count.ToString("N0", Character).ColourValue()}.");
-            return true;
-        }
-
-        IScriptedEventMultipleChoiceQuestionAnswer answer = answers[index - 1];
-		if (ScriptedEvent.BallotClosesUtc.HasValue)
-		{
-			if (ScriptedEvent is not RPG.ScriptedEvents.ScriptedEvent ballot ||
-			    !ballot.TryVote(CharacterInstanceIdentityComparer.IdentityId(Character), multipleChoiceQuestion, answer, DateTime.UtcNow))
-			{
-				OutputHandler.Send("This question has closed or your response has already been recorded.".ColourError());
-				ReturnToCaller();
-				return true;
-			}
-
-			// Ballots have a single final choice. Closing the result screen is optional.
-			ballot.SetFinished();
-			_eventFinished = true;
-		}
-        else if (answer.AfterChoiceProg is null)
-        {
-            multipleChoiceQuestion.ChooseAnswer(answer);
-            multipleChoiceQuestion.MarkConsequenceCompleted();
-            Gameworld.SaveManager.Flush();
-        }
-        else
-        {
-            multipleChoiceQuestion.ChooseAnswer(answer);
-            multipleChoiceQuestion.MarkConsequencePending();
-            Gameworld.SaveManager.Flush();
-            try
-            {
-                if (!FutureProg.WorldProgCallback.TryExecute(Gameworld,
-                        Framework.Diagnostics.RuntimeProgCallback.ScriptedEventConsequence, answer.AfterChoiceProg,
-                        out _, Character))
-                {
-                    throw new InvalidOperationException("The scripted-event consequence prog failed or exceeded its execution budget.");
-                }
-
-                multipleChoiceQuestion.MarkConsequenceCompleted();
-                Gameworld.SaveManager.Flush();
-            }
-            catch (Exception exception)
-            {
-                ExceptionReporter.Annotate(exception,
-                    ("Operation", () => "Scripted event on-choice prog"),
-                    ("EntityId", () => ScriptedEvent.Id),
-                    ("EntityType", () => "ScriptedEvent"),
-                    ("DefinitionId", () => answer.AfterChoiceProg.Id));
-                ExceptionReporter.WriteFallback(Console.Error,
-                    ExceptionReporter.Format(exception, "Scripted event on-choice prog", false));
-                multipleChoiceQuestion.MarkConsequenceUncertain();
-                Gameworld.SaveManager.Flush();
-                OutputHandler.Send("The event could not continue safely. Staff must acknowledge the uncertain outcome before it can resume.");
+            case ScriptedEventSubmission.Changed:
+                OutputHandler.Send("The available answers changed. Please choose from the updated list.");
+                OutputHandler.Send(ShowMenuText());
+                DeferIfNoEligibleAnswers();
+                return true;
+            case ScriptedEventSubmission.Stale:
+                OutputHandler.Send(ScriptedEventSession.StaleMessage.ColourError());
+                ReturnToCaller();
+                return true;
+            case ScriptedEventSubmission.Uncertain:
+                OutputHandler.Send(ScriptedEventSession.UncertainMessage);
                 DeferEvent();
                 return true;
-            }
         }
 
+        _eventFinished = ScriptedEvent.IsFinished;
         StringBuilder sb = new();
         sb.AppendLine();
         sb.AppendLine("Result".GetLineWithTitle(Character, Telnet.Cyan, Telnet.BoldWhite));

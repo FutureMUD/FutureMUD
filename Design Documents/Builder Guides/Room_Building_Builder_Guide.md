@@ -1393,6 +1393,8 @@ The best build scripts are readable command histories. A future builder should b
 
 `room set policy` lists static policies. Toggle `vehicles`, `mounts`, `flight`, `climbing`, `npcwandering`, `magic` or `lethal`. `room set policy capacity <count>` sets capacity (0 means unlimited); `room set policy cost <number prog(character)|clear>` changes occupant cost. `room set policy clear` removes static policies. These effects persist independently of overlay editing; lethality kills ordinary entrants.
 
+The room's `magic` policy applies across schools. Use a ward to block a particular school. Individual [powers](../Magic/Magic_System_Powers.md#wards-and-interdiction) have a separate `magic power set nomagic allow|deny|default` setting. Allowing a power through the room policy leaves wards in force.
+
 `room set access <direction> [opening] <deny|flying|access prog> <denial message>` configures passage admission; optional `opening` also applies it when opening that direction's door. The boolean prog receives character, origin and destination. `room set access <direction> clear` removes it. Do not use a passage policy solely to restrict operating a gate.
 
 `room set accessattempt <direction> <boolean prog|clear>` attaches an action to an existing static access policy. It receives character, origin and destination, and executes only when an actual movement request is refused by that policy. Pure admission, path planning and opening checks do not execute it. A prog can inflict a native hazard or provide additional echoes; editing the access rule retains its attempt prog, while clearing the access rule removes both.

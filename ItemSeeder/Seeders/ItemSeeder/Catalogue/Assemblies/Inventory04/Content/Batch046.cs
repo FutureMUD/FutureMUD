@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_office_school_mail_payment_0097_weatherproof_wastepaper", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "02028bf6dfe43cc74f0aaf0d4bc0f91a591606d49c427eff1eed891b8a7fcbc8"),
 		new("item", "industrialised_office_school_mail_payment_0127_precision_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d48ccc56eb52895df603737682f659acaf5ad7e1cc5e55072fb6e96984480fe"),
 		new("item", "industrialised_office_school_mail_payment_0163_ventilated_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "13b6b4565ca594972dd0a6a08aba877b8868e5bcf36def6c52841aff156257b4"),
 		new("item", "industrialised_office_school_mail_payment_0180_stackable_register", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "394b278921b325ae04c8ab7df53f376c6e9028c022106f92c417b7bd3cef477b"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "industrialised_science_education_0111_economy_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6e9ea02a7dba676866ddc40f0d405bd21744e38d06868c4035bb3174b88dbd7"),
 		new("item", "industrialised_science_education_0122_lined_specimen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a7720d5952490c3b5ecdf86a92b1e55e3cd9fa0ab458e12bee22163e7825267"),
 		new("item", "industrialised_science_education_0140_ventilated_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_science_education_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "70a2598dd2602cab3d47e83f3599d3422dd4838ca2eed8f52a7dc0856155bf05"),
-		new("item", "industrialised_sports_recreation_music_0022_compact_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1424dd75b62f6579090261e483928047f30a12af75f4092fe084032398d27bb"),
 	];
 }

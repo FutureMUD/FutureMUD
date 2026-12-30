@@ -9,6 +9,7 @@ public static partial class Inventory12Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch023() =>
 	[
+		new("craft", "Residual Stock/prepare loom-thread cabinet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_loom_thread_cabinet"], ItemSeederOwnershipPolicy.StockAggregate, "487d9ced180441e0fa24db1865c8f2cd390ff82403ba727034ab96e85d56db40"),
 		new("craft", "Residual Stock/prepare medieval pulse-filled kachori", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_south_asian_market_kachori"], ItemSeederOwnershipPolicy.StockAggregate, "0fab3ca1a4b377585cb2778201dbeee2c8e0dd7820bbcd88d9f68735bbfa570c"),
 		new("craft", "Residual Stock/prepare moulded brass chamber lock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_western_moulded_chamber_lock"], ItemSeederOwnershipPolicy.StockAggregate, "731c6b0fdbda9dcb54c44570aff419fd6b66333a3a56f2985350d3ccc92305b2"),
 		new("craft", "Residual Stock/prepare narrow stair mat", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_wool_stair_mat"], ItemSeederOwnershipPolicy.StockAggregate, "2891ab30a60973f5d8ea882d41deffa8ced78d93ef3f43294a752229848ae99f"),
@@ -48,6 +49,5 @@ public static partial class Inventory12Stock
 		new("craft", "Residual Stock/prepare sweet ma'muniyya meat dish", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_ma_muniyya_sweet_meat_dish"], ItemSeederOwnershipPolicy.StockAggregate, "6cc6b65d4490049c67e12a2ea41e373688a6c824fcbd673d9c8cbcf0d4d0bf7c"),
 		new("craft", "Residual Stock/prepare sweet spiced egg tart", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_sweet_spiced_egg_tart"], ItemSeederOwnershipPolicy.StockAggregate, "ce55c1f460be4a920ba9ca1cbf2c04e548a949ab35490d0b7a9b200e43d64dbf"),
 		new("craft", "Residual Stock/prepare tally-seal lockbox", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_trade_tally_seal_lockbox"], ItemSeederOwnershipPolicy.StockAggregate, "1319290ac0dfee4144c607edeff6f3e0c0646b671caf7e8199a1da8dcc23e261"),
-		new("craft", "Residual Stock/prepare toggle-and-button pouch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_button_and_toggle_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "8cbd8a759f3f1aa0544c659b2d561632c634bddefc6d3d0000f52ed8dc955eb4"),
 	];
 }

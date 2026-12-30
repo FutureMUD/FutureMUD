@@ -120,16 +120,18 @@ public class CurrencyGameItemComponent : GameItemComponent, ICurrencyPile
         }
     }
 
-    protected override string SaveToXml()
+    protected override string SaveToXml() => SerializeCoins(_coins).ToString();
+
+    internal XElement SerializeCoins(IReadOnlyDictionary<ICoin, int> coins)
     {
         return
             new XElement("Definition", new XAttribute("Currency", Currency?.Id ?? 0),
                 new XElement("Coins", new object[]
                 {
-                    from coin in _coins
+                    from coin in coins
                     select
                         new XElement("Coin", new XAttribute("Id", coin.Key.Id), new XAttribute("Count", coin.Value))
-                })).ToString();
+                }));
     }
 
     #region ICurrencyPile Members

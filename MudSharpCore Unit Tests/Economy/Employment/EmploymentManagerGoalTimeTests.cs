@@ -35,6 +35,50 @@ public partial class UnifiedEmploymentDispatchTests
 			])), 1, TimeSpan.FromMinutes(1)), manager);
 
 	[TestMethod]
+	public void WorkSchedule_DayComponentsDoNotMakeTheEmployeeAvailableForExtraHours()
+	{
+		var midnight = DateTimeOffset.MinValue;
+		foreach (var hour in new[] { 12, 36, -12 })
+		{
+			var shift = new WorkSchedule("Afternoon", TimeSpan.FromHours(hour), TimeSpan.FromHours(hour + 4));
+			Assert.AreEqual(TimeSpan.FromHours(4), shift.ScheduledDurationWithin(midnight, midnight.AddDays(1)));
+			Assert.AreEqual(TimeSpan.Zero, shift.ScheduledDurationWithin(midnight, midnight.AddSeconds(1)));
+			Assert.AreEqual(TimeSpan.FromHours(8), shift.ScheduledDurationWithin(midnight.AddHours(15),
+				midnight.AddDays(2).AddHours(15)));
+		}
+	}
+
+	[TestMethod]
+	public void EmploymentClock_OffsetWorldKeepsNegativeCalendarAdvancingAcrossMidnightAndReload()
+	{
+		var zone = ManagerZone("19/january/1511");
+		var calendar = zone.FinancialPeriodReferenceCalendar;
+		var clock = calendar.FeedClock;
+		Mock.Get(calendar.Gameworld).Setup(x => x.GetStaticInt("EmploymentClockOffsetDays")).Returns(600000);
+		var (shop, state) = ShopHost(95, "Watch", Currency().Object, null);
+		shop.SetupGet(x => x.EconomicZone).Returns(zone);
+		clock.SetTime(MudTime.CreatePrimaryTime(0, 0, 22, clock.PrimaryTimezone, clock));
+		var watch = new WorkSchedule("Night watch", TimeSpan.FromHours(22), TimeSpan.FromHours(3));
+		var worker = Character(21, "Doorman").Object;
+		var offer = Offer(shop.Object.Currency, EmploymentRole.Employee);
+		var contract = state.Hire(worker, offer with { Schedule = watch }, null);
+		var start = EmploymentClock.CurrentInstant(shop.Object);
+		Assert.AreEqual(22, start.Hour);
+		Assert.IsTrue(start.Year is >= 1000 and < 1900);
+		var then = ManagerGoalTime.Capture(shop.Object, start);
+		Assert.AreEqual(then, ManagerGoalTime.Load(start, then.Instant!.Value.ToString(), shop.Object));
+		Assert.AreEqual(then.Instant!.Value, MudInstant.FromMudDateTime(EmploymentClock.ToMudDateTime(shop.Object, start)!));
+		calendar.SetDate("20/january/1511");
+		clock.SetTime(MudTime.CreatePrimaryTime(0, 0, 3, clock.PrimaryTimezone, clock));
+		var end = EmploymentClock.CurrentInstant(shop.Object);
+		Assert.AreEqual(TimeSpan.FromHours(5), end - contract.StartedAt);
+		Assert.AreEqual(TimeSpan.FromHours(5), watch.ScheduledDurationWithin(start, end));
+		Assert.AreEqual(TimeSpan.FromHours(53), watch.ScheduledDurationWithin(DateTimeOffset.MinValue,
+			DateTimeOffset.MinValue.AddDays(10).AddHours(4)));
+		Assert.AreEqual(TimeSpan.Zero, watch.ScheduledDurationWithin(end, end.AddHours(1)));
+	}
+
+	[TestMethod]
 	[DataRow(true)]
 	[DataRow(false)]
 	public void EmploymentManagerGoal_AdvancesBeforeEpochWithoutAdvancingPayroll(bool queued)

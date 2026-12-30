@@ -52,7 +52,11 @@ internal sealed partial class InfluenceService
 			Item(rite.InstrumentId);
 			Knowledge(rite.KnowledgeId);
 			Liquid(rite.LiquidId);
+			CheckPermission(rite.AccessProgId);
+			if (rite.SchoolId is { } school && _world.MagicSchools.Get(school) is null)
+				throw new ArgumentException($"Unknown magic school #{school}.");
 		}
+		if (rules.Devotion is { } devotion) CheckDevotion(devotion, current);
 
 		foreach (var rule in rules.Work.Values)
 		{
@@ -73,12 +77,13 @@ internal sealed partial class InfluenceService
 			}
 		}
 
+		var occupied = ProjectOutcomes(rules).ToHashSet();
+		if (occupied.Count > 0 && _scales.Values.Any(x => x != current && ProjectOutcomes(x.Rules).Any(occupied.Contains)))
+			throw new ArgumentException("A project can serve only one influence scale and one purpose.");
+
 		foreach (var service in rules.Service.Values)
 		{
 			Project(service.ProjectId);
-			if (_scales.Values.Any(x => x != current && (x.Rules.Service.Values.Any(s => s.ProjectId == service.ProjectId) ||
-				x.Rules.Settlements.Values.Any(s => s.ProjectId == service.ProjectId))))
-				throw new ArgumentException("A service project can serve only one scale and one purpose.");
 		}
 
 		foreach (var step in rules.Settlements.Values)
@@ -89,11 +94,16 @@ internal sealed partial class InfluenceService
 				throw new ArgumentException($"The offering focus #{step.FocusId} needs an offering receiver.");
 			Knowledge(step.KnowledgeId);
 			Liquid(step.LiquidId);
-			if (_scales.Values.Any(x => x != current && (x.Rules.Settlements.Values.Any(s =>
-				s.ProjectId == step.ProjectId || s.FocusId == step.FocusId) || x.Rules.Service.Values.Any(s => s.ProjectId == step.ProjectId))))
+			if (_scales.Values.Any(x => x != current && x.Rules.Settlements.Values.Any(s => s.FocusId == step.FocusId)))
 				throw new ArgumentException("A project and its offering focus can serve only one influence scale.");
 		}
 	}
+
+	private static IEnumerable<long> ProjectOutcomes(InfluenceDefinition rules) =>
+		rules.Service.Values.Select(x => x.ProjectId)
+			.Concat(rules.Settlements.Values.Select(x => x.ProjectId))
+			.Concat(rules.Devotion?.Shifts.Keys.AsEnumerable() ?? [])
+			.Concat(rules.Devotion?.Lessons.Keys.AsEnumerable() ?? []);
 
 	private void CheckActiveProjects(InfluenceDefinition before, InfluenceDefinition after)
 	{
@@ -105,6 +115,17 @@ internal sealed partial class InfluenceService
 			.Concat(before.Settlements.Except(after.Settlements).Concat(after.Settlements.Except(before.Settlements))
 				.Select(x => x.Value.ProjectId))
 			.ToHashSet();
+		if (!ReferenceEquals(before.Devotion, after.Devotion))
+		{
+			foreach (var id in ProjectOutcomes(before).Union(ProjectOutcomes(after)))
+			{
+				if (InfluenceJson.Write(before.Devotion?.Lessons.GetValueOrDefault(id)) !=
+				    InfluenceJson.Write(after.Devotion?.Lessons.GetValueOrDefault(id)) ||
+				    InfluenceJson.Write(before.Devotion?.Shifts.GetValueOrDefault(id)) !=
+				    InfluenceJson.Write(after.Devotion?.Shifts.GetValueOrDefault(id)))
+					changed.Add(id);
+			}
+		}
 		if (changed.Count != 0 && _world.ActiveProjects.FirstOrDefault(x => changed.Contains(x.ProjectDefinition.Id)) is { } active)
 			throw new ArgumentException($"Complete or cancel active project #{active.Id} before changing its outcome.");
 	}
@@ -114,12 +135,12 @@ internal sealed partial class InfluenceService
 		if (!InfluenceDefinition.IsKey(name) || name is "list" or "templates" or "new" || Find(name) is not null)
 			throw new ArgumentException("Choose an unused, lower-case identifier of up to 48 characters. List, templates and new are reserved.");
 		rules.Validate();
-		References(rules);
-		CheckActiveProjects(new InfluenceDefinition(), rules);
 		var scale = new Scale(new InfluenceScale
 		{
 			Name = name, Revision = 1, Definition = InfluenceJson.Write(rules)
 		}, rules);
+		References(rules, scale);
+		CheckActiveProjects(new InfluenceDefinition(), rules);
 		var receipt = Receipt(scale, "definition/1", "definition", actorId,
 			new InfluenceAudit("Created a paused scale.", "Created.", Source: scale.Row.Definition));
 		_store.SaveDefinition(scale.Row, receipt);
@@ -137,6 +158,11 @@ internal sealed partial class InfluenceService
 		void CheckParticipant(InfluenceState state)
 		{
 			ValidateState(rules, state);
+			if (state.Service is { } record && scale.Rules.Devotion is { } previous &&
+			    (previous.ResourceId != rules.Devotion?.ResourceId ||
+			     record.Lessons.Concat(record.AwaitingPractice).Any(id =>
+				     InfluenceJson.Write(previous.Lessons[id]) != InfluenceJson.Write(rules.Devotion.Lessons[id]))))
+				throw new ArgumentException("A saved reserve or lesson would change ownership. Migrate those records first.");
 			foreach (var mark in state.Marks.Values)
 			{
 				var old = scale.Rules.Stages[mark.Stage];
@@ -196,6 +222,7 @@ internal sealed partial class InfluenceService
 			return InfluenceResult.No("The definition has changed or the reason is missing.");
 		if (scale.NeedsRepair) return InfluenceResult.No("Recover the stored data and reload this scale first.");
 		if (enabled || !ReferenceEquals(scale.Rules, rules)) ValidateRevision(scale, rules);
+		if (!enabled) rules = rules.WithContactInjury(false);
 		Checkpoint();
 		var row = new InfluenceScale
 		{

@@ -2,6 +2,7 @@
 using MudSharp.Character.Name;
 using MudSharp.Database;
 using MudSharp.Economy.Currency;
+using MudSharp.Economy.Payment;
 using MudSharp.Framework.Save;
 using MudSharp.Models;
 using MudSharp.TimeAndDate;
@@ -78,10 +79,23 @@ public class ClanMembership : SaveableItem, IClanMembership, ILazyLoadDuringIdle
     public IPersonalName PersonalName { get; set; }
     public bool IsArchivedMembership { get; set; }
 
-    public ClanPrivilegeType NetPrivileges => Rank.Privileges |
-                   (Appointments.Any()
-                       ? Appointments.Select(x => x.Privileges).Aggregate((sum, val) => sum | val)
-                       : ClanPrivilegeType.None);
+	public ClanPrivilegeType NetPrivileges => IsArchivedMembership
+		? ClanPrivilegeType.None
+		: MudSharp.Economy.Civil.MunicipalService.OfficePrivileges(Gameworld, Clan, MemberId,
+			Appointments.Aggregate(Rank.Privileges, (privileges, appointment) => privileges | appointment.Privileges));
+
+	internal static void Reactivate(IClanMembership membership, ICharacter character, IRank rank,
+		IPaygrade paygrade, long? managerId)
+	{
+		// Reuse the historical row and its unpaid balance. Re-establish the terms offered today.
+		membership.Rank = rank;
+		membership.Paygrade = paygrade;
+		membership.ManagerId = managerId;
+		membership.JoinDate = membership.Clan.Calendar.CurrentDate;
+		membership.IsArchivedMembership = false;
+		membership.Changed = true;
+		character.AddMembership(membership);
+	}
 
     public override string FrameworkItemType => "ClanMembership";
 
@@ -175,6 +189,26 @@ public class ClanMembership : SaveableItem, IClanMembership, ILazyLoadDuringIdle
 
         return amount * Clan.MaximumPeriodsOfUncollectedBackPay.Value;
     }
+
+	public bool TryAddBackpay(ICurrency currency, decimal amount)
+	{
+		if (IsArchivedMembership || currency is null)
+		{
+			return false;
+		}
+
+		var existing = BackPayDiciontary.GetValueOrDefault(currency);
+		if (!CashPayment.CanAddCashPayment(currency, existing, amount) ||
+		    existing + amount > MaximumBackpayForCurrency(currency))
+		{
+			return false;
+		}
+
+		ClanPayrollHistoryEntry.Create(this, currency, amount, ClanPayrollHistoryType.PayAccrued,
+			"Supplementary pay");
+		AwardPay(currency, amount);
+		return true;
+	}
 
     public void AwardPay(ICurrency currency, decimal amount)
     {

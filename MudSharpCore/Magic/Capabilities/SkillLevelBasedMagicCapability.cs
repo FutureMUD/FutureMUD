@@ -50,6 +50,7 @@ public partial class SkillLevelBasedMagicCapability : SaveableItem, IMagicCapabi
         ConcentrationTrait = rhs.ConcentrationTrait;
         _name = name;
         ShowMagicResourcesInPrompt = rhs.ShowMagicResourcesInPrompt;
+		// Leave _grantingRankIds empty so a draft clone cannot give office holders new powers.
         foreach ((ITraitDefinition Trait, double MinValue, IMagicPower Power) power in rhs._skillPowerMap)
         {
             _skillPowerMap.Add((power.Trait, power.MinValue, power.Power));
@@ -90,6 +91,13 @@ public partial class SkillLevelBasedMagicCapability : SaveableItem, IMagicCapabi
 		{
         root = XElement.Parse(capability.Definition);
         ShowMagicResourcesInPrompt = (bool?)root.Element("ShowMagicResourcesInPrompt") ?? true;
+		foreach (var rank in root.Elements("GrantRank"))
+		{
+			if (!long.TryParse(rank.Value, out var id) || id <= 0 || !_grantingRankIds.Add(id))
+			{
+				throw new FormatException("GrantRank entries must be distinct positive rank IDs.");
+			}
+		}
         foreach (XElement item in root.Elements("Power"))
         {
             _skillPowerMap.Add((gameworld.Traits.Get(long.Parse(item.Attribute("trait").Value)),
@@ -110,6 +118,7 @@ public partial class SkillLevelBasedMagicCapability : SaveableItem, IMagicCapabi
 		catch (Exception ex) when (tolerateIncomplete)
 		{
 			ConfigurationLoadError = ex.Message;
+			_grantingRankIds.Clear();
 			_skillPowerMap.Clear(); _resourceRegenerators.Clear();
 			ConcentrationCapabilityExpression = new TraitExpression("0", gameworld);
 			ConcentrationDifficultyExpression = new TraitExpression(((int)Difficulty.Impossible).ToString(), gameworld);
@@ -126,6 +135,7 @@ public partial class SkillLevelBasedMagicCapability : SaveableItem, IMagicCapabi
     {
         XElement root = new("Definition",
             new XElement("ShowMagicResourcesInPrompt", ShowMagicResourcesInPrompt),
+			_grantingRankIds.Order().Select(id => new XElement("GrantRank", id)),
             new XElement("ConcentrationTrait", ConcentrationTrait.Id),
             new XElement("ConcentrationCapabilityExpression", ConcentrationCapabilityExpression.OriginalFormulaText),
             new XElement("ConcentrationDifficultyExpression", ConcentrationDifficultyExpression.OriginalFormulaText),
@@ -197,6 +207,8 @@ public partial class SkillLevelBasedMagicCapability : SaveableItem, IMagicCapabi
     public bool ShowMagicResourcesInPrompt { get; set; } = true; // TODO
 
     private readonly List<(ITraitDefinition Trait, double MinValue, IMagicPower Power)> _skillPowerMap = new();
+	private readonly HashSet<long> _grantingRankIds = [];
+	public IReadOnlyCollection<long> GrantingRankIds => _grantingRankIds;
 
     public virtual IEnumerable<IMagicPower> InherentPowers(ICharacter actor)
     {
@@ -246,6 +258,7 @@ public partial class SkillLevelBasedMagicCapability : SaveableItem, IMagicCapabi
 	#3regenerator <which>#0 - toggles a regenerator being given by this capability
 	#3power <which> <trait> <minvalue>#0 - gives a power when the character has the trait above the value
 	#3power <which>#0 - removes an existing power given by this capability
+	#3grantrank <clan> <rank>#0 - toggles automatic access for active members holding exactly that rank
 	#3showpower#0 - toggles showing magic resources in the prompt
 	#3gather list|add|remove|show|set#0 - configures optional timed self and gentle gathering methods
 	#3casting#0 - configures optional explicit spell admissions, traits and reserves
@@ -295,6 +308,8 @@ The following options have some more complex inputs:
                 return BuildingCommandConcentrationPoints(actor, command);
             case "power":
                 return BuildingCommandPower(actor, command);
+			case "grantrank":
+				return BuildingCommandGrantRank(actor, command);
             case "level":
             case "powerlevel":
                 return BuildingCommandPowerLevel(actor, command);
@@ -320,6 +335,27 @@ The following options have some more complex inputs:
         actor.OutputHandler.Send($"This capability now has a power level of {PowerLevel.ToString("N0", actor).ColourValue()}.");
         return true;
     }
+
+	private bool BuildingCommandGrantRank(ICharacter actor, StringStack command)
+	{
+		var clan = Gameworld.Clans.GetByIdOrName(command.PopSpeech());
+		if (clan is null || command.IsFinished || clan.Ranks.GetByIdOrName(command.SafeRemainingArgument) is not { } rank)
+		{
+			actor.OutputHandler.Send("Specify a clan and one of its ranks.");
+			return false;
+		}
+
+		var added = _grantingRankIds.Add(rank.Id);
+		if (!added)
+		{
+			_grantingRankIds.Remove(rank.Id);
+		}
+
+		Gameworld.RefreshMagicCapabilityRanks();
+		Changed = true;
+		actor.OutputHandler.Send($"The rank {rank.Name.ColourName()} in {clan.Name.ColourName()} {(added ? "now grants" : "no longer grants")} this capability.");
+		return true;
+	}
 
     private bool BuildingCommandPower(ICharacter actor, StringStack command)
     {
@@ -512,6 +548,13 @@ The following options have some more complex inputs:
         sb.AppendLine($"Power Level: {PowerLevel.ToString("N0", actor).ColourValue()}");
         sb.AppendLine($"Concentration Trait: {ConcentrationTrait.Name.ColourValue()}");
         sb.AppendLine($"Show Resources in Prompt: {ShowMagicResourcesInPrompt.ToColouredString()}");
+		if (_grantingRankIds.Count > 0)
+		{
+			var grants = Gameworld.Clans.SelectMany(clan => clan.Ranks)
+				.Where(rank => _grantingRankIds.Contains(rank.Id))
+				.Select(rank => $"{rank.Clan.Name.ColourName()} - {rank.Name.ColourName()} (#{rank.Id.ToString("N0", actor)})");
+			sb.AppendLine($"Granted by rank: {grants.ListToString()}");
+		}
         sb.AppendLine();
         sb.AppendLine("Regenerators:");
         sb.AppendLine();

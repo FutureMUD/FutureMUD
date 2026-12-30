@@ -10,6 +10,11 @@ public sealed partial class PerformanceService
 {
 	private void Tick()
 	{
+		lock (_sceneSync) TickLocked();
+	}
+
+	private void TickLocked()
+	{
 		foreach (var p in Plans.Where(x => x.Active || x.CleanupDueUtc.HasValue || x.State == PerformanceState.Booked).ToArray())
 		{
 			if (p.CleanupDueUtc.HasValue)
@@ -95,6 +100,13 @@ public sealed partial class PerformanceService
 
 	private string? Gather(PerformancePlan p)
 	{
+		if (Work(p).RestrictedScene && !p.SceneAmbient &&
+		    (Actor(p.SceneVisitor) is not { } visitor ||
+		     !ScenePlayer(visitor) || !At(p, Work(p).Cues[0].Place, visitor)))
+		{
+			End(p, false, "The initiating player left the scene.");
+			return "The initiating player left the scene.";
+		}
 		if (AuthorityProblem(p) is { } problem)
 		{
 			CancelUnauthorised(p,problem);
@@ -108,7 +120,7 @@ public sealed partial class PerformanceService
 			foreach (var member in Candidates(p, role))
 			{
 				var a = Actor(member);
-				if (a is null || !Able(a) || !Eligible(role, a, StaffBooking(p)) || ClaimedElsewhere(p, member)) continue;
+				if (a is null || !Able(a) || !Eligible(p, role, a, StaffBooking(p)) || ClaimedElsewhere(p, member)) continue;
 				if (!a.IsPlayerCharacter)
 				{
 					ClaimPerformer(p, role, a);
@@ -146,10 +158,11 @@ public sealed partial class PerformanceService
 		return null;
 	}
 
-	private static void ResetCue(PerformancePlan p)
+	private void ResetCue(PerformancePlan p)
 	{
 		p.Prompted = p.Yielded = false;
 		p.FinishAfterUtc = null;
+		// Bound preparation and absent visitors separately from the actual reply window.
 		p.DueUtc = DateTime.UtcNow.AddSeconds(p.CueGraceSeconds);
 		p.Reason = "";
 	}
@@ -162,13 +175,64 @@ public sealed partial class PerformanceService
 			return;
 		}
 		var work = Work(p);
-		if (p.Cue >= work.Cues.Count) { End(p, true, "Final cue completed."); return; }
+		if (p.Cue >= work.Cues.Count)
+		{
+			if (work.RestrictedScene) FinishScene(p);
+			else End(p, true, "Final cue completed.");
+			return;
+		}
 		var cue = work.Cues[p.Cue];
-		if (DateTime.UtcNow >= p.DueUtc && p.FinishAfterUtc is null)
+		if (work.RestrictedScene && cue.Verb == PerformanceVerb.EndScene)
+		{
+			MoveSceneCue(p, -1);
+			return;
+		}
+		var question = work.RestrictedScene && cue.Verb == PerformanceVerb.Ask;
+		if (!question && DateTime.UtcNow >= p.DueUtc && p.FinishAfterUtc is null)
 		{
 			End(p, false, $"Cue {p.Cue + 1} timed out. {p.Reason}");
 			return;
 		}
+		if (!PrepareCue(p, work, cue)) return;
+		if (question)
+		{
+			// Silence can select a branch only after required cast and prop checks have succeeded.
+			if (DateTime.UtcNow >= p.DueUtc)
+			{
+				p.SceneOutcome = "timeout";
+				MoveSceneCue(p, cue.TimeoutCue);
+				return;
+			}
+
+			var visitor = Actor(p.SceneVisitor);
+			if (!p.Prompted && visitor is not null && ScenePlayer(visitor) && At(p, cue.Place, visitor))
+			{
+				visitor.OutputHandler.Send(ScenePrompt(p, cue));
+				p.DueUtc = DateTime.UtcNow.AddSeconds(cue.Seconds);
+				p.Prompted = true;
+				Save(p);
+			}
+			return;
+		}
+		if (p.FinishAfterUtc is { } after && after > DateTime.UtcNow) return;
+		if (p.FinishAfterUtc is null && !Perform(p, cue)) return;
+		if (p.FinishAfterUtc > DateTime.UtcNow) return;
+		if (cue.Verb is PerformanceVerb.Guard or PerformanceVerb.Play && p.LiveCast.ContainsKey(cue.Role))
+			p.Sustained.Add(p.Cue);
+		if (cue.Verb == PerformanceVerb.Stop) p.Sustained.RemoveAll(i => work.Cues[i].Verb == PerformanceVerb.Play &&
+			work.Cues[i].Target == cue.Target);
+		if (cue.Verb == PerformanceVerb.Travel) p.CurrentMarks[cue.Role] = cue.Place;
+		if (p.LiveCast.ContainsKey(cue.Role) && cue.Verb is PerformanceVerb.Get or PerformanceVerb.Give)
+			p.PropHolders[cue.Target] = cue.Verb == PerformanceVerb.Give ? cue.Text : cue.Role;
+		p.Cue++;
+		ResetCue(p);
+		Save(p);
+	}
+
+	// Replies can arrive between heartbeats. Recheck the same participants, actions and
+	// props before advancing a cue, including when the selected branch ends the scene.
+	private bool PrepareCue(PerformancePlan p, PerformanceWork work, PerformanceCue cue)
+	{
 		foreach (var (key, member) in p.LiveCast.ToArray())
 		{
 			var current = Actor(member);
@@ -180,7 +244,7 @@ public sealed partial class PerformanceService
 				{
 					p.Reason = $"Waiting for {key} to return to {p.CurrentMarks[key]}.";
 					if (DateTime.UtcNow >= p.DueUtc) End(p,false,p.Reason);
-					return;
+					return false;
 				}
 			}
 			LosePart(p, key, member);
@@ -189,7 +253,7 @@ public sealed partial class PerformanceService
 		{
 			var replacement = Candidates(p, role).Concat(p.Registrations.GetValueOrDefault(role.Key) ?? [])
 				.Distinct().FirstOrDefault(m => !p.Withdrawn.Contains(m) && !p.LiveCast.ContainsValue(m) &&
-					!ClaimedElsewhere(p, m) && Actor(m) is { } a && Able(a) && Eligible(role,a,StaffBooking(p)) &&
+					!ClaimedElsewhere(p, m) && Actor(m) is { } a && Able(a) && Eligible(p, role,a,StaffBooking(p)) &&
 					(!a.IsPlayerCharacter || (PresentPc(a) && Signed(p,role.Key,m) && At(p,p.CurrentMarks[role.Key],a))));
 			if (replacement is not null)
 			{
@@ -202,7 +266,7 @@ public sealed partial class PerformanceService
 						PerformanceActions.Try("Travel",performer,Room(p,p.CurrentMarks[role.Key]),null,null,null,"",p.RunId,true,out _);
 						p.Reason = $"Waiting for the replacement {role.Key} to arrive at {p.CurrentMarks[role.Key]}.";
 						if (DateTime.UtcNow >= p.DueUtc) End(p,false,p.Reason);
-						return;
+						return false;
 					}
 				}
 				p.LiveCast[role.Key] = replacement;
@@ -212,7 +276,7 @@ public sealed partial class PerformanceService
 			{
 				p.Reason = $"Waiting for a replacement for {role.Key}.";
 				if (DateTime.UtcNow >= p.DueUtc) End(p,false,p.Reason);
-				return;
+				return false;
 			}
 		}
 
@@ -226,7 +290,7 @@ public sealed partial class PerformanceService
 			    _world.Items.Get(p.Props.GetValueOrDefault(previous.Target)),null,previous.Text,p.RunId,!actor.IsPlayerCharacter,out var why)) continue;
 			p.Reason = $"{previous.Role}: {why}";
 			if (DateTime.UtcNow >= p.DueUtc) End(p,false,p.Reason);
-			return;
+			return false;
 		}
 		foreach (var (propKey, holderRole) in p.PropHolders)
 		{
@@ -258,21 +322,9 @@ public sealed partial class PerformanceService
 			}
 			p.Reason = $"Waiting for {holderRole} to recover {propKey}.";
 			if (DateTime.UtcNow >= p.DueUtc) End(p,false,p.Reason);
-			return;
+			return false;
 		}
-		if (p.FinishAfterUtc is { } after && after > DateTime.UtcNow) return;
-		if (p.FinishAfterUtc is null && !Perform(p, cue)) return;
-		if (p.FinishAfterUtc > DateTime.UtcNow) return;
-		if (cue.Verb is PerformanceVerb.Guard or PerformanceVerb.Play && p.LiveCast.ContainsKey(cue.Role))
-			p.Sustained.Add(p.Cue);
-		if (cue.Verb == PerformanceVerb.Stop) p.Sustained.RemoveAll(i => work.Cues[i].Verb == PerformanceVerb.Play &&
-			work.Cues[i].Target == cue.Target);
-		if (cue.Verb == PerformanceVerb.Travel) p.CurrentMarks[cue.Role] = cue.Place;
-		if (p.LiveCast.ContainsKey(cue.Role) && cue.Verb is PerformanceVerb.Get or PerformanceVerb.Give)
-			p.PropHolders[cue.Target] = cue.Verb == PerformanceVerb.Give ? cue.Text : cue.Role;
-		p.Cue++;
-		ResetCue(p);
-		Save(p);
+		return true;
 	}
 
 	private void LosePart(PerformancePlan p, string key, CastMember member)

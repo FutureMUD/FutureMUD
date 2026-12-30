@@ -155,6 +155,12 @@ public class ForcedMovementMove : CombatMoveBase
 				$"{attackEmote}, and $1 $1|are|is forced away.",
 				Assailant, Assailant, CharacterTarget),
 			style: OutputStyle.CombatMessage, flags: OutputFlags.InnerWrap));
+		// The target has already left the room receiving the combat emote.
+		if (Verb == ForcedMovementVerbs.Shove && MovementType == ForcedMovementTypes.Exit &&
+		    CharacterTarget.Location == Exit.Destination && Assailant.Location != CharacterTarget.Location)
+		{
+			CharacterTarget.OutputHandler.Send($"You are shoved through the exit to {Exit.OutboundDirectionDescription}.");
+		}
 		UseWeaponCondition(attackRoll[CheckDifficulty]);
 		return new CombatMoveResult
 		{

@@ -175,6 +175,13 @@ Scripted-event audience filters, answer filters, answer consequences, project ph
 
 A failed audience check makes that character ineligible. A failed answer filter hides that answer for the current evaluation. If a consequence fails or hits the limit, the saved choice requires staff acknowledgement before play resumes. An interruption after saving the pending choice has the same recovery path. Staff review the actual game state before using `sevent set acknowledge`. Acknowledgement records what they found and allows continuation. It never replays the prog. Designers can use idempotent operations when an effect needs manual reconciliation.
 
+Story Area effects share the same cooperative limit. A call to
+`queuenpcscene` records a bounded request within that limit. After a successful
+effect the clock performs the native checks, casting and persistence on the
+game thread before confirming the step. If the server stops partway through
+those starts, the existing interrupted-step checkpoint requires staff review.
+Immediate `startnpcscene` calls spend the caller’s budget.
+
 ## General FutureProg execution
 
 Ordinary `Execute` and `ExecuteWithStatus` calls have no new global timeout. Some consumers interpret a null result as a default decision, while others can already have committed work before returning. A caller needs a failure policy before it can opt into interruption.

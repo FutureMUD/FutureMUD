@@ -5,6 +5,7 @@ using FutureMUD.Web.Publishing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -370,6 +371,192 @@ public sealed class ReleaseStoreTests
 	}
 
 	[TestMethod]
+	public async Task PromotionKeepsOnlyCurrentBinariesAndPreservesPublisherReceipts()
+	{
+		byte[] firstBytes = [1, 2, 3];
+		var firstRequest = CreateTerrainPlannerRequest("1.2.3", firstBytes, 'a');
+		var first = await _store.CreateOrResumeAsync(firstRequest, CancellationToken.None);
+		await UploadCompleteAndPromoteAsync(first, firstRequest, firstBytes);
+
+		byte[] secondBytes = [4, 5, 6];
+		var secondRequest = CreateTerrainPlannerRequest("1.2.4", secondBytes, 'b');
+		var second = await _store.CreateOrResumeAsync(secondRequest, CancellationToken.None);
+		await UploadAndCompleteAsync(second, secondRequest, secondBytes);
+		_store.Cleanup(DateTimeOffset.UtcNow);
+		var chunks = Path.Combine(_store.StagingRoot, second.UploadId, "chunks");
+		Assert.IsTrue(Directory.Exists(chunks));
+		await _store.PromoteAsync(second.UploadId, CancellationToken.None);
+
+		Assert.IsFalse(Directory.Exists(Path.Combine(_store.PreviousRoot, first.Product)));
+		Assert.IsFalse(Directory.Exists(chunks));
+		Assert.IsFalse(Directory.Exists(Path.Combine(_store.StagingRoot, first.UploadId, "chunks")));
+		Assert.AreEqual("promoted", (await _store.GetAsync(first.UploadId, CancellationToken.None))?.Status);
+		Assert.AreEqual("promoted", (await _store.GetAsync(second.UploadId, CancellationToken.None))?.Status);
+		foreach (var artifact in secondRequest.Artifacts)
+		{
+			var live = _store.GetLiveArtifactPath(second.Product, artifact.FileName);
+			CollectionAssert.AreEqual(secondBytes, await File.ReadAllBytesAsync(live));
+		}
+		_store.Cleanup(DateTimeOffset.UtcNow.AddDays(2));
+		Assert.IsNull(await _store.GetAsync(second.UploadId, CancellationToken.None));
+		Assert.AreEqual(second.Version, (await _store.GetLiveReleaseAsync(second.Product, CancellationToken.None))?.Version);
+	}
+
+	[TestMethod]
+	public async Task CleanupRemovesLegacyCopiesButPreservesUnfinishedUploadsAndSoleRollbackCopy()
+	{
+		byte[] bytes = [1, 2, 3];
+		var request = CreateTerrainPlannerRequest("1.2.3", bytes, 'a');
+		var release = await _store.CreateOrResumeAsync(request, CancellationToken.None);
+		await UploadCompleteAndPromoteAsync(release, request, bytes);
+		var pending = await _store.CreateOrResumeAsync(CreateTerrainPlannerRequest("1.2.4", bytes, 'b'), CancellationToken.None);
+		var previous = Path.Combine(_store.PreviousRoot, release.Product);
+		var onlyCopy = Path.Combine(_store.PreviousRoot, "engine");
+		var uploaded = Path.Combine(_store.StagingRoot, release.UploadId, "chunks");
+		var docs = $"{_store.DocumentationRoot}.previous";
+		foreach (var directory in new[] { previous, onlyCopy, uploaded, docs })
+		{
+			Directory.CreateDirectory(directory);
+			await File.WriteAllTextAsync(Path.Combine(directory, "old.marker"), "old");
+		}
+
+		_store.Cleanup(DateTimeOffset.UtcNow);
+		Assert.IsFalse(Directory.Exists(previous));
+		Assert.IsFalse(Directory.Exists(uploaded));
+		Assert.IsTrue(File.Exists(Path.Combine(onlyCopy, "old.marker")));
+		Assert.IsTrue(File.Exists(Path.Combine(docs, "old.marker")));
+		Assert.IsTrue(Directory.Exists(Path.Combine(_store.StagingRoot, pending.UploadId, "chunks")));
+		await File.WriteAllTextAsync(Path.Combine(_store.DocumentationRoot, "catalogue.json"), "current");
+		_store.Cleanup(DateTimeOffset.UtcNow);
+		Assert.IsFalse(Directory.Exists(docs));
+		Assert.AreEqual("promoted", (await _store.GetAsync(release.UploadId, CancellationToken.None))?.Status);
+	}
+
+	[TestMethod]
+	public async Task LockedRollbackDirectoryIsRetriedWithoutFailingTheCommittedPromotion()
+	{
+		byte[] bytes = [1, 2, 3];
+		var previous = Path.Combine(_store.PreviousRoot, "terrainplanner");
+		var blocked = true;
+		var environment = new TestWebHostEnvironment { ContentRootPath = FindWebProjectRoot() };
+		_store = new ReleaseStore(
+			Options.Create(new FutureMudWebOptions { DataRoot = _root, MinimumFreeBytes = 0 }),
+			new ReleaseProductCatalogue(environment),
+			NullLogger<ReleaseStore>.Instance,
+			_ => long.MaxValue,
+			(path, recursive) =>
+			{
+				if (blocked && path == previous)
+				{
+					throw new IOException("An older download is still open.");
+				}
+				Directory.Delete(path, recursive);
+			});
+
+		var first = CreateTerrainPlannerRequest("1.2.3", bytes, 'a');
+		await UploadCompleteAndPromoteAsync(await _store.CreateOrResumeAsync(first, CancellationToken.None), first, bytes);
+		var second = CreateTerrainPlannerRequest("1.2.4", bytes, 'b');
+		var staged = await _store.CreateOrResumeAsync(second, CancellationToken.None);
+		await UploadCompleteAndPromoteAsync(staged, second, bytes);
+
+		Assert.IsTrue(Directory.Exists(previous));
+		Assert.IsFalse(File.Exists(GetPromotionJournalPath()));
+		Assert.AreEqual("promoted", (await _store.GetAsync(staged.UploadId, CancellationToken.None))?.Status);
+		Assert.AreEqual(second.Version, (await _store.GetLiveReleaseAsync(second.Product, CancellationToken.None))?.Version);
+		blocked = false;
+		_store.Cleanup(DateTimeOffset.UtcNow);
+		Assert.IsFalse(Directory.Exists(previous));
+		Assert.IsTrue(File.Exists(_store.GetLiveArtifactPath(second.Product, second.Artifacts[0].FileName)));
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void CleanupWarningsOmitPathsAndRawExceptionsAndKeepTheDraftForRetry(bool accessDenied)
+	{
+		var logger = new CleanupWarningLogger();
+		var environment = new TestWebHostEnvironment { ContentRootPath = FindWebProjectRoot() };
+		Exception failure = accessDenied
+			? new UnauthorizedAccessException("File unavailable\r\nadditional detail")
+			: new IOException("File unavailable\nadditional detail");
+		var store = new ReleaseStore(
+			Options.Create(new FutureMudWebOptions { DataRoot = _root, MinimumFreeBytes = 0 }),
+			new ReleaseProductCatalogue(environment),
+			logger,
+			_ => long.MaxValue,
+			(_, _) => throw failure);
+		var draft = Path.Combine(store.StagingRoot, accessDenied ? "draft\u0085name" : "draft\u2028name");
+		Directory.CreateDirectory(draft);
+
+		store.Cleanup(DateTimeOffset.UtcNow.AddDays(2));
+
+		Assert.IsTrue(Directory.Exists(draft));
+		var warning = logger.Warnings.Single();
+		Assert.IsFalse(warning.Message.Contains(_root, StringComparison.Ordinal));
+		Assert.IsFalse(_lineTerminators.Any(warning.Message.Contains));
+		Assert.IsNull(warning.Exception);
+		StringAssert.Contains(warning.Message, failure.GetType().Name);
+		StringAssert.Contains(warning.Message, "retry");
+	}
+
+	[TestMethod]
+	public void UnreadableDraftWarningOmitsRawExceptionAndKeepsTheDraft()
+	{
+		var logger = new CleanupWarningLogger();
+		var environment = new TestWebHostEnvironment { ContentRootPath = FindWebProjectRoot() };
+		var store = new ReleaseStore(
+			Options.Create(new FutureMudWebOptions { DataRoot = _root, MinimumFreeBytes = 0 }),
+			new ReleaseProductCatalogue(environment),
+			logger);
+		var draft = Path.Combine(store.StagingRoot, new string('a', 32));
+		Directory.CreateDirectory(Path.Combine(draft, "chunks"));
+		File.WriteAllText(Path.Combine(draft, "release.json"), "{");
+
+		store.Cleanup(DateTimeOffset.UtcNow);
+
+		Assert.IsTrue(Directory.Exists(Path.Combine(draft, "chunks")));
+		var warning = logger.Warnings.Single();
+		Assert.IsNull(warning.Exception);
+		StringAssert.Contains(warning.Message, nameof(JsonException));
+		StringAssert.Contains(warning.Message, Path.GetFileName(draft));
+	}
+
+	[TestMethod]
+	public async Task FailedInitialisationCannotExpireDraftsEvenIfTheJournalIsLaterMoved()
+	{
+		var request = CreateTerrainPlannerRequest("1.2.3", [1, 2, 3], 'a');
+		var staged = await _store.CreateOrResumeAsync(request, CancellationToken.None);
+		await File.WriteAllTextAsync(GetPromotionJournalPath(), "corrupt journal");
+		var failed = CreateStore(new FutureMudWebOptions { DataRoot = _root, MinimumFreeBytes = 0 });
+		Assert.IsFalse(failed.IsReady);
+		File.Move(GetPromotionJournalPath(), $"{GetPromotionJournalPath()}.saved");
+		failed.Cleanup(DateTimeOffset.UtcNow.AddDays(2));
+		Assert.IsNotNull(await _store.GetAsync(staged.UploadId, CancellationToken.None));
+	}
+
+	[TestMethod]
+	public async Task CleanupWaitsForThePromotionJournalEvenWhenDraftsExpire()
+	{
+		var staged = await PrepareValidatedReleaseWithDocumentationAsync();
+		var previous = Path.Combine(_store.PreviousRoot, staged.Product);
+		var live = Path.Combine(_store.LiveRoot, staged.Product);
+		Directory.Move(live, previous);
+		Directory.Move(Path.Combine(_store.StagingRoot, staged.UploadId, "release"), live);
+		Directory.Move(_store.DocumentationRoot, $"{_store.DocumentationRoot}.previous");
+		Directory.Move($"{_store.DocumentationRoot}.new", _store.DocumentationRoot);
+		await WritePromotionJournalAsync(staged, "prepared");
+
+		_store.Cleanup(DateTimeOffset.UtcNow.AddDays(2));
+		Assert.IsTrue(File.Exists(Path.Combine(previous, "old-release.marker")));
+		Assert.IsTrue(Directory.Exists(Path.Combine(_store.StagingRoot, staged.UploadId, "chunks")));
+		Assert.IsTrue(Directory.Exists($"{_store.DocumentationRoot}.previous"));
+		var recovered = CreateStore(new FutureMudWebOptions { DataRoot = _root, MinimumFreeBytes = 0 });
+		Assert.IsTrue(recovered.IsReady);
+		Assert.IsTrue(File.Exists(Path.Combine(live, "old-release.marker")));
+		Assert.AreEqual("old documentation", await File.ReadAllTextAsync(Path.Combine(recovered.DocumentationRoot, "catalogue.json")));
+	}
+
+	[TestMethod]
 	public async Task StartupKeepsCommittedPromotionAndCompletesDraftStatus()
 	{
 		var staged = await PrepareValidatedReleaseWithDocumentationAsync();
@@ -386,7 +573,9 @@ public sealed class ReleaseStoreTests
 
 		Assert.IsTrue(recovered.IsReady);
 		Assert.IsTrue(File.Exists(Path.Combine(live, staged.Artifacts[0].FileName)));
-		Assert.IsTrue(File.Exists(Path.Combine(previous, "old-release.marker")));
+		Assert.IsFalse(Directory.Exists(previous));
+		Assert.IsFalse(Directory.Exists($"{recovered.DocumentationRoot}.previous"));
+		Assert.IsFalse(Directory.Exists(Path.Combine(recovered.StagingRoot, staged.UploadId, "chunks")));
 		Assert.AreEqual("new documentation", await File.ReadAllTextAsync(Path.Combine(recovered.DocumentationRoot, "catalogue.json")));
 		Assert.IsFalse(Directory.Exists(candidate));
 		Assert.IsFalse(File.Exists(GetPromotionJournalPath()));
@@ -746,6 +935,23 @@ public sealed class ReleaseStoreTests
 			directory = directory.Parent;
 		}
 		return Path.Combine(directory?.FullName ?? throw new DirectoryNotFoundException(), "FutureMUD.Web");
+	}
+
+	private sealed class CleanupWarningLogger : ILogger<ReleaseStore>
+	{
+		public List<(string Message, Exception? Exception)> Warnings { get; } = [];
+
+		public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+		public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+			Func<TState, Exception?, string> formatter)
+		{
+			if (IsEnabled(logLevel))
+			{
+				Warnings.Add((formatter(state, exception), exception));
+			}
+		}
 	}
 
 	private sealed class PausingMemoryStream(byte[] buffer) : MemoryStream(buffer)

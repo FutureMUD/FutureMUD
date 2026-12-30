@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
+using MudSharp.Economy.Commerce;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using MudSharp.GameItems;
@@ -50,6 +52,10 @@ public static class DefaultStaticSettings
 			{ "DirectionSenseMinimumSightDifficulty", "VeryHard" },
 			{ "DirectionSenseMaximumObscuringWeatherLightMultiplier", "0.3" },
 			{ "HagglingEnabled", "false" },
+			{ "CommercialContractsEnabled", "false" },
+			{ "CommercialTemplates", JsonSerializer.Serialize(CommercialTemplate.Defaults) },
+			{ "PublicSupplyFirstMinutes", "60" },
+			{ "PublicSupplyClaimMinutes", "120" },
 			{ "LoansEnabled", "false" },
 			{ "HaggleNegotiationScope", "Shared" },
 			{ "HaggleWindowDurationHours", "6" },
@@ -111,6 +117,7 @@ public static class DefaultStaticSettings
             { "DefaultNonCardinalExitForDwellings", "1"},
             { "DisableCraftQualityCalculation", "false"},
             { "EmploymentCraftReservationDurationMinutes", "30"},
+            { "EmploymentClockOffsetDays", "0" },
             { "EmploymentCraftStationReservationCapacity", "1"},
             { "VehicleAccessPresets", "passenger=board:1;operator=board:1,control:2;mechanic=board:1,service:2,repair:2;hitcher=board:1,hitch:2;crew=board:1,control:2,service:2,hitch:2;owner=all:3"},
             { "VehicleTowStressWarningRatio", "0.90"},
@@ -132,7 +139,8 @@ public static class DefaultStaticSettings
             { "RangeCountingMode", "pythagoreanround"},
             { "PlayersCanJunk", "true" },
             { "FleeMoveBaseDelay", "1.0"},
-            { "CombatMovementSpeedExpression", "baseSpeed * (1 + (0.1 * degree))" },
+            // Movement speed is a duration. A better check must shorten the crossing time.
+            { "CombatMovementSpeedExpression", "baseSpeed * (1 - (0.1 * degree))" },
 			{ "DualWieldDoubleAttacksEnabled", "false" },
 			{ "DualWieldDoubleAttackWeightMultiplier", "0.25" },
 			{ "DualWieldDoubleAttackRecoveryMultiplier", "1.5" },
@@ -1037,6 +1045,9 @@ public static class DefaultStaticSettings
             { "GPT_DescSuggestion_Model", "gpt-5.6-terra"},
             { "AppraiseCommandRequiresSkill", "false"},
             { "AppraiseCommandSkill", "0"},
+			{ "AppraisalEnabled", "false" },
+			{ "AppraisalRules", "<Appraisal />" },
+			{ "AppraisalDiscoveryProg", "0" },
             { "DefaultAuxiliaryMoveTraitId", "0"},
             { "DisplayTaxInShopList", "true" },
             { "ShouldLiquidOverflowEchoToRoom", "false" },

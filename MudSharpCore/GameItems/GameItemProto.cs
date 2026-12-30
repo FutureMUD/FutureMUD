@@ -88,6 +88,28 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
         }
     }
 
+	internal static GameItemProto CreatePlayingCard(IFuturemud gameworld)
+	{
+		// The short and full descriptions are decorated per instance. Do not expose faces as public keywords.
+		return new GameItemProto(gameworld, null!, "card", isReadOnly: true)
+		{
+			_keywords = new Lazy<List<string>>(() => ["card", "playing"]),
+			ShortDescription = "a playing card",
+			FullDescription = "A single stiff playing card.",
+			Size = SizeCategory.Tiny,
+			Weight = PlayingCardWeight(gameworld),
+			Material = gameworld.Materials.GetByName("paper"),
+			Changed = true
+		};
+	}
+
+	internal static double PlayingCardWeight(IFuturemud gameworld)
+	{
+		// System item prototypes are created before LoadUnits. Use the same setting as UnitManager.
+		var kilograms = gameworld.GetStaticConfiguration("BaseWeightUOMToKilograms")?.GetDouble() ?? 0.0;
+		return kilograms > 0.0 && double.IsFinite(0.002 / kilograms) ? 0.002 / kilograms : 0.0;
+	}
+
     protected override IEnumerable<IEditableRevisableItem> GetAllSameId()
     {
         return Gameworld.ItemProtos.GetAll(Id);

@@ -703,6 +703,21 @@ public class SeederRepeatabilityHelperTests
 
 	[TestMethod]
 	[DoNotParallelize]
+	public void LawSeeder_FinancialChargesRequireDeliberateAccusation()
+	{
+		using var context = BuildContext();
+		AddLawSeederPrerequisites(context);
+		SeedLawSeeder(context);
+		foreach (var type in new[] { CrimeTypes.Embezzlement, CrimeTypes.TaxEvasion })
+		{
+			var laws = context.Laws.Where(x => x.CrimeType == (int)type).ToList();
+			Assert.IsTrue(laws.Count > 0 && laws.All(x => !x.CanBeAppliedAutomatically));
+		}
+		Assert.IsTrue(context.Laws.Any(x => x.CrimeType == (int)CrimeTypes.Theft && x.CanBeAppliedAutomatically));
+	}
+
+	[TestMethod]
+	[DoNotParallelize]
 	public void LawSeeder_TieredApplicability_DoesNotPromoteCriminalMembershipToSocialRank()
 	{
 		using var context = BuildContext();
@@ -784,12 +799,7 @@ public class SeederRepeatabilityHelperTests
         StringAssert.Contains(murderAgainstInferiorLaw.PunishmentStrategy, "type=\"fine\"");
         Assert.IsFalse(murderAgainstInferiorLaw.PunishmentStrategy.Contains("type=\"jail\""));
         Assert.IsFalse(murderAgainstInferiorLaw.PunishmentStrategy.Contains("type=\"execute\""));
-
-
-
-
-
-
+        Assert.AreNotEqual(murderApplicabilityProg.Id, murderAgainstInferiorApplicabilityProg.Id);
 
         Law theftAgainstInferiorLaw = context.Laws.Single(x => x.Name == "Theft Against Inferior");
         StringAssert.Contains(theftAgainstInferiorLaw.PunishmentStrategy, "type=\"fine\"");
@@ -801,8 +811,8 @@ public class SeederRepeatabilityHelperTests
 
         FutureProg gamblingApplicabilityProg =
             context.FutureProgs.Single(x => x.Id == gamblingLaws.Single().LawAppliesProgId);
-        Assert.IsFalse(string.IsNullOrWhiteSpace(gamblingApplicabilityProg.FunctionText));
-        Assert.AreNotEqual(murderApplicabilityProg.Id, murderAgainstInferiorApplicabilityProg.Id);
+        Assert.IsFalse(gamblingLaws.Single().CanBeAppliedAutomatically);
+        StringAssert.Contains(gamblingApplicabilityProg.FunctionText, "gamingkeeper(@criminal, @item, @lawId)");
         Assert.AreEqual(EnforcementStrategy.ArrestAndDetain.DescribeEnum(), gamblingLaws.Single().EnforcementStrategy);
     }
 }

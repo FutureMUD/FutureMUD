@@ -220,6 +220,13 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 
 	private static void ValidateState(InfluenceDefinition rules, InfluenceState state)
 	{
+		if (state.Service is { } record && (rules.Devotion is not { } devotion ||
+		    record.AwaitingPractice.Overlaps(record.Lessons) ||
+		    record.Lessons.Any(id => !devotion.Lessons.ContainsKey(id)) ||
+		    record.AwaitingPractice.Any(id => devotion.Lessons.GetValueOrDefault(id)?.RehearsalSpellId is null) ||
+		    record.ShiftHours.Any(x => x.Key <= 0 || !double.IsFinite(x.Value) || x.Value < 0) ||
+		    record.RecentUtcTicks.Any(x => x <= 0 || x > DateTime.MaxValue.Ticks)))
+			throw new ArgumentException("An existing service record or personal lesson is incompatible.");
 		if (state.Age < 0 || state.Age > DateTime.MaxValue.Ticks ||
 			state.Profile is not null && !rules.Profiles.ContainsKey(state.Profile) ||
 			state.Earned != rules.Bound(state.Earned, state.Profile) ||
@@ -270,6 +277,7 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 		_running = false;
 		foreach (var link in _present.Values.SelectMany(x => x)) link.Detach();
 		_present.Clear();
+		_attendance.Clear();
 		_departures.Clear();
 		ReleaseVacated();
 		_bySite.Clear();
@@ -311,6 +319,7 @@ internal sealed partial class InfluenceService : IInfluenceService, IDisposable
 		_departures.Clear();
 		ReleaseVacated();
 		var now = Now;
+		TrackAttendance(now);
 		var budget = 256;
 		while (_queue.Count != 0 && _queue.Min.At <= now && budget-- > 0)
 		{

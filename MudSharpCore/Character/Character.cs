@@ -1107,17 +1107,18 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                 continue;
             }
 
+			var location = infection.Key is { } part ? $"in your {part.FullDescription()}" : "throughout your body";
             if (intensity < 250.0)
             {
                 sb.AppendLine(
-                    $"You're pretty sure that you have an infection in your {infection.Key.FullDescription()}.".Colour(
+                    $"You're pretty sure that you have an infection {location}.".Colour(
                         Telnet.BoldYellow));
                 continue;
             }
 
             if (intensity < 300.0)
             {
-                sb.AppendLine($"You're positive that you have an infection in your {infection.Key.FullDescription()}."
+                sb.AppendLine($"You're positive that you have an infection {location}."
                     .Colour(Telnet.BoldOrange));
                 continue;
             }
@@ -1125,13 +1126,13 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
             if (intensity < 500.0)
             {
                 sb.AppendLine(
-                    $"You're positive that you have a pretty bad infection in your {infection.Key.FullDescription()}."
+                    $"You're positive that you have a pretty bad infection {location}."
                         .Colour(Telnet.Orange));
                 continue;
             }
 
             sb.AppendLine(
-                $"You have a very severe infection in your {infection.Key.FullDescription()}.".Colour(Telnet.BoldRed));
+                $"You have a very severe infection {location}.".Colour(Telnet.BoldRed));
             continue;
         }
 
@@ -1681,7 +1682,9 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                 ? PermissionLevel.Guide
                 : PermissionLevel.Player;
 
-        _clanMemberships.AddRange(Gameworld.Clans.SelectMany(x => x.Memberships.Where(y => y.MemberId == Id)));
+		_clanMemberships.AddRange(Gameworld.Clans
+			.SelectMany(x => x.Memberships)
+			.Where(x => x.MemberId == Id && !x.IsArchivedMembership));
 
         Location = Gameworld.Rooms.Get(character.Location) ?? Gameworld.Rooms.First();
         _dubs = character.Dubs.Select(x => (IDub)new Dub(x, this, Gameworld)).ToList();
@@ -2454,13 +2457,14 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 			if (!force && !MudSharp.NPC.AI.CommandExecutionScope.TryContinue(this)) break;
 			if (!Effects.Contains(effect)) continue;
 			MudSharp.NPC.AI.CommandExecutionScope.MarkCommitted(this);
-            stoppedList.Add(effect);
+			if (effect is not IActionEffect { HasOwnStopEmote: true }) stoppedList.Add(effect);
             RemoveEffect(effect);
             effect.CancelEffect();
         }
 
         if (stoppingEffects.Any())
         {
+			if (stoppedList.Count == 0) return true;
             OutputHandler.Handle(new SuppliedFunctionOutput(new Emote("@ stop|stops <EFFECTS>.", this),
                 (text, voyeur) =>
                 {
@@ -2599,6 +2603,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
         ScheduleCachedEffects();
         LoginDateTime = RuntimeClock.UtcNow;
+		InitialiseMissingMagicResources(serviceOnly: true);
         OutputHandler.Handle(new EmoteOutput(new Emote("@ has entered the area.", this),
             flags: OutputFlags.SuppressObscured | OutputFlags.SuppressSource));
         HandleEvent(EventType.CharacterEntersGame, this);
@@ -3125,6 +3130,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                 {
                     foreach (KeyValuePair<IMagicResource, double> resource in MagicResourceAmounts)
                     {
+						if (resource.Key.IsServiceReserve) continue;
                         double current = resource.Value / resource.Key.ResourceCap(this);
                         if (double.IsInfinity(current))
                         {
@@ -3230,6 +3236,7 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
                 {
                     foreach (KeyValuePair<IMagicResource, double> amount in MagicResourceAmounts)
                     {
+						if (amount.Key.IsServiceReserve) continue;
                         double cap = amount.Key.ResourceCap(this);
                         if (cap == 0)
                         {
@@ -3400,7 +3407,10 @@ public partial class Character : PerceiverItem, ICharacter, ICharacterIdentity, 
 
     public void AddMembership(IClanMembership membership)
     {
-        _clanMemberships.Add(membership);
+		if (!membership.IsArchivedMembership && !_clanMemberships.Contains(membership))
+		{
+			_clanMemberships.Add(membership);
+		}
     }
 
     public void RemoveMembership(IClanMembership membership)

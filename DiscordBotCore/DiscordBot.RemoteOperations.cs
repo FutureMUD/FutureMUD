@@ -47,18 +47,18 @@ public partial class DiscordBot
 		return client.CreateDmAsync(userId);
 	}
 
-	internal static async Task SendPrivateCommandResponseAsync(ulong userId, string text, DiscordButtonComponent? button = null)
+	internal static async Task SendPrivateCommandResponseAsync(ulong userId, string text, DiscordButtonComponent[][]? rows = null)
 	{
 		try
 		{
 			var dm = await Instance.CreatePrivateChannelAsync(userId);
-			foreach (var chunk in DiscordResponseText.Split(DiscordResponseText.NeutraliseMentions(text)))
+			var chunks = DiscordResponseText.Split(DiscordResponseText.NeutraliseMentions(text));
+			for (var i = 0; i < chunks.Count; i++)
 			{
-				var message = new DiscordMessageBuilder().WithContent(chunk);
-				if (button is not null)
+				var message = new DiscordMessageBuilder().WithContent(chunks[i]);
+				if (rows is not null && i == chunks.Count - 1)
 				{
-					message.AddComponents(button);
-					button = null;
+					foreach (var row in rows) message.AddComponents(row);
 				}
 				await dm.SendMessageAsync(message);
 			}
@@ -80,16 +80,14 @@ public partial class DiscordBot
 	{
 		await context.DeferAsync(true);
 		await SubmitRemoteCommandAsync(context.User, context.Guild?.Id, context.Channel.Id, operation, arguments,
-			text => RespondToInteractionAsync(context, text),
-			response => RespondToInteractionAsync(context, response));
+			text => RespondToInteractionAsync(context.Interaction, text),
+			response => RespondToInteractionAsync(context.Interaction, response));
 	}
 
 	internal Task SubmitRemoteCommandAsync(CommandContext context, string operation, string arguments) =>
 		SubmitRemoteCommandAsync(context.User, context.Guild?.Id, context.Channel.Id, operation, arguments,
 			text => SendPrivateCommandResponseAsync(context.User.Id, text),
-			response => response.ConfirmationId is { } id
-				? SendPrivateCommandResponseAsync(context.User.Id, ConfirmationText(response), ConfirmationButton(id))
-				: SendPrivateCommandResponseAsync(context.User.Id, DiscordResponseText.Format(response)));
+			response => SendPrivateCommandResponseAsync(context.User.Id, PrivateText(response), PrivateControls(context.User.Id, response)));
 
 	private async Task SubmitRemoteCommandAsync(DiscordUser user, ulong? guildId, ulong channelId, string operation,
 		string arguments, Func<string, Task> respondToErrorAsync, Func<DiscordRemoteResponse, Task> respondAsync)
@@ -264,32 +262,33 @@ public partial class DiscordBot
 		}
 	}
 
-	private static string ConfirmationText(DiscordRemoteResponse response) =>
-		DiscordResponseText.Truncate(DiscordResponseText.Format(response), 1800) + "\n\nConfirm this operation within 2 minutes.";
+	private static string PrivateText(DiscordRemoteResponse response) => response.ConfirmationId is not null
+		? DiscordResponseText.Confirmation(response)
+		: DiscordResponseText.Format(response);
 
-	private static DiscordButtonComponent ConfirmationButton(Guid confirmationId) =>
-		new(ButtonStyle.Success, $"mudconfirm:{confirmationId:N}", "Confirm");
+	internal static DiscordButtonComponent[][] PrivateControls(ulong user, DiscordRemoteResponse response) =>
+		response.ConfirmationId is { } id
+			? [[new DiscordButtonComponent(ButtonStyle.Success, $"mudconfirm:{id:N}", "Confirm")]]
+			: DiscordEventComponents.Rows(user, response.EventControls);
 
-	private static Task RespondToInteractionAsync(InteractionContext context, DiscordRemoteResponse response)
+	private static Task RespondToInteractionAsync(DiscordInteraction interaction, DiscordRemoteResponse response) =>
+		RespondToInteractionAsync(interaction, PrivateText(response), PrivateControls(interaction.User.Id, response));
+
+	private static async Task RespondToInteractionAsync(DiscordInteraction interaction, string text,
+		DiscordButtonComponent[][]? rows = null)
 	{
-		if (response.ConfirmationId is { } confirmationId)
-		{
-			var builder = new DiscordWebhookBuilder()
-				.WithContent(ConfirmationText(response))
-				.AddComponents(ConfirmationButton(confirmationId));
-			return context.EditResponseAsync(builder);
-		}
-
-		return RespondToInteractionAsync(context, DiscordResponseText.Format(response));
-	}
-
-	private static async Task RespondToInteractionAsync(InteractionContext context, string text)
-	{
+		// The final chunk holds the controls, so an incomplete preview cannot present a confirmation.
 		var chunks = DiscordResponseText.Split(text);
-		await context.EditResponseAsync(new DiscordWebhookBuilder().WithContent(chunks[0]));
-		foreach (var chunk in chunks.Skip(1))
+		var first = new DiscordWebhookBuilder().WithContent(chunks[0]);
+		if (rows is not null && chunks.Count == 1)
+			foreach (var row in rows) first.AddComponents(row);
+		await interaction.EditOriginalResponseAsync(first);
+		for (var i = 1; i < chunks.Count; i++)
 		{
-			await context.FollowUpAsync(new DiscordFollowupMessageBuilder().WithContent(chunk).AsEphemeral(true));
+			var followup = new DiscordFollowupMessageBuilder().WithContent(chunks[i]).AsEphemeral(true);
+			if (rows is not null && i == chunks.Count - 1)
+				foreach (var row in rows) followup.AddComponents(row);
+			await interaction.CreateFollowupMessageAsync(followup);
 		}
 	}
 
@@ -363,17 +362,7 @@ public partial class DiscordBot
 			new DiscordInteractionResponseBuilder().AsEphemeral(true));
 		var request = pending.Pending.Request with { ConfirmationId = confirmationId };
 		var confirmed = new PendingRemoteDiscordRequest(request,
-			async response =>
-			{
-				var chunks = DiscordResponseText.Split(DiscordResponseText.Format(response));
-				await args.Interaction.EditOriginalResponseAsync(new DiscordWebhookBuilder().WithContent(chunks[0]));
-				foreach (var chunk in chunks.Skip(1))
-				{
-					await args.Interaction.CreateFollowupMessageAsync(new DiscordFollowupMessageBuilder()
-						.WithContent(chunk)
-						.AsEphemeral(true));
-				}
-			}, DateTime.UtcNow + RemoteRequestTimeout);
+			response => RespondToInteractionAsync(args.Interaction, response), DateTime.UtcNow + RemoteRequestTimeout);
 		if (!_remoteRequests.TryAdd(request.RequestId, confirmed))
 		{
 			await args.Interaction.EditOriginalResponseAsync(new DiscordWebhookBuilder().WithContent(
@@ -414,6 +403,9 @@ internal static class DiscordResponseText
 		}
 		return value[..length].TrimEnd() + "…";
 	}
+
+	public static string Confirmation(DiscordRemoteResponse response) =>
+		Format(response) + "\n\nConfirm this operation within 2 minutes.";
 
 	public static string Format(DiscordRemoteResponse response)
 	{
@@ -587,6 +579,12 @@ internal static class RemoteCommandComponents
 {
 	public static async Task HandleAsync(DiscordClient sender, ComponentInteractionCreateEventArgs args)
 	{
+		if (args.Id.StartsWith(DiscordEventComponents.Prefix, StringComparison.Ordinal))
+		{
+			await DiscordBot.Instance.HandleEventControlAsync(args.Interaction, args.Id);
+			return;
+		}
+
 		const string prefix = "mudconfirm:";
 		if (!args.Id.StartsWith(prefix, StringComparison.Ordinal) ||
 			!Guid.TryParseExact(args.Id[prefix.Length..], "N", out var confirmationId))

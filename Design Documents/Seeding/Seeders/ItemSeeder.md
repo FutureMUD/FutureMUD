@@ -43,6 +43,8 @@ For a first Items installation, the `eras` question also accepts one `collection
 
 Antiquity, Medieval, Renaissance, Early Modern and Industrial retain their registry admissions. Modern, Nuclear and Information remain non-selectable; retained later-era vehicle/research records do not activate them. Industrial food remains dependency-reviewed and its production-readiness gate still blocks unsupported activation. Industrial clothing's 13 source tables were header-only; their migrated graph is empty rather than invented garment content.
 
+Renaissance military stock includes both the windlass and the cranequin for the heavy crossbows. Early Modern selections reuse those same tool identities. Each bow requires the matching spanning tag on an actual item. A fixed collection must explicitly include its weapons, tools and ammunition. Advancing a tool's earliest era leaves existing collection membership unchanged.
+
 Metadata and domain preflights require the appropriate Core, attributes/skills, Human, Useful, Animal, combat and Health foundations. Exact materials, tag paths, components and traits must exist. Technology profiles retain their remembered immutable choices. The dependency map's ordering hints cannot replace database predicates.
 
 ## Execution, writes and ownership
@@ -79,6 +81,14 @@ The original native installer suppresses a second tall leather arrow-quiver defi
 
 The Mirandola collection includes twenty workshop maintenance recipes. They use existing skill gates, real materials or tools and a condition repair input. The basket, document satchel and sewing chest are restricted to their medieval prototypes. Shared working tools gain wear through the selected historic hand-tool definitions. Inspect an existing world's revisions, component links and ability to service the items before upgrading live instances. The generic installer supplies recipes and prototypes. Employment requirements, ownership, purchasing and staffing are separate setting choices.
 
+## Gaming sets and cutting tools
+
+The pre-industrial and early modern pairs of bone dice use the shared `Dice_Pair_d6` prototype. The historical catalogue creates it on demand with `DicePerItem="2"`. Each pair stays together as one item. Loose six-sided dice continue to use `Dice_d6`. Retain the managed component and item identities on rerun and check for builder edits before changing existing links.
+
+The Early Modern household selection adds `earlymodern_household_bone_dice_trio` alongside the Italian pack. The [three-die set](../../../ItemSeeder/Seeders/ItemSeeder/Catalogue/Assemblies/HistoricalSpecs01/Content/Batch001.cs) uses `Dice_Triple_d6` from UsefulSeeder. This single item works for ordinary rolls and [Zara](../../Items/Playing_Cards_Proposal.md#stock-games). The existing pair keeps its two-die component.
+
+Eligible utility, fighting, boarding and hunting knives carry the `Functions / Separation / Cutting / Knife` tag. This lets a held or wielded knife satisfy the default `CutPurseToolTagName` check. The check uses the tag hierarchy, independently of the item's name and weapon classification. Games can select a different tool tag in their own configuration.
+
 ## Recipe difficulty and training
 
 Active stock recipes use `Outcome.Fail` for spoilage. Set `Difficulty` on each typed recipe according to the work required. A change of colour or decorative motif alone generally leaves the grade unchanged. Minimum skills and required knowledge control access independently. Keep the single-roll target positive at the recipe's entry skill under the intended check system.
@@ -110,7 +120,9 @@ The historical prefixes `Residual Stock/` and `General craftwork/` remain part o
 
 ## Inventory, distribution and verification
 
-`Seeded_Item_Manifest.json` is an inspection and provenance export. The compiled inventory spans all supported eras. It includes 44,621 identities across 23,624 items, 14,191 crafts, 2,614 components, 1,931 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
+`Seeded_Item_Manifest.json` is an inspection and provenance export. The compiled inventory spans all supported eras. It includes 44,625 identities across 23,626 items, 14,192 crafts, 2,615 components, 1,931 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
+
+Cooks and potters can light an updraft kiln through separate recipes. Both require Historic Workshop Foundations, an unlit kiln and 600 g of oak. The Cooking recipe checks Cooking (or Cookery) at 10. The Pottery recipe checks Pottery at 15. Each rolls against its own skill and returns the unlit kiln on failure.
 
 After changing catalogue definitions, run `--export-compiled-item-inventory`, rebuild, run `--capture-item-manifest-in-memory`, and run `--check-item-manifest`. The first command writes checked-in bounded inventory C# from the selected definitions; the second captures the inspection JSON with the current source fingerprint. These are explicit developer refresh operations, not build or installation prerequisites. Review both diffs and source/identity parity. Relational capture uses the protected `FUTUREMUD_ITEM_MANIFEST_CONNECTION_STRING` environment variable; positional credentials are rejected.
 

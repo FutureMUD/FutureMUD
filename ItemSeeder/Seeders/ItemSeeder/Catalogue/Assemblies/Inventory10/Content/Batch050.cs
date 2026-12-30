@@ -44,7 +44,7 @@ public static partial class Inventory10Stock
 		new("item", "medieval_medical_cautery_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea5b0a83d072102137c96447eaefac765e05ce3485cae1d7086667604192a9e0"),
 		new("item", "medieval_medical_field_surgeon_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d66dc8df3e1e08bbcca7245c562c942e0f7ec50ae4f4d0dd3ca816e7e6a28d6c"),
 		new("item", "medieval_medical_wooden_peg_foot", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fd961dea652eec5aa1437b390d85acc7705bbb1340eff6c8dee163bb5283a9d"),
-		new("item", "medieval_military_broad_seax_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9b5aa829ab08428e83c1fdec87615a07c10e8d37444083169da00335d5418c9"),
+		new("item", "medieval_military_broad_seax_knife", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ea87e85f0263ebea082261c91c52cc49540f8d2cfac451d6f90c3a298fa5d3b"),
 		new("item", "medieval_military_bronze_fitted_sword_scabbard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe3862a110ef8ebf40f09c5a63fb26e594d14542a306134055a5a92a935b61d5"),
 		new("item", "medieval_military_fine_greathelm", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eefb7955e2e83d29f4b8fac33ac51244b831afc1839c6923cbc5855159502814"),
 		new("item", "medieval_military_fine_pointed_kite_shield", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fdd646e69604150a9bd31efec5cacb3a606086ac7e0dac803bc21c67c1add8e2"),

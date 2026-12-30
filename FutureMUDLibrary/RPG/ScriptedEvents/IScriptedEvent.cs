@@ -43,6 +43,9 @@ public interface IScriptedEvent : IFrameworkItem, ISaveable, IEditableItem
     bool TryAssign(ICharacter actor, out IScriptedEvent? assignedEvent, out string? failure);
     IReadOnlyList<(long CharacterId, string Name, bool Eligible, string Reason)> PreviewRecipients();
     IScriptedEvent Clone();
+	bool TryRecordChoice(long characterId, IScriptedEventMultipleChoiceQuestion question,
+		IScriptedEventMultipleChoiceQuestionAnswer answer, DateTime now);
+	bool TryRecordText(long characterId, IScriptedEventFreeTextQuestion question, string text, DateTime now);
     void SetFinished();
 }
 

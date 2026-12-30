@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrialised_construction_utilities_0073_institutional_tile", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c90c7fe7112c101dbab8579ae119a88d3040c5c5404124cdb67416439f5c874"),
 		new("item", "industrialised_construction_utilities_0109_precision_grate", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d195fae2e7f861aa027408fba23b7956e7e7e4ad720b39e32d2d09295b000fe"),
 		new("item", "industrialised_construction_utilities_0115_economy_valve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_construction_utilities_0001_plain_rubble"], ItemSeederOwnershipPolicy.RequiredRelationship, "55eae65483b77a4195ee0bfd9144122068645e87d794a1a2a70f5f708f43463d"),
 		new("item", "industrialised_construction_utilities_0120_economy_conduit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_construction_utilities_0001_plain_rubble"], ItemSeederOwnershipPolicy.RequiredRelationship, "4c727e1337082d0e494c818f69bdf1c94867e4d3ed88a660ac822abab9051ef5"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "industrialised_food_drink_packaged_0126_precision_cake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce347a97f4792be8cd08ce337bfaeaca6d495928903b63cd6a00a12ea2edb9bd"),
 		new("item", "industrialised_food_drink_packaged_0142_economy_sweet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9cce23958419c1a197cb621977bca4c77a20fac537138de46fad8812873b181"),
 		new("item", "industrialised_food_drink_packaged_0144_economy_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc6bb27a1918f0667682b3b3d57581278da706f61a81c5663e2109496495c804"),
-		new("item", "industrialised_food_drink_packaged_0158_ventilated_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1e033417dd1dd4f14ee7a291e06a8ae9234476418419334766cd69bb0ba42b2"),
 	];
 }

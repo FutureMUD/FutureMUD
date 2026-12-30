@@ -2,6 +2,7 @@ using MudSharp.Accounts;
 using MudSharp.Character.Name;
 using MudSharp.Database;
 using MudSharp.Economy;
+using MudSharp.Economy.Civil;
 using MudSharp.Economy.Currency;
 using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
@@ -146,7 +147,9 @@ public partial class Clan
 		out IClanMembership? actorMembership)
 	{
 		actorMembership = actor.ClanMemberships.FirstOrDefault(x => x.Clan == liegeClan && !x.IsArchivedMembership);
-		return ClanCommandUtilities.CanManageExternalControl(actor, control);
+		return !MunicipalService.ManagedClan(actor.Gameworld, Id) &&
+		       !MunicipalService.ManagedClan(actor.Gameworld, liegeClan.Id) &&
+		       ClanCommandUtilities.CanManageExternalControl(actor, control);
 	}
 
 	private bool TryResolveElection(string electionOrAppointmentText, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IElection? election, out string error)
@@ -676,6 +679,12 @@ public partial class Clan
 			return;
 		}
 
+		if (!MunicipalService.ValidCouncilElectionMember(Gameworld, election.Appointment.Id, actorMembership))
+		{
+			actor.OutputHandler.Send("Only a seated councillor can stand for this office.");
+			return;
+		}
+
 		var (truth, nominationError) = election.Appointment.CanNominate(actor);
 		if (!truth)
 		{
@@ -804,6 +813,12 @@ public partial class Clan
 		}
 
 		var voteChoice = election.Nominees.First(x => x.PersonalName == nomineeName);
+		if (!MunicipalService.ValidCouncilElectionMember(Gameworld, election.Appointment.Id, actorMembership) ||
+		    !MunicipalService.ValidCouncilElectionMember(Gameworld, election.Appointment.Id, voteChoice))
+		{
+			actor.OutputHandler.Send("Only seated councillors may vote for an eligible nominee.");
+			return;
+		}
 		var actorIdentityId = CharacterInstanceIdentityComparer.IdentityId(actor);
 		var verb = election.Votes.Any(x => x.Voter.MemberId == actorIdentityId) ? "change" : "cast";
 		var particle = election.Votes.Any(x => x.Voter.MemberId == actorIdentityId) ? "to" : "for";
@@ -814,6 +829,11 @@ public partial class Clan
 
 	public void Appoint(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send("Who do you want to give an appointment to?");
@@ -916,6 +936,11 @@ public partial class Clan
 
 	public void Dismiss(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send("Who do you want to dismiss from an appointment?");
@@ -998,12 +1023,7 @@ public partial class Clan
 			return;
 		}
 
-		var jobs = actor.Gameworld.ActiveJobs
-			.Where(x => !x.IsJobComplete &&
-			            x.Character.Id == targetMembership.MemberId &&
-			            x.Listing.ClanMembership == this &&
-			            x.Listing.ClanAppointment == appointment)
-			.ToList();
+		var jobs = JobsGrantingAppointment(actor.Gameworld.ActiveJobs, targetMembership, appointment).ToList();
 		if (jobs.Any())
 		{
 			actor.OutputHandler.Send(
@@ -1032,6 +1052,11 @@ public partial class Clan
 
 	public void SubmitControl(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send("Which appointment in that clan do you wish to submit to external control?");
@@ -1097,6 +1122,12 @@ public partial class Clan
 		if (targetClan is null)
 		{
 			actor.OutputHandler.Send("There is no such other clan for you to submit an appointment to.");
+			return;
+		}
+
+		if (MunicipalService.ManagedClan(actor.Gameworld, targetClan.Id))
+		{
+			actor.OutputHandler.Send("Public roster control cannot be transferred through clan commands.");
 			return;
 		}
 
@@ -1168,6 +1199,11 @@ public partial class Clan
 
 	public void TransferControl(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send("Which appointment in that clan do you wish to transfer from external control?");
@@ -1193,6 +1229,12 @@ public partial class Clan
 		if (targetClan is null)
 		{
 			actor.OutputHandler.Send("There is no such other clan for you to transfer an appointment to.");
+			return;
+		}
+
+		if (MunicipalService.ManagedClan(actor.Gameworld, targetClan.Id))
+		{
+			actor.OutputHandler.Send("Public roster control cannot be transferred through clan commands.");
 			return;
 		}
 
@@ -1272,6 +1314,11 @@ public partial class Clan
 
 	public void ReleaseControl(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send("Which appointment in that clan do you wish to release from external control?");
@@ -1303,6 +1350,11 @@ public partial class Clan
 
 	public void SetControllingAppointment(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send(
@@ -1353,6 +1405,11 @@ public partial class Clan
 
 	public void AppointExternal(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send("Who do you wish to appoint to a position in that vassal clan?");
@@ -1417,14 +1474,11 @@ public partial class Clan
 			var archived = Memberships.FirstOrDefault(x => x.IsArchivedMembership && x.MemberId == targetIdentityId);
 			if (archived is not null)
 			{
-				archived.IsArchivedMembership = false;
-				archived.Changed = true;
-				targetActor.AddMembership(archived);
-				if (archived.Rank!.RankNumber < rank!.RankNumber)
-				{
-					archived.Rank = rank;
-				}
-
+				var restoredRank = archived.Rank!.RankNumber < rank!.RankNumber ? rank : archived.Rank;
+				var grade = archived.Rank == restoredRank && restoredRank.Paygrades.Contains(archived.Paygrade)
+					? archived.Paygrade
+					: restoredRank.Paygrades.FirstOrDefault();
+				ClanMembership.Reactivate(archived, targetActor, restoredRank, grade, null);
 				targetMembership = archived;
 			}
 			else
@@ -1478,6 +1532,11 @@ public partial class Clan
 
 	public void DismissExternal(ICharacter actor, StringStack command)
 	{
+		if (MunicipalService.ManagedClan(Gameworld, Id))
+		{
+			actor.OutputHandler.Send("Use the municipal council procedure to change this public roster.");
+			return;
+		}
 		if (command.IsFinished)
 		{
 			actor.OutputHandler.Send("Who do you wish to dismiss from a position in that vassal clan?");

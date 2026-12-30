@@ -60,6 +60,15 @@ public static class MagicalExposure
 	public static void Liquid(IPerceivable recipient, LiquidMixture mixture, DrugVector vector, bool surface = false)
 	{
 		if (recipient is not (ICharacter or IBody or IGameItem) || mixture.IsEmpty) return;
+		if (!surface && (recipient as ICharacter ?? (recipient as IBody)?.Actor) is { } actor &&
+		    recipient.Gameworld.Influences is { } service)
+		{
+			foreach (var instance in mixture.Instances)
+			{
+				if (service.ReactsToLiquid(instance.Liquid.Id))
+					service.LiquidContact(actor, instance.Liquid.Id, instance.Amount);
+			}
+		}
 		using var scope = BeginExposure();
 		var deliveries = new List<(IMagicalSubstance Substance, LiquidInstance Instance, SubstanceBinding Binding)>();
 		foreach (var substance in recipient.Gameworld.MagicalSubstances.Where(x => x.Vectors.HasFlag(vector) &&

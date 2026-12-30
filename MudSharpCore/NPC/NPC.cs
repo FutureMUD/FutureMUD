@@ -4,6 +4,7 @@ using MudSharp.Body.Needs;
 using MudSharp.CharacterCreation;
 using MudSharp.Combat;
 using MudSharp.Database;
+using MudSharp.Economy.Civil;
 using MudSharp.Effects.Concrete;
 using MudSharp.Events;
 using MudSharp.Events.Hooks;
@@ -118,9 +119,10 @@ public class NPC : Character.Character, INPC
 		StartNeedsHeartbeat();
 	}
 
-	internal void PrepareCommittedNativeNpc(ICharacterTemplate template)
+	internal void PrepareCommittedNativeNpc(ICharacterTemplate template, bool noNeeds = false)
 	{
 		PrepareCommittedNativeCharacter(template);
+		if (noNeeds) NeedsModel = new NoNeedsModel();
 		InitialiseNativeController();
 	}
 
@@ -223,7 +225,8 @@ public class NPC : Character.Character, INPC
 
     #region Overrides of Character
 
-	protected override bool SuppressNativeRemains => Gameworld.SpellOwnedNpcs?.SuppressNativeRemains(this) == true;
+	protected override bool SuppressNativeRemains => Gameworld.SpellOwnedNpcs?.SuppressNativeRemains(this) == true ||
+		DeathReturnService.IsReturn(this);
 
     public override IGameItem Die()
     {
@@ -236,6 +239,8 @@ public class NPC : Character.Character, INPC
         }
 
 		var controller = Controller as NPCController;
+		var location = Location;
+		var layer = RoomLayer;
 		var remains = base.Die();
 		if (State.HasFlag(CharacterState.Dead) &&
 		    (controller?.Actor is null || ReferenceEquals(controller.Actor, this)))
@@ -243,6 +248,7 @@ public class NPC : Character.Character, INPC
 			controller?.Dispose();
 		}
 		if (State.HasFlag(CharacterState.Dead)) Gameworld.SpellOwnedNpcs?.ObserveNativeDeath(this, remains);
+		if (State.HasFlag(CharacterState.Dead)) remains ??= DeathReturnService.ObserveDeath(this, location, layer);
 		return remains;
     }
 

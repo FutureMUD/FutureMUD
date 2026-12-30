@@ -1,7 +1,8 @@
-﻿using JetBrains.Annotations;
+using JetBrains.Annotations;
 using MudSharp.Character.Name;
 using MudSharp.Construction;
 using MudSharp.Database;
+using MudSharp.Economy.Appraisal;
 using MudSharp.Economy.Currency;
 using MudSharp.Economy.Employment;
 using MudSharp.Economy.Payment;
@@ -28,6 +29,10 @@ public abstract partial class Shop : SaveableItem, IShop
 {
     public static void DoAutopayShopTaxes(IFuturemud gameworld)
     {
+        foreach (var zone in gameworld.EconomicZones.OfType<EconomicZone>())
+        {
+            zone.CheckReturnDeadlines();
+        }
         foreach (IShop shop in gameworld.Shops)
         {
             if (!shop.AutoPayTaxes)
@@ -503,6 +508,18 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void AddToStock(ICharacter actor, IGameItem item, IMerchandise merch)
     {
+		if (ReservedStock(item))
+		{
+			actor?.OutputHandler.Send("Goods held in custody cannot be added to stock.");
+			return;
+		}
+
+		if (PlayingCardCustody.ContainsReservation(item))
+		{
+			actor?.OutputHandler.Send("Finish playing with those cards before adding this to stock.");
+			return;
+		}
+
         if (EmploymentEquipmentRegister.ContainsRegistered(item))
         {
             actor?.OutputHandler.Send("Release the registered equipment before adding it to stock.");
@@ -633,13 +650,19 @@ public abstract partial class Shop : SaveableItem, IShop
         IGameItem item);
 
     public (bool Truth, string Reason) CanSell(ICharacter actor, IMerchandise merchandise, IPaymentMethod method,
-        IGameItem item) => CheckSale(actor, merchandise, method, item, out _);
+        IGameItem item) => CheckSale(actor, merchandise, method, item, out _, out _);
 
     private (bool Truth, string Reason) CheckSale(ICharacter actor, IMerchandise merchandise, IPaymentMethod method,
-        IGameItem item, out (decimal Price, decimal Tax, decimal Pretax) calculation)
+        IGameItem item, out (decimal Price, decimal Tax, decimal Pretax) calculation,
+        out bool informed, bool disclosed = false, bool consignment = false)
     {
         calculation = default;
+        informed = disclosed;
+        if (item.IsInProtectedCustody) return (false, "the goods are in sealed custody");
+        if (!consignment && Commerce.CommercialBoard.Encumbered(item))
+            return (false, "entrusted goods can only be sold through their commission");
         if (EmploymentEquipmentRegister.ContainsRegistered(item)) return (false, "the goods include registered equipment");
+		if (PlayingCardCustody.ContainsReservation(item)) return (false, PlayingCardCustody.Reserved);
         if (SpellOwnedItemValuePolicy.ContainsTemporaryValue(item)) return (false, SpellOwnedItemValuePolicy.Refusal);
         if (merchandise is not { WillBuy: true } || !_merchandises.Contains(merchandise) ||
             item.Deleted || item.Destroyed || item.Quantity <= 0 || !merchandise.IsMerchandiseFor(item, true))
@@ -671,7 +694,21 @@ public abstract partial class Shop : SaveableItem, IShop
                                  ?.ToString() ?? "of an unknown reason");
         }
 
-        calculation = BuybackPriceForItem(actor, merchandise, item);
+		var adjustment = 1m;
+		if (Gameworld.GetStaticBool("AppraisalEnabled"))
+		{
+			var rules = AppraisalRules.For(Gameworld);
+			if (rules.Error is not null) return (false, "the shop cannot verify its purchase terms");
+			if (rules.Purchasing(Id, merchandise.Id) is { } rule)
+			{
+				var offer = CommercialDiscovery.InspectOffer(item, Id, rule, disclosed);
+				if (!offer.Accepted) return (false, "the goods do not pass the buyer's inspection");
+				adjustment = offer.Multiplier;
+				informed = offer.Informed;
+			}
+		}
+
+        calculation = BuybackPriceForItem(actor, merchandise, item, adjustment);
         decimal price = calculation.Price;
         if (price <= 0M)
         {
@@ -761,8 +798,11 @@ public abstract partial class Shop : SaveableItem, IShop
     }
 
     public void Sell(ICharacter actor, IMerchandise merchandise, IPaymentMethod method, IGameItem item)
+		=> Sell(actor, merchandise, method, item, false);
+
+	internal void Sell(ICharacter actor, IMerchandise merchandise, IPaymentMethod method, IGameItem item, bool disclosed)
     {
-        var result = CheckSale(actor, merchandise, method, item, out var calculation);
+        var result = CheckSale(actor, merchandise, method, item, out var calculation, out var informed, disclosed);
         if (!result.Truth)
         {
             SpellOwnedItemValuePolicy.RequireOrdinaryValue(item, "selling");
@@ -789,6 +829,8 @@ public abstract partial class Shop : SaveableItem, IShop
         item.Location?.Extract(item);
         SortItemToStorePhysicalLocation(item, merchandise, null);
         if (method is not BankPayment) method.GivePayment(price);
+		if (Gameworld.GetStaticBool("AppraisalEnabled"))
+			item.EffectsOfType<FalseQuality>().FirstOrDefault()?.RecordPurchase(actor, this, informed);
         CrimeExtensions.CheckPossibleCrimeAllAuthorities(actor, CrimeTypes.SellingContraband, null, item, "");
     }
 
@@ -814,6 +856,7 @@ public abstract partial class Shop : SaveableItem, IShop
     private List<IGameItem> SelectPurchaseStock(ICharacter actor, IMerchandise merchandise, string extraArguments)
     {
         return StockedItems(merchandise)
+			.Where(x => !ReservedStock(x) && !PlayingCardCustody.ContainsReservation(x))
             .Where(x => !SpellOwnedItemValuePolicy.ContainsTemporaryValue(x))
             .Where(x => !EmploymentEquipmentRegister.ContainsRegistered(x))
             .Where(x => string.IsNullOrEmpty(extraArguments) || x.HasKeywords(extraArguments.Split('.'), actor, true))
@@ -844,6 +887,7 @@ public abstract partial class Shop : SaveableItem, IShop
         stockedItems ??= SelectPurchaseStock(actor, merchandise, extraArguments);
 		if (stockedItems.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (stockedItems.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
+		if (stockedItems.Any(PlayingCardCustody.ContainsReservation)) return (false, PlayingCardCustody.Reserved);
 
         if (!stockedItems.Any())
         {
@@ -958,8 +1002,10 @@ public abstract partial class Shop : SaveableItem, IShop
         IPaymentMethod method, IEnumerable<IGameItem> exactStockItems)
     {
         List<IGameItem> exactItems = exactStockItems.Distinct().ToList();
+		if (exactItems.Any(ReservedStock)) return (false, "the goods are held in custody");
 		if (exactItems.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (exactItems.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
+		if (exactItems.Any(PlayingCardCustody.ContainsReservation)) return (false, PlayingCardCustody.Reserved);
         if (!merchandise.WillSell)
         {
             return (false, "the shop does not offer this merchandise for sale");
@@ -1016,13 +1062,11 @@ public abstract partial class Shop : SaveableItem, IShop
                                  ?.ToString() ?? "of an unknown reason");
         }
 
-        var candidateStock = (exactStockItems?.Any() == true
-                ? exactStockItems.Distinct()
-                : StockedItems(merchandise))
-            .Where(x => x.GetItemType<ICommodity>() is { } commodity && merchandise.IsMerchandiseForCommodity(commodity))
-            .ToList();
+        var candidateStock = SelectCommodityStock(merchandise, exactStockItems).ToList();
+		if (candidateStock.Any(ReservedStock)) return (false, "the goods are held in custody");
 		if (candidateStock.Any(SpellOwnedItemValuePolicy.ContainsTemporaryValue)) return (false, SpellOwnedItemValuePolicy.Refusal);
 		if (candidateStock.Any(EmploymentEquipmentRegister.ContainsRegistered)) return (false, "the goods include registered equipment");
+		if (candidateStock.Any(PlayingCardCustody.ContainsReservation)) return (false, PlayingCardCustody.Reserved);
         var stockedIds = StockedItems(merchandise).Select(x => x.Id).ToHashSet();
         if (candidateStock.Any(x => !stockedIds.Contains(x.Id)))
         {
@@ -1153,7 +1197,7 @@ public abstract partial class Shop : SaveableItem, IShop
 
     public void BuyVirtualShopper(IMerchandise merchandise, IGameItem item, int quantity, IShopper shopper = null)
     {
-        if (!merchandise.WillSell || quantity <= 0) return;
+        if (!merchandise.WillSell || quantity <= 0 || ReservedStock(item)) return;
         var calculation = VirtualSaleQuote(merchandise, item, quantity);
         if (calculation is not { UnavailableReason: null }) return;
         SettleVirtualShopper(merchandise, item, quantity, shopper, calculation);
@@ -1163,6 +1207,7 @@ public abstract partial class Shop : SaveableItem, IShop
 	// customer's hands and equipment cannot satisfy a protected reserve.
     private static bool EligibleVirtualStockItem(IGameItem item, IMerchandise merchandise) =>
         !item.Deleted && !item.Destroyed && item.Quantity > 0 && item.InInventoryOf is null &&
+		!ReservedStock(item) && !PlayingCardCustody.ContainsReservation(item) &&
         (merchandise.MerchandiseType == MerchandiseType.Commodity) == (item.GetItemType<ICommodity>() is not null) &&
         !EmploymentEquipmentRegister.ContainsRegistered(item);
 
@@ -1278,7 +1323,7 @@ public abstract partial class Shop : SaveableItem, IShop
             CashBalance += price - takings.Sum(x => x.Key.Value * x.Value);
         }
         ExpectedCashBalance += price;
-        AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise), shopper, true);
+        AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this, CurrentLocations.First().DateTime(), null, calculation.TotalPretaxPrice, tax, merchandise, (calculation as ShopPriceCalculation)?.SaleTerms.Taxable), shopper, true);
         EconomicZone.ReportSalesTaxCollected(this, tax);
 
 		RecalculateStockedItems(merchandise, removed);
@@ -1309,11 +1354,7 @@ public abstract partial class Shop : SaveableItem, IShop
     public IEnumerable<IGameItem> BuyCommodityWeight(ICharacter actor, IMerchandise merchandise, double weight,
         IPaymentMethod method, IEnumerable<IGameItem> exactStockItems)
     {
-        var stockedItems = (exactStockItems?.Any() == true
-                ? exactStockItems.Distinct()
-                : StockedItems(merchandise))
-            .Where(x => x.GetItemType<ICommodity>() is { } commodity && merchandise.IsMerchandiseForCommodity(commodity))
-            .ToList();
+        var stockedItems = SelectCommodityStock(merchandise, exactStockItems).ToList();
         return BuyCommodityWeightFromStockedItems(actor, merchandise, weight, method, stockedItems);
     }
 
@@ -1329,7 +1370,7 @@ public abstract partial class Shop : SaveableItem, IShop
 		internal IGameItem Container { get; } = source.ContainedIn;
 		internal long SourceId => source.Id;
 
-		private bool Unchanged() => !source.Deleted && !source.Destroyed &&
+		private bool Unchanged() => !source.Deleted && !source.Destroyed && !ReservedStock(source) &&
 			ReferenceEquals(ComponentItemTransfer.DirectLocationOf(source), _room) &&
 			ReferenceEquals(source.InInventoryOf, _holder) && ReferenceEquals(source.ContainedIn, Container) &&
 			source.OwnershipReference == _owner && source.Quantity == _units &&
@@ -1363,9 +1404,10 @@ public abstract partial class Shop : SaveableItem, IShop
 		}
 	}
 
-    internal static bool DeliverPurchasedItems(ICharacter actor, IEnumerable<IGameItem> items, IPaymentMethod method)
+    internal static bool DeliverPurchasedItems(ICharacter actor, IEnumerable<IGameItem> items, IPaymentMethod method,
+        bool preserveIdentity = false)
     {
-        var separate = method is IShopCheckoutPayment { PreservePurchasedItemIdentity: true };
+        var separate = preserveIdentity || method is IShopCheckoutPayment { PreservePurchasedItemIdentity: true };
         var allHeld = true;
         foreach (var item in items)
         {
@@ -1525,11 +1567,15 @@ public abstract partial class Shop : SaveableItem, IShop
 
 			method.TakePayment(price);
 		}
-		AddTransaction(new TransactionRecord(ShopTransactionType.Sale, Currency, this,
-			actor.Location.DateTime(), actor, pretax, tax, merchandise));
+		var receipt = new TransactionRecord(ShopTransactionType.Sale, Currency, this,
+			actor.Location.DateTime(), actor, pretax, tax, merchandise, quote.SaleTerms.Taxable);
+		AddTransaction(receipt);
+		if (method is Commerce.CommercialBoard.PurchasePayment payment) payment.Sale = receipt;
 		EconomicZone.ReportSalesTaxCollected(this, tax);
 
-		var held = DeliverPurchasedItems(actor, boughtItems, method);
+		var witnessed = Commerce.CommercialBoard.Witness(actor, merchandise, method, boughtItems);
+		var held = DeliverPurchasedItems(actor, boughtItems, method, witnessed is not null ||
+			Commerce.CommercialBoard.SeparateSupplyLot(actor, merchandise, boughtItems));
 		if (boughtItems.Count > 0)
 		{
 			actor.OutputHandler.Handle(new EmoteOutput(new Emote("$0 bought $1 from the store for $2.", actor, actor,
@@ -1565,6 +1611,7 @@ public abstract partial class Shop : SaveableItem, IShop
 			if (exact) return [];
 		}
 
+		if (witnessed is not null) Commerce.CommercialBoard.Witnessed(actor, witnessed, receipt, boughtItems);
 		return boughtItems;
 	}
 
@@ -1874,14 +1921,16 @@ public abstract partial class Shop : SaveableItem, IShop
 		return exactMatch;
 	}
 
-	private (decimal Price, decimal Tax, decimal Pretax) BuybackPriceForItem(ICharacter actor, IMerchandise merchandise, IGameItem item)
+	private (decimal Price, decimal Tax, decimal Pretax) BuybackPriceForItem(ICharacter actor, IMerchandise merchandise, IGameItem item, decimal adjustment)
 	{
 		if (merchandise.MerchandiseType == MerchandiseType.Commodity && item.GetItemType<ICommodity>() is { } commodity)
 		{
-			var quote = PriceAndTaxForMerchandiseWeight(actor, merchandise, commodity.Weight, ShopDealApplicability.Buy);
+			var units = commodity.Weight / PricingWeightFor(merchandise);
+			var quote = QuoteMerchandise(actor, merchandise, Math.Max(1, (int)Math.Ceiling(units)), actor,
+				ShopDealApplicability.Buy, null, units.ToAccountingDecimal(), adjustment);
 			return (quote.TotalPrice, quote.IncludedTax, quote.TotalPretaxPrice);
 		}
-		var calculation = GetPriceCalculation(actor, merchandise, item.Quantity, ShopDealApplicability.Buy);
+		var calculation = QuoteMerchandise(actor, merchandise, item.Quantity, actor, ShopDealApplicability.Buy, null, null, adjustment);
 		return (calculation.TotalPrice, calculation.IncludedTax, calculation.TotalPretaxPrice);
 	}
 

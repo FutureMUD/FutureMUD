@@ -2,6 +2,16 @@
 
 **Master design and supported runtime boundary, reconciled 17 November 2026.** The host/contract/opening/task/goal framework described here exists. Earlier first-slice wording and the dated delivery ledger below record design evolution; they must not be read as proof that every proposed extension or durability requirement shipped. Use [economy workflows](Economy_System_Workflows_and_Integration.md) for the command surface and the [roadmap](Employment_Roadmap.md) for unfinished work.
 
+### Recurring watches
+
+Use [facility security](Facility_Security.md) for door, floor, patrol, response, table and keeper duties. The `StandWatch` step occupies a worker until relief or the end of a shift. The board persists the instruction and assignment. Coverage depends on the worker actually being present. PC employees use their Job and report for duty directly. Both paths use the same post, incident and withdrawal rules.
+
+### Historical calendars
+
+`EmploymentClockOffsetDays` defaults to zero. [EmploymentClock](../../MudSharpCore/Economy/Employment/EmploymentClock.cs) encodes a signed game instant in a date column by adding this many 86,400-second days and subtracts them on conversion back. Use it for games dated before the calendar epoch, where clamping to the earliest stored date would otherwise freeze pay periods. Keep the encoded dates positive and earlier than 1900, which separates game time from legacy real timestamps. A clan can use its own calendar or the economic zone of its premises, including its lease.
+
+Choose the offset before creating contracts. Back up and audit existing contracts, payables, task dates and goals before changing it on a running world. Rebase encoded deadlines together. Values clamped at the minimum date cannot recover their original dates. Absolute game instants in manager goals retain their meaning. This option does not change the world clock, rent dates or PC Job intervals.
+
 ### Supported restart contract
 
 Active-task provenance, plan-bound approvals, automation approvers, priority and lifecycle timestamps now persist. Missing legacy authority is not inferred; unsupported or malformed evidence stays quarantined. Use the [restart and recovery guide](Employment_Restart_and_Recovery.md) for exact commands, explicit-retry requirements, provider/live evidence and remaining physical-custody limits. The 16 November runtime-only boundary is superseded by merged PR #871.
@@ -768,7 +778,7 @@ The manager monitors supported physical register/till/float cash through two exp
 
 An approved `float skim` transfers the requested net amount from physical tills into virtual working capital. It selects matching tills only and requires exact change. Expected cash falls by the same amount as the ledger credit. There is no requirement to reserve that amount in the receiving ledger first. The reverse transfer retains the normal funds reservation. [Example register transfer](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#move-takings-into-working-capital)
 
-A permanent shop can instead set a single `sweepfloat` goal with a change reserve, a trigger at least as high as the reserve, a destination and an optional per-transfer cap. `shop float auto` creates it with an hourly game-time cadence. A draft can set its own cadence. A manager evaluation compares eligible till cash with the trigger and issues one capped authorisation and transfer when cash is strictly above it. The normal outstanding-task and permission checks apply. Execution uses the smaller of the original approval and the current surplus, subject to the cap. A cancelled rule or depleted surplus results in no transfer. A changed bank link blocks the task. Manual preview and transfer use the same calculation and need no worker.
+A permanent shop or a shop with a trading stall can set a single `sweepfloat` goal with a change reserve, a trigger at least as high as the reserve, a destination and an optional per-transfer cap. `shop float auto` creates it with an hourly game-time cadence. A draft can set its own cadence. A manager evaluation compares eligible till cash with the trigger and issues one capped authorisation and transfer when cash is strictly above it. The normal outstanding-task and permission checks apply. Execution uses the smaller of the original approval and the current surplus, subject to the cap. A cancelled rule or depleted surplus results in no transfer. A changed bank link blocks the task. Manual preview and transfer use the same calculation and need no worker.
 
 ### Pay taxes
 
@@ -803,6 +813,10 @@ For bulk supplies the same goal accepts a commodity profile, target mass and opt
 ### Buy finished merchandise from another shop
 
 A permanent shop or a linked stall can use `buystock` to order a sale line from a named trading supplier in the same currency. The condition records the receiving line and prototype, supplier, currency, target and maximum total cost per order. Counted orders cover the deficit across the counter and stockroom. Weighed orders bind the commodity and take the smaller of the mass deficit and the per-trip limit. A single suitable supplier offer must cover that batch. A closed supplier, unaffordable quote or incomplete batch leaves the goal available for a later evaluation.
+
+The dispatcher also checks for a closed named supplier after a stock or craft material order has been issued. A capped order with an untouched purchase step waits for a new assignment. The dispatcher can release a worker who has no task goods or equipment in custody. The worker stops following the route to the closed supplier, even if the journey has already begun. The same task retains its approval and any reservation. On reopening the ordinary checkout checks still apply. A started purchase, a payment requiring reconciliation or an outstanding delivery stays on its existing recovery path.
+
+If a fresh supplier quote exceeds the amount authorised for an unpaid `buystock` order, the dispatcher cancels that order through the task board. The reservation stops reducing available funds. The next manager evaluation checks the remaining shortage, the supplier, available money and the original goal limit before issuing a new order. A quote above that limit leaves the goal waiting. The worker cannot increase the original approval. A failed checkout, uncertain payment or goods already in custody still require normal recovery.
 
 The manager goal generates `authorise`, `reserve`, `purchase` and `stocktransfer`. The manager checks the available balance after other reservations before creating work. The employee reserves the quoted amount when taking the task. The employee checks the remaining shortage, item match, price ceiling, delegated authority, funds and physical pickup capacity before buying. The supplier receives the actual payment and the buyer records custody of the purchased items. The employee takes them to the buyer's first shopfront or the original linked stall and puts them on sale. The next order requires a new shortfall and a fresh evaluation. See [the two sourcing goals](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#buy-finished-stock-from-a-supplier).
 

@@ -1,3 +1,4 @@
+using MudSharp.Economy.Civil;
 using MudSharp.Construction;
 using MudSharp.TimeAndDate;
 using System.Globalization;
@@ -44,6 +45,7 @@ public class ReactivePatrolStrategy : CrimeTargetedPatrolStrategyBase
 		return crime is not null &&
 		       crime.IsKnownCrime &&
 		       !crime.HasBeenFinalised &&
+               !(crime is Crime native && MunicipalService.IsReleasedOnSummons(native.Gameworld, crime)) &&
 		       !crime.HasBeenEnforced &&
 		       crime.CrimeLocation is not null &&
 		       crime.Law.CrimeType.IsViolentCrime() &&

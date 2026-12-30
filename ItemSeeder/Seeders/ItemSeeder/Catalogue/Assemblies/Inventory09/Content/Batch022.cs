@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch022() =>
 	[
+		new("craft", "Residual Stock/prepare heavy iron gate lock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shared_heavy_gate_lock"], ItemSeederOwnershipPolicy.StockAggregate, "856a375a60ade42d28e284db99fdba2bc68f30059adb4b8e80a9e87967f0bc2d"),
 		new("craft", "Residual Stock/prepare herb-drying shelf", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_herb_drying_shelf"], ItemSeederOwnershipPolicy.StockAggregate, "7dceeb584388cd0ac79dddce8e60acdeae8343b418b3cbe22d31055f3a6bce0f"),
 		new("craft", "Residual Stock/prepare hide-bound oak chest", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_irish_gaelic_hide_bound_oak_chest"], ItemSeederOwnershipPolicy.StockAggregate, "62e8b55fb317099a43dfb7b9237a02d91d3a81cd86fa16cdfbb66a48b1962230"),
 		new("craft", "Residual Stock/prepare horn powder flask", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_horn_powder_flask"], ItemSeederOwnershipPolicy.StockAggregate, "8b0f5c6e8e3f4c52ec5f46798fe3b85f5b651244183a87e9d4b8ee5466635708"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("craft", "Residual Stock/prepare plain leather sandals", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_plain_leather_sandals"], ItemSeederOwnershipPolicy.StockAggregate, "aeb46a7ba6573a71467face6d9ac19fce4ba0929dc8982c6534c89a3832474b2"),
 		new("craft", "Residual Stock/prepare plaited hemp waist cord", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_hemp_waist_cord"], ItemSeederOwnershipPolicy.StockAggregate, "2967f23874ad7891ee80d1abdf062de6327199596984240b32055c08f93b2ca8"),
 		new("craft", "Residual Stock/prepare porcelain table lamp", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_east_asian_porcelain_table_lamp"], ItemSeederOwnershipPolicy.StockAggregate, "9399064b11ff17657e396b6127e5d63c5ca0a1425de80cf627f9fa1039b862e4"),
-		new("craft", "Residual Stock/prepare pulse-flour noodle bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_medieval_pulse_flour_noodle_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "ab977a3e8c1f5fe03d32901ffef3a51d3c8580f36e67f1c4d92a8e84d550879b"),
 	];
 }

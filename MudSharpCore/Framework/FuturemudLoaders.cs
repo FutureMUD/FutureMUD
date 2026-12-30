@@ -443,6 +443,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             bootTimings.Measure("LoadMagicPortalTopology", game.LoadMagicPortalTopology); // Needs world items and rooms available before exit pathing preload
 			ReconcileTransientExitTrapEffects(); // Needs every reboot-surviving transient exit source to be rebuilt
             FinalisePostCharacterLoadObjects();
+            bootTimings.Measure("LoadFacilitySecurity", MudSharp.Economy.Employment.FacilitySecurity.For(this).Reload);
             bootTimings.Measure("LoadGroupAIs", game.LoadGroupAIs); // Needs to come after LoadNPCs
             bootTimings.Measure("PreloadCriticalExits", ExitManager.PreloadCriticalExits);
             (ExitManager as ExitManager)?.ReleaseBootCache(); // Needs to come after LoadGameItemProtos
@@ -454,6 +455,9 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             bootTimings.Measure("LoadChargen", game.LoadChargen); // Needs to come after LoadFutureProgs and LoadRoles
             bootTimings.Measure("LoadTracks", game.LoadTracks);
 
+			Economy.Civil.MortuaryDispatch.Attach(this);
+			Economy.Civil.MunicipalService.Attach(this);
+		Economy.Wages.WageService.Attach(this);
             bootTimings.Measure("LoadTemporalListeners", game.LoadTemporalListeners); // Should come after everything else is loaded
             bootTimings.Measure("LoadProgSchedules", game.LoadProgSchedules); // Should come after everything else is loaded
             bootTimings.Measure("LoadAIStorytellers", game.LoadAIStorytellers); // Should come after everything else is loaded
@@ -570,8 +574,14 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             }, ScheduleType.System, TimeSpan.FromMinutes(60),
             "Market Population Heartbeats"));
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this, Economy.Shops.Shop.DoAutopayShopTaxes, ScheduleType.System, TimeSpan.FromMinutes(60), "Shop Autopay Taxes"));
+        Economy.Commerce.CommercialBoard.Load(this);
         Scheduler.AddSchedule(new RepeatingSchedule<IFuturemud>(this, this,
-            fm => EmploymentOperationsDispatcher.For(fm).Tick(), ScheduleType.System, TimeSpan.FromMinutes(1),
+            fm =>
+            {
+                if (Economy.Commerce.CommercialBoard.Enabled(fm))
+                    Economy.Commerce.CommercialBoard.For(fm).Tick();
+                EmploymentOperationsDispatcher.For(fm).Tick();
+            }, ScheduleType.System, TimeSpan.FromMinutes(1),
             "Employment Scheduled Rule Evaluation"));
         Chargen.SetupChargen(this);
 		MudSharp.Form.Material.EnvironmentalExposureService.For(this).Refresh();
@@ -611,15 +621,13 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
 		InfluenceRuntime = new MudSharp.RPG.Influences.InfluenceService(this);
 		bootTimings.Measure("Initialise influence scales", InfluenceRuntime.Initialise);
 
-        ConsoleUtilities.WriteLine("\n#EAttempting to connect to Discord Server...#0");
         DiscordConnection = new DiscordConnection(this);
-        if (DiscordConnection.OpenTcpConnection())
+        if (GetStaticBool("UseDiscordBot"))
         {
-            ConsoleUtilities.WriteLine("#ASuccessfully connected to the Discord Server.#0");
-        }
-        else
-        {
-            ConsoleUtilities.WriteLine("#9Was unable to connect to the Discord Server.#0");
+            ConsoleUtilities.WriteLine("\n#EAttempting to connect to Discord Server...#0");
+            ConsoleUtilities.WriteLine(DiscordConnection.OpenTcpConnection()
+                ? "#ASuccessfully connected to the Discord Server.#0"
+                : "#9Was unable to connect to the Discord Server.#0");
         }
 
         sw.Stop();
@@ -630,7 +638,11 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
         // Boot-finished hooks can populate a large world. Begin the live heartbeat
         // after those callbacks so their runtime is not replayed as overdue ticks.
         HeartbeatManager.FuzzyFiveMinuteHeartbeat += () => EmploymentHiringPass.For(this).Run(this);
+		HeartbeatManager.FuzzyMinuteHeartbeat += () => MudSharp.GameItems.Cards.GamingWork.Expire(this);
+		HeartbeatManager.FuzzyFiveSecondHeartbeat += () => NpcAbsences.For(this).Run(this);
 		ServerMaintenance = ServerMaintenanceService.Start(this);
+		_ambientEchoes ??= new AmbientEchoService(this, TimeProvider.System, Random.Shared);
+		_ambientEchoes.Reload();
         HeartbeatManager.StartHeartbeatTick();
         ConsoleUtilities.WriteLine("\n#ECreating listening server thread...#0");
     }
@@ -1104,6 +1116,7 @@ For information on the syntax to use in emotes (such as those included in bracke
 
     void IFuturemudLoader.LoadEconomy()
     {
+        Economy.Civil.CivilRegistry.Load(this);
         Economy.Lending.LoanService.LoadPortfolio(this);
         ConsoleUtilities.WriteLine("\nLoading #5Economic Zones#0...");
 #if DEBUG
@@ -3084,6 +3097,11 @@ For information on the syntax to use in emotes (such as those included in bracke
 				{
 					// Already in the offline character cache. The hiring pass owns re-entry.
 					EmploymentHiringPass.TrackDormant((INPC)newNpc);
+					continue;
+				}
+
+				if (newNpc is INPC resident && NpcAbsences.For(this).Restore(resident))
+				{
 					continue;
 				}
 
@@ -5081,6 +5099,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                             CheckType.BlindFightingCheck => "100",
                             CheckType.AnalyzeEligibilityCheck or CheckType.PeekCheck or CheckType.PeekRevealCheck => "0",
                             CheckType.WritingComprehendCheck or CheckType.HaggleCheck => "variable",
+							CheckType.CommercialAppraisalCheck => CommercialAppraisalDefaults.Formula,
                             CheckType.WeatherForecastCapability or CheckType.WeatherForecast or CheckType.DualWieldCoordinationCheck => "0",
 							CheckType.GuardingExitChallengeCheck or CheckType.GuardingItemChallengeCheck => "15",
                             CheckType.ClimbTreetoTreeCheck => _checks.FirstOrDefault(x => x.Type == CheckType.ClimbCheck)?.TargetNumberExpression.OriginalFormulaText ?? "50",
@@ -5118,7 +5137,12 @@ For information on the syntax to use in emotes (such as those included in bracke
 
     void IFuturemudLoader.LoadTemporalListeners()
     {
-        // TODO
+		// Payday can run synchronously and flush new NPC tracks. Wait until existing
+		// tracks have loaded so the loader never reads those new tracks a second time.
+		foreach (var clan in _clans.OfType<Community.Clan>().ToList())
+		{
+			clan.EnsurePaydayListener();
+		}
     }
 
     void IFuturemudLoader.LoadProgSchedules()

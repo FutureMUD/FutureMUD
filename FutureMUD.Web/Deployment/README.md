@@ -122,6 +122,8 @@ A deployment key must not provide a general shell, PTY, forwarding, agent forwar
 
 Grant passwordless elevation only for the root-owned deploy helper. Its own argument, directory, archive, ownership, size, disk-space, and rollback checks are security controls; do not replace it with broad `systemctl`, `tar`, `chown`, `rm`, shell, or wildcarded `/opt` permissions. Validate the effective deployment-user policy with `sshd -t` and `sshd -T -C user=futuremud-deploy,host=localhost,addr=127.0.0.1`.
 
+Confirm that the effective policy includes `disableforwarding yes` and the expected `forcecommand`. [DisableForwarding](https://man.openbsd.org/sshd_config#DisableForwarding) covers Unix-domain socket forwarding as well as TCP, agent and X11 forwarding. Keep the `restrict` key option too. Changes to the templates in this directory require a separate host installation. A website deployment only activates the application files.
+
 The current no-cost workflow uses GitHub-hosted runners, whose egress addresses are not a small stable allowlist. TCP/22 open to `0.0.0.0/0` is therefore an explicitly accepted IPv4 residual, not a general administration path. Do not add `::/0`, keep password and keyboard-interactive authentication disabled, keep the key root-owned and forced through the gate, review authentication logs, and use SSM for administration. A fixed-egress runner or GitHub OIDC plus S3/SSM deployment would remove this residual later, but either changes the present workflow and may add cost or operational complexity.
 
 Rotate the deployment key on the same incident and personnel-change triggers as the publishing token.
@@ -200,6 +202,43 @@ Review these controls in the live AWS account:
 - CloudTrail, GuardDuty/Security Hub, retained central logs, backups, and alarms should be risk-assessed separately; do not imply that paid controls are enabled as part of this no-cost baseline.
 
 Restricting the origin to Cloudflare ranges is essential because an attacker who learns a historical origin address can otherwise bypass Cloudflare WAF, rate limits, bot controls, and edge TLS policy.
+
+## Checking and applying host patches
+
+Use an administrative session on the confirmed website instance. Start with the installed inventory and current resource usage. These commands do not refresh package metadata, install packages or restart services.
+
+```bash
+free -h
+swapon --show
+df -h / /boot /var/lib/futuremud-web
+rpm -q system-release nginx openssh-server openssl-libs glibc amazon-ssm-agent
+uname -r
+rpm -qf "/boot/vmlinuz-$(uname -r)"
+systemctl is-active nginx futuremud-web
+sudo readlink -f /opt/futuremud-web/current
+/usr/bin/dotnet --list-runtimes
+pid=$(systemctl show --property=MainPID --value futuremud-web.service)
+if [[ "$pid" =~ ^[1-9][0-9]*$ ]]; then
+  sudo awk -F/ '$0 ~ /\/shared\/Microsoft\.(NETCore|AspNetCore)\.App\// {
+    print $(NF-2), $(NF-1)
+  }' "/proc/$pid/maps" | sort -u
+fi
+for name in futuremud.com www.futuremud.com; do
+  timeout 5s openssl s_client -connect 127.0.0.1:443 -servername "$name" </dev/null 2>/dev/null |
+    openssl x509 -noout -enddate -checkhost "$name"
+done
+sudo openssl x509 -in /etc/nginx/certs/cloudflare-origin-pull-ca.pem -noout -enddate
+```
+
+Check the printed hostname match and expiry for each served certificate. This works when the installed path differs from the template. It does not validate the trust chain. Confirm the effective origin and client CA paths in the installed Nginx configuration.
+
+On a small instance, even a DNF metadata refresh can exhaust available memory and interrupt service. Use `rpm -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE} %{ARCH}\n'` to export the inventory. Keep it private. Perform repository refreshes and advisory comparisons on a separate machine. Match package name, architecture and RPM epoch, version and release. Check the running kernel separately from installed fallback kernels.
+
+[Amazon Linux 2023 pins its package repository](https://docs.aws.amazon.com/linux/al2023/ug/managing-repos-os-updates.html). On a suitably provisioned copy with the same installed packages, use `sudo dnf --refresh --releasever=latest updateinfo --list --security` to [list applicable advisories](https://docs.aws.amazon.com/linux/al2023/ug/listing-applicable-advisories.html) beyond the image's repository version. Review errors and skipped repositories before relying on the result. Compare ALAS identifiers and RPM builds with [Amazon Linux advisories](https://alas.aws.amazon.com/alas2023.html) and prioritise matches in [CISA's Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). Distribution backports can keep an older upstream version number.
+
+Compare both loaded framework versions with [Microsoft's servicing releases](https://dotnet.microsoft.com/en-us/download/dotnet/11.0). A missing process or missing mapping leaves that check unresolved. Use `rpm -qf` on the resolved .NET executable, the loaded `libhostfxr.so` and each loaded framework's `.deps.json` file separately. The executable can belong to an RPM while the runtime was installed manually. For an unowned runtime, review the matching [AL2023 ASP.NET Core runtime package](https://docs.aws.amazon.com/linux/al2023/ug/dotnet.html) and its dependencies explicitly. Keep the previous runtime available for rollback until the restarted process and public checks pass.
+
+Before changing the host, verify a recoverable backup and independent administrative access, check memory and disk space, and avoid active deployments or uploads. Even a transaction preview loads metadata. Review the transaction on the provisioned copy with `sudo dnf --releasever=VERSION upgrade --assumeno`, replacing `VERSION` with the reviewed release. Schedule any service interruption and ensure there is enough capacity for the actual transaction. Apply the reviewed updates and check whether a reboot is needed. Afterward, repeat the inventory, confirm the booted kernel and loaded runtimes, and run the [service and public readiness checks](#installation-and-verification). Keep private host details and logs outside the repository.
 
 ## Deploy-helper behavior and recovery
 

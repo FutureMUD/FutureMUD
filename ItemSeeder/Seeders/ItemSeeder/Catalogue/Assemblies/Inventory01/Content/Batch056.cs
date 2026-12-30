@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_squash_and_onion_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c5dcf86cfd08d724d51660b8ce0d691d0dcda9e8ff4138d342c655414bab439"),
 		new("item", "preindustrial_food_steamed_fruit_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2cba9ed06ca1f1344e21b352100d81b936d24f381e190785df21aa980754ce3c"),
 		new("item", "preindustrial_food_sugar_confection_base", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c52e0d7fc780c3c42ab96712e2251b506cc87f150a75ab9642b5b6c29079fe9"),
 		new("item", "preindustrial_food_syrup_preserved_fruit", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce79feae0f3d739bbdb82fec680f0b9ed75ce26e5a270a7078fd2b69095efbbc"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("item", "preindustrial_trade_porcelain_packing_crate", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "384af2b06e4ac8b3f7b05b00bc969b8f9b0e93080bdf82f2a6338cd23d635a40"),
 		new("item", "preindustrial_trade_silk_sample_bag", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d794639c2ef37646fe82ee57162e96687d27c0290d47795bd81260dbbc982e6d"),
 		new("item", "preindustrial_trade_waxed_trade_barrel", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4e3f4406f5737626e2ba1fd8d21774794e28f368d39ef7400ac1ebf252754e2"),
-		new("item", "preindustrial_trade_wool_fleece_sack", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebbd06f719e8661ab81f507a96bca9be987629ad0b0b878b44dd136eab404cbc"),
 	];
 }

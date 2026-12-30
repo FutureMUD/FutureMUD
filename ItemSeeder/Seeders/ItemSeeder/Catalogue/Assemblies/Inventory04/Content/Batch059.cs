@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "preindustrial_food_sour_chickpea_relish", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "95bfdb38844534f8ec402fae7a46ec8d44191f1bdaa01b63d9246fc5fc068216"),
 		new("item", "preindustrial_food_soured_milk_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5fa50ea2b93129ba07bc1d8479ad675c151b42f54574d81fe688c8f5d6b8ff1c"),
 		new("item", "preindustrial_food_spiced_gruel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "722c59d64c0346c1eb7e5d1de86cf53074edb7d9bf79a51ffdb5eadcbb6f3be7"),
 		new("item", "preindustrial_food_steamed_fish_in_leaf_packet", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae7ffa3e3a3539abd909e585b0c9de410c55c25f86674daf89b8d52ce4a13d5b"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "preindustrial_writing_plain_quill_pen", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c6703734b51fd963c6929689a48e60fc317e11fc7f6270b47ecd9cecb2898060"),
 		new("item", "primary_production_firing_shovel", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b80ea1286fa7947e6e5fd5c195fa8b547349a0b69effe843cf7fadd0bf82b43"),
 		new("item", "primary_production_mine_windlass", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0616a61297e9d105e016e376a1a3af48f365222eb9e8535c641e0e27660aeb71"),
-		new("item", "primary_production_turf_knife", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f87ec6a1036500434e168020cf3117607bec7c0081363cf4832e072d25ca3b69"),
 	];
 }

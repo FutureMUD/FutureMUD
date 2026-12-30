@@ -10,6 +10,7 @@ using MudSharp.Economy.Property;
 using MudSharp.Effects.Concrete;
 using MudSharp.Form.Shape;
 using MudSharp.Framework;
+using MudSharp.Framework.Save;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.Health;
@@ -174,24 +175,36 @@ public class AutomaticCrimeExtensionsTests
 	}
 
 	[TestMethod]
-	public void CrimeConstructor_ExplicitLocation_DerivesMudTimeFromCrimeLocation()
+	public void CrimeConstructor_UsesTheIncidentRoomClockUnlessGivenTheOriginalTime()
 	{
-		var criminal = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
-		criminal.SetupGet(x => x.Id).Returns(71);
-		var origin = new Mock<IRoom>();
-		var scene = new Mock<IRoom>();
-		criminal.SetupGet(x => x.Location).Returns(origin.Object);
-		var time = MudDateTime.Never;
-		scene.Setup(x => x.DateTime(null!)).Returns(time);
+		var world = CreateGameworld(out var authority, out _, out _);
+		world.SetupGet(x => x.SaveManager).Returns(Mock.Of<ISaveManager>());
+		var zone = CreateZone(1);
+		var origin = CreateRoom(1, zone.Object);
+		var scene = CreateRoom(2, zone.Object);
+		var (_, now) = MunicipalFinanceTests.CalendarFixture();
+		var there = now + MudTimeSpan.FromDays(1);
+		origin.Setup(x => x.DateTime(null)).Returns(now);
+		scene.Setup(x => x.DateTime(null)).Returns(there);
+		var actor = CreateCharacter(7, world.Object, origin.Object);
+		var law = Mock.Of<ILaw>(x => x.Gameworld == world.Object && x.Authority == authority.Object);
 
-		var law = new Mock<ILaw> { DefaultValue = DefaultValue.Mock };
-		law.SetupGet(x => x.Gameworld).Returns(criminal.Object.Gameworld);
-		var crime = new Crime(criminal.Object, null, [], law.Object, crimeLocation: scene.Object);
+		var local = new Crime(actor.Object, null, [], law);
+		Assert.AreSame(origin.Object, local.CrimeLocation);
+		Assert.AreEqual(now, local.TimeOfCrime);
+		var elsewhere = new Crime(actor.Object, null, [], law, crimeLocation: scene.Object);
+		Assert.AreSame(scene.Object, elsewhere.CrimeLocation);
+		Assert.AreEqual(there, elsewhere.TimeOfCrime);
 
-		Assert.AreSame(scene.Object, crime.CrimeLocation);
-		Assert.AreSame(time, crime.TimeOfCrime);
+		var earlier = now - MudTimeSpan.FromDays(3);
+		var original = new DateTime(2025, 1, 1, 13, 30, 0, DateTimeKind.Utc);
+		var reported = new Crime(actor.Object, null, [], law, crimeLocation: scene.Object,
+			originalTime: earlier, originalUtc: original);
+		Assert.AreSame(scene.Object, reported.CrimeLocation);
+		Assert.AreEqual(earlier, reported.TimeOfCrime);
+		Assert.AreEqual(original, reported.RealTimeOfCrime);
+		origin.Verify(x => x.DateTime(null!), Times.Once);
 		scene.Verify(x => x.DateTime(null!), Times.Once);
-		origin.Verify(x => x.DateTime(null!), Times.Never);
 	}
 
 	[TestMethod]

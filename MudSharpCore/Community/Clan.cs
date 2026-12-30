@@ -1,7 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using MudSharp.Construction;
 using MudSharp.Database;
 using MudSharp.Economy;
+using MudSharp.Economy.Civil;
+using MudSharp.Economy.Wages;
 using MudSharp.Economy.Employment;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Variables;
@@ -16,7 +18,7 @@ using System.Diagnostics;
 
 namespace MudSharp.Community;
 
-public partial class Clan : SaveableItem, IClan
+public partial class Clan : SaveableItem, IClan, IPostCharacterLoadFinalisable
 {
     private static IFutureProg CanCreateClanProg;
     private static IFutureProg OnCreateClanProg;
@@ -168,6 +170,7 @@ public partial class Clan : SaveableItem, IClan
 
     public void RemoveMembership(IClanMembership membership)
     {
+		ActiveJobBase.RelinquishClanGrants(Gameworld.ActiveJobs, membership);
         membership.IsArchivedMembership = true;
         List<IAppointment> oldAppointments = membership.Appointments.ToList();
         membership.Appointments.Clear();
@@ -191,6 +194,7 @@ public partial class Clan : SaveableItem, IClan
 
     public void DismissAppointment(IClanMembership membership, IAppointment appointment)
     {
+		ActiveJobBase.RelinquishClanGrants(Gameworld.ActiveJobs, membership, appointment);
         membership.Appointments.Remove(appointment);
         foreach (var recall in appointment.Elections.Where(x => x.IsRecall && !x.IsFinalised).ToList())
         {
@@ -241,32 +245,62 @@ public partial class Clan : SaveableItem, IClan
         }
     }
 
-    protected virtual void ProcessPays(object[] arguments)
-    {
-        foreach (IClanMembership member in Memberships)
-        {
-            if (member.Paygrade != null)
-            {
-                member.AwardPay(member.Paygrade.PayCurrency, member.Paygrade.PayAmount);
-                ClanPayrollHistoryEntry.Create(member, member.Paygrade.PayCurrency, member.Paygrade.PayAmount,
-                    ClanPayrollHistoryType.PayAccrued,
-                    $"Paygrade {member.Paygrade.Name} payroll accrual", member.Paygrade);
-            }
+	internal static void AccruePay(IClanMembership member, IPaygrade paygrade, IAppointment appointment = null)
+	{
+		if (member.IsArchivedMembership)
+		{
+			return;
+		}
 
-            foreach (IAppointment appointment in member.Appointments.Where(x => x.Paygrade != null))
-            {
-                member.AwardPay(appointment.Paygrade.PayCurrency, appointment.Paygrade.PayAmount);
-                ClanPayrollHistoryEntry.Create(member, appointment.Paygrade.PayCurrency, appointment.Paygrade.PayAmount,
-                    ClanPayrollHistoryType.PayAccrued,
-                    $"Appointment {appointment.Name} payroll accrual", appointment.Paygrade, appointment);
-            }
-        }
+		var amount = paygrade.PayAmount;
+		var before = member.BackPayDiciontary?.GetValueOrDefault(paygrade.PayCurrency) ?? 0M;
+		// A zero award still enforces the member's current backpay cap.
+		member.AwardPay(paygrade.PayCurrency, amount);
+		if (amount == 0M)
+		{
+			return;
+		}
 
-        _nextPay = new MudDateTime(PayInterval.GetNextDateExclusive(Calendar, NextPay.Date), NextPay.Time,
-            NextPay.TimeZone);
-        _paydayListener = CreatePaydayListener();
-        Changed = true;
-    }
+		var description = appointment is null
+			? $"Paygrade {paygrade.Name} payroll accrual"
+			: $"Appointment {appointment.Name} payroll accrual";
+		var entry = ClanPayrollHistoryEntry.Create(member, paygrade.PayCurrency, amount, ClanPayrollHistoryType.PayAccrued,
+			description, paygrade, appointment);
+		if (MudSharp.Economy.Lending.LoanService.GuardingSettlement)
+			WageService.Award(member.Clan.Gameworld, member, paygrade, appointment,
+				member.BackPayDiciontary.GetValueOrDefault(paygrade.PayCurrency) - before, entry.Id);
+	}
+
+	protected virtual void ProcessPays(object[] arguments)
+	{
+		var due = _nextPay;
+		WageService.Payroll(Gameworld, this, accrue =>
+		{
+			if (accrue) AccrueMembers();
+			_nextPay = new MudDateTime(PayInterval.GetNextDateExclusive(Calendar, due.Date), due.Time, due.TimeZone);
+			Changed = true;
+		}, () => { _nextPay = due; Changed = true; });
+
+		// Registering a rolled-back, still-due date would retry synchronously.
+		SchedulePayday();
+	}
+
+	private void AccrueMembers()
+	{
+		// A charter replaces cash pay only for its named retainers and funded commissions.
+		foreach (var member in Memberships)
+		{
+			if (member.IsArchivedMembership || WageService.Frozen(Gameworld, Id, member.MemberId)) continue;
+			if (member.Paygrade is { } paygrade && !MunicipalService.ReplacesNativePay(Gameworld, Id, member.MemberId))
+				AccruePay(member, paygrade);
+			foreach (var appointment in member.Appointments)
+			{
+				if (appointment.Paygrade is { } appointmentGrade &&
+				    !MunicipalService.ReplacesNativePay(Gameworld, Id, member.MemberId, appointment.Id))
+					AccruePay(member, appointmentGrade, appointment);
+			}
+		}
+	}
 
     public class ClanFactory
     {
@@ -420,7 +454,7 @@ public partial class Clan : SaveableItem, IClan
         {
             _payInterval = value;
             _paydayListener?.CancelListener();
-            _paydayListener = CreatePaydayListener();
+            SchedulePayday();
             Changed = true;
         }
     }
@@ -434,7 +468,7 @@ public partial class Clan : SaveableItem, IClan
         {
             _nextPay = value;
             _paydayListener?.CancelListener();
-            _paydayListener = CreatePaydayListener();
+            SchedulePayday();
             Changed = true;
         }
     }
@@ -599,8 +633,20 @@ public partial class Clan : SaveableItem, IClan
 #if DEBUG
         ConsoleUtilities.WriteLine($"...Clan #6{FullName}#0...Setting up listener [#2{sw.ElapsedMilliseconds}ms#0]");
 #endif
-        _paydayListener = CreatePaydayListener();
+		// The boot loader registers these after the civil registry and tracks are ready.
+		if (Gameworld.SaveManager?.MudBootingMode != true)
+		{
+			EnsurePaydayListener();
+		}
     }
+
+	internal void EnsurePaydayListener()
+	{
+		if (_paydayListener is null)
+		{
+			SchedulePayday();
+		}
+	}
 
     public void LoadElections()
     {
@@ -609,6 +655,20 @@ public partial class Clan : SaveableItem, IClan
             return;
         }
 
+		// An overdue ballot can immediately check the council charter and living members.
+		if (Gameworld.SaveManager.MudBootingMode)
+		{
+			Gameworld.RegisterPostCharacterLoadFinalisable(this);
+			return;
+		}
+
+		LoadElectionRecords();
+	}
+
+	void IPostCharacterLoadFinalisable.FinaliseLoading() => LoadElectionRecords();
+
+	private void LoadElectionRecords()
+	{
         using (new FMDB())
         {
             foreach (var appointment in Appointments)
@@ -620,13 +680,25 @@ public partial class Clan : SaveableItem, IClan
         }
     }
 
-    private ITemporalListener CreatePaydayListener()
-    {
-        return PayInterval.CreateListenerFromInterval(Calendar, NextPay.Date, NextPay.Time, NextPay.TimeZone, ProcessPays, new object[] { }, $"Clan Payday Listener for {FullName.ColourName()}");
-    }
+	private void SchedulePayday()
+	{
+		var listener = PayInterval.CreateListenerFromInterval(Calendar, NextPay.Date, NextPay.Time, NextPay.TimeZone,
+			ProcessPays, [], $"Clan Payday Listener for {FullName.ColourName()}");
+		// Immediate callbacks return null after ProcessPays installs the next listener.
+		if (listener is not null)
+		{
+			_paydayListener = listener;
+		}
+	}
 
     public void Disband(ICharacter disbander)
     {
+		if (WageService.HasUnresolvedPay(Gameworld, Id))
+		{
+			disbander.OutputHandler.Send("Reconcile this clan's automatic wage commitments before disbanding it.");
+			return;
+		}
+
         if (Gameworld.Clans.SelectMany(x => x.Appointments).Any(x =>
                 x.ElectionConfirmationAppointment?.Clan == this))
         {

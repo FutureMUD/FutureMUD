@@ -1600,6 +1600,32 @@ public partial class CombatSeeder
             Orientation.Low, 6.0, 0.8, kneeshape, greatDamage,
             $"@ swing|swings &0's @hand leg in a low roundhouse knee strike at $1{attackAddendum}",
             intentions: CombatMoveIntentions.Attack | CombatMoveIntentions.Wound | CombatMoveIntentions.Hard);
+        // Control requires a way to start the hold and enough eligible limbs to extend it.
+        // The separate exit shove is an opposed movement, unlike the off-balance shoulder attack.
+        AddAttack("Hand Control", BuiltInCombatMoveType.InitiateGrapple, MeleeWeaponVerb.Grapple,
+            Difficulty.Normal, Difficulty.Normal, Difficulty.Hard, Difficulty.Normal, Alignment.Front,
+            Orientation.Centre, 4.0, 1.1, handshape, terribleDamage,
+            $"@ reach|reaches for a hold on $1{attackAddendum}",
+            intentions: CombatMoveIntentions.Grapple);
+        foreach (var limb in new[] { LimbType.Arm, LimbType.Leg })
+        {
+            AddAttack($"{limb} Hold", BuiltInCombatMoveType.ExtendGrapple, MeleeWeaponVerb.Grapple,
+                Difficulty.Normal, Difficulty.Normal, Difficulty.Hard, Difficulty.Normal, Alignment.Front,
+                Orientation.Centre, 4.0, 1.2, handshape, terribleDamage,
+                $"@ try|tries to secure a hold on $1's {{1}}{attackAddendum}",
+                intentions: CombatMoveIntentions.Grapple,
+                additionalInfo: ((int)limb).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        AddAttack("Open Hand Shove", BuiltInCombatMoveType.ForcedMovementUnarmed, MeleeWeaponVerb.Bash,
+            Difficulty.Normal, Difficulty.Normal, Difficulty.Hard, Difficulty.Normal, Alignment.Front,
+            Orientation.Centre, 5.0, 1.1, handshape, terribleDamage,
+            $"@ brace|braces and shove|shoves $1 with &0's {{0}}{attackAddendum}",
+            intentions: CombatMoveIntentions.Hinder,
+            additionalInfo: new XElement("Data",
+                new XElement("Resist", Difficulty.Normal),
+                new XElement("Types", ForcedMovementTypes.Exit),
+                new XElement("Verbs", ForcedMovementVerbs.Shove),
+                new XElement("Range", ForcedMovementRange.Melee)).ToString());
         AddAttack("Shoulder Push", BuiltInCombatMoveType.UnbalancingBlowClinch, MeleeWeaponVerb.Punch,
             Difficulty.VeryEasy, Difficulty.Hard, Difficulty.ExtremelyHard, Difficulty.Easy, Alignment.FrontRight,
             Orientation.High, 3.0, 0.8, shouldershape, badDamage,

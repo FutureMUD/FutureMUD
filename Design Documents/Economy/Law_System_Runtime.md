@@ -23,11 +23,48 @@ Splits preserve `ItemOnDisplayInShop` for existing shoplifting hooks. Shop split
 
 See [Building the justice system](../Builder%20Guides/Justice_System_Builder_Guide.md) for the Alderbridge walkthrough. Create a legal class with `legalauthority set class add <name> <prog>`. Quote a class name containing spaces, and supply a Boolean prog that accepts one Character. New laws start with no punishment, no active enforcement and automatic application disabled. Choose and inspect the law's punishment strategy before enabling the law in play. Newly created laws and legal classes are immediately available to global lookups. Changing a law's crime type refreshes the authority's automatic crime lookup immediately. Membership evaluates higher-priority legal classes first and uses ascending ID for ties.
 
+## Civil custody and forfeiture
+
+See [civil mortuary and court custody](Civil_Mortuary_and_Court_Custody.md#court-and-probate) for the transfer of a deceased recipient's exhibits and the independent funeral record.
+
+A configured court can receive an exact item from a defendant's remand bundle or from an officer holding an item titled to that defendant. `court custody <crime> <item> <reason>` records the source, title, quantity and contents, then moves the item to the court store. A receipt gives the court custody without transferring ownership. A separate case can attach its own hold with `court attach <receipt> <crime> <reason>`. Clearing one case leaves every other hold in place. Attaching a case to a listed exhibit withdraws the lot and records the bidder's refund claim before the new hold is created.
+
+Officers at the court use `court return`, `court restitute`, and `court hold` with a receipt and reason. Restitution names the identified victim. Holds have a review date and remain in force until reviewed. Acquittal clears that case's hold, and the recorded recipient can use `court collect` at the office once all holds on the item permit the same release. A clan recipient needs a representative with estate-management authority. A missing item or conflicting claim stays in custody for review. Returning an unmarked item restores possession without assigning title. A claimant can object to a presumed unmarked item at the office. A judge can use `court uphold <receipt> <content-ids|none> <reason>` to recognise the objector's title. Supply comma-separated IDs only for unmarked contents whose ownership was established. Existing titles remain intact. The finding is applied when the authorised claimant collects the item after all holds permit release.
+
+Forfeiture requires a final conviction under the configured law, a specific eligible item and an explicit `own-gaming` finding. The court checks the defendant's title, nested contents, restricted tags, keys, remains and other holds. The configured senior judge alone may rule on a protected legal class. The notice is published at the office and auction house. `court notices` shows public entries without the case file. An objection suspends the sale, including a listed lot with bids. The judge must resolve the objection before making a fresh order. `court consign` requires the notice period to have elapsed and a positive reserve. It creates an ordinary timed auction with no buyout and a treasury payout. The deciding and consigning officers cannot bid. An unsold or cancelled lot returns to the store for a recorded decision. If the store cannot receive it, the house retains it for `court recover <receipt>` after the problem is resolved. Deferred payments remain in the auction's payment queue until the treasury accepts them.
+
+Administrators configure courts with `court configure help`. The configuration identifies the zone, authority, auction house, office, court, separate secure store, treasury, law and notice period. Configure appointment IDs for the `seize`, `consign`, `clerk`, `judge` and `senior` roles. These may belong to a separate court or legal clan. The treasury must still belong to the zone's controlling clan. Configure protected legal classes, restricted tags and eligible gaming tags or prototypes with `court configure ids`. Without an eligible gaming tag or prototype, forfeiture is unavailable. Temporary staff appointments require `court appoint <zone> <character> <role> <days> <reason>` and can be revoked with a recorded reason. Appointed officers still need the appropriate legal authority to judge, except for explicitly appointed administrators. Changes to court locations and treasury require all active receipts to be resolved first.
+
+See [Building the justice system](../Builder%20Guides/Justice_System_Builder_Guide.md) for setup and verification.
+
+## Documentary proceedings
+
+The optional [financial complaints office](../Builder%20Guides/Justice_System_Builder_Guide.md#enable-financial-complaints) works with a native court or the matching municipal court. Its policy, receipts and charge index use the existing civil register. Each complaint covers one account. Giving a statement, submitting a document, referring a filing, finding a discrepancy and recording a private settlement all leave the criminal record unchanged.
+
+* **Disclosure.** The [commercial desk](Economy_System_Workflows_and_Integration.md#reporting-a-disputed-account) checks the holder's current rights when projecting an extract. The bench can name one independent officer to obtain one record at the specified shop before expiry. The latest version is fixed at issue. A successful production consumes the order and preserves the issuer, grounds, investigator and extract. A reporter sees their own evidence. The instructed court notary, competent officers, defendant and representatives can inspect the relevant file. Defence challenges and alternate extracts remain on the receipt.
+* **Charge.** An independent officer cites an exhibit, individual, permitted law and grounds. The legal class and manual law checks still apply. The engine stores the attested time and room of the underlying act, a distinct report time and the real accuser. It creates no fictional witness. The new crime and links commit together before publication. The index blocks repetition by zone, account, individual and law across versions and receipts, including after forgiveness. Another individual or a separately justified related offence requires a separate complaint. No secondary charge is implied.
+* **Deadlines.** A lodged return uses the original period close. An advance uses the first submitted account, or the actual collection if no account was submitted. An inspection or later amendment cannot renew the window. The boundary is exclusive, on the source calendar. The usual law activity and hearing clocks are separate.
+* **Finding.** NPC trial selection, automatic sentencing, embodied court rulings, the duty bench and automated appellate review cannot determine guilt on these matters. A player magistrate or staff-controlled judicial NPC needs independent corroboration even after an admission. A relevant verified counterfoil, matching inspection or independent till evidence of an unaccounted disbursement can establish facts. Duplicates and mere assessments add no proof. Intent remains a question for the bench. The normal municipal custody, evidence, provisional judgment, conflict and appeal safeguards remain in force.
+* **Recovery.** An embezzlement order records permitted expenditure on the account. A municipal order is stayed through review and lapses on acquittal or reversal. A native-only bench can record one order after conviction. The [payment path](Economy_System_Runtime.md#documentary-evidence-and-repayment) credits earlier returns and repayments. Neither outcome changes a shop's assessment or adds a second tax debt.
+
 ## Manual accusations and evidence
 
 Use `accuse [<authority>] <target> list [victim <person>] [item <item>]` to test the facts. Replace `list` with the law ID, quoted name or an unambiguous prefix to charge someone. An officer needs authority over that defendant. The listing and the actual accusation both evaluate `Law.IsCrime` with the supplied victim and object and the context `manual`, even for administrators. A missing item is null. A condition can require positive evidence, such as an item with a designated tag. Turning automatic checks off still permits an authorised complaint.
 
 An officer may add `reason <statement>` last. The statement can contain up to 500 characters. The charge records the accuser, victim and evidence reference. When the officer supplies an item or statement, the crime's additional information also preserves the item ID, prototype ID and revision, noun and statement as available. `crimeinfo` can show that snapshot after the object changes or disappears. The statement is recorded after the applicability check and cannot satisfy the prog by itself. `Custom` gives a setting its own offence name for manual proceedings without borrowing an unrelated automatic event.
+
+### Gaming complaints
+
+For [unlicensed play](../Items/Playing_Cards_Proposal.md#keeping-an-unlicensed-table) choose a manual Gambling law. The standard five-argument law prog returns `gamingkeeper(@criminal, @item, @lawId)`. It checks the actual keeper and law for a funded unlicensed hand. During a lawful-play check or a validated officer inquiry the engine supplies that specific keeper and law without requiring the original item. A free hand, another player's wager, an invitation, nearby equipment and the absence of a licence by themselves confer no liability. A law's normal offender and applicability rules still apply.
+
+At a [professional house](../Items/Playing_Cards_Proposal.md#running-a-professional-house), the keeper is the person actually supervising acceptance. They have no seat. The first player, employer, landlord and guards incur no automatic keeper liability. The funded receipt and a witness's opportunity to identify that keeper survive a change of staff. [Facility reports](Facility_Security.md#from-a-complaint-to-an-intervention) are internal accounts. They do not file a gaming complaint or grant authority to arrest. An assault during an intervention is independently actionable.
+
+The financial receipt, observations and accusations have distinct lifetimes.
+
+1. On successful funding, [GamingEvidence](../../MudSharpCore/GameItems/Cards/GamingEvidence.cs) records what each direct observer could see. Both licensed and unlicensed rounds can be observed. A spectator can describe the keeper, game, location and time. A seated guest may give the terms they accepted. Verified identification requires an existing unobscured identity dub and an unobscured keeper at the time. One witness retains one account per sitting, keeper and authority.
+2. `report gaming` lists up to 25 unreported accounts from the last 30 real days. `report gaming <number>` requires an officer of the proper authority in person. A local officer can submit their own account. [GamingStatements](../../MudSharpCore/GameItems/Cards/GamingStatements.cs) delivers the account once. Reporting creates no charge. Officers can use `report gaming statements [number]` to check delivered accounts and whether a licence covered the original hand. They cannot use this command to inspect unreported witnesses, hidden cards or escrow.
+3. `accuse [<authority>] <keeper> <law> gaming <number> [reason <corroboration>]` checks the delivered statement, keeper, historical funding mode, authority, jurisdiction, active period and normal officer powers. A description without recognition needs a reason explaining identification. The charge records the original place and time. Repeated reports or rematches in the same sitting cannot multiply a charge against that keeper. Closing the table, withdrawing permission or revoking a licence leaves the historical evidence intact.
+4. For a roleplayed incident outside a managed game, use `accuse [<authority>] <keeper> <law> unmanaged reason <account>`. This requires an explicit officer allegation. It is unavailable while the accused is seated in a managed game. Use the statement route for a managed hand.
 
 ## Automatic Crime Application
 
@@ -361,3 +398,83 @@ Staff inspect `witnessmemory <crime id>` and restore with `witnessmemory <crime 
 `enforceablecrime(character, authority)` returns the native patrol helper's highest-priority arrestable crime, including its physical-identity/finalisation/bail rules. It does not introduce a parallel wanted flag or expiry clock.
 
 `issubduedby(target, holder)` requires the holder's attached native grapple and the target's reciprocal under-control effect. Merely dragging, restraining or knocking someone unconscious is insufficient. `handovercriminal(holder, target, receiver, authority)` requires that physical control, a colocated conscious noncombat receiver with authority over the target's legal class, an arrestable crime and configured native remand/belongings facilities. It releases applicable physical controls through their native cleanup, rechecks body/scene and receiver permission, emits one handover echo, and invokes `IncarcerateCriminal` for belongings/remand. It does not implement a second belongings store or prison system. A callback may interrupt cleanup; refusal before commitment preserves custody, while an interruption after cleanup begins does not restore already released effects.
+
+
+## Municipal hearings and custody
+
+An optional municipal justice policy can commission a separate hearing process for one legal authority. Authorities without a valid policy continue to use the native court and sentencing workflow. Native automatic conviction remains disabled in the commissioned authority. The duty bench may make a reasoned provisional finding only with independent evidence, an explicit answer from a player defendant, and the required staff physically at court. An NPC defendant receives notice and must attend. Unsupported or disputed cases can close without penalty after the evidence period. A case with an established finding that lacks attendance or a lawful supported sentence remains open.
+
+### Configuration
+
+The following is an example of the `Justice` policy inside a municipality definition. Set the IDs to the actual local law, legal class and appointment records before enabling the policy.
+
+```json
+{
+  "AuthorityId": 1,
+  "CourtRoomId": 263,
+  "IntakeRoomId": 269,
+  "RemandRoomIds": [274],
+  "JudgeAppointmentId": 706,
+  "SeniorJudgeAppointmentId": 682,
+  "RegentAppointmentId": 678,
+  "ProtectedLegalClassIds": [2],
+  "SignorialReviewLawIds": [23, 60],
+  "AutomaticVerdictLawIds": [9],
+  "ReviewSeconds": 900,
+  "DischargeSeconds": 3600,
+  "EvidenceDays": 8,
+  "AppealDays": 4,
+  "ClaimSeconds": 600,
+  "AutomaticExhibitReserve": 0,
+  "NoticeDays": 2,
+  "AdvocatePracticeDays": 2,
+  "AdvocateQualificationProgId": 0,
+  "ReserveCanHearProtected": true
+}
+```
+
+The policy uses the station roles `Judge`, `ReserveJudge`, `Presenter`, `Advocate`, `ReserveAdvocate`, `Escort`, `CourtNotary`, `Chief` and `Regent`. The station staff must be present and fit for duty. The reserve jurist receives a case-specific commission for absence, conflict or appeal. Protected cases require the senior appointment, or the named reserve when the senior officer has a recorded conflict. A deputy cannot hear a protected case. Signorial review records a referral from the Regent and does not grant power to decide the verdict.
+
+The allowlist named `AutomaticVerdictLawIds` controls duty-judge consideration of objective engine events, independently of the native automatic conviction setting. The current event forms are shoplifting with a recorded item, restaurant bill evasion and private property entry. Each also requires independent evidence and the notice period. An explicit admission may be considered with independent evidence for other laws. Unsupported event forms, disputed evidence, capital sentences and below-minimum overrides require further human review or remain unresolved until the evidence period ends. The normal punishment strategy supplies the least-severity result for a duty finding. The municipal bench does not impose a death sentence.
+
+### Duty bench and exhibits
+
+A qualified player deputy present in court gets one running minute to claim a ready matter. The staff judge resumes after an unanswered invitation. A judge who disconnects during a claim has up to two running minutes to return, within the original claim limit. Incapacity or loss of eligibility returns the file to the bench. None of these timers extends a custody deadline. Remand follows the received physical instance even if another body shares the identity.
+
+The service excludes the parties, witnesses, recorded investigators, direct interests in the article or exhibit, objectors and co-proprietors of a party's shop. Record other interests, including kinship, through the recusal procedure. A name alone is insufficient to infer a relationship.
+
+`AutomaticExhibitReserve` defaults to zero. A positive amount in base currency units enables standing orders for the associated court office's eligible equipment. The convicted owner must have admitted use and the charge must identify the actual article. After the finding becomes final, the duty judge can issue notice for a still-undecided exhibit after one running minute. The chief may consign after the full notice period. Existing restrictions on title, protected contents, pending reviews, objections and bids apply. Staff handle any disputed case or unsold lot. This setting never takes an item out of a person's inventory.
+
+### Using the docket
+
+- `municipal justice docket [crime id]` displays the cases available to the participant at the court desk.
+- `municipal justice answer <crime id> admit|acknowledge|dispute` files the defendant's answer in person.
+- `municipal justice testify <crime id> support|dispute <statement>` records one statement from an actual witness who still recalls the event. Supporting identification requires known identity.
+- `municipal justice claim <crime id>` reserves a case for an eligible judge in court. A claim expires after ten running minutes without renewal. `municipal justice reasons <crime id> <reason>` records grounds and renews the claim. Use the native `convict` or `acquit` command after claiming and recording reasons.
+- `municipal justice release <crime id>` relinquishes the claim. `municipal justice recuse <crime id> self <reason>` records a judge's conflict. The stationed court notary may record another judge's conflict by ID. Witnesses, accusers, victims and recorded investigators are excluded automatically. Relatives, business partners and parties with an interest in goods must disclose their conflicts for the record.
+- `municipal justice appeal <crime id> <reason>` stays a provisional finding. `municipal justice review <crime id> affirm|reverse <reason>` is available to a different qualified judge. The reserve waits one claim period before taking an appeal. If no independent review is available by the review deadline, the finding is withdrawn.
+- `municipal justice signoria <crime id> approve <reason>` records an authorised Regent's referral from the court or council rooms.
+- `municipal justice offer <crime id> defend|present` offers representation in court. The defendant, victim or accuser may accept the relevant offer with `municipal justice accept <crime id> defend|present`. Either party or the representative can use `withdraw` to end the arrangement. Offers expire after one claim period. Protected cases retain the senior bench’s presentation.
+- A representative must be free of case, bench and enforcement conflicts. Qualification requires the configured number of distinct court-practice days or an affirmative optional character prog. The NPC-led practice route supplies these days. A completed appearance credits the participating player through the municipal service register.
+
+Custody begins on native incarceration. Within fifteen running minutes a separate eligible officer must review the remand grounds and assign independent counsel. If they are unavailable, the prisoner is discharged on summons. Sixty running minutes is the maximum pretrial custody period. Discharge preserves the charge and bars another arrest on the same unchanged charges. A new charge can justify new custody. Bail remains available where the law permits it. A finding is provisional for four game days and an appeal has a further four game days for review. The evidence period is eight game days. Running seconds use persisted server uptime, while game days use the local financial reference clock.
+
+### Reports and oral complaints
+
+In a configured court, a reporter can also use the [documentary process](#documentary-proceedings) to submit commercial papers without claiming to be an eyewitness. When a reporter refers the complaint or supplies an extract, authorised investigators can inspect that file at the desk.
+
+Use `municipal justice incidents` to list incidents you personally witnessed and still recall. At a staffed public counter or court clerk, `municipal justice report <incident id> [statement]` records a witness report even when the incident is already known. The clerk refers the genuine witness report through the native legal authority. A statement in a receipt does not itself establish guilt.
+
+Anyone may give an ordinary oral complaint with `municipal justice complaint <statement>` at a staffed counter. Use `municipal justice complaints` to list your receipts and `municipal justice receipt <number>` to read one. The clerk requests particulars when the complaint cannot be linked to an incident. Use `municipal justice supplement <receipt> details <text>` to add information or `municipal justice supplement <receipt> <incident id>` to link an incident you witnessed. The clerk never creates a charge from free text alone. Receipts and statements are private to the reporter and the sitting bench. Public hearing and receipt emotes do not repeat statements or evidence.
+
+Docket and custody records persist through restart. A sentenced transfer is reconciled after the native sentence is recorded. Property orders remain held during an open hearing, provisional finding or appeal. Sale still requires a separate lawful forfeiture order and the usual notice and objection process. Acquittal follows the court's existing exhibit-return workflow.
+
+## Gaming fraud complaints
+
+A completed, observed act of deception in a funded managed game can generate a first-hand witness account when the game has an eligible manual fraud law configured. The account records the room, game time, visible act, and whether the witness recognised the player. A description alone does not establish identity. Counters, suspicion, interrupted attempts and irregular equipment do not establish a gaming fraud charge.
+
+A witness uses `report gaming fraud` to recall recent accounts and `report gaming fraud <number>` in the presence of an officer of the relevant authority to give one. Accounts may be reported for 30 running days. Local officers use `report gaming fraud statements [number]` to review delivered accounts. Delivery preserves the statement and does not create a charge.
+
+An officer may use `accuse <player> <fraud law> fraud <statement number> victim <person> [reason <corroboration>]`. Specify a different player who funded the same round. If the witness described a stranger, the officer must provide an explanation of how the player was identified. The officer retains discretion and must have the usual authority to accuse. The manual fraud law must apply to the accused and victim, including its legal classes and applicability prog. The crime must fall within the authority's enforcement zone and the law's active period. The stored round and funded seat receipts must agree with the account. Multiple witnesses to the same player's act in one round cannot produce duplicate charges.
+
+This process is separate from a complaint against the keeper for unlicensed gaming. It does not change the game's settlement or automatically award restitution. Ordinary manual fraud laws and documentary proceedings retain their existing rules.

@@ -93,6 +93,8 @@ public sealed class DownloadAndDocumentationEndpointTests
 		StringAssert.Contains(latest.Headers.CacheControl?.ToString(), "no-store");
 		var checksum = await client.GetStringAsync($"/downloads/terrainplanner/1.2.3/{artifact.FileName}.sha256");
 		StringAssert.Contains(checksum, sha);
+		Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync($"/downloads/terrainplanner/1.2.2/{artifact.FileName}")).StatusCode);
+		Assert.AreEqual(HttpStatusCode.NotFound, (await client.GetAsync($"/downloads/terrainplanner/1.2.2/{artifact.FileName}.sha256")).StatusCode);
 		var downloads = await client.GetStringAsync("/downloads");
 		StringAssert.Contains(downloads, "release-header");
 		StringAssert.Contains(downloads, "download-item");

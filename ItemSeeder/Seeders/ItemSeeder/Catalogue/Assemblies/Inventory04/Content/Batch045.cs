@@ -9,6 +9,7 @@ public static partial class Inventory04Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_logistics_retail_hospitality_0008_plain_basket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a803ce44bd5bdc7a77de051056b92a8c592b8f0af40ce0782520928688716cf"),
 		new("item", "industrialised_logistics_retail_hospitality_0014_reinforced_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "855b4ad8fd54d8505543af3de09eef0699b62ee62802a04ec2e2df564e9e6dbd"),
 		new("item", "industrialised_logistics_retail_hospitality_0027_compact_ticket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fdb4b46c878ee421f9864cab0742366b723314075c24f3b000cd6a05a770751"),
 		new("item", "industrialised_logistics_retail_hospitality_0032_heavy_duty_crate", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e8876eb05c1affdf5b6aff53ebea201dae655e836b7fa2d2b1cd0d17334ec4c"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "industrialised_office_school_mail_payment_0016_reinforced_envelope", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "33717fcf29b87f629ac81f26f9a93e86bc5f9eb9783e1f6e332e242ba10f18d2"),
 		new("item", "industrialised_office_school_mail_payment_0033_compact_pen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "06164112c2b8712d6be258458aa6daba96a4b5d0320a453cc57a1689109e48d2"),
 		new("item", "industrialised_office_school_mail_payment_0075_workshop_notebook", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "3b130dc5c33b57ed7daef3185b90ea75dd15e33441f24aeaa1a9f3cf6e3db7a7"),
-		new("item", "industrialised_office_school_mail_payment_0097_weatherproof_wastepaper", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "02028bf6dfe43cc74f0aaf0d4bc0f91a591606d49c427eff1eed891b8a7fcbc8"),
 	];
 }

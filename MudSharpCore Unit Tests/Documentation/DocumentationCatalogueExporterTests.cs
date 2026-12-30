@@ -2,6 +2,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Documentation.Export;
+using MudSharp.GameItems;
 using System;
 using System.IO;
 using System.Linq;
@@ -78,8 +79,23 @@ public sealed class DocumentationCatalogueExporterTests
 			Assert.IsNotEmpty(rows);
 			using var types = JsonDocument.Parse(File.ReadAllText(Path.Combine(data.FullName, "Item_Component_Types.json")));
 			var exported = types.RootElement.EnumerateArray().ToArray();
-			CollectionAssert.AreEquivalent(exported.Select(x => x.GetProperty("Component Type Name").GetString()).ToArray(),
-				rows.Select(row => row[0]).ToArray());
+			var registry = new GameItemComponentManager().RegistrationAuditEntries
+				.ToDictionary(x => x.CanonicalDatabaseType);
+			CollectionAssert.AreEquivalent(registry.Keys.ToArray(), rows.Select(row => row[0]).ToArray());
+			CollectionAssert.AreEquivalent(registry.Keys.ToArray(),
+				exported.Select(x => x.GetProperty("Component Type Name").GetString()).ToArray());
+			foreach (var component in exported)
+			{
+				var name = component.GetProperty("Component Type Name").GetString()!;
+				Assert.AreEqual(registry[name].PreventsManualLoad,
+					component.GetProperty("Prevents Manual Load").GetBoolean(), name);
+			}
+			foreach (var type in new[] { "Grave", "Ossuary" })
+			{
+				var fixture = rows.Single(row => row[0] == type);
+				Assert.AreEqual("Runtime", fixture[9]);
+				Assert.AreEqual("system-or-context-owned", fixture[11]);
+			}
 			foreach (var row in rows)
 			{
 				Assert.IsFalse(string.IsNullOrWhiteSpace(row[11]), row[0]);
@@ -90,7 +106,6 @@ public sealed class DocumentationCatalogueExporterTests
 			}
 			Assert.IsTrue(exported.Any(x => x.GetProperty("Prevents Manual Load").GetBoolean()));
 			Assert.IsTrue(exported.Any(x => !x.GetProperty("Prevents Manual Load").GetBoolean()));
-			Assert.IsTrue(exported.All(x => x.TryGetProperty("Prevents Manual Load", out _)));
 			Assert.AreEqual(0, IndustrialisedPrerequisiteAuditExporter.Run(temporary.FullName, true).Errors.Count);
 		}
 		finally { temporary.Delete(true); }

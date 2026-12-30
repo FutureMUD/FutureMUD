@@ -65,6 +65,10 @@ public class Help : BaseCommandModule
                 **Linking your MUD account**
                 Log into a character on this game. Run `/register account:YourAccount` or `!register YourAccount`, then accept the request in the MUD. Check `/account linkstatus` or `!account linkstatus`. If you linked before the verified-link upgrade, register again and accept in game.
 
+                Use `/events list` or **Open inbox** on a reminder. Select an event, read the question and press an option or **Write reply**. Review your response before selecting **Confirm**. For typed answers use `/events show` with the assignment ID, then submit the ID, prompt token and response with `/events answer`. Check the deadline before answering. If a prompt has changed, list and show the event again. The game records the outcome. You can continue in game with `events`.
+
+                Use `/events alerts` to view or change event notification preferences. Prefix commands also work, including `!events answer <id> <prompt> <text>` in a direct message. Use slash commands for private answers in servers. Private responses are never sent to a public channel.
+
                 **Getting staff access**
                 Expanded staff commands use the current rank of your verified MUD account. For example, `/justice status` requires JuniorAdmin, economy reports including `/economy search` require Admin, and `/npc overview` and `/storyteller overview` require SeniorAdmin. The game may restrict which Discord channels can invoke these commands.
 
@@ -72,7 +76,7 @@ public class Help : BaseCommandModule
                 """);
             await context.RespondAsync("""
                 **Finding commands**
-                Use the slash picker or type the prefix and a group name to see its subcommands. Available groups are `game`, `account`, `admin`, `justice`, `npc`, `storyteller`, `economy` and `hooks`. Prefix examples include `!game landmarks` and `!justice status page:2`. Put multi-word option values in double quotes. For example, `/economy search query:"character 42 before 200:Shop:1"` or `!economy search "character 42 before 200:Shop:1"` continues an economy receipt page with its exact cursor. When a command needs confirmation, click **Confirm** in the private reply.
+                Use the slash picker or type the prefix and a group name to see its subcommands. Available groups are `game`, `account`, `events`, `admin`, `justice`, `npc`, `storyteller`, `economy` and `hooks`. Prefix examples include `!game landmarks` and `!justice status page:2`. Put multi-word option values in double quotes. For example, `/economy search query:"character 42 before 200:Shop:1"` or `!economy search "character 42 before 200:Shop:1"` continues an economy receipt page with its exact cursor. When a command needs confirmation, click **Confirm** in the private reply.
 
                 **Other commands**
                 `help <helpfile>`, `playerhelp <helpfile>`, `proghelp [topic]`, `who`, `stats`, `status`, `love`, `thanks`

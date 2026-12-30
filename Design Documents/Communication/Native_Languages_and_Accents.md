@@ -32,6 +32,8 @@ Simple NPC templates require explicit overrides to be known languages. Variable 
 
 ## Who understands speech
 
+For ordinary speech a bystander hears the sound at their actual distance from the speaker. For relayed speech the relay is the local sound source. The addressed listener uses intimate proximity. The hearing gate, the room's audio profile and the listening check use the same source. Language comprehension still uses the original speaker and accent. This lets a bystander miss a quiet aside even when the recipient hears it clearly.
+
 Live speech and quoted speech in player emotes use the selected spoken language, including accentless languages. For ordinary recipients, hearing gates comprehension, including magical comprehension effects. A listener without language perception receives a brief description of speech they cannot understand.
 
 An explicit null observer requests a complete rendering, as used by room echoes. Structured recordings and relays capture the original utterance and its language data. Playback applies the current listener's comprehension.

@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MudSharp.Database;
 using MudSharp.GameItems.Interfaces;
+using MudSharp.GameItems.Prototypes;
 using MudSharp.Health;
 using MudSharp.Models;
 using MudSharp.RPG.Checks;
@@ -202,6 +203,83 @@ public class UsefulSeederItemPackageTests
 		context.SaveChanges();
 	}
 
+	[TestMethod]
+	public void RepairKits_UseTheConfiguredTradeAcrossGradesAndNeverFallBackToAnAttribute()
+	{
+		using var context = BuildContext();
+		SeedGeneralPrerequisites(context);
+		new CoreDataSeeder().SeedTagsForTesting(context);
+		var attribute = CreateSkill(1, "Physique");
+		attribute.Type = (int)TraitType.Attribute;
+		context.TraitDefinitions.AddRange(attribute, CreateSkill(41, "Textilecraft"), CreateSkill(42, "Hideworking"),
+			CreateSkill(43, "Metalcraft"), CreateSkill(44, "Bowyer"), CreateSkill(45, "Ropemaker"),
+			CreateSkill(46, "Salvage"));
+		context.SaveChanges();
+
+		new UsefulSeeder().SeedRepairKitsForTesting(context);
+		var checks = context.GameItemComponentProtos.AsEnumerable()
+			.Where(x => x.Type == "RepairKit")
+			.ToDictionary(x => x.Name, x => (long)XElement.Parse(x.Definition).Element("CheckTrait")!);
+		foreach (var suffix in new[] { "", "_Good", "_Poor" })
+		{
+			Assert.AreEqual(41L, checks["Repair_Cloth" + suffix]);
+			Assert.AreEqual(42L, checks["Repair_Leather" + suffix]);
+			Assert.AreEqual(43L, checks["Repair_Metal_Tool" + suffix]);
+			Assert.AreEqual(44L, checks["Repair_Composite_Bow" + suffix]);
+			Assert.AreEqual(45L, checks["Repair_Cordage" + suffix]);
+			Assert.AreEqual(46L, checks["Repair_Ceramic" + suffix]);
+		}
+
+		Assert.IsFalse(checks.Values.Contains(attribute.Id));
+	}
+
+	[TestMethod]
+	public void RepairKits_WithoutATradeOrGeneralRepairSkillLeaveTheCheckUnsetUntilRerun()
+	{
+		using var context = BuildContext();
+		SeedGeneralPrerequisites(context);
+		new CoreDataSeeder().SeedTagsForTesting(context);
+		var attribute = CreateSkill(1, "Crafting");
+		attribute.Type = (int)TraitType.Attribute;
+		context.TraitDefinitions.AddRange(attribute, CreateSkill(2, "Listen"));
+		context.SaveChanges();
+
+		var seeder = new UsefulSeeder();
+		seeder.SeedRepairKitsForTesting(context);
+		var kit = context.GameItemComponentProtos.Single(x => x.Name == "Repair_Metal_Tool");
+		var originalId = kit.Id;
+		Assert.AreEqual(0L, (long)XElement.Parse(kit.Definition).Element("CheckTrait")!);
+
+		context.TraitDefinitions.Add(CreateSkill(3, "Metalcraft"));
+		context.SaveChanges();
+		seeder.SeedRepairKitsForTesting(context);
+		var resolved = context.GameItemComponentProtos.Single(x => x.Name == "Repair_Metal_Tool");
+		Assert.AreEqual(originalId, resolved.Id);
+		Assert.AreEqual(3L, (long)XElement.Parse(resolved.Definition).Element("CheckTrait")!);
+	}
+
+	[TestMethod]
+	public void RepairKits_KeepLegacyNamesAndPreferDedicatedLeatherSkill()
+	{
+		using var context = BuildContext();
+		SeedGeneralPrerequisites(context);
+		SeedRepairKitPrerequisites(context);
+		var seeder = new UsefulSeeder();
+		long SkillFor(string kit) => (long)XElement.Parse(context.GameItemComponentProtos
+			.Single(x => x.Name == kit).Definition).Element("CheckTrait")!;
+
+		seeder.SeedRepairKitsForTesting(context);
+		Assert.AreEqual(101L, SkillFor("Repair_Leather"));
+		Assert.AreEqual(104L, SkillFor("Repair_Metal_Tool"));
+		Assert.AreEqual(114L, SkillFor("Repair_Composite_Bow"));
+
+		context.TraitDefinitions.Add(CreateSkill(121, "Leathermaking"));
+		context.SaveChanges();
+		seeder.SeedRepairKitsForTesting(context);
+		Assert.AreEqual(121L, SkillFor("Repair_Leather"));
+		Assert.AreEqual(101L, SkillFor("Repair_Cloth"));
+	}
+
     [TestMethod]
     public void RepairKitRerun_PreservesCustomTagReferencesInsteadOfRebindingByLeaf()
     {
@@ -219,6 +297,116 @@ public class UsefulSeederItemPackageTests
         seeder.SeedRepairKitsForTesting(context);
         Assert.AreEqual(xml.ToString(), kit.Definition);
     }
+
+	[TestMethod]
+	public void SeedDice_EveryWeightAddressesOneFaceAndNumericDiceRollTheirWholeRange()
+	{
+		using var context = BuildContext();
+		SeedGeneralPrerequisites(context);
+		SeedMarketCategories(context);
+		new CoreDataSeeder().SeedTagsForTesting(context);
+		new UsefulSeeder().SeedAntiquityComponentGapCoverageForTesting(context);
+		var dice = context.GameItemComponentProtos.Where(x => x.Type == "Dice").ToList();
+		Assert.IsTrue(dice.Any(x => x.Name == "Dice_d20"), "The previous d20 combined two faces into one CDATA node.");
+		foreach (var die in dice)
+		{
+			var definition = XElement.Parse(die.Definition);
+			var faces = definition.Element("Faces")!.Elements().Select(x => x.Value).ToArray();
+			var weights = definition.Element("Weights")!.Elements().ToArray();
+			CollectionAssert.AreEquivalent(Enumerable.Range(0, faces.Length).ToArray(),
+				weights.Select(x => (int)x.Element("Face")!).ToArray(), die.Name);
+			if (die.Name.StartsWith("Dice_d", StringComparison.Ordinal) &&
+			    int.TryParse(die.Name[6..], out var sides) && sides > 0)
+			{
+				CollectionAssert.AreEqual(Enumerable.Range(1, sides).ToArray(), faces.Select(int.Parse).ToArray(), die.Name);
+			}
+		}
+	}
+
+	[TestMethod]
+	public void TableGameRerun_MatchesRulesToRealEquipmentAndPreservesBuilderEdits()
+	{
+		using var context = BuildContext();
+		SeedGeneralPrerequisites(context);
+		SeedMarketCategories(context);
+		new CoreDataSeeder().SeedTagsForTesting(context);
+		var seeder = new UsefulSeeder();
+		seeder.SeedAntiquityComponentGapCoverageForTesting(context);
+		var rows = context.GameItemComponentProtos.Where(x => x.Type == "PlayingCardPack").ToList();
+		Assert.IsTrue(rows.Count > 0);
+		foreach (var row in rows)
+		{
+			var pattern = PlayingCardPattern.FromXml(XElement.Parse(row.Definition));
+			Assert.IsTrue(pattern.IsValid, row.Name);
+			Assert.IsTrue(pattern.Faces.Select(x => x.Suit).Distinct().Skip(1).Any());
+		}
+
+		var custom = rows[0];
+		var edited = PlayingCardPattern.FromXml(XElement.Parse(custom.Definition)) with { Back = "black vines" };
+		custom.Definition = edited.ToXml().ToString();
+		var games = context.GameItemComponentProtos.Where(x => x.Type == "GameRules").ToList();
+		TableGameRules Rules(string name) => TableGameRules.FromXml(XElement.Parse(
+			games.Single(g => g.Name == "GameRules_" + name).Definition));
+		foreach (var baseline in new[] { "LastCup", "Flusso", "Zara" })
+			Assert.AreEqual(GameHandling.Protected, Rules(baseline).Handling);
+		foreach (var lesson in new[] { "WatchingTheLastCup", "WatchingFlusso" })
+		{
+			Assert.IsTrue(Rules(lesson).Demonstration);
+			Assert.AreEqual(GameTrick.Glimpse, Rules(lesson).Opportunities.Tricks);
+		}
+		Assert.AreEqual(GameHandling.Observed, Rules("ObservedFlusso").Handling);
+		Assert.AreEqual(GameHandling.Cards, Rules("HandledFlusso").Handling.Tricks);
+		Assert.IsTrue(Rules("GuestCastZara").Handling.Cast);
+		Assert.IsTrue(Rules("UnverifiedZara").Handling.Loaded);
+		Assert.AreEqual(GameTrick.None, Rules("UnverifiedZara").Handling.Tricks);
+		var weighted = XElement.Parse(context.GameItemComponentProtos.Single(c => c.Name == "Dice_WeightedTriple_d6").Definition);
+		Assert.AreEqual(3, (int)weighted.Attribute("DicePerItem")!);
+		Assert.AreEqual(2, weighted.Element("Weights")!.Elements().Select(w => (double)w.Element("Probability")!).Distinct().Count());
+		var firstLight = context.GameItemComponentProtos.First(x => x.Type == "Torch");
+		Assert.IsTrue(rows.Concat(games).All(x => x.Id < firstLight.Id),
+			"The next section must allocate fresh IDs after the packs and game rules.");
+		var printings = rows.Select(r => PlayingCardPattern.FromXml(XElement.Parse(r.Definition))).ToList();
+		var dice = context.GameItemComponentProtos.Where(x => x.Type == "Dice").ToList()
+			.Select(d => XElement.Parse(d.Definition)).ToList();
+		foreach (var row in games)
+		{
+			var rules = TableGameRules.FromXml(XElement.Parse(row.Definition));
+			Assert.IsNull(rules.Error, row.Name);
+			if (rules.UsesDice)
+			{
+				var faces = Enumerable.Range(1, rules.Sides).Select(i => i.ToString()).Order().ToList();
+				Assert.IsTrue(dice.Any(d =>
+				{
+					var weights = d.Element("Weights")!.Elements().Select(w => (double)w.Element("Probability")!).ToList();
+					return ((int?)d.Attribute("DicePerItem") ?? 1) == rules.Dice &&
+					       d.Element("Faces")!.Elements().Select(f => f.Value).Order().SequenceEqual(faces) &&
+					       weights.Count == rules.Sides && weights[0] > 0 && weights.All(w => w == weights[0]);
+				}), row.Name);
+				continue;
+			}
+
+			var expected = rules.Suits.SelectMany(s => rules.Ranks.Select(r => new PlayingCardFace(r.Name, s))).ToHashSet();
+			Assert.IsTrue(printings.Any(p => p.Faces.Count == expected.Count && expected.SetEquals(p.Faces)), row.Name);
+		}
+
+		var changed = games.Single(x => x.Name == "GameRules_HandledFlusso");
+		var variant = TableGameRules.FromXml(XElement.Parse(changed.Definition)) with
+		{
+			Title = "River Watch", Seconds = 47, Handling = GameHandling.Observed
+		};
+		changed.Definition = variant.ToXml().ToString();
+		context.SaveChanges();
+		seeder.SeedAntiquityComponentGapCoverageForTesting(context);
+		context.ChangeTracker.Clear();
+		var kept = context.GameItemComponentProtos.Single(x => x.Name == custom.Name);
+		Assert.AreEqual(custom.Id, kept.Id);
+		Assert.AreEqual("black vines", PlayingCardPattern.FromXml(XElement.Parse(kept.Definition)).Back);
+		CollectionAssert.AreEquivalent(rows.Select(r => r.Id).ToArray(),
+			context.GameItemComponentProtos.Where(x => x.Type == "PlayingCardPack").Select(r => r.Id).ToArray());
+		CollectionAssert.AreEquivalent(games.Select(g => g.Id).ToArray(),
+			context.GameItemComponentProtos.Where(x => x.Type == "GameRules").Select(g => g.Id).ToArray());
+		Assert.AreEqual(changed.Definition, context.GameItemComponentProtos.Single(x => x.Id == changed.Id).Definition);
+	}
 
     [TestMethod]
     public void IncenseRerun_PreservesForeignPathFuelReference()

@@ -15,6 +15,8 @@ This is intentionally narrower than a full engine-wide event encyclopedia. The c
 
 ## Primary Contracts
 
+The employee receives `CharacterStartedJob` (168) once when an ongoing job begins. The arguments are the employee, the numeric listing ID and the numeric active job ID. The listing identifies the post across hires. The active job identifies one engagement. By the time the hook runs, the character holds the job and any associated clan position. A hook can record a hire or consume an offer. Its result cannot veto the hire. Loading an existing job, browsing, refusing and failing an application leave the hook untouched.
+
 `CharacterEscapedCombat` (event ID 167) fires on the escaping character after an actual exit traversal initiated by native combat flight. Parameters are actor, original room, and a character collection: characters visible at departure that still occupy the original room when entry completes. Bystanders can be included. The transient observer listens for the location change, because ordinary movers emit `OnMoved` before destination entry. Failed or cancelled moves, merely breaking melee, and retreat within the same route room do not fire it. Death/logout/deletion and movement cancellation release the observer; hooks cannot replay it on later movement. This notification does not determine combat pursuit or whether a character may cross an exit.
 
 `CharacterBeginsLandMagicGatheringWitness` (appended event ID 156) is an accepted-start notification, not an input interceptor. The payload order is actor, perceivable witness, captured location, magic capability, method-key text, requested amount, operation-ID text. It fires only for accepted Land magic gathering, and witness return values do not consume the command. Previews, refusals, other magic-gathering methods and foraging are excluded; see [magic gathering](../Magic/Magic_Gathering.md).
@@ -73,6 +75,8 @@ Many engine objects implement this surface, including perceivables and NPCs. AI 
 For AI, `HandlesEvent` is an operational subscription hint, not just a convenience method. `NPC.SetupEventSubscriptions()` uses the NPC's combined `HandlesEvent` result, including installed hooks and attached AIs. A hook-only NPC therefore resumes its periodic callbacks after reload or AI changes. Primary, secondary and scripted NPC instances release all four periodic subscriptions on inactivity/quit, regardless of which AI or hook originally requested them. Repeated setup removes then adds each requested delegate, preventing duplicates; dead/stasis instances remain unsubscribed.
 
 That is why overly broad `HandlesEvent` implementations are undesirable.
+
+[GamePlayer](../../MudSharpCore/NPC/AI/GamePlayerAI.cs) uses `CharacterEnterRoomFinishWitness` for optional free invitations. `NPCOnGameLoadFinished` and `MinuteTick` retry unpaid claims for an active regular, including one away from the original table. The table's own heartbeat handles pending invitations and delayed decisions. The NPC needs no per-second event subscription.
 
 ## Hook Contracts
 ### `IHook`
@@ -216,7 +220,7 @@ FutureProg also provides `emitnoise(source, volume, type, echo)`. The source mus
 
 For receiver-side mechanics, `emitnoise(source, volume, propagation, mode, type, echo)` uses an explicit finite propagation budget with either `topological` or coordinate-aware route costs. Each eligible character reached through the cheapest valid route receives `CharacterNoiseReceived` once with `(listener, origin, source, received volume, proximity, type, initial direction, echo)`; the direction identifies the listener's first step toward the source, including the local longitudinal direction when the listener is inside a RouteCell. Reception means the sound reached the listener's exact spatial location, not that they noticed it. A receiver prog calls `canhearnoise(listener, source, received volume, proximity)` to apply the shared native hearing-profile and listen-check rules. This structured path remains separate from player-facing `AudioOutput` presentation.
 
-The intent is to support content-authored reactions through hooks and progs. A game can, for example, attach a `NoiseEmitted` hook to cells and use its prog to make zombies investigate the source or to update a zone-wide noise register. Those policies remain game content rather than engine behavior. Hook dispatch suppresses re-entry of the same installed hook on the same target within one synchronous dispatch chain, so a `NoiseEmitted` handler can safely call `emitnoise`: the nested sound still propagates, other hooks can react, and the same hook can still run on a different target, but the active hook does not recurse on its original target.
+The intent is to support content-authored reactions through hooks and progs. A game can, for example, attach a `NoiseEmitted` hook to cells and use its prog to make zombies investigate the source or to update a zone-wide noise register. The optional [Hollow AI](./NPC_AI_and_Group_AI_Runtime.md#hollow-ai) also consumes structured noise and existing speech and alert witness events. For legacy audio echoes, the engine delivers sound directly to attached Hollow AIs without generating additional hook events. Other reactions remain configurable through hooks and progs. Hook dispatch suppresses re-entry of the same installed hook on the same target within one synchronous dispatch chain, so a `NoiseEmitted` handler can safely call `emitnoise`: the nested sound still propagates, other hooks can react, and the same hook can still run on a different target, but the active hook does not recurse on its original target.
 
 ### Hook Dispatch
 Hooks are installed on event-capable perceivables. When those perceivables process an event, installed hooks of the matching type are eligible to run.
@@ -405,6 +409,8 @@ Frequently used movement events include:
 - `CharacterCannotMove`
 
 These drive wanderers, trackers, herds, doorguards, and greeting/farewell logic.
+
+On movement registration and resolution, the room takes a snapshot of the eligible witnesses for each mover before it calls the first witness. If a handler leaves or brings someone in, the remaining original witnesses still receive the event. The newcomer waits for the next event. The mover's external items are captured separately when their turn begins, so removing equipment during a callback cannot interrupt that pass.
 
 ### Item Interaction
 Useful item interaction events include:

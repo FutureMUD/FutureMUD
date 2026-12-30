@@ -6,11 +6,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using TraitType = MudSharp.Body.Traits.TraitType;
 
 namespace DatabaseSeeder.Seeders;
 
 internal partial class SkillPackageSeeder : SkillSeederBase, ISeederAnswerNormalizer
 {
+	private const string ArmourUseHelp =
+		"Your $0 skill helps worn armour resist penetrating attacks. Exertion under a load can give you practice. " +
+		"Your carrying capacity and the stamina cost of movement depend on your game's encumbrance rules.";
+
     private static readonly string[] SharedSkillSeederMarkers =
     [
         "Skill Check",
@@ -154,7 +159,7 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
                 @"The $0 skill covers your ability to endure punishment and bounce back, especially things that could stun or disorient you."),
             new SkillDetails("Carrying", "Armour Use", "Athletic", "min(99,3*str + 2*con)", "General", "General", true,
                 1.0,
-                @"The $0 skill covers your ability to move around while carrying heavy loads, such as a full set of armour, gear, or similar. The higher this skill, the less stamina you will use when moving while encumbered and the higher your encumbrance limits."),
+                ArmourUseHelp),
             new SkillDetails("Riding", "Ride", "Athletic", "min(99,3*agi + 2*con)", "General", "General", true,
                 1.0,
                 @"The $0 skill covers your ability to handle and ride animal mounts."),
@@ -174,7 +179,7 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
                 @"The $0 skill covers a broad range of athletic activities such as climbing, swimming, running and flying (if your race can do any of those). Generally speaking higher values will make you more successful, faster and use less stamina when doing these things."),
             new SkillDetails("Carrying", "Armour Use", "Athletic", "min(99,3*str + 2*con)", "General", "General", true,
                 1.0,
-                @"The $0 skill covers your ability to move around while carrying heavy loads, such as a full set of armour, gear, or similar. The higher this skill, the less stamina you will use when moving while encumbered and the higher your encumbrance limits.")
+                ArmourUseHelp)
         };
 
     private IEnumerable<SkillDetails> PerceptionSkills =>
@@ -561,6 +566,7 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
             { "veterancy", veterancy }
         };
         IReadOnlyDictionary<string, TraitDefinition> skills = SeedSkills(context, questionAnswers, decorators, generalImprover);
+		BindWritingSkills(context, skills);
         SeedAdminLanguage(context, questionAnswers, decorators, languageImprover);
         SeedChecks(context, questionAnswers, templates, skills);
 		NPCSkillPackageSeedResult packageResult =
@@ -569,6 +575,25 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
 			? "Installed or refreshed the Universal Common NPC skill package."
 			: string.Empty;
     }
+
+	internal static void BindWritingSkills(FuturemudDatabaseContext context, IReadOnlyDictionary<string, TraitDefinition> skills)
+	{
+		foreach (var name in new[] { "Literacy", "Handwriting" })
+		{
+			var key = $"{name}SkillId";
+			var setting = context.StaticConfigurations.FirstOrDefault(x => x.SettingName == key);
+			if (setting is null)
+			{
+				setting = new StaticConfiguration { SettingName = key, Definition = "0" };
+				context.StaticConfigurations.Add(setting);
+			}
+
+			if (setting.Definition == "0")
+			{
+				setting.Definition = skills[name].Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+			}
+		}
+	}
 
     internal void SeedChecks(FuturemudDatabaseContext context, IReadOnlyDictionary<string, string> questionAnswers,
         IReadOnlyDictionary<string, CheckTemplate> templates, IReadOnlyDictionary<string, TraitDefinition> skills)
@@ -805,6 +830,13 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
                     AddCheck(check, new TraitExpression { Expression = "variable" },
                         templates["Skill Check No Improvement"].Id, Difficulty.Automatic);
                     continue;
+				case CheckType.CommercialAppraisalCheck:
+					if (!context.Checks.Any(x => x.Type == (int)check))
+						AddCheck(check, new TraitExpression { Expression = CommercialAppraisalDefaults.Formula },
+							templates["Skill Check"].Id, Difficulty.Impossible);
+					continue;
+				case CheckType.CommercialExamination:
+				case CheckType.CommercialFalsification:
 				case CheckType.HaggleCheck:
 					AddCheck(check, new TraitExpression { Expression = "variable" },
 						templates["Skill Check"].Id, Difficulty.Impossible);
@@ -1186,7 +1218,10 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
                         templates["Skill Check"].Id, Difficulty.Impossible);
                     continue;
                 case CheckType.AvoidFallDueToWind:
-                    AddCheck(check, new TraitExpression { Expression = $"climb:{climbTrait.Id}+5" },
+					var footing = climbTrait.Id == balancingTrait.Id
+						? $"climb:{climbTrait.Id}+5"
+						: $"max(climb:{climbTrait.Id},balance:{balancingTrait.Id})+5";
+                    AddCheck(check, new TraitExpression { Expression = footing },
                         templates["Skill Check"].Id, Difficulty.Impossible);
                     continue;
                 case CheckType.SwimStayAfloatCheck:
@@ -1685,15 +1720,21 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
 		var traits = existingTraits.ToList();
 		var preferredName = useGerund ? details.GerundName : details.ImperativeName;
 		var preferred = traits.FirstOrDefault(x => x.Name.Equals(preferredName, StringComparison.OrdinalIgnoreCase));
-		if (preferred is null || preferred.Type == 0)
+		if (preferred?.Type == (int)TraitType.Skill)
 		{
-			return preferredName;
+			return preferred.Name;
 		}
 
 		var alternateName = useGerund ? details.ImperativeName : details.GerundName;
 		var alternate = traits.FirstOrDefault(x => x.Name.Equals(alternateName, StringComparison.OrdinalIgnoreCase));
+		if (alternate?.Type == (int)TraitType.Skill)
+		{
+			return alternate.Name;
+		}
+
+		if (preferred is null) return preferredName;
 		if (!alternateName.Equals(preferredName, StringComparison.OrdinalIgnoreCase) &&
-		    (alternate is null || alternate.Type == 0))
+		    alternate is null)
 		{
 			return alternateName;
 		}

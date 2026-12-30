@@ -530,8 +530,8 @@ public static class CombatForcedMovementUtilities
 		}
 
 		var canMove = mover.CanMove(exit, flags);
-		if (!canMove.Result &&
-		    !CanIgnoreGrappleMovementBlock(actor, mover, victim, canMove))
+		if (!canMove.Result && (canMove.DenyingRoomPolicy is not null ||
+		    !CanIgnoreGrappleMovementBlock(actor, mover, victim, canMove)))
 		{
 			why = canMove.ErrorMessage;
 			return false;

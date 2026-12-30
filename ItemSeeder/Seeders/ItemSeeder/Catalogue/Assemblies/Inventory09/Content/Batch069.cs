@@ -9,6 +9,7 @@ public static partial class Inventory09Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrWhyKEtrTex12TTai-530", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f7a94d177c78ea2f78070adf767a487360e9f0fbfc610ac638f3a3c848c2214"),
 		new("prog", "CrWhyKHelTex4TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0657ad0d417a9ac8db94348a5be4d494276e3507a8bbdd544966d2550bb6f47"),
 		new("prog", "CrWhyKHelTex4TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9bbe99f260fb0d98f67bde6965b17587ae59991c634746affc7d4f09d8bfcc70"),
 		new("prog", "CrWhyKHouMet81TBla-430", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2042588d7aad31a11065f4f74c4e35a6076a82f8c1c5cc57a84a4b44f5be244"),
@@ -48,6 +49,5 @@ public static partial class Inventory09Stock
 		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Fruit", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "08d761e4d0cc2a9446da4d983fe1882fea1a60222722ce44c305fb00adbb7542"),
 		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Condiment", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "02a171c7c344bb447f9b698a4b3c2369ddb15b2d0c0666f1d4995e67df2cff09"),
 		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Dairy", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "849a5226a43c2ede197f3581cc3b3257a948dc75350d0c085aadefbb3536cdd6"),
-		new("tag", "Food and Drink / Prepared Foods / Pre-Industrial Catalogue / Family / Stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "43dc33764d651893c98bd714ceb4c191d4c44ccc7b312833f3bb776558e54fe0"),
 	];
 }

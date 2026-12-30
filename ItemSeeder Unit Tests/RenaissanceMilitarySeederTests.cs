@@ -48,6 +48,15 @@ public class RenaissanceMilitarySeederTests
 		context.SaveChanges();
 		var items = context.GameItemProtos.Select(x => x.Id).OrderBy(x => x).ToArray();
 		var outfits = context.OutfitTemplates.Select(x => x.Id).OrderBy(x => x).ToArray();
+		foreach (var tool in new[] { "Cranequin", "Windlass" })
+		{
+			var tag = context.Tags.Single(x => x.Name == "Functions / Military Equipment / Crossbow Spanning Tools / " + tool);
+			var item = context.GameItemProtos.AsEnumerable()
+				.Single(x => x.GameItemProtosTags.Any(t => t.TagId == tag.Id));
+			Assert.IsTrue(item.GameItemProtosGameItemComponentProtos.Any(c => c.GameItemComponent.Name == "Holdable"));
+			Assert.IsTrue(item.ShortDescription.Contains(tool, StringComparison.OrdinalIgnoreCase));
+		}
+
 		Assert.IsTrue(items.Length > 0);
 		Assert.IsTrue(outfits.Length > 0);
 		seeder.SeedRenaissanceMilitaryForTesting(context);

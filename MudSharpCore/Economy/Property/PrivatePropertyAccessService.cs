@@ -83,6 +83,12 @@ public static class PrivatePropertyAccessService
 			return Allowed(property, PrivatePropertyAccessReason.Tenant, "The character is a declared tenant.");
 		}
 
+		if (FacilitySecurity.HasAccessIfLoaded(property.Id, room, actor))
+		{
+			return Allowed(property, PrivatePropertyAccessReason.FacilityAccess,
+				"The operating tenant has granted limited access to this room.");
+		}
+
 		if (property.HotelRoomForRoom(room)?.ActiveRental?.Guest == actor)
 		{
 			return Allowed(property, PrivatePropertyAccessReason.HotelGuest,

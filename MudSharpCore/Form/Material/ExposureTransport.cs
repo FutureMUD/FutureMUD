@@ -24,6 +24,7 @@ public sealed class ExposureDeliveryScope : IDisposable
 	private readonly double _volume;
 	private readonly bool _refresh;
 	private readonly HashSet<IGameItem> _activeItems = new(ReferenceEqualityComparer.Instance);
+	private Dictionary<(IBody Body, long Liquid), double>? _contacts;
 	private double _entryWork = 1.0;
 	private sealed class ExitScope(Action exit) : IDisposable { public void Dispose() => exit(); }
 	public static IDisposable? EnterItem(IGameItem item)
@@ -43,7 +44,29 @@ public sealed class ExposureDeliveryScope : IDisposable
 		_volume = volume; _refresh = refresh; _sourceVessel = sourceVessel;
 		if (_current is null) { _current = this; _owns = true; }
 	}
-	public void Dispose() { if (_owns) _current = null; }
+	internal static void Skin(IBody body, LiquidMixture portion)
+	{
+		if (_current is not { } scope || body.Gameworld.Influences is not { } service) return;
+		foreach (var instance in portion.Instances)
+		{
+			if (!service.ReactsToLiquid(instance.Liquid.Id)) continue;
+			var key = (body, instance.Liquid.Id);
+			scope._contacts ??= [];
+			scope._contacts[key] = scope._contacts.GetValueOrDefault(key) + instance.Amount;
+		}
+	}
+
+	public void Dispose()
+	{
+		if (!_owns) return;
+		_current = null;
+		if (_contacts is null) return;
+		foreach (var ((body, liquid), amount) in _contacts)
+		{
+			if (body.Actor is { } actor && ReferenceEquals(actor.Body, body))
+				body.Gameworld.Influences?.LiquidContact(actor, liquid, Math.Min(amount, _volume));
+		}
+	}
 }
 
 public static class ExposureTransport
@@ -157,6 +180,7 @@ public static class ExposureTransport
 			}
 			if (local.IsEmpty) continue;
 			var state = ((ILocalisedSurfaceLiquidState)body.SurfaceLiquidState).ForPart(part);
+			if (remains is null) ExposureDeliveryScope.Skin(body, local);
 			var capacity = body.LiquidAbsorbtionAmountsForBodyparts(new[] { part }).Coating;
 			Contact((IPerceivable?)remains ?? body, local, new((IPerceivable?)remains ?? body, part, body.GetMaterial(part), BodyArea(body, part), capacity), share);
 			Clean(body, state, local);

@@ -33,6 +33,72 @@ public class LanguageAudienceTests
 	private const string Words = "Meet at the eastern gate.";
 
 	[TestMethod]
+	[DataRow("Old Tongue", true, true)]
+	[DataRow("42", true, true)]
+	[DataRow("old tongue", true, false)]
+	[DataRow("Old Tongue", false, false)]
+	[DataRow("Old", true, true)]
+	public void PreferredSpeech_ResolvesEachQuoteWithoutChangingSpeak(string requested, bool learned, bool usable)
+	{
+		var common = Languages().Spoken.Object;
+		var local = Mock.Of<IAccent>(x => x.Language == common);
+		var old = Languages().Spoken;
+		old.SetupGet(x => x.Id).Returns(42);
+		old.SetupGet(x => x.Name).Returns("Old Tongue");
+		var first = Mock.Of<IAccent>(x => x.Language == old.Object);
+		var preferred = Mock.Of<IAccent>(x => x.Language == old.Object);
+		old.SetupGet(x => x.Accents).Returns([first, preferred]);
+		var speaker = new Mock<ICharacter>();
+		speaker.SetupGet(x => x.CurrentLanguage).Returns(common);
+		speaker.SetupGet(x => x.CurrentAccent).Returns(local);
+		speaker.SetupGet(x => x.Languages).Returns(learned ? [common, old.Object] : [common]);
+		speaker.SetupGet(x => x.Accents).Returns(usable ? [local, first, preferred] : [local]);
+		speaker.Setup(x => x.PreferredAccent(old.Object)).Returns(preferred);
+		var check = LanguageCheck();
+		speaker.Setup(x => x.Gameworld.GetCheck(CheckType.SpokenLanguageSpeakCheck)).Returns(check.Object);
+		var template = $"@ call|calls [lang={requested}]\"{Words}\" and add|adds \"Before sunset.\"";
+		var emote = new PlayerEmote(template, speaker.Object);
+		Assert.IsTrue(emote.Valid, emote.ErrorMessage);
+		var speech = emote.LanguageTokens.Select(x => (EmoteSpokenLanguageInfo)x.LanguageInfo).ToList();
+		Assert.HasCount(2, speech);
+		var useOld = learned && usable && requested != "Old";
+		Assert.AreSame(useOld ? old.Object : common, speech[0].Language);
+		Assert.AreSame(useOld ? preferred : local, speech[0].Accent);
+		Assert.IsTrue(speech[0].ShowLanguage);
+		Assert.AreSame(common, speech[1].Language);
+		Assert.AreSame(local, speech[1].Accent);
+		Assert.IsFalse(speech[1].ShowLanguage);
+		var canonical = emote.ParseFor(null).RawText();
+		StringAssert.Contains(canonical, $"in {(useOld ? "Old Tongue" : "Common")}, \"{Words}\"");
+		Assert.IsFalse(canonical.Contains("[lang=", StringComparison.OrdinalIgnoreCase));
+		var fixedSpeech = new FixedLanguageEmote(template, speaker.Object, common, local);
+		Assert.IsTrue(fixedSpeech.LanguageTokens.All(x => x.LanguageInfo.Language == common));
+		Assert.IsFalse(speaker.Invocations.Any(x => x.Method.Name is "set_CurrentLanguage" or "set_CurrentAccent" or
+			"SetPreferredAccent" or "LearnAccent" or "LearnLanguage"));
+	}
+
+	[TestMethod]
+	public void PreferredSpeech_RespectsLanguageRestrictionsAndNeverLeaksUnvoicedWords()
+	{
+		var speaker = new Mock<ICharacter>();
+		var template = $"@ call|calls [lang=Common]\"{Words}\"";
+		var voiceless = new Emote(template, speaker.Object);
+		Assert.IsEmpty(voiceless.LanguageTokens);
+		Assert.IsFalse(voiceless.ParseFor(null).RawText().Contains(Words, StringComparison.Ordinal));
+		var common = Languages().Spoken.Object;
+		speaker.SetupGet(x => x.Languages).Returns([common]);
+		var rejected = new Emote(template, speaker.Object, PermitLanguageOptions.LanguageIsError);
+		Assert.IsFalse(rejected.Valid);
+		var muffled = new Emote(template, speaker.Object, PermitLanguageOptions.LanguageIsMuffling);
+		Assert.IsTrue(muffled.Valid, muffled.ErrorMessage);
+		var observer = new Mock<IPerceiver>();
+		observer.Setup(x => x.CanHear(speaker.Object)).Returns(true);
+		Assert.IsFalse(muffled.ParseFor(observer.Object).RawText().Contains(Words, StringComparison.Ordinal));
+		Assert.AreEqual(PermitLanguageOptions.LanguageIsMuffling, muffled.LanguageTokens.Single().PermitLanguageOptions);
+		speaker.Verify(x => x.Gameworld.GetCheck(CheckType.SpokenLanguageSpeakCheck), Times.Never);
+	}
+
+	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
 	public void LanguageOutputs_DistinguishNullObserverFromARealObserverWithoutLanguage(bool signed)

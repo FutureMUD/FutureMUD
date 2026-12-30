@@ -35,6 +35,7 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_headwear_pinned_riding_hood", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bd154438fd46508780d87d34944163655e250ca7b3c2432b6cb94fb2564da45"),
 		new("item", "earlymodern_headwear_squaretop_riding_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "138bd18d5f8ed4158dc490fd63d2738b4c85258aaf2c6c1c3868024f993fa8ba"),
 		new("item", "earlymodern_headwear_tied_campaign_wig", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "167d6031fc3b82e2860ef5b8e465fa6390d154dc714b4042db5d5e01dcef37e6"),
+		new("item", "earlymodern_household_bone_dice_trio", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a37881050aacb41ac1977220d55d6c4375d447f1a97257a33b45b355edb859c0"),
 		new("item", "earlymodern_household_fire_screen", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "54fdd2e814969e1a6eed77fce44b4acab46834359bcba7244acb03b43659708b"),
 		new("item", "earlymodern_household_tea_bowl", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0753ee4b2108df866c480735149ea70fb1415b38df3bb9733779b11263ecc9e"),
 		new("item", "earlymodern_iberian_clothing_woven_fibre_sandals", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "247c85fee05f08bf4a8a12ea5af120e95d83d93daeff154e6d8cd477c9bea3a3"),
@@ -48,6 +49,5 @@ public static partial class Inventory04Stock
 		new("item", "earlymodern_jewellery_edo_brooch_370", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "15743bb41a0743b082c0f1c0a36be47110d24c559e7b0b52fbf2a09cd5ede5f3"),
 		new("item", "earlymodern_jewellery_edo_circlet_373", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "df4e662a893a8692a497e1c0fd1386417ff05a4281981fab12cc1647d8e0c24c"),
 		new("item", "earlymodern_jewellery_edo_torc_379", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c0e4468df9888239462965a43755be3a8f00aeb67e7dbc4cdb74fce1a40554a"),
-		new("item", "earlymodern_jewellery_ena_anklet_608", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9be36ab4f811fce89a89ca433493b4fc90154aba3c667333b08ecc91a0d39d26"),
 	];
 }

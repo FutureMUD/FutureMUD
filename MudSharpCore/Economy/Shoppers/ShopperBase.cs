@@ -124,6 +124,24 @@ internal abstract class ShopperBase : SaveableItem, IShopper
 
     // Persist the next appointment before making any virtual purchases. A restart
     // during a visit may skip its remainder, but cannot replay the visit.
+	internal void ChangePairSchedule(RecurringInterval interval, MudDateTime next)
+	{
+		if (!Lending.LoanService.GuardingSettlement)
+			throw new InvalidOperationException("Pair schedules must change in one settlement.");
+		var oldInterval = ShoppingInterval;
+		var oldDate = NextShop;
+		Lending.LoanService.OnRollback(() =>
+		{
+			ShoppingInterval = oldInterval;
+			NextShop = oldDate;
+			Changed = true;
+		});
+		ShoppingInterval = interval;
+		NextShop = next;
+		Changed = true;
+		Lending.LoanService.AfterCommit(SetupListener);
+	}
+
     protected void AdvanceVisit()
     {
         var following = ShoppingInterval.GetNextDateTimeAfter(NextShop);
@@ -399,18 +417,19 @@ internal abstract class ShopperBase : SaveableItem, IShopper
 
     protected virtual void BeforeScheduledVisit() { }
 
+    protected virtual bool PrepareScheduledVisit()
+    {
+        var perform = !Paused;
+        if (perform) BeforeScheduledVisit();
+        AdvanceVisit();
+        return perform;
+    }
+
     protected abstract string PerformVisit();
 
     public void DoShop()
     {
-        if (Paused)
-        {
-            AdvanceVisit();
-            return;
-        }
-
-        BeforeScheduledVisit();
-        AdvanceVisit();
+        if (!PrepareScheduledVisit()) return;
         PerformVisit();
         FlushLogEntries();
     }

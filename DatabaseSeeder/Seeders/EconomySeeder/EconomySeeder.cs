@@ -4,6 +4,7 @@ using MudSharp.Database;
 using MudSharp.Framework;
 using MudSharp.FutureProg;
 using MudSharp.Models;
+using MudSharp.RPG.Checks;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Intervals;
 using System;
@@ -17,6 +18,26 @@ namespace DatabaseSeeder.Seeders;
 
 public class EconomySeeder : IFoundationSeeder
 {
+    internal static void EnsureCommercialChecks(FuturemudDatabaseContext context)
+	{
+		// Older worlds may already have a builder's expressions. Only supply missing
+		// checks, and defer to the skills package if its templates aren't installed.
+		var template = context.CheckTemplates.FirstOrDefault(x => x.Name == "Skill Check");
+		if (template is null) return;
+		foreach (var type in new[] { CheckType.CommercialExamination, CheckType.CommercialFalsification })
+		{
+			if (context.Checks.Any(x => x.Type == (int)type) || context.Checks.Local.Any(x => x.Type == (int)type))
+				continue;
+			context.Checks.Add(new Check
+			{
+				Type = (int)type,
+				CheckTemplate = template,
+				MaximumDifficultyForImprovement = (int)Difficulty.Impossible,
+				TraitExpression = new TraitExpression { Name = $"{type.DescribeEnum(true)} Formula", Expression = "variable" }
+			});
+		}
+	}
+
     private const string MarketRootTagName = "Market";
     private const string CategoryPrefix = "Economy Category";
     private const string ZoneSuffix = "Economy Template Zone";
@@ -1585,6 +1606,68 @@ It is intended to be additive across eras and safe to rerun to restore or refres
 
         Dictionary<long, MarketCategory> categoriesByTagId = EnsureMarketCategories(context, marketTags);
         SupportProgSet supportProgs = EnsureSupportProgs(context);
+		EnsureCommercialChecks(context);
+		if (!context.Helpfiles.Any(x => x.Name == "Financial Complaints"))
+		{
+			context.Helpfiles.Add(new Helpfile
+			{
+				Name = "Financial Complaints",
+				Category = "Economy",
+				Subcategory = "Shops",
+				Keywords = "complaints accounts documentary exhibits restitution embezzlement evasion",
+				TagLine = "Report a disputed account or answer a financial charge",
+				LastEditedBy = "EconomySeeder",
+				LastEditedDate = DateTime.UtcNow,
+				PublicText = """
+Where a court accepts commercial records, use CASEFILE COMPLAINT <statement> at the complaints desk. Keep the receipt. Use CASEFILE ATTACH <receipt> ADVANCE <id> to submit an account. After comparing a slip at the supplier, attach VERIFICATION <id> <line>. Revenue officers can use REVENUE REFER <return> <grounds> to forward a personal filing and recorded findings.
+
+Use CASEFILE LIST and CASEFILE SHOW <receipt> [exhibit] to read the papers available to you. Challenge an exhibit or attach contrary documents. A discrepancy requires investigation. The court must decide whether anyone acted dishonestly.
+
+Before a charge the complainant can record a private settlement. Record the actual payment separately. Use ADVANCE RETURN for an open account, ADVANCE REPAY after acceptance or a final restitution order, and SHOP PAYTAX for assessed duty. See HELP CASEFILE.
+"""
+			});
+		}
+		if (!context.Helpfiles.Any(x => x.Name == "Sales Tax Returns"))
+		{
+			context.Helpfiles.Add(new Helpfile
+			{
+				Name = "Sales Tax Returns",
+				Category = "Economy",
+				Subcategory = "Shops",
+				Keywords = "declarations returns assessments allowances revenue filings",
+				TagLine = "Prepare, lodge or review a shop's sales tax declaration",
+				LastEditedBy = "EconomySeeder",
+				LastEditedDate = DateTime.UtcNow,
+				PublicText = """
+Some businesses file sales tax returns. At the counter use SHOP RETURNS to see the shop's arrangement. Standing returns use the recorded sales and refunds when the books close. A signatory can take responsibility for the next period close with SHOP RETURN MODE NEXT.
+
+Use SHOP RETURN SHOW <id> to check the draft against the books. Prepare the schedule, have an authorised signatory sign it and lodge it at the designated office with SHOP RETURN FILE <id>. A missing return is assessed from the books when the filing deadline passes. SHOP PAYTAX ALL pays the current assessed balance if you have permission. A short purse is not a false statement.
+
+A revenue officer may ask about a sale or allowance. Keep independent receipts, ask the purchaser about any counterfoil and correct mistakes by submitting a new version. Revisions leave the original filings intact. See SHOP RETURN HELP and HELP REVENUE for commands.
+"""
+			});
+		}
+		// The shop owner chooses a limit, local currency and audit skill in play.
+		if (!context.Helpfiles.Any(x => x.Name == "Commercial Advances"))
+		{
+			context.Helpfiles.Add(new Helpfile
+			{
+				Name = "Commercial Advances",
+				Category = "Economy",
+				Subcategory = "Shops",
+				Keywords = "advances accounts expenses receipts audits",
+				TagLine = "Account for money entrusted to you by a shop",
+				LastEditedBy = "EconomySeeder",
+				LastEditedDate = DateTime.UtcNow,
+				PublicText = """
+Your employer can entrust you with money for a purchase. Use ADVANCE at the counter to see the terms, then ADVANCE DRAW <purpose> if the shop allows standing advances. Otherwise a manager can offer a sum for you to collect. Take care of your coins. A lost purse does not settle the account.
+
+After buying goods, use ADVANCE PURCHASES <id> to find your own sales slips and ADVANCE RECEIPT <id> <sale> to enter one. For an expense without a slip use ADVANCE EXPENSE <id> "<amount>" <details>. Return spare cash with ADVANCE RETURN <id> "<amount>". Hand the goods over separately. Check ADVANCE SHOW <id> and use ADVANCE SUBMIT <id> when the account balances.
+
+An incorrect statement can be queried and corrected. A supplier keeps a counterfoil even if the copy you present has been altered. A reviewer can visit the supplier to compare the records. An unexplained difference deserves investigation. HELP ADVANCE lists the commands.
+"""
+			});
+		}
         context.SaveChanges();
 
         EconomicZone economicZone = EnsureEconomicZone(context, era, zone, currency);

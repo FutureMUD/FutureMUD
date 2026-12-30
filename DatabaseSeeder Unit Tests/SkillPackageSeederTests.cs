@@ -43,6 +43,33 @@ public class SkillPackageSeederTests
 	}
 
 	[TestMethod]
+	[DataRow("Ride", "Riding", true)]
+	[DataRow("Drive", "Driving", false)]
+	[DataRow("Block", "Blocking", false)]
+	[DataRow("Dodge", "Dodging", true)]
+	[DataRow("Subdue", "Wrestling", false)]
+	[DataRow("Ward", "Warding", false)]
+	public void ResolveSeededSkillName_ChangedNamingPreference_ReusesTheExistingSkill(
+		string imperative, string gerund, bool useGerund)
+	{
+		var existing = new TraitDefinition { Name = useGerund ? imperative : gerund, Type = 0 };
+		SkillPackageSeeder.SkillDetails details = new(gerund, imperative, "Combat", "70", "General", "General", true, 1.0);
+
+		Assert.AreEqual(existing.Name,
+			SkillPackageSeeder.ResolveSeededSkillNameForTesting([existing], details, useGerund));
+	}
+
+	[TestMethod]
+	[DataRow(true, "Dodging")]
+	[DataRow(false, "Dodge")]
+	public void ResolveSeededSkillName_BothSpellingsExist_PreservesTheSelectedIdentity(bool gerund, string name)
+	{
+		TraitDefinition[] existing = [new() { Name = "Dodge" }, new() { Name = "Dodging" }];
+		SkillPackageSeeder.SkillDetails details = new("Dodging", "Dodge", "Combat", "70", "General", "General", true, 1.0);
+		Assert.AreEqual(name, SkillPackageSeeder.ResolveSeededSkillNameForTesting(existing, details, gerund));
+	}
+
+	[TestMethod]
 	public void ResolveSeededSkillName_NonGerundEndurance_PreservesArmAttribute()
 	{
 		TraitDefinition[] existing = [new TraitDefinition { Name = "Endurance", Type = 1 }];

@@ -9,6 +9,7 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch068() =>
 	[
+		new("prog", "CrWhyKHisWorFou1TLea-615", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec43ee8af010f801b3d8ae25f2d77aefc9ae8140a1ac81c69b6592492871436f"),
 		new("prog", "CrWhyKHouJoi67TCar-310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f74f0fc1f9a62b61c88ed742ba0ecdd09d224ae9e0ffd4be42c85610ed482a32"),
 		new("prog", "CrWhyKHouJoi67TCar-325", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee353e6566091c42d951089421477165a2690be93de7d3c5cfae3fadfe6f28de"),
 		new("prog", "CrWhyKHouLea70TLea-615", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a3504adaa18195f86e44e1e5dd11a8524fabc94ab52e2db9a7ac1ed04251f3f"),
@@ -48,6 +49,5 @@ public static partial class Inventory01Stock
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Vegetable_medieval_food_japanese_zen_sesame_tofu", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1a7bfb4a045f8f8a16e057c544594021cbcc3168b511e84c39628cad43ac6705"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_braided_bread_dough", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7bea739a70f7bcdf00e52b71f6df87c2083d5e3bf2e68451e47a505a60619b7"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_candying_fruit_jar", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "78253fade70f3eb29cb523677bcd9fd42e590dc16b8896fb1cea440f938020b3"),
-		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_cultured_milk_clabber", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "35d55170043c7bc153b6526a0d839523e7d4b8ccf200aaa0aa23887b7f2ccce3"),
 	];
 }

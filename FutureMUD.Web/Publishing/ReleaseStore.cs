@@ -581,7 +581,7 @@ public sealed partial class ReleaseStore
 						: Directory.GetLastWriteTimeUtc(directory);
 					if (now - lastActivity > _options.DraftLifetime)
 					{
-						TryDeleteCopies(directory);
+						TryDeleteCopies(directory, CleanupTarget.ExpiredDraft);
 					}
 					else if (File.Exists(metadata) && Directory.Exists(GetChunksPath(uploadId)))
 					{
@@ -597,12 +597,12 @@ public sealed partial class ReleaseStore
 			{
 				if (File.Exists(Path.Combine(LiveRoot, Path.GetFileName(directory), "release.json")))
 				{
-					TryDeleteCopies(directory);
+					TryDeleteCopies(directory, CleanupTarget.PreviousRelease);
 				}
 			}
 			if (File.Exists(Path.Combine(DocumentationRoot, "catalogue.json")))
 			{
-				TryDeleteCopies($"{DocumentationRoot}.previous");
+				TryDeleteCopies($"{DocumentationRoot}.previous", CleanupTarget.PreviousDocumentation);
 			}
 		}
 		finally
@@ -619,27 +619,37 @@ public sealed partial class ReleaseStore
 			var staged = JsonSerializer.Deserialize<StagedRelease>(stream, _jsonOptions);
 			if (staged is { Status: "promoted" } && staged.UploadId == uploadId)
 			{
-				TryDeleteCopies(GetChunksPath(uploadId));
+				TryDeleteCopies(GetChunksPath(uploadId), CleanupTarget.PromotedChunks);
 			}
 		}
 		catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
 		{
-			_logger.LogWarning(exception, "Skipping unreadable publishing draft {UploadId} during cleanup.", SanitiseLogValue(uploadId));
+			_logger.LogWarning(
+				"Skipping unreadable publishing draft {UploadId} during cleanup after {ErrorType} (code {ErrorCode}).",
+				SanitiseLogValue(uploadId), exception.GetType().Name, exception.HResult);
 		}
 	}
 
 	private void PruneCommittedCopies(PromotionJournal journal)
 	{
 		// Only called after the journal has been removed. Keep the status receipt for publisher retries.
-		TryDeleteCopies(GetChunksPath(journal.UploadId));
-		TryDeleteCopies(Path.Combine(PreviousRoot, journal.Product));
+		TryDeleteCopies(GetChunksPath(journal.UploadId), CleanupTarget.PromotedChunks);
+		TryDeleteCopies(Path.Combine(PreviousRoot, journal.Product), CleanupTarget.PreviousRelease);
 		if (journal.HasDocumentation)
 		{
-			TryDeleteCopies($"{DocumentationRoot}.previous");
+			TryDeleteCopies($"{DocumentationRoot}.previous", CleanupTarget.PreviousDocumentation);
 		}
 	}
 
-	private void TryDeleteCopies(string directory)
+	private enum CleanupTarget
+	{
+		ExpiredDraft,
+		PromotedChunks,
+		PreviousRelease,
+		PreviousDocumentation
+	}
+
+	private void TryDeleteCopies(string directory, CleanupTarget target)
 	{
 		try
 		{
@@ -650,7 +660,10 @@ public sealed partial class ReleaseStore
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			_logger.LogWarning(exception, "Release cleanup will retry removing {Directory}.", directory);
+			// Filesystem exceptions can repeat the path, including line breaks, in their message.
+			_logger.LogWarning(
+				"Release cleanup will retry removing {Target} after {ErrorType} (code {ErrorCode}).",
+				target, exception.GetType().Name, exception.HResult);
 		}
 	}
 

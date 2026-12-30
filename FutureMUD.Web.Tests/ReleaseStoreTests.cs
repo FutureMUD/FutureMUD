@@ -5,6 +5,7 @@ using FutureMUD.Web.Publishing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -469,6 +470,58 @@ public sealed class ReleaseStoreTests
 	}
 
 	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void CleanupWarningsOmitPathsAndRawExceptionsAndKeepTheDraftForRetry(bool accessDenied)
+	{
+		var logger = new CleanupWarningLogger();
+		var environment = new TestWebHostEnvironment { ContentRootPath = FindWebProjectRoot() };
+		Exception failure = accessDenied
+			? new UnauthorizedAccessException("File unavailable\r\nadditional detail")
+			: new IOException("File unavailable\nadditional detail");
+		var store = new ReleaseStore(
+			Options.Create(new FutureMudWebOptions { DataRoot = _root, MinimumFreeBytes = 0 }),
+			new ReleaseProductCatalogue(environment),
+			logger,
+			_ => long.MaxValue,
+			(_, _) => throw failure);
+		var draft = Path.Combine(store.StagingRoot, accessDenied ? "draft\u0085name" : "draft\u2028name");
+		Directory.CreateDirectory(draft);
+
+		store.Cleanup(DateTimeOffset.UtcNow.AddDays(2));
+
+		Assert.IsTrue(Directory.Exists(draft));
+		var warning = logger.Warnings.Single();
+		Assert.IsFalse(warning.Message.Contains(_root, StringComparison.Ordinal));
+		Assert.IsFalse(_lineTerminators.Any(warning.Message.Contains));
+		Assert.IsNull(warning.Exception);
+		StringAssert.Contains(warning.Message, failure.GetType().Name);
+		StringAssert.Contains(warning.Message, "retry");
+	}
+
+	[TestMethod]
+	public void UnreadableDraftWarningOmitsRawExceptionAndKeepsTheDraft()
+	{
+		var logger = new CleanupWarningLogger();
+		var environment = new TestWebHostEnvironment { ContentRootPath = FindWebProjectRoot() };
+		var store = new ReleaseStore(
+			Options.Create(new FutureMudWebOptions { DataRoot = _root, MinimumFreeBytes = 0 }),
+			new ReleaseProductCatalogue(environment),
+			logger);
+		var draft = Path.Combine(store.StagingRoot, new string('a', 32));
+		Directory.CreateDirectory(Path.Combine(draft, "chunks"));
+		File.WriteAllText(Path.Combine(draft, "release.json"), "{");
+
+		store.Cleanup(DateTimeOffset.UtcNow);
+
+		Assert.IsTrue(Directory.Exists(Path.Combine(draft, "chunks")));
+		var warning = logger.Warnings.Single();
+		Assert.IsNull(warning.Exception);
+		StringAssert.Contains(warning.Message, nameof(JsonException));
+		StringAssert.Contains(warning.Message, Path.GetFileName(draft));
+	}
+
+	[TestMethod]
 	public async Task FailedInitialisationCannotExpireDraftsEvenIfTheJournalIsLaterMoved()
 	{
 		var request = CreateTerrainPlannerRequest("1.2.3", [1, 2, 3], 'a');
@@ -882,6 +935,23 @@ public sealed class ReleaseStoreTests
 			directory = directory.Parent;
 		}
 		return Path.Combine(directory?.FullName ?? throw new DirectoryNotFoundException(), "FutureMUD.Web");
+	}
+
+	private sealed class CleanupWarningLogger : ILogger<ReleaseStore>
+	{
+		public List<(string Message, Exception? Exception)> Warnings { get; } = [];
+
+		public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+		public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+			Func<TState, Exception?, string> formatter)
+		{
+			if (IsEnabled(logLevel))
+			{
+				Warnings.Add((formatter(state, exception), exception));
+			}
+		}
 	}
 
 	private sealed class PausingMemoryStream(byte[] buffer) : MemoryStream(buffer)

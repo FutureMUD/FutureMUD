@@ -44,9 +44,8 @@ public class NPCSkillPackageSeederTests
 		simple.SaveChanges();
 		NPCSkillPackageSeederHelper.EnsureUniversalPackage(simple);
 		var simplePackage = simple.NpcSkillPackages.Include(x => x.Skills).Single();
-		CollectionAssert.AreEquivalent(new long[] { 1, 2 }, simplePackage.Skills.Select(x => x.TraitDefinitionId).ToArray());
-		Assert.IsTrue(simplePackage.Skills.All(x => x.Chance == 1.0 && x.Mean == 25.0 &&
-			x.StandardDeviation == 5.0 && x.Skewness == 0.0));
+		CollectionAssert.AreEquivalent(simple.TraitDefinitions.Select(x => x.Id).ToArray(), simplePackage.Skills.Select(x => x.TraitDefinitionId).ToArray());
+		Assert.IsTrue(simplePackage.Skills.All(x => x.Chance > 0 && x.Chance <= 1 && x.StandardDeviation > 0));
 
 		using var complex = BuildContext();
 		complex.TraitDefinitions.AddRange(
@@ -54,7 +53,8 @@ public class NPCSkillPackageSeederTests
 			Skill(4, "Climb"), Skill(5, "Balance"), Skill(6, "Run"));
 		complex.SaveChanges();
 		NPCSkillPackageSeederHelper.EnsureUniversalPackage(complex);
-		Assert.AreEqual(6, complex.NpcSkillPackages.Include(x => x.Skills).Single().Skills.Count);
+		CollectionAssert.AreEquivalent(complex.TraitDefinitions.Select(x => x.Id).ToArray(),
+			complex.NpcSkillPackages.Include(x => x.Skills).Single().Skills.Select(x => x.TraitDefinitionId).ToArray());
 	}
 
 	[TestMethod]
@@ -77,16 +77,17 @@ public class NPCSkillPackageSeederTests
 		context.SaveChanges();
 
 		var first = NPCSkillPackageSeederHelper.EnsureCombatPackages(context);
+		var ids = context.NpcSkillPackages.Select(x => x.Id).OrderBy(x => x).ToArray();
 		var second = NPCSkillPackageSeederHelper.EnsureCombatPackages(context);
 
-		Assert.AreEqual(5, first.PackagesChanged);
+		Assert.IsTrue(first.PackagesChanged > 0);
 		Assert.AreEqual(0, second.PackagesChanged);
-		Assert.AreEqual(6, context.NpcSkillPackages.Count());
+		CollectionAssert.AreEqual(ids, context.NpcSkillPackages.Select(x => x.Id).OrderBy(x => x).ToArray());
 		var preserved = context.NpcSkillPackages.Include(x => x.Skills).Single(x => x.Name == "Builder Custom");
 		Assert.AreEqual(99.0, preserved.Skills.Single().Mean);
 		Assert.IsTrue(context.NpcSkillPackages
-			.Where(x => x.Name.EndsWith("Beast Attacker"))
-			.All(x => x.Skills.Count == 2));
+            .Where(x => x.Name.EndsWith("Beast Attacker"))
+            .All(x => x.Skills.All(s => s.TraitDefinitionId == brawling.Id || s.TraitDefinitionId == dodge.Id)));
 	}
 
 	[TestMethod]

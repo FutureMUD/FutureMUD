@@ -104,7 +104,10 @@ public class CultureToolkitWritingTests
 			ch.Setup(x => x.GetProperty("skills")).Returns(new CollectionVariable(traits, ProgVariableTypes.Trait));
 			return progs.Get(target.Id)!.ExecuteCollection<IKnowledge>(ch.Object).Select(x => x.Id).ToArray();
 		}
-		CollectionAssert.AreEqual(new[] { scripts["latin"].Id }, Execute("literacy", "legacy:Serbo-Croatian", "greek.medieval"));
+		var overrideScript = catalogue.Document("data.literacy_script_grants.json").GetProperty("community_overrides")
+			.EnumerateArray().Single(x => x.GetProperty("ethnicity").GetString() == "ethnicity.croat")
+			.GetProperty("script").GetString()!;
+		CollectionAssert.AreEqual(new[] { scripts[overrideScript].Id }, Execute("literacy", "legacy:Serbo-Croatian", "greek.medieval"));
 		Assert.AreEqual(0, Execute("legacy:Serbo-Croatian").Length);
 		Assert.AreEqual(0, Execute("literacy", "greek.medieval").Length);
 		Assert.IsTrue(progs.Get(resolution.AppliesProgId)!.ExecuteBool(ch.Object));

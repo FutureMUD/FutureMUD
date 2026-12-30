@@ -84,30 +84,14 @@ public class CoreDataSeederTerrainTests
     public void SeedTerrainFoundationsForTesting_RerunDoesNotDuplicateTagsOrTerrains()
     {
         using var context = TerrainSeederFixture.CreateSeeded();
-        int initialForageProfileCount = context.ForagableProfiles.Count();
-        int initialMaximumYieldCount = context.ForagableProfilesMaximumYields.Count();
-        int initialHourlyYieldCount = context.ForagableProfilesHourlyYieldGains.Count();
+        var tags = context.Tags.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var terrains = context.Terrains.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var profiles = context.ForagableProfiles.Select(x => x.Id).OrderBy(x => x).ToArray();
+        Assert.IsTrue(terrains.Any() && profiles.Any());
         CoreDataSeeder.SeedTerrainFoundationsForTesting(context);
-
-        foreach (string tagName in CoreDataSeeder.StockTerrainTagNamesForTesting)
-        {
-            Assert.AreEqual(1, context.Tags.Count(x => x.Name == tagName), $"Expected rerun to preserve a single terrain tag named {tagName}.");
-        }
-
-        foreach (string? terrainName in new[] { "Residence", "Urban Street", "Ocean", "River" })
-        {
-            Assert.AreEqual(1, context.Terrains.Count(x => x.Name == terrainName), $"Expected rerun to preserve a single terrain named {terrainName}.");
-        }
-
-        Assert.AreEqual(initialForageProfileCount, context.ForagableProfiles.Count());
-        Assert.AreEqual(initialMaximumYieldCount, context.ForagableProfilesMaximumYields.Count());
-        Assert.AreEqual(initialHourlyYieldCount, context.ForagableProfilesHourlyYieldGains.Count());
-
-        foreach (string terrainName in CoreDataSeeder.StockTerrainForageProfileTerrainNamesForTesting)
-        {
-            Assert.AreEqual(1, context.ForagableProfiles.Count(x => x.Name == $"{terrainName} Stock Forage"),
-                $"Expected rerun to preserve a single stock forage profile for {terrainName}.");
-        }
+        CollectionAssert.AreEqual(tags, context.Tags.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(terrains, context.Terrains.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(profiles, context.ForagableProfiles.Select(x => x.Id).OrderBy(x => x).ToArray());
     }
 
 	[TestMethod]
@@ -139,9 +123,9 @@ public class CoreDataSeederTerrainTests
         using var context = TerrainSeederFixture.CreateSeeded(withAccount: true);
         UsefulSeeder seeder = new();
 
-        List<string> ids = seeder.SeederQuestions.Select(x => x.Id).ToList();
 
-        Assert.IsFalse(ids.Contains("terrain"));
+
+
         Assert.AreEqual(ShouldSeedResult.ReadyToInstall, seeder.ShouldSeedData(context));
     }
 

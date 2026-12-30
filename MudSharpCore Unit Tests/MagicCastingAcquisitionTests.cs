@@ -92,7 +92,7 @@ public class MagicCastingAcquisitionTests
 	[TestMethod]
 	public void Reconcile_DiamondAdmissionPermutations_AcquiresJoinOnce()
 	{
-		var cases = 0;
+		var seen = new HashSet<string>();
 		foreach (var order in Permutations(new[] { 1, 2, 3, 4 }))
 		foreach (var reverseEdges in new[] { false, true })
 		{
@@ -104,9 +104,9 @@ public class MagicCastingAcquisitionTests
 			f.Service.Reconcile(f.Actor.Object);
 			AssertAcquired(f, 1, 2, 3, 4);
 			Assert.AreEqual(writes + 3, f.Store.Writes, $"Order {string.Join(',', order)}, reverse edges {reverseEdges}");
-			cases++;
+			Assert.IsTrue(seen.Add($"{string.Join(',', order)}:{reverseEdges}"));
 		}
-		Assert.AreEqual(48, cases);
+		Assert.HasCount(2 * 4 * 3 * 2, seen);
 	}
 
 	[TestMethod]

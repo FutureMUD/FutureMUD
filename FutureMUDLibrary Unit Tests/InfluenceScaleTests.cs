@@ -11,7 +11,52 @@ namespace MudSharp_Unit_Tests;
 public class InfluenceScaleTests
 {
 	private static readonly DateTime Now = new(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
-	private static readonly InfluenceDefinition Model = InfluenceTemplates.Load("sanctity");
+	// Pin the arithmetic inputs here so builder edits to the example templates cannot change these scenarios.
+	private static readonly InfluenceDefinition Model = Scenario();
+
+	private static InfluenceDefinition Scenario() => new()
+	{
+		Motion =
+		{
+			["down"] = new(InfluenceTarget.Ground, 0.5m, new(Max: 0, IncludeMax: false),
+				InfluenceDirection.Decrease, true, InfluenceValue.Earned, Floor: -80, Priority: 1,
+				Protection: "travel", MaxReduction: 0.75m),
+			["up"] = new(InfluenceTarget.Standing, 0.5m, new(Min: 0, IncludeMin: false),
+				InfluenceDirection.Increase, true)
+		},
+		Conflicts =
+		{
+			["burn"] = new(new(Max: -60), new(Min: 60), "Burning", 20, 15, 60,
+				Damage: 2, Suppression: "escort", RecordOnly: false)
+		},
+		Groups = { ["violence"] = new(-15, 0) },
+		Stages =
+		{
+			["injury"] = new(-2, "violence", Seconds: 3600),
+			["killing"] = new(-5, "violence", Seconds: 14400),
+			["bloodguilt"] = new(-15, Flag: "pending", Transitions: new() { ["restitution"] = "amends" }),
+			["amends"] = new(-5, Flag: "pending", Seconds: 28800,
+				Transitions: new() { ["reconciliation"] = "released" }),
+			["vigil"] = new(10, Seconds: 86400),
+			["wager"] = new(-1, Seconds: 3600)
+		},
+		Causes =
+		{
+			["injury"] = new(InfluenceRoute.Consequence, Stage: "injury", Family: "violence", Rank: 1),
+			["killing"] = new(InfluenceRoute.Consequence, Stage: "killing", Family: "violence", Rank: 2),
+			["murder"] = new(InfluenceRoute.Consequence, Stage: "bloodguilt", Family: "violence", Rank: 3),
+			["wager"] = new(InfluenceRoute.Consequence, Stage: "wager", WindowSeconds: 3600, MaxPerWindow: 3),
+			["vigil"] = new(InfluenceRoute.Consequence, Stage: "vigil"),
+			["rescue"] = new(InfluenceRoute.Earned, 6, 40),
+			["burial"] = new(InfluenceRoute.Earned, 4, 40)
+		},
+		Roles = { ["witness"] = new(new(Min: 60), "Refused", Exclude: ["pending"]) },
+		Protections =
+		{
+			["blessing"] = new("travel", "blessing", 0.5m, 5400),
+			["conduct"] = new("escort", "escort", 1, 120)
+		}
+	};
 
 	private static void Apply(InfluenceState state, string cause, string incident = "event", InfluenceHistory? prior = null)
 	{
@@ -25,7 +70,7 @@ public class InfluenceScaleTests
 	[TestMethod]
 	public void EveryTemplate_RoundTrips_WithoutSharingMutableDefinition()
 	{
-		Assert.AreEqual(5, InfluenceTemplates.Names.Count());
+		Assert.IsTrue(InfluenceTemplates.Names.Any());
 		foreach (var key in InfluenceTemplates.Names)
 		{
 			var definition = InfluenceTemplates.Load(key);
@@ -180,7 +225,7 @@ public class InfluenceScaleTests
 	[TestMethod]
 	public void EquipmentAndTimedBlessing_StackByFamily_AndSplitExactlyOnExpiry()
 	{
-		var model = InfluenceTemplates.Load("sanctity");
+		var model = Scenario();
 		model.Protections.Add("relic", new("travel", "relic", 0.25m, WornPrototypeId: 12));
 		model.Protections.Add("copy", new("travel", "relic", 0.1m, WornPrototypeId: 13));
 		var person = new InfluenceState();
@@ -217,7 +262,7 @@ public class InfluenceScaleTests
 	[DataRow(-30, 30)]
 	public void OpposingRooms_TieFollowsPrimaryAndStaysAtItsTarget_RegardlessOfOrderOrTickSize(int home, int away)
 	{
-		var model = InfluenceTemplates.Load("resonance");
+		var model = new InfluenceDefinition { Motion = { ["pull"] = new(InfluenceTarget.Ground, 12, new()) } };
 		InfluencePresence[] bodies = [new(2, true, home), new(1, false, away)];
 		var whole = new InfluenceState();
 		whole.Advance(model, bodies, TimeSpan.FromHours(5), Now.AddHours(5));
@@ -291,6 +336,7 @@ public class InfluenceScaleTests
 	[TestMethod]
 	public void ReflectedModel_WithNonzeroNeutral_MirrorsMotionCostsAndSafety()
 	{
+		var original = InfluenceTemplates.Load("sanctity");
 		var reflected = InfluenceTemplates.Load("reflected");
 		foreach (var earned in new[] { -100, -30, 0, 70, 100 })
 		foreach (var site in new[] { -100, -90, -65, -30, 0, 15, 100 })
@@ -298,15 +344,15 @@ public class InfluenceScaleTests
 		{
 			var person = new InfluenceState { Earned = earned };
 			var twin = new InfluenceState { Earned = 100 - earned };
-			Apply(person, "murder");
+			Assert.IsTrue(person.Apply(original, "murder", "event", null, 1, Now, 1, "test").Allowed);
 			Assert.IsTrue(twin.Apply(reflected, "murder", "event", null, 1, Now, 1, "test").Allowed);
 			var elapsed = TimeSpan.FromMinutes(minutes);
-			person.Advance(Model, [new(1, true, site)], elapsed, Now + elapsed);
+			person.Advance(original, [new(1, true, site)], elapsed, Now + elapsed);
 			twin.Advance(reflected, [new(1, true, 100 - site)], elapsed, Now + elapsed);
-			Assert.AreEqual(100 - person.Read(Model).Present, twin.Read(reflected).Present);
+			Assert.AreEqual(100 - person.Read(original).Present, twin.Read(reflected).Present);
 			Assert.AreEqual(-person.ExposureUnits, twin.ExposureUnits);
 			Assert.AreEqual(person.Danger.Count, twin.Danger.Count);
-			Assert.AreEqual(person.Check(Model, "witness").Allowed, twin.Check(reflected, "witness").Allowed);
+			Assert.AreEqual(person.Check(original, "witness").Allowed, twin.Check(reflected, "witness").Allowed);
 		}
 	}
 
@@ -316,24 +362,29 @@ public class InfluenceScaleTests
 		var guild = InfluenceTemplates.Load("reputation");
 		var member = InfluenceState.Start(guild);
 		Assert.IsTrue(member.Apply(guild, "commission", "a", null, 1, Now, null, "").Allowed);
+		var earned = member.Read(guild).Present;
 		Assert.IsTrue(member.Apply(guild, "dispute", "b", null, 1, Now, null, "").Allowed);
+		var disputed = member.Read(guild).Present;
+		Assert.IsTrue(disputed < earned);
 		Assert.IsFalse(member.Advance(guild, [new(1, true, 100)], TimeSpan.FromDays(5), Now));
-		Assert.AreEqual(53m, member.Read(guild).Present);
+		Assert.AreEqual(disputed, member.Read(guild).Present);
 		Assert.IsNull(member.NextWake(guild, [new(1, true, 100)], Now));
 		Assert.IsTrue(member.Resolve(guild, "b", "complaint", "arbitration", 1, Now, null, "settled").Allowed);
-		Assert.AreEqual(57m, member.Read(guild).Present);
+		Assert.AreEqual(earned, member.Read(guild).Present);
 
 		foreach (var sign in new[] { -1, 1 })
 		{
 			var personal = InfluenceTemplates.Load("temperament");
 			var person = InfluenceState.Start(personal);
 			person.Displace(personal, sign * 30);
+			var initial = person.Read(personal).Present;
 			person.Advance(personal, [new(1, true, null)], TimeSpan.FromHours(2), Now);
-			Assert.AreEqual(50m + sign * 20, person.Read(personal).Present);
+			Assert.IsTrue(sign * (initial - person.Read(personal).Present) > 0);
+			Assert.IsTrue(sign * person.Exposure > 0);
 			var resonance = InfluenceTemplates.Load("resonance");
 			var subject = new InfluenceState { Earned = sign * 60 };
 			subject.Advance(resonance, [new(1, true, sign * 30)], TimeSpan.FromHours(1), Now);
-			Assert.AreEqual(sign * 48m, subject.Read(resonance).Present);
+			Assert.IsTrue(sign * subject.Read(resonance).Present is > 30 and < 60);
 		}
 	}
 
@@ -345,11 +396,10 @@ public class InfluenceScaleTests
 		InfluenceDefinition Edit(InfluenceDefinition source, string section, string key,
 			params (string Field, string Value)[] fields) => InfluenceEditor.Edit(source, section, key, fields, culture);
 		var original = InfluenceTemplates.Load("sanctity");
+		var before = InfluenceJson.Write(original);
 		var changed = Edit(original, "MOTION", "expedition", ("rate", "0,75"), ("Source.Max", "-5"));
 		Assert.AreEqual(0.75m, changed.Motion["expedition"].Rate);
 		Assert.AreEqual(-5m, changed.Motion["expedition"].Source!.Max);
-		Assert.AreEqual(0.5m, original.Motion["expedition"].Rate);
-		Assert.AreEqual(0m, original.Motion["expedition"].Source!.Max);
 		changed = Edit(changed, "NpcTemplates", "12", ("profile", "infernal"));
 		Assert.AreEqual("infernal", changed.NpcTemplates[12].Profile);
 		changed = Edit(changed, "causes", "kindness", ("route", "earned"), ("amount", "1,5"), ("limit", "60"));
@@ -366,7 +416,7 @@ public class InfluenceScaleTests
 		Assert.ThrowsExactly<ArgumentException>(() => Edit(changed, "npctemplates", "13", ("profile", "invalid")));
 		Assert.ThrowsExactly<ArgumentException>(() => Edit(changed, "scale", "", ("Npcs", "no")));
 		Assert.ThrowsExactly<ArgumentException>(() => Edit(changed, "motion", "expedition", ("Source.Max.Typo", "1")));
-		Assert.IsEmpty(original.NpcTemplates);
+		Assert.AreEqual(before, InfluenceJson.Write(original));
 	}
 
 	[TestMethod]

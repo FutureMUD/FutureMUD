@@ -48,7 +48,7 @@ public class SimpleVariableProductTests
 		fixture.Proto.Verify(x => x.CreateNew(null!, fixture.Skin.Object, 2,
 			It.IsAny<IEnumerable<(ICharacteristicDefinition Definition, ICharacteristicValue Value)>>()), Times.Once);
 		fixture.Gameworld.Verify(x => x.Add(fixture.Output.Object), Times.Once);
-		StringAssert.Contains(reloaded.Name, "Accent = white");
+		StringAssert.Contains(reloaded.Name, $"{fixture.Accent.Object.Name} = {fixture.White.Object.Name}");
 	}
 
 	[TestMethod]

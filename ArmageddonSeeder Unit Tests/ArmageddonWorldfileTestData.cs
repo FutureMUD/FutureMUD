@@ -43,10 +43,12 @@ public class ArmageddonWorldfileDataBoundaryTests
 	[TestMethod]
 	public void MissingPrivateCorpus_ExplainsHowToConfigureItsLocalDirectory()
 	{
-		if (ArmageddonWorldfilePackage.FileAvailable)
-			Assert.Inconclusive("This refusal check only applies when private Armageddon fixtures are not configured.");
-		var error = Assert.ThrowsExactly<System.InvalidOperationException>(() => ArmageddonWorldfilePackage.Load());
-		StringAssert.Contains(error.Message, ArmageddonWorldfilePackage.DataDirectoryEnvironmentVariable);
-		StringAssert.Contains(error.Message, ArmageddonWorldfilePackage.SpecialTextFileName);
+		StringAssert.Contains(ArmageddonWorldfilePackage.MissingDataMessage, ArmageddonWorldfilePackage.DataDirectoryEnvironmentVariable);
+		StringAssert.Contains(ArmageddonWorldfilePackage.MissingDataMessage, ArmageddonWorldfilePackage.SpecialTextFileName);
+		if (!ArmageddonWorldfilePackage.FileAvailable)
+		{
+			var error = Assert.ThrowsExactly<System.InvalidOperationException>(() => ArmageddonWorldfilePackage.LoadSpecialText());
+			Assert.AreEqual(ArmageddonWorldfilePackage.MissingDataMessage, error.Message);
+		}
 	}
 }

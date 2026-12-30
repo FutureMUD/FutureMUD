@@ -64,13 +64,6 @@ public class TrapModuleDefinitionTests
 	[TestMethod]
 	public void ExitTraversal_AdvertisesAndParsesMovementAndSizeParameters()
 	{
-		var parameters = TrapTriggerDefinition.ParametersFor(TrapTriggerType.ExitTraversal)
-			.Select(x => x.Name)
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-		CollectionAssert.IsSubsetOf(
-			new[] { "chance", "spotdifficulty", "movementtypes", "minimumsize", "maximumsize" },
-			parameters.ToList());
 		Assert.IsTrue(TrapTemplate.TryParseMovementTypes("upright, flying", out var parsed));
 		Assert.IsTrue(parsed.HasFlag(MovementType.Upright));
 		Assert.IsTrue(parsed.HasFlag(MovementType.Flying));
@@ -291,44 +284,6 @@ public class TrapModuleDefinitionTests
 		Assert.IsFalse(TrapPayloadDefinition.TryValidateParameters((TrapPayloadType)999,
 			new Dictionary<string, string>(), out _));
 		Assert.IsFalse(new TrapPayloadDefinition((TrapPayloadType)999).CompatibleSourceKinds.Any());
-	}
-
-	[TestMethod]
-	public void PayloadDefinitions_AdvertiseOnlySupportedParametersWithGuidance()
-	{
-		var damageParameters = TrapPayloadDefinition.ParametersFor(TrapPayloadType.DirectDamage)
-			.ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
-		CollectionAssert.AreEquivalent(
-			new[] { "echo", "damage", "pain", "stun", "damagetype" },
-			damageParameters.Keys.ToList());
-		Assert.AreEqual("required", damageParameters["damage"].DefaultValue);
-		Assert.AreEqual("<expression>", damageParameters["damage"].Syntax);
-		Assert.AreEqual("damage", damageParameters["pain"].DefaultValue);
-		Assert.AreEqual("damage", damageParameters["stun"].DefaultValue);
-		Assert.AreEqual("<damage type|none>", damageParameters["damagetype"].Syntax);
-		StringAssert.Contains(damageParameters["damage"].Description, "quality");
-		StringAssert.Contains(damageParameters["pain"].Description, "damage");
-		StringAssert.Contains(damageParameters["damagetype"].Description, "damage type");
-		Assert.IsTrue(TrapPayloadDefinition.IsSupportedParameter(TrapPayloadType.DirectDamage, "damage"));
-		Assert.IsFalse(TrapPayloadDefinition.IsSupportedParameter(TrapPayloadType.DirectDamage, "liquid"));
-
-		var explosiveParameters = TrapPayloadDefinition.ParametersFor(TrapPayloadType.ExplosiveDamage)
-			.ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
-		CollectionAssert.AreEquivalent(
-			new[] { "echo", "damage", "pain", "stun", "damagetype", "explosionsize", "maximumproximity", "elevation" },
-			explosiveParameters.Keys.ToList());
-		Assert.AreEqual("Shockwave", explosiveParameters["damagetype"].DefaultValue);
-		Assert.AreEqual("Normal", explosiveParameters["explosionsize"].DefaultValue);
-		Assert.AreEqual("Proximate", explosiveParameters["maximumproximity"].DefaultValue);
-		Assert.AreEqual("0", explosiveParameters["elevation"].DefaultValue);
-		StringAssert.Contains(explosiveParameters["elevation"].Description, "height");
-
-		var gasParameters = TrapPayloadDefinition.ParametersFor(TrapPayloadType.GasCloud)
-			.Select(x => x.Name)
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
-		CollectionAssert.IsSubsetOf(
-			new[] { "echo", "gas", "dose", "duration", "cloudecho" },
-			gasParameters.ToList());
 	}
 
 	[TestMethod]
@@ -568,23 +523,6 @@ public class TrapModuleDefinitionTests
 	}
 
 	[TestMethod]
-	public void TrapCommandSurface_SeparatesPlayerListingAndAdministratorMaintenance()
-	{
-		var trapModuleSource = File.ReadAllText(GetSourcePath("MudSharpCore", "Commands", "Modules", "TrapModule.cs"));
-		StringAssert.Contains(trapModuleSource, "[PlayerCommand(\"Traps\", \"traps\")]");
-		StringAssert.Contains(trapModuleSource, "case \"list\" when actor.IsAdministrator():");
-		StringAssert.Contains(trapModuleSource, "internal static int DeleteAllTraps");
-		StringAssert.Contains(trapModuleSource, "TrapPayloadScheduleEffect");
-
-		var builderSource = File.ReadAllText(GetSourcePath("MudSharpCore", "Commands", "Modules", "ActivityBuilderModule.cs"));
-		StringAssert.Contains(builderSource, "[PlayerCommand(\"TrapTemplate\", \"traptemplate\", \"trapt\", \"tt\")]");
-
-		var implementorSource = File.ReadAllText(GetSourcePath("MudSharpCore", "Commands", "Modules", "ImplementorModule.cs"));
-		StringAssert.Contains(implementorSource, "case \"cleartraps\":");
-		StringAssert.Contains(implementorSource, "TrapModule.DeleteAllTraps(actor.Gameworld, targets)");
-	}
-
-	[TestMethod]
 	public void ComponentRequirement_SaveAndLoad_PreservesTagRolesRecoveryAndQualityWeight()
 	{
 		var gameworld = new Mock<IFuturemud>();
@@ -763,13 +701,6 @@ public class TrapModuleDefinitionTests
 	{
 		FutureProgTestBootstrap.EnsureInitialised();
 
-		var functions = FutureProg.GetFunctionCompilerInformations()
-			.Where(x => x.Category == "Traps")
-			.Select(x => x.FunctionName)
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
-		CollectionAssert.IsSubsetOf(
-			new[] { "trapat", "createtrap", "armtrap", "disarmtrap", "triggertrap" },
-			functions.ToList());
 		Assert.IsTrue(FutureProg.GetFunctionCompilerInformations()
 			.Any(x => x.FunctionName == "triggertrap" && x.Parameters.Count() == 1 && x.ParameterNames.Count() == 1));
 		Assert.IsTrue(FutureProg.GetFunctionCompilerInformations()

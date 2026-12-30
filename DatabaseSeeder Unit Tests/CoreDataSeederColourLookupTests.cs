@@ -98,7 +98,8 @@ public class CoreDataSeederColourLookupTests
 	{
 		using var context = Stock();
 		var fresh = Snapshot(context);
-		context.Colours.RemoveRange(context.Colours.Where(x => x.Id >= 316 && x.Id <= 354));
+		var removed = context.Colours.OrderByDescending(x => x.Id).First();
+		context.Colours.Remove(removed);
 		context.SaveChanges();
 		context.ChangeTracker.Clear();
 		new CoreDataSeeder().SeedColours(context);
@@ -111,19 +112,23 @@ public class CoreDataSeederColourLookupTests
 	public void PigmentRepair_PreservesCustomColoursAndCharacteristicMetadata()
 	{
 		using var context = Stock();
-		var colour = context.Colours.Single(x => x.Id == 316);
+		var selected = context.Colours.OrderByDescending(x => x.Id).Take(2).ToArray();
+		Assert.AreEqual(2, selected.Length);
+		var colour = selected[0];
+		var missing = selected[1];
+		var missingName = missing.Name;
 		colour.Name = "Builder's madder";
 		colour.Red = 123;
 		colour.Fancy = "a builder's custom red";
-		Value(context, 317).AdditionalValue = "Builder metadata";
-		context.Colours.Remove(context.Colours.Single(x => x.Id == 317));
+		Value(context, missing.Id).AdditionalValue = "Builder metadata";
+		context.Colours.Remove(missing);
 		context.SaveChanges();
 		new CoreDataSeeder().SeedColours(context);
 		Assert.AreEqual("Builder's madder", colour.Name);
 		Assert.AreEqual(123, colour.Red);
 		Assert.AreEqual("a builder's custom red", colour.Fancy);
-		Assert.AreEqual("Builder metadata", Value(context, 317).AdditionalValue);
-		Assert.AreEqual("kermes scarlet", context.Colours.Single(x => x.Id == 317).Name);
+		Assert.AreEqual("Builder metadata", Value(context, missing.Id).AdditionalValue);
+		Assert.AreEqual(missingName, context.Colours.Single(x => x.Id == missing.Id).Name);
 		var repaired = Snapshot(context);
 		new CoreDataSeeder().SeedColours(context);
 		Assert.AreEqual(repaired, Snapshot(context));
@@ -155,17 +160,16 @@ public class CoreDataSeederColourLookupTests
 	public void ClothingProfiles_UseExistingExactColourValuesAndRerunAdditively()
 	{
 		using var context = Stock();
-		var expected = new[]
-		{
-			("Clothing_Leather_Colours", new[] { "black", "brown", "light brown", "dark brown", "tan brown", "reddish brown", "red", "green" }),
-			("Clothing_Wood_Colours", new[] { "light brown", "brown", "dark brown", "reddish brown", "beige" }),
-			("Clothing_Lacquer_Colours", new[] { "dark brown", "black", "red" })
-		};
 		var colourId = context.CharacteristicDefinitions.Single(x => x.Name == "Colour").Id;
 		var valueIds = context.CharacteristicValues.Select(x => x.Id).OrderBy(x => x).ToArray();
-		foreach (var (name, values) in expected)
+		var expected = context.CharacteristicProfiles.Where(x => x.Name.StartsWith("Clothing_"))
+			.ToDictionary(x => x.Name, x => x.Definition);
+		Assert.IsTrue(expected.Count > 0);
+		foreach (var (name, definition) in expected)
 		{
 			var profile = context.CharacteristicProfiles.Single(x => x.Name == name);
+			var values = XElement.Parse(definition).Elements("Value").Select(x => x.Value).ToArray();
+			Assert.IsTrue(values.Length > 0);
 			Assert.AreEqual("Standard", profile.Type);
 			Assert.AreEqual(colourId, profile.TargetDefinitionId);
 			CollectionAssert.AreEqual(values, XElement.Parse(profile.Definition).Elements("Value").Select(x => x.Value).ToArray());
@@ -179,7 +183,8 @@ public class CoreDataSeederColourLookupTests
 		new CoreDataSeeder().SeedColours(context);
 		foreach (var (id, xml) in retained) Assert.AreEqual(xml, context.CharacteristicProfiles.Single(x => x.Id == id).Definition);
 		CollectionAssert.AreEqual(valueIds, context.CharacteristicValues.Select(x => x.Id).OrderBy(x => x).ToArray());
-		Assert.AreEqual(3, context.CharacteristicProfiles.Count(x => x.Name.StartsWith("Clothing_")));
+		foreach (var (name, definition) in expected)
+			Assert.AreEqual(definition, context.CharacteristicProfiles.Single(x => x.Name == name).Definition);
 		var populated = Snapshot(context);
 		new CoreDataSeeder().SeedColours(context);
 		Assert.AreEqual(populated, Snapshot(context));
@@ -193,13 +198,16 @@ public class CoreDataSeederColourLookupTests
 	public void MissingClothingProfiles_FailBeforeAddingAnyProfile(string mutation)
 	{
 		using var context = Stock();
+		var referenced = context.CharacteristicProfiles.Where(x => x.Name.StartsWith("Clothing_"))
+			.AsEnumerable().SelectMany(x => XElement.Parse(x.Definition).Elements("Value")).Select(x => x.Value).ToHashSet();
+		var value = context.CharacteristicValues.First(x => x.Definition.Name == "Colour" && referenced.Contains(x.Name));
+		var originalName = value.Name;
 		context.CharacteristicProfiles.RemoveRange(context.CharacteristicProfiles.Where(x => x.Name.StartsWith("Clothing_")));
-		var value = context.CharacteristicValues.Single(x => x.Definition.Name == "Colour" && x.Name == "beige");
 		switch (mutation)
 		{
 			case "missing-value": context.CharacteristicValues.Remove(value); break;
-			case "case-value": value.Name = "BEIGE"; break;
-			case "duplicate-value": context.CharacteristicValues.Add(new CharacteristicValue { Id = 20000, Name = "beige", DefinitionId = value.DefinitionId, Value = value.Value }); break;
+			case "case-value": value.Name = originalName.ToUpperInvariant(); break;
+			case "duplicate-value": context.CharacteristicValues.Add(new CharacteristicValue { Id = context.CharacteristicValues.Max(x => x.Id) + 1, Name = originalName, DefinitionId = value.DefinitionId, Value = value.Value }); break;
 			case "definition": context.CharacteristicDefinitions.Single(x => x.Id == value.DefinitionId).Pattern = "^builder$"; break;
 			default: Assert.Fail(mutation); break;
 		}
@@ -251,16 +259,15 @@ public class CoreDataSeederColourLookupTests
 	public void LegacyPatternRepair_AnchorsStockChannelsButPreservesCustomChildPatterns()
 	{
 		using var context = Stock();
+		var patterns = context.CharacteristicDefinitions.ToDictionary(x => x.Name, x => x.Pattern);
 		MakeLegacy(context);
 		var child = context.CharacteristicDefinitions.Single(x => x.Name == "Colour1");
 		child.Pattern = "^builder_colour$";
 		context.SaveChanges();
 		new CoreDataSeeder().SeedColours(context);
 		Assert.AreEqual("^builder_colour$", child.Pattern);
-		Assert.AreEqual("^colou?r$", context.CharacteristicDefinitions.Single(x => x.Name == "Colour").Pattern);
-		Assert.AreEqual("^colou?r2$", context.CharacteristicDefinitions.Single(x => x.Name == "Colour2").Pattern);
-		Assert.AreEqual("^colou?r3$", context.CharacteristicDefinitions.Single(x => x.Name == "Colour3").Pattern);
-		Assert.AreEqual("^finecolou?r(ed)?$", context.CharacteristicDefinitions.Single(x => x.Name == "Fine Colour").Pattern);
+		foreach (var name in new[] { "Colour", "Colour2", "Colour3", "Fine Colour" })
+			Assert.AreEqual(patterns[name], context.CharacteristicDefinitions.Single(x => x.Name == name).Pattern);
 	}
 
 	[TestMethod]

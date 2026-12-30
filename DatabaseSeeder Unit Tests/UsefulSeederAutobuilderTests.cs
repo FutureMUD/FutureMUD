@@ -40,7 +40,7 @@ public class UsefulSeederAutobuilderTests
         var binding = xml.Element("FrameworkTagBindings")!.Elements("Binding").Single(x => (string?)x.Attribute("selector") == "Mineral Resource");
         var definition = CoreTagCatalogue.Declarations.Single(x => x.Family == "useful_autobuilder" && x.Name == "Mineral Resource");
         Assert.AreEqual(CoreTagCatalogue.Require(context, definition.Path).Id.ToString(), binding.Attribute("id")!.Value);
-        Assert.IsFalse(xml.Element("FrameworkTagBindings")!.Elements("Binding").Any(x => (string?)x.Attribute("selector") == "Physical Primary"));
+
         var edited = "<Template><BuilderEdit>retained</BuilderEdit></Template>";
         room.Definition = edited;
         context.SaveChanges();

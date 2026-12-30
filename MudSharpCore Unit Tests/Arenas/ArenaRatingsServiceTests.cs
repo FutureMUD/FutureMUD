@@ -226,10 +226,11 @@ public class ArenaRatingsServiceTests
 
         List<ArenaRatingSummary> ratings = service.GetArenaRatings(arena.Object).ToList();
 
-        Assert.AreEqual(2, ratings.Count);
-        Assert.IsTrue(ratings.All(x => x.ArenaId == 1L));
-        Assert.AreEqual("Alice", ratings[0].CharacterName);
-        Assert.AreEqual(1610m, ratings[0].Rating);
+        var expected = context.ArenaRatings.Where(x => x.ArenaId == arena.Object.Id)
+            .Select(x => new { x.CharacterId, x.Rating }).AsEnumerable()
+            .Select(x => (x.CharacterId, x.Rating)).ToHashSet();
+        Assert.IsTrue(ratings.All(x => x.ArenaId == arena.Object.Id));
+        Assert.IsTrue(expected.SetEquals(ratings.Select(x => (x.CharacterId, x.Rating))));
     }
 
     [TestMethod]

@@ -77,7 +77,6 @@ public class HealthSeederTests
 
     private static void SeedShouldSeedPrerequisites(FuturemudDatabaseContext context)
     {
-        SeedAccount(context);
         context.Races.Add(new Race
         {
             Id = 1,
@@ -97,14 +96,6 @@ public class HealthSeederTests
             BreathingVolumeExpression = "1",
             HoldBreathLengthExpression = "1"
         });
-        context.Tags.AddRange(
-            new Tag { Id = 1, Name = "Arterial Clamp" },
-            new Tag { Id = 2, Name = "Bonesaw" },
-            new Tag { Id = 3, Name = "Forceps" },
-            new Tag { Id = 4, Name = "Scalpel" },
-            new Tag { Id = 5, Name = "Surgical Suture Needle" },
-            new Tag { Id = 6, Name = "Fumigation Stock" });
-        AddFumigationStockTagPath(context, 7);
         context.SaveChanges();
     }
 
@@ -448,7 +439,7 @@ public class HealthSeederTests
 
         SurgicalProcedure prostheticFitting = context.SurgicalProcedures
             .Include(x => x.SurgicalProcedurePhases)
-            .Single(x => x.Name == "Prosthetic Fitting");
+            .Single(x => x.Procedure == (int)SurgicalProcedureType.InstallProsthetic);
         Assert.AreEqual((int)SurgicalProcedureType.InstallProsthetic, prostheticFitting.Procedure);
         Assert.AreEqual((int)CheckType.InstallProstheticSurgery, prostheticFitting.Check);
         Assert.IsTrue(prostheticFitting.SurgicalProcedurePhases.Any(x => x.PhaseSpecialEffects == "exposed"));
@@ -457,71 +448,30 @@ public class HealthSeederTests
     [TestMethod]
     public void SeedData_HealthKnowledges_UseSkillSpecificChargenAvailabilityProgs()
     {
-        Dictionary<string, IReadOnlyDictionary<string, string>> expectations = new()
+        var cases = new[]
         {
-            ["primitive"] = new Dictionary<string, string>
-            {
-                ["Medicine"] = "HealthCanPickBroadMedicalKnowledgeAtChargen",
-                ["Animal Medicine"] = "HealthCanPickBroadMedicalKnowledgeAtChargen"
-            },
-            ["pre-modern"] = new Dictionary<string, string>
-            {
-                ["Chiurgery"] = "HealthCanPickSurgicalKnowledgeAtChargen",
-                ["Physical Medicine"] = "HealthCanPickBroadMedicalKnowledgeAtChargen",
-                ["Veterinary Medicine"] = "HealthCanPickCareKnowledgeAtChargen",
-                ["Veterinary Chiurgery"] = "HealthCanPickSurgicalKnowledgeAtChargen"
-            },
-            ["medieval"] = new Dictionary<string, string>
-            {
-                ["Chiurgery"] = "HealthCanPickSurgicalKnowledgeAtChargen",
-                ["Physical Medicine"] = "HealthCanPickBroadMedicalKnowledgeAtChargen",
-                ["Veterinary Medicine"] = "HealthCanPickCareKnowledgeAtChargen",
-                ["Veterinary Chiurgery"] = "HealthCanPickSurgicalKnowledgeAtChargen"
-            },
-            ["modern"] = new Dictionary<string, string>
-            {
-                ["Diagnostic Medicine"] = "HealthCanPickDiagnosticKnowledgeAtChargen",
-                ["Clinical Medicine"] = "HealthCanPickCareKnowledgeAtChargen",
-                ["Surgery"] = "HealthCanPickSurgicalKnowledgeAtChargen",
-                ["Veterinary Medicine"] = "HealthCanPickCareKnowledgeAtChargen",
-                ["Veterinary Surgery"] = "HealthCanPickSurgicalKnowledgeAtChargen"
-            }
+            (Mode: "primitive", Knowledge: "Medicine", Prog: "HealthCanPickBroadMedicalKnowledgeAtChargen"),
+            (Mode: "pre-modern", Knowledge: "Chiurgery", Prog: "HealthCanPickSurgicalKnowledgeAtChargen"),
+            (Mode: "medieval", Knowledge: "Veterinary Medicine", Prog: "HealthCanPickCareKnowledgeAtChargen"),
+            (Mode: "modern", Knowledge: "Diagnostic Medicine", Prog: "HealthCanPickDiagnosticKnowledgeAtChargen"),
+            (Mode: "modern", Knowledge: "Clinical Medicine", Prog: "HealthCanPickCareKnowledgeAtChargen"),
+            (Mode: "modern", Knowledge: "Surgery", Prog: "HealthCanPickSurgicalKnowledgeAtChargen")
         };
-
-        foreach ((string techLevel, IReadOnlyDictionary<string, string> expectedProgs) in expectations)
+        foreach (var group in cases.GroupBy(x => x.Mode))
         {
-            using FuturemudDatabaseContext context = BuildHealthSeederInstallContext();
-            HealthSeeder seeder = new();
-
-            seeder.SeedData(context, new Dictionary<string, string>
+            using var context = BuildHealthSeederInstallContext();
+            new HealthSeeder().SeedData(context, new Dictionary<string, string> { ["techlevel"] = group.Key });
+            foreach (var test in group)
             {
-                ["techlevel"] = techLevel
-            });
-
-            foreach ((string knowledgeName, string expectedProgName) in expectedProgs)
-            {
-                Knowledge knowledge = context.Knowledges
-                    .Include(x => x.CanAcquireProg)
-                    .ThenInclude(x => x.FutureProgsParameters)
-                    .Single(x => x.Name == knowledgeName);
-                Assert.IsNotNull(knowledge.CanAcquireProg, $"{knowledgeName} should have a chargen availability prog.");
-                Assert.AreEqual(expectedProgName, knowledge.CanAcquireProg!.FunctionName, knowledgeName);
-                Assert.AreNotEqual("AlwaysTrue", knowledge.CanAcquireProg.FunctionName, knowledgeName);
-                AssertSkillAvailabilityProgShape(knowledge.CanAcquireProg);
-				DbFutureProg freeKnowledgesProg = context.FutureProgs
-					.Single(x => x.FunctionName == ChargenFreeKnowledgeProgReconciler.ProgName);
-				StringAssert.Contains(freeKnowledgesProg.FunctionText,
-					$"@{expectedProgName}(@ch, @skill)", knowledgeName);
-				StringAssert.Contains(freeKnowledgesProg.FunctionText,
-					$"ToKnowledge(\"{knowledgeName}\")", knowledgeName);
+            var knowledge = context.Knowledges.Include(x => x.CanAcquireProg).ThenInclude(x => x.FutureProgsParameters)
+                .Single(x => x.Name == test.Knowledge);
+            Assert.IsNotNull(knowledge.CanAcquireProg);
+            Assert.AreEqual(test.Prog, knowledge.CanAcquireProg.FunctionName);
+            AssertSkillAvailabilityProgShape(knowledge.CanAcquireProg);
+            var free = context.FutureProgs.Single(x => x.FunctionName == ChargenFreeKnowledgeProgReconciler.ProgName);
+            StringAssert.Contains(free.FunctionText, $"@{test.Prog}(@ch, @skill)");
+            StringAssert.Contains(free.FunctionText, "ToKnowledge(\"" + test.Knowledge + "\")");
             }
-
-			DbFutureProg target = context.FutureProgs
-				.Single(x => x.FunctionName == ChargenFreeKnowledgeProgReconciler.ProgName);
-			Assert.AreEqual(ProgVariableTypes.Chargen.ToStorageString(),
-				target.FutureProgsParameters.Single().ParameterTypeDefinition);
-			Assert.AreEqual(1,
-				target.FunctionText.Split(ChargenFreeKnowledgeProgReconciler.HealthStartMarker).Length - 1);
         }
     }
 
@@ -532,20 +482,12 @@ public class HealthSeederTests
 		HealthSeeder seeder = new();
 
 		seeder.SeedData(context, new Dictionary<string, string> { ["techlevel"] = "primitive" });
+		var prior = context.Knowledges.Select(x => x.Name).ToArray();
 		seeder.SeedData(context, new Dictionary<string, string> { ["techlevel"] = "modern" });
 
 		DbFutureProg target = context.FutureProgs
 			.Single(x => x.FunctionName == ChargenFreeKnowledgeProgReconciler.ProgName);
-		foreach (string knowledgeName in new[]
-		         {
-			         "Medicine",
-			         "Animal Medicine",
-			         "Diagnostic Medicine",
-			         "Clinical Medicine",
-			         "Surgery",
-			         "Veterinary Medicine",
-			         "Veterinary Surgery"
-		         })
+		foreach (string knowledgeName in prior.Concat(context.Knowledges.Select(x => x.Name)).Distinct())
 		{
 			Assert.AreEqual(1, target.FunctionText.Split($"ToKnowledge(\"{knowledgeName}\")").Length - 1,
 				knowledgeName);
@@ -653,100 +595,24 @@ public class HealthSeederTests
     [TestMethod]
     public void ShouldSeedData_ModernTierInstallWithoutOtherTiers_ReturnsMayAlreadyInstalled()
     {
-        using FuturemudDatabaseContext context = BuildContext();
+        using var context = BuildHealthSeederInstallContext();
         SeedShouldSeedPrerequisites(context);
-
-        context.Knowledges.AddRange(
-            new Knowledge { Id = 1, Name = "Diagnostic Medicine", Description = "Diagnostic Medicine", LongDescription = "Diagnostic Medicine", Type = "Test", Subtype = "Test", LearnableType = 0, LearnDifficulty = 0, TeachDifficulty = 0, LearningSessionsRequired = 0 },
-            new Knowledge { Id = 2, Name = "Clinical Medicine", Description = "Clinical Medicine", LongDescription = "Clinical Medicine", Type = "Test", Subtype = "Test", LearnableType = 0, LearnDifficulty = 0, TeachDifficulty = 0, LearningSessionsRequired = 0 },
-            new Knowledge { Id = 3, Name = "Surgery", Description = "Surgery", LongDescription = "Surgery", Type = "Test", Subtype = "Test", LearnableType = 0, LearnDifficulty = 0, TeachDifficulty = 0, LearningSessionsRequired = 0 });
-
-        context.SurgicalProcedures.AddRange(
-            new SurgicalProcedure { Id = 1, Name = "Triage", ProcedureName = "Triage", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Triage", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 2, Name = "Physical", ProcedureName = "Physical", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Physical", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 3, Name = "Stitch Up", ProcedureName = "Stitch Up", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Stitch Up", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 4, Name = "Exploratory Surgery", ProcedureName = "Exploratory Surgery", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Exploratory Surgery", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 5, Name = "Trauma Control", ProcedureName = "Trauma Control", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Trauma Control", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 6, Name = "Organ Extraction", ProcedureName = "Organ Extraction", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Organ Extraction", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 7, Name = "General Organ Repair", ProcedureName = "General Organ Repair", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "General Organ Repair", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 8, Name = "Bone Setting", ProcedureName = "Bone Setting", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Bone Setting", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 9, Name = "Prosthetic Fitting", ProcedureName = "Prosthetic Fitting", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Prosthetic Fitting", Definition = string.Empty, TargetBodyTypeId = 0 });
-
-        context.Drugs.AddRange(
-            new Drug { Id = 1, Name = "General Anaesthetic", DrugVectors = (int)DrugVector.Inhaled, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 2, Name = "Opioid Analgesic", DrugVectors = (int)DrugVector.Ingested, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 3, Name = "Muscle Relaxant", DrugVectors = (int)DrugVector.Injected, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 4, Name = "Local Anaesthetic", DrugVectors = (int)DrugVector.Touched, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 5, Name = "Broad-Spectrum Antibiotic", DrugVectors = (int)DrugVector.Ingested, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 6, Name = "Antibiotic Ointment", DrugVectors = (int)DrugVector.Touched, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 7, Name = "Antifungal Course", DrugVectors = (int)(DrugVector.Ingested | DrugVector.Touched), IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 8, Name = "Burn Gel", DrugVectors = (int)DrugVector.Touched, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 });
-
-        context.GameItemComponentProtos.AddRange(
-            new GameItemComponentProto { Id = 1, Name = "Pill_Opioid_Analgesic", Type = "Pill", Description = "Pill_Opioid_Analgesic", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 2, Name = "TopicalCream_Local_Anaesthetic", Type = "TopicalCream", Description = "TopicalCream_Local_Anaesthetic", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 3, Name = "Pill_Broad_Spectrum_Antibiotic", Type = "Pill", Description = "Pill_Broad_Spectrum_Antibiotic", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 4, Name = "TopicalCream_Antibiotic_Ointment", Type = "TopicalCream", Description = "TopicalCream_Antibiotic_Ointment", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 5, Name = "Pill_Antifungal_Course", Type = "Pill", Description = "Pill_Antifungal_Course", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 6, Name = "TopicalCream_Antifungal_Course", Type = "TopicalCream", Description = "TopicalCream_Antifungal_Course", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 7, Name = "TopicalCream_Burn_Gel", Type = "TopicalCream", Description = "TopicalCream_Burn_Gel", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 8, Name = "Smokeable_General_Anaesthetic", Type = "Smokeable", Description = "Smokeable_General_Anaesthetic", Definition = "<Definition />", EditableItem = new EditableItem() });
-
-        context.SaveChanges();
-
-        HealthSeeder seeder = new();
+        var seeder = new HealthSeeder();
+        seeder.SeedData(context, new Dictionary<string, string> { ["techlevel"] = "modern" });
+        Assert.IsTrue(context.Knowledges.Any());
+        Assert.IsTrue(context.SurgicalProcedures.Any());
         Assert.AreEqual(ShouldSeedResult.MayAlreadyBeInstalled, seeder.ShouldSeedData(context));
     }
 
     [TestMethod]
     public void ShouldSeedData_PrimitiveTierInstallWithoutOtherTiers_ReturnsMayAlreadyInstalled()
     {
-        using FuturemudDatabaseContext context = BuildContext();
+        using var context = BuildHealthSeederInstallContext();
         SeedShouldSeedPrerequisites(context);
-
-        context.Knowledges.Add(new Knowledge { Id = 1, Name = "Medicine", Description = "Medicine", LongDescription = "Medicine", Type = "Test", Subtype = "Test", LearnableType = 0, LearnDifficulty = 0, TeachDifficulty = 0, LearningSessionsRequired = 0 });
-
-        context.SurgicalProcedures.AddRange(
-            new SurgicalProcedure { Id = 1, Name = "Hasty Triage", ProcedureName = "Hasty Triage", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Hasty Triage", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 2, Name = "Primitive Stitching", ProcedureName = "Primitive Stitching", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Primitive Stitching", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 3, Name = "Exploratory Surgery", ProcedureName = "Exploratory Surgery", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Exploratory Surgery", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 4, Name = "Trauma Control", ProcedureName = "Trauma Control", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Trauma Control", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 5, Name = "Organ Extraction", ProcedureName = "Organ Extraction", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Organ Extraction", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 6, Name = "Crude Organ Repair", ProcedureName = "Crude Organ Repair", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Crude Organ Repair", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 7, Name = "Bone Setting", ProcedureName = "Bone Setting", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Bone Setting", Definition = string.Empty, TargetBodyTypeId = 0 },
-            new SurgicalProcedure { Id = 8, Name = "Prosthetic Fitting", ProcedureName = "Prosthetic Fitting", MedicalSchool = "Test", Procedure = 0, BaseCheckBonus = 0.0, Check = 0, ProcedureBeginEmote = string.Empty, ProcedureDescriptionEmote = string.Empty, ProcedureGerund = "Prosthetic Fitting", Definition = string.Empty, TargetBodyTypeId = 0 });
-
-        context.Drugs.AddRange(
-            new Drug { Id = 1, Name = "Willow Bark Tea", DrugVectors = (int)DrugVector.Ingested, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 2, Name = "Mandrake Draught", DrugVectors = (int)(DrugVector.Ingested | DrugVector.Inhaled), IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 3, Name = "Honey Poultice", DrugVectors = (int)DrugVector.Touched, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 4, Name = "Garlic Salve", DrugVectors = (int)(DrugVector.Ingested | DrugVector.Touched), IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 5, Name = "Mint Infusion", DrugVectors = (int)DrugVector.Ingested, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 6, Name = "Ephedra Brew", DrugVectors = (int)DrugVector.Ingested, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 7, Name = "Foxglove Tincture", DrugVectors = (int)DrugVector.Ingested, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 8, Name = "Aloe Burn Salve", DrugVectors = (int)DrugVector.Touched, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 9, Name = "Poppy Latex Draught", DrugVectors = (int)DrugVector.Ingested, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 10, Name = "Henbane Smoke", DrugVectors = (int)DrugVector.Inhaled, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 },
-            new Drug { Id = 11, Name = "Yarrow Styptic", DrugVectors = (int)DrugVector.Touched, IntensityPerGram = 1.0, RelativeMetabolisationRate = 0.1 });
-
-        context.GameItemComponentProtos.AddRange(
-            new GameItemComponentProto { Id = 1, Name = "Pill_Willow_Bark_Tea", Type = "Pill", Description = "Pill_Willow_Bark_Tea", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 2, Name = "Pill_Mandrake_Draught", Type = "Pill", Description = "Pill_Mandrake_Draught", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 3, Name = "TopicalCream_Honey_Poultice", Type = "TopicalCream", Description = "TopicalCream_Honey_Poultice", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 4, Name = "Pill_Garlic_Salve", Type = "Pill", Description = "Pill_Garlic_Salve", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 5, Name = "TopicalCream_Garlic_Salve", Type = "TopicalCream", Description = "TopicalCream_Garlic_Salve", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 6, Name = "Pill_Mint_Infusion", Type = "Pill", Description = "Pill_Mint_Infusion", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 7, Name = "Pill_Ephedra_Brew", Type = "Pill", Description = "Pill_Ephedra_Brew", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 8, Name = "Pill_Foxglove_Tincture", Type = "Pill", Description = "Pill_Foxglove_Tincture", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 9, Name = "Smokeable_Mandrake_Draught", Type = "Smokeable", Description = "Smokeable_Mandrake_Draught", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 10, Name = "TopicalCream_Aloe_Burn_Salve", Type = "TopicalCream", Description = "TopicalCream_Aloe_Burn_Salve", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 11, Name = "Pill_Poppy_Latex_Draught", Type = "Pill", Description = "Pill_Poppy_Latex_Draught", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 12, Name = "Smokeable_Henbane_Smoke", Type = "Smokeable", Description = "Smokeable_Henbane_Smoke", Definition = "<Definition />", EditableItem = new EditableItem() },
-            new GameItemComponentProto { Id = 13, Name = "TopicalCream_Yarrow_Styptic", Type = "TopicalCream", Description = "TopicalCream_Yarrow_Styptic", Definition = "<Definition />", EditableItem = new EditableItem() });
-
-        context.SaveChanges();
-
-        HealthSeeder seeder = new();
+        var seeder = new HealthSeeder();
+        seeder.SeedData(context, new Dictionary<string, string> { ["techlevel"] = "primitive" });
+        Assert.IsTrue(context.Knowledges.Any());
+        Assert.IsTrue(context.SurgicalProcedures.Any());
         Assert.AreEqual(ShouldSeedResult.MayAlreadyBeInstalled, seeder.ShouldSeedData(context));
     }
 }

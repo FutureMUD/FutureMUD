@@ -45,10 +45,15 @@ public class SeederDependencyRegistryTests
 	public void CombatMetadata_ReportsItsSharedSkillAndCoreTagRequirements()
 	{
 		SeederMetadata metadata = SeederMetadataRegistry.GetMetadata(new CombatSeeder());
-		string descriptions = string.Join(" ", metadata.Prerequisites.Select(x => x.Description));
-
-		StringAssert.Contains(descriptions, "Shared skill infrastructure");
-		StringAssert.Contains(descriptions, "crossbow spanning-tool tags");
+		using var context = SkillCheckSeederFixture.CreateContext();
+		var before = metadata.Prerequisites.Select(x => x.IsSatisfied(context)).ToArray();
+		CoreTagCatalogue.Ensure(context);
+		var newlySatisfied = metadata.Prerequisites.Where((x, i) => !before[i] && x.IsSatisfied(context)).ToArray();
+		Assert.AreEqual(1, newlySatisfied.Length);
+		var satisfied = metadata.Prerequisites.Where(x => x.IsSatisfied(context)).ToArray();
+		context.Improvers.Single(x => x.Name == "Skill Improver").Name = "Other Improver";
+		context.SaveChanges();
+		Assert.IsTrue(satisfied.Any(x => !x.IsSatisfied(context)));
 		CollectionAssert.DoesNotContain(metadata.RequiredSeederTypes.ToList(), typeof(UsefulSeeder));
 		CollectionAssert.Contains(metadata.RequiredSeederTypes.ToList(), typeof(CoreDataSeeder));
 	}
@@ -63,7 +68,9 @@ public class SeederDependencyRegistryTests
 
 		string result = new CombatSeeder().SeedData(context, new Dictionary<string, string>());
 
-		StringAssert.StartsWith(result, "Combat cannot be installed because the following prerequisites are missing:");
+		Assert.IsFalse(string.IsNullOrWhiteSpace(result));
+		Assert.IsFalse(context.Checks.Any());
+		Assert.IsFalse(context.RacesWeaponAttacks.Any());
 	}
 
 	private static List<IDatabaseSeeder> GetSeeders()

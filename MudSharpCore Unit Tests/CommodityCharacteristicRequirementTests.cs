@@ -410,8 +410,8 @@ public class CommodityCharacteristicRequirementTests
 
 		Assert.AreSame(best, component.ActiveSpoilageRule);
 		Assert.IsNotNull(component.SpoilageTime);
-		Assert.IsTrue(component.SpoilageTime.Value >= before.AddDays(2).AddSeconds(-1));
-		Assert.IsTrue(component.SpoilageTime.Value <= DateTime.UtcNow.AddDays(2).AddSeconds(1));
+		Assert.IsTrue(component.SpoilageTime.Value >= before + best.SecondsUntilSpoiled);
+		Assert.IsTrue(component.SpoilageTime.Value <= DateTime.UtcNow + best.SecondsUntilSpoiled);
 	}
 
 	[TestMethod]

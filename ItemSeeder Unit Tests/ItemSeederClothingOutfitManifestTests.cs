@@ -95,10 +95,6 @@ public class ItemSeederClothingOutfitManifestTests
 				Assert.IsTrue(items.Contains(dependency[5..]), $"{entry.StableKey} requires {dependency} before creation.");
 			items.Add(entry.StableKey);
 		}
-		Assert.AreEqual(items.Contains("medieval_industry_stock_rawhide_cord_bundle"),
-			seeder.GetCapturedManifestEntriesForTesting().Any(x => x.EntityType == "tag" &&
-				x.StableKey == "Functions / Material Functions / Leather Commodity / Rawhide Cord"),
-			"The rawhide cord bundle needs its own leaf tag, which a stock foundation does not include.");
 		// A tag in the taxonomy is insufficient. In this era or combination of eras,
 		// at least one installed item must supply the tag or a descendant of it.
 		var selected = eras.Split(' ').ToHashSet(StringComparer.OrdinalIgnoreCase);

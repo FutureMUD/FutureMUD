@@ -46,7 +46,7 @@ public class BoardWorkflowTests
 
 		fixture.Prog.Verify(x => x.Execute<bool?>(fixture.Actor.Object), Times.Exactly(2));
 		fixture.Board.Verify(x => x.MakeNewPost(fixture.Actor.Object, "Market News", "Test post."), Times.Never);
-		fixture.Output.Verify(x => x.Send("You may not post here.", true, false), Times.Once);
+		fixture.Output.Verify(x => x.Send(It.Is<string>(s => s.Contains("may not post")), true, false), Times.Once);
 	}
 
 	[TestMethod]

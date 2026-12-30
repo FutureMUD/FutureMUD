@@ -65,7 +65,7 @@ public class TerrainStackCodecTests
 	}
 
 	[TestMethod]
-	public void Codec_MapPatterns_ReportsSizesAndWrapsWithinBudget()
+	public void Codec_MapPatterns_RoundTripAndWrapWithinBudget()
 	{
 		foreach (var pattern in new[] { "uniform", "mixed", "tag-heavy" })
 		{
@@ -74,9 +74,9 @@ public class TerrainStackCodecTests
 				pattern == "tag-heavy" ? new[] { i * 13L + 1, i * 13L + 2, i * 13L + 3 } : [])).ToArray();
 			var payload = new TerrainStackPayload(50, 20, [-1, 0, 1], rooms, []);
 			var token = TerrainStackCodec.Encode(payload);
-			Console.WriteLine($"{pattern}: {JsonSerializer.SerializeToUtf8Bytes(payload).Length} JSON bytes -> {token.Length} token characters");
 			Assert.IsTrue(TerrainStackCodec.WrapForEditor(token).Split('\n').All(line => line.Length <= TerrainStackCodec.EditorLineLength));
-			Assert.AreEqual(3000, TerrainStackCodec.Decode(TerrainStackCodec.WrapForEditor(token)).Rooms.Length);
+			var decoded = TerrainStackCodec.Decode(TerrainStackCodec.WrapForEditor(token));
+			Assert.AreEqual(JsonSerializer.Serialize(rooms), JsonSerializer.Serialize(decoded.Rooms));
 		}
 	}
 }

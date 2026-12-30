@@ -129,8 +129,8 @@ public partial class MagicEngineV4Tests
 	}
 
 	[TestMethod]
-	[DataRow(9, true)] [DataRow(10, false)] [DataRow(99, false)]
-	public void WeightedTravel_UrbanTenWildNinetyBoundaryUsesGroupThenZoneThenRoom(int pick, bool urban)
+	[DataRow(22, true)] [DataRow(23, false)] [DataRow(99, false)]
+	public void WeightedTravel_ConfiguredWeightBoundaryUsesGroupThenZoneThenRoom(int pick, bool urban)
 	{
 		var f = new WeightedFixture(false); using var scope = Constants.PushRandom(new TravelRandom(pick));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, f.Pair.F.Service.Cast(f.Intent(1)).Status);
@@ -244,6 +244,8 @@ public partial class MagicEngineV4Tests
 				definition.Element("Trigger")!.SetAttributeValue("type", "banishtraveller");
 				definition.Element("Effects")!.Elements().Single().SetElementValue("TargetTraveller", true);
 			}
+			definition.Descendants("UrbanWeight").Single().Value = "23";
+			definition.Descendants("WildWeight").Single().Value = "77";
 			if (runePoolRules.HasValue) definition.Element("Effects")!.Elements().Single().SetElementValue("RuneUsesPoolRestrictions", runePoolRules.Value);
 			row.Definition = definition.ToString();
 			f.Spells.Clear(); f.Spells.Add(new MagicSpell(row, f.World.Object) { EffectDurationExpression = new TraitExpression("0", f.World.Object) });

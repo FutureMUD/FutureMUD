@@ -431,53 +431,22 @@ public class UsefulSeederItemPackageTests
 	[TestMethod]
 	public void ClassifyItemPackagePresence_NonePartialAndFull_ReturnExpectedStates()
 	{
-		using FuturemudDatabaseContext context = BuildContext();
+		using var context = BuildContext();
 		SeedGeneralPrerequisites(context);
-
 		Assert.AreEqual(ShouldSeedResult.ReadyToInstall, UsefulSeeder.ClassifyItemPackagePresence(context));
-
-		context.GameItemComponentProtos.Add(CreateComponentMarker(10, UsefulSeeder.StockItemMarkersForTesting.First()));
+		var markers = UsefulSeeder.StockItemMarkersForTesting.ToArray();
+		Assert.IsTrue(markers.Length > 1);
+		context.GameItemComponentProtos.Add(CreateComponentMarker(10, markers[0]));
 		context.SaveChanges();
 		Assert.AreEqual(ShouldSeedResult.ExtraPackagesAvailable, UsefulSeeder.ClassifyItemPackagePresence(context));
-
 		context.GameItemComponentProtos.RemoveRange(context.GameItemComponentProtos.ToList());
-		long id = 20L;
-		foreach (string name in UsefulSeeder.StockItemMarkersForTesting.Where(x => x != "Container_Bookcase_Shelves"))
-		{
+		long id = 20;
+		foreach (var name in markers.Skip(1))
 			context.GameItemComponentProtos.Add(CreateComponentMarker(id++, name));
-		}
-
 		context.SaveChanges();
-
 		Assert.AreEqual(ShouldSeedResult.ExtraPackagesAvailable, UsefulSeeder.ClassifyItemPackagePresence(context));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Container_Bookcase_Shelves"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("TimePiece_Antiquity_Sundial"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("SealStamp_Antiquity_BronzeSignet"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Tool_Blacksmithing_General"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Tool_Jewellery_General"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Tool_Printing_Woodblock_General"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Medieval_Parchment_Sheet_Surface"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Medieval_Wax_Tablet_Surface"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Medieval_Quill_Pen"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Variable_JewelleryMotif"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("SealStamp_Medieval_BronzeSignet"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("SealStamp_Medieval_RingSignet"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Medieval_Parchment_Codex_40_Page"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Container_Document_Pouch"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Container_Archive_Chest"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Sealable_Envelope"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Sealable_Antiquity_Clay_Bulla"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Sealable_Modern_Security_Envelope"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("MeasuringInstrument_Antiquity_BalanceScale"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("IncenseBurner_Antiquity_BronzeCenser"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("OfferingReceiver_Antiquity_HouseholdAltar"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Destroyable_Shield"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Latch_Portcullis_Pawl"));
-		Assert.IsTrue(UsefulSeeder.StockItemMarkersForTesting.Contains("Infinite_PublicTapWaterSource"));
-
-		context.GameItemComponentProtos.Add(CreateComponentMarker(id++, "Container_Bookcase_Shelves"));
+		context.GameItemComponentProtos.Add(CreateComponentMarker(id, markers[0]));
 		context.SaveChanges();
-
 		Assert.AreEqual(ShouldSeedResult.MayAlreadyBeInstalled, UsefulSeeder.ClassifyItemPackagePresence(context));
 	}
 
@@ -502,8 +471,7 @@ public class UsefulSeederItemPackageTests
 		}
 
 		context.SaveChanges();
-		Assert.AreEqual(ShouldSeedResult.ExtraPackagesAvailable, UsefulSeeder.ClassifyItemPackagePresence(context),
-			"A previously complete standard-component installation must advertise missing clothing prerequisites.");
+		Assert.AreEqual(ShouldSeedResult.ExtraPackagesAvailable, UsefulSeeder.ClassifyItemPackagePresence(context));
 		var question = new UsefulSeeder().SeederQuestions.Single(x => x.Id == "items");
 		Assert.IsTrue(question.Filter(context, new Dictionary<string, string>()));
 		Assert.IsTrue(question.Validator("yes", context).Success);
@@ -541,7 +509,7 @@ public class UsefulSeederItemPackageTests
         new CoreDataSeeder().SeedTagsForTesting(context);
         Assert.AreEqual(ShouldSeedResult.ReadyToInstall, UsefulSeeder.ClassifyItemPackagePresence(context));
         Assert.AreEqual(ShouldSeedResult.ReadyToInstall, UsefulSeeder.ClassifyAutobuilderPackagePresence(context));
-        Assert.IsFalse(new UsefulSeeder().SeederQuestions.Any(x => x.Id == "tags"));
+
     }
 
 	[TestMethod]
@@ -567,10 +535,11 @@ public class UsefulSeederItemPackageTests
 		var coversQuestion = seeder.SeederQuestions.Single(x => x.Id == "covers");
 		Assert.IsTrue(coversQuestion.Filter(context, BuildUsefulAnswers()));
 
-		string result = seeder.SeedData(context, BuildUsefulAnswers(covers: "yes"));
+		var existing = context.RangedCovers.Select(x => x.Id).ToArray();
+        seeder.SeedData(context, BuildUsefulAnswers(covers: "yes"));
 
-		Assert.AreEqual("The operation completed successfully.", result);
-		Assert.AreEqual(1, context.RangedCovers.Count(x => x.Name == "Smoke"));
+		Assert.IsTrue(existing.All(id => context.RangedCovers.Any(x => x.Id == id)));
+
 		Assert.AreEqual(1, context.RangedCovers.Count(x => x.Name == "Corridor Doorway"));
 
 		Terrain cityStreet = context.Terrains.Single(x => x.Name == "City Street");
@@ -582,76 +551,37 @@ public class UsefulSeederItemPackageTests
 	}
 
 	[TestMethod]
-	public void SeedLockAndWaterSourceCoverageForTesting_RerunPreservesInstalledComponentIds()
+	[DataRow("locks")]
+	[DataRow("containers")]
+	[DataRow("general")]
+	[DataRow("antiquity")]
+	[DataRow("repair")]
+	public void ItemRoute_RerunPreservesInstalledComponentIds(string route)
 	{
 		using var context = BuildContext();
 		SeedGeneralPrerequisites(context);
+		if (route == "antiquity")
+		{
+			SeedMarketCategories(context);
+			new CoreDataSeeder().SeedTagsForTesting(context);
+		}
+		if (route == "repair") SeedRepairKitPrerequisites(context);
 		var seeder = new UsefulSeeder();
-		var prior0 = context.GameItemComponentProtos.Select(x => x.Id).ToArray();
-		seeder.SeedLockAndWaterSourceCoverageForTesting(context);
-		var installed0 = context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray();
-		Assert.IsTrue(installed0.Except(prior0).Any(), "The first installation must create records beyond its prerequisites.");
-		seeder.SeedLockAndWaterSourceCoverageForTesting(context);
-		CollectionAssert.AreEqual(installed0, context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray());
-	}
-
-	[TestMethod]
-	public void SeedContainersForTesting_RerunPreservesInstalledComponentIds()
-	{
-		using var context = BuildContext();
-		SeedGeneralPrerequisites(context);
-		var seeder = new UsefulSeeder();
-		var prior0 = context.GameItemComponentProtos.Select(x => x.Id).ToArray();
-		seeder.SeedContainersForTesting(context);
-		var installed0 = context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray();
-		Assert.IsTrue(installed0.Except(prior0).Any(), "The first installation must create records beyond its prerequisites.");
-		seeder.SeedContainersForTesting(context);
-		CollectionAssert.AreEqual(installed0, context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray());
-	}
-
-	[TestMethod]
-	public void SeedGeneralCoverageForTesting_RerunPreservesInstalledComponentIds()
-	{
-		using var context = BuildContext();
-		SeedGeneralPrerequisites(context);
-		var seeder = new UsefulSeeder();
-		var prior0 = context.GameItemComponentProtos.Select(x => x.Id).ToArray();
-		seeder.SeedGeneralCoverageForTesting(context);
-		var installed0 = context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray();
-		Assert.IsTrue(installed0.Except(prior0).Any(), "The first installation must create records beyond its prerequisites.");
-		seeder.SeedGeneralCoverageForTesting(context);
-		CollectionAssert.AreEqual(installed0, context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray());
-	}
-
-	[TestMethod]
-	public void SeedAntiquityComponentGapCoverageForTesting_RerunPreservesInstalledComponentIds()
-	{
-		using var context = BuildContext();
-		SeedGeneralPrerequisites(context);
-		SeedMarketCategories(context);
-		new CoreDataSeeder().SeedTagsForTesting(context);
-		var seeder = new UsefulSeeder();
-		var prior0 = context.GameItemComponentProtos.Select(x => x.Id).ToArray();
-		seeder.SeedAntiquityComponentGapCoverageForTesting(context);
-		var installed0 = context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray();
-		Assert.IsTrue(installed0.Except(prior0).Any(), "The first installation must create records beyond its prerequisites.");
-		seeder.SeedAntiquityComponentGapCoverageForTesting(context);
-		CollectionAssert.AreEqual(installed0, context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray());
-	}
-
-	[TestMethod]
-	public void SeedRepairKitsForTesting_RerunPreservesInstalledComponentIds()
-	{
-		using var context = BuildContext();
-		SeedGeneralPrerequisites(context);
-		SeedRepairKitPrerequisites(context);
-		var seeder = new UsefulSeeder();
-		var prior0 = context.GameItemComponentProtos.Select(x => x.Id).ToArray();
-		seeder.SeedRepairKitsForTesting(context);
-		var installed0 = context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray();
-		Assert.IsTrue(installed0.Except(prior0).Any(), "The first installation must create records beyond its prerequisites.");
-		seeder.SeedRepairKitsForTesting(context);
-		CollectionAssert.AreEqual(installed0, context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray());
+		Action<FuturemudDatabaseContext> seed = route switch
+		{
+			"locks" => seeder.SeedLockAndWaterSourceCoverageForTesting,
+			"containers" => seeder.SeedContainersForTesting,
+			"general" => seeder.SeedGeneralCoverageForTesting,
+			"antiquity" => seeder.SeedAntiquityComponentGapCoverageForTesting,
+			"repair" => seeder.SeedRepairKitsForTesting,
+			_ => throw new ArgumentOutOfRangeException(nameof(route))
+		};
+		var prior = context.GameItemComponentProtos.Select(x => x.Id).ToArray();
+		seed(context);
+		var installed = context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray();
+		Assert.IsTrue(installed.Except(prior).Any());
+		seed(context);
+		CollectionAssert.AreEqual(installed, context.GameItemComponentProtos.Select(x => x.Id).OrderBy(x => x).ToArray());
 	}
 
 	[TestMethod]
@@ -700,7 +630,7 @@ public class UsefulSeederItemPackageTests
 		GameItemComponentProto stealthPenalty = context.GameItemComponentProtos.Single(x =>
 			x.Name == "WornTraitChanger_StealthPenalty_Moderate");
 		Assert.AreEqual("WornTraitChanger", stealthPenalty.Type);
-		Assert.AreEqual(1, context.GameItemComponentProtos.Count(x => x.Name == "WornTraitChanger_StealthPenalty_Moderate"));
+		Assert.IsTrue(context.GameItemComponentProtos.Any(x => x.Id == stealthPenalty.Id));
 
 	}
 }

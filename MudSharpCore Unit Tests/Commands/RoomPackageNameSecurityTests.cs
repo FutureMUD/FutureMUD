@@ -28,7 +28,7 @@ public class RoomPackageNameSecurityTests
 		Invoke(method, actor.Object, new string('a', RoomOverlayPackage.MaximumNameLength + 1));
 		actor.VerifyGet(x => x.Gameworld, Times.Never);
 		package.Verify(x => x.SetName(It.IsAny<string>()), Times.Never);
-		output.Verify(x => x.Send(It.Is<string>(s => s.Contains("cannot exceed")), true, false), Times.Once);
+		output.Verify(x => x.Send(It.Is<string>(s => s.Contains(RoomOverlayPackage.MaximumNameLength.ToString("N0", actor.Object))), true, false), Times.Once);
 	}
 
 	[TestMethod]

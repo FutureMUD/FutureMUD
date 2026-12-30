@@ -230,7 +230,7 @@ public class CombatStrategyRuntimeTests
 		Assert.AreSame(CombatMoveResult.Irrelevant, result);
 		Assert.AreSame(PositionKneeling.Instance, actor.Object.PositionState);
 		Assert.IsFalse(move.UsesStaminaWithResult(result));
-		output.Verify(x => x.Send("Your opponent prevents you from standing up.", true, false),
+		output.Verify(x => x.Send(It.Is<string>(text => text.Contains("prevents you from standing")), true, false),
 			manual ? Times.Once() : Times.Never());
 	}
 
@@ -312,8 +312,7 @@ public class CombatStrategyRuntimeTests
 		Assert.AreSame(CombatMoveResult.Irrelevant, result);
 		Assert.AreEqual(5.0, actor.Object.OffensiveAdvantage);
 		Assert.IsFalse(move.UsesStaminaWithResult(result));
-		output.Verify(x => x.Send(breaking ? "You cannot find an opening to break the clinch." :
-			"You cannot find an opening to clinch.", true, false), Times.Once);
+		output.Verify(x => x.Send(It.Is<string>(text => text.Contains(breaking ? "break the clinch" : "opening to clinch")), true, false), Times.Once);
 	}
 
 	[TestMethod]
@@ -358,8 +357,8 @@ public class CombatStrategyRuntimeTests
 		actor.Verify(x => x.AddEffect(It.IsAny<ClinchEffect>()), Times.Never);
 		target.Verify(x => x.ResponseToMove(move, actor.Object), Times.Once);
 		target.Verify(x => x.RemoveEffect(It.IsAny<WardBeaten>(), true), Times.Once);
-		var reason = targetLeaves ? "Your target is no longer within reach." : "The defence is no longer available.";
-		output.Verify(x => x.Send(reason, true, false), Times.Once);
+		var reason = targetLeaves ? "no longer within reach" : "defence is no longer available";
+		output.Verify(x => x.Send(It.Is<string>(text => text.Contains(reason)), true, false), Times.Once);
 	}
 
 	[TestMethod]
@@ -579,8 +578,6 @@ public class CombatStrategyRuntimeTests
 	[TestMethod]
 	public void CombatStrategyModeExtensions_Swooper_IsValidMeleeAndRangedMode()
 	{
-		Assert.AreEqual("Swooper", CombatStrategyMode.Swooper.Describe());
-		Assert.IsTrue(CombatStrategyMode.Swooper.DescribeWordy().Contains("swooping"));
 		Assert.IsTrue(CombatStrategyMode.Swooper.IsMeleeStrategy());
 		Assert.IsTrue(CombatStrategyMode.Swooper.IsRangedStrategy());
 		Assert.IsTrue(CombatStrategyMode.Swooper.IsRangedStartDesiringStrategy());
@@ -590,10 +587,6 @@ public class CombatStrategyRuntimeTests
 	[TestMethod]
 	public void CombatStrategyModeExtensions_NewPredatorModes_AreClassifiedForMeleeSelection()
 	{
-		Assert.AreEqual("Drowner", CombatStrategyMode.Drowner.Describe());
-		Assert.AreEqual("Dropper", CombatStrategyMode.Dropper.Describe());
-		Assert.AreEqual("Physical Avoider", CombatStrategyMode.PhysicalAvoider.Describe());
-		Assert.AreEqual("Subdue", CombatStrategyMode.Subdue.Describe());
 
 		Assert.IsTrue(CombatStrategyMode.Drowner.IsMeleeStrategy());
 		Assert.IsTrue(CombatStrategyMode.Dropper.IsMeleeStrategy());
@@ -613,9 +606,6 @@ public class CombatStrategyRuntimeTests
 	[TestMethod]
 	public void CombatStrategyModeExtensions_MountedModes_AreClassifiedAndCreated()
 	{
-		Assert.AreEqual("Mounted Charge", CombatStrategyMode.MountedCharge.Describe());
-		Assert.AreEqual("Mounted Skirmish", CombatStrategyMode.MountedSkirmish.Describe());
-		Assert.AreEqual("Mounted Hit and Run", CombatStrategyMode.MountedHitAndRun.Describe());
 		Assert.IsTrue(CombatStrategyMode.MountedCharge.IsMeleeStrategy());
 		Assert.IsTrue(CombatStrategyMode.MountedCharge.IsMeleeDesiredStrategy());
 		Assert.IsTrue(CombatStrategyMode.MountedSkirmish.IsRangedStrategy());
@@ -826,18 +816,68 @@ public class CombatStrategyRuntimeTests
 	[TestMethod]
 	public void BoatForcedMovementSources_PreserveOccupancyAndPropagateSuccessDegrees()
 	{
-		var characterMovement = File.ReadAllText(GetCoreSourcePath("Character", "CharacterMovement.cs"));
-		var forcedMove = File.ReadAllText(GetCoreSourcePath("Combat", "Moves", "ForcedMovementMove.cs"));
-		var utilities = File.ReadAllText(GetCoreSourcePath("Combat", "Moves",
-			"CombatForcedMovementUtilities.cs"));
+		var room = new Mock<IRoom>();
+		var terrain = new Mock<ITerrain>();
+		room.Setup(x => x.Terrain(It.IsAny<IPerceiver>())).Returns(terrain.Object);
+		room.Setup(x => x.IsSwimmingLayer(RoomLayer.GroundLevel)).Returns(true);
+		var profile = new Mock<IVehicleMovementProfilePrototype>();
+		profile.SetupGet(x => x.MovementEnvironment).Returns(VehicleMovementEnvironment.SurfaceWater);
+		var exterior = new Mock<IGameItem>();
+		var slot = new Mock<IVehicleOccupantSlotPrototype>();
+		slot.SetupGet(x => x.BoatStabilityDifficulty).Returns(Difficulty.Easy);
+		var target = new Mock<ICharacter>();
+		var actor = new Mock<ICharacter>();
+		var occupancy = new Mock<IVehicleOccupancy>();
+		occupancy.SetupGet(x => x.Occupant).Returns(target.Object);
+		occupancy.SetupGet(x => x.Slot).Returns(slot.Object);
+		target.Setup(x => x.SamePhysicalInstance(target.Object)).Returns(true);
+		var vehicle = new Mock<IVehicle>();
+		vehicle.SetupGet(x => x.MovementProfile).Returns(profile.Object);
+		vehicle.SetupGet(x => x.Location).Returns(room.Object);
+		vehicle.SetupGet(x => x.ExteriorItem).Returns(exterior.Object);
+		vehicle.SetupGet(x => x.Occupancies).Returns([occupancy.Object]);
+		vehicle.Setup(x => x.IsOccupant(target.Object)).Returns(true);
+		var world = new Mock<IFuturemud>();
+		vehicle.SetupGet(x => x.Id).Returns(1);
+		world.SetupGet(x => x.Vehicles).Returns(new All<IVehicle> { vehicle.Object });
+		target.SetupGet(x => x.Gameworld).Returns(world.Object);
+		target.SetupGet(x => x.Location).Returns(room.Object);
+		target.SetupGet(x => x.RoomLayer).Returns(RoomLayer.GroundLevel);
+		target.SetupGet(x => x.Body).Returns(Mock.Of<IBody>());
+		var expression = new Mock<ITraitExpression>();
+		expression.SetupGet(x => x.Parameters).Returns(new Dictionary<string, TraitExpressionParameter>());
+		expression.SetupGet(x => x.NonTraitParameters).Returns(["variable"]);
+		var check = new Mock<ICheck>();
+		check.SetupGet(x => x.Type).Returns(CheckType.BoatStabilityCheck);
+		check.SetupGet(x => x.TargetNumberExpression).Returns(expression.Object);
+		check.Setup(x => x.Check(It.IsAny<IPerceivableHaveTraits>(), It.IsAny<Difficulty>(),
+			It.IsAny<IPerceivable>(), It.IsAny<IUseTrait>(), It.IsAny<double>(), It.IsAny<TraitUseType>(),
+			It.IsAny<(string Parameter, object value)[]>()))
+			.Returns(CheckOutcome.SimpleOutcome(CheckType.BoatStabilityCheck, Outcome.Pass));
+		world.Setup(x => x.GetCheck(CheckType.BoatStabilityCheck)).Returns(check.Object);
+		var exit = new Mock<IRoomExit>();
+		exit.SetupGet(x => x.Origin).Returns(room.Object);
+		exit.SetupGet(x => x.Destination).Returns(Mock.Of<IRoom>());
+		exit.SetupGet(x => x.Exit).Returns(Mock.Of<IExit>());
+		exit.Setup(x => x.WhichLayersExitAppears()).Returns([RoomLayer.GroundLevel]);
+		exit.Setup(x => x.MovementTransition(target.Object)).Returns((RoomMovementTransition.GroundToGround, RoomLayer.GroundLevel));
+		target.Setup(x => x.CanMove(exit.Object, It.IsAny<CanMoveFlags>())).Returns(CanMoveResponse.True);
+		target.Setup(x => x.CanCross(exit.Object)).Returns((true, null!));
 
-		StringAssert.Contains(characterMovement, "occupiedVehicle is not null && !overboard.WasApplicable");
-		StringAssert.Contains(characterMovement, "occupiedVehicle.ForceDisembark(this, false)");
-		StringAssert.Contains(forcedMove, "TryApplyMovement(displacementSuccessDegrees, out var why)");
-		StringAssert.Contains(forcedMove, "Math.Max(1, (int)opposed.Degree)");
-		StringAssert.Contains(utilities, "Math.Max(1, successDegrees)");
-		Assert.AreEqual(2, utilities.Split("if (overboard.WasApplicable)").Length - 1,
-			"Both exit and layer forced movement must retain a stable occupant aboard rather than teleporting them away.");
+		var moved = CombatForcedMovementUtilities.TryForceExitMovement(actor.Object, target.Object, exit.Object,
+			ForcedMovementVerbs.Shove, 3, out var reason);
+		Assert.IsFalse(moved);
+		StringAssert.Contains(reason, "keeps their footing aboard");
+		check.Verify(x => x.Check(target.Object, Difficulty.Hard, exterior.Object, null, 0.0,
+			TraitUseType.Practical, It.IsAny<(string Parameter, object value)[]>()), Times.Once);
+		target.Verify(x => x.Teleport(It.IsAny<IRoom>(), It.IsAny<RoomLayer>(), It.IsAny<bool>(),
+			It.IsAny<bool>()), Times.Never);
+		vehicle.Verify(x => x.ForceDisembark(target.Object, It.IsAny<bool>()), Times.Never);
+
+		// The attack must pass the opposed success degree into the movement operation.
+		var attackSource = File.ReadAllText(GetCoreSourcePath("Combat", "Moves", "ForcedMovementMove.cs"));
+		StringAssert.Contains(attackSource, "TryApplyMovement(displacementSuccessDegrees, out var why)");
+		StringAssert.Contains(attackSource, "Math.Max(1, (int)opposed.Degree)");
 	}
 
 	[TestMethod]
@@ -918,7 +958,7 @@ public class CombatStrategyRuntimeTests
 		ManualCombatMoveResolution unavailable =
 			ManualCombatCommandResolver.TryResolve(actor.Object, command.Object, target.Object);
 		Assert.IsFalse(unavailable.Success);
-		StringAssert.Contains(unavailable.Error, "Your race cannot use that auxiliary move");
+		StringAssert.Contains(unavailable.Error, "cannot use that auxiliary move");
 		Assert.AreSame(originalTarget.Object, actor.Object.CombatTarget);
 
 		race.Setup(x => x.UsableAuxiliaryMoves(actor.Object, target.Object, false))

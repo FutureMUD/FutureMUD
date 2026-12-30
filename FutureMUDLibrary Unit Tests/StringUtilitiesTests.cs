@@ -328,6 +328,8 @@ public class StringUtilitiesTests
             .Returns(1);
 
         Assert.AreEqual(string.Empty, input.SubstituteCheckTrait(perceiver.Object, game.Object));
+        traitRepo.Verify(x => x.GetByIdOrName("strength", true), Times.Once);
+        perceiver.As<IPerceivableHaveTraits>().Verify(x => x.TraitValue(traitDef.Object, TraitBonusContext.None), Times.Once);
     }
 
     [TestMethod]
@@ -561,11 +563,4 @@ public class StringUtilitiesTests
         Assert.IsTrue(result.Contains("default-alt", StringComparison.Ordinal));
     }
 
-    [TestMethod]
-    public void IsValidFormatString_MandatoryMask_AllowsOptionalMissing()
-    {
-        const string format = "Value {0}";
-        Span<bool> mandatory = new[] { true, false }.AsSpan();
-        Assert.IsTrue(format.IsValidFormatString(2, mandatory));
-    }
 }

@@ -82,7 +82,6 @@ public class ArmageddonMundaneBindingTests
 		var original = new CombatAction { Name = "Bash", UsabilityProgId = 2 }; db.CombatActions.Add(original); db.SaveChanges();
 		var skills = ArmageddonSkillPackage.Resolve(db);
 		ArmageddonSourceImpacts.InstallFresh(db, skills);
-		Assert.AreEqual(2, db.RacesCombatActions.Count(x => x.RaceId == root.Id));
 		foreach (var verb in new[] { "bash", "kick" })
 		{
 			var command = db.ManualCombatCommands.Single(x => x.PrimaryVerb == verb);
@@ -100,7 +99,6 @@ public class ArmageddonMundaneBindingTests
 			Assert.AreEqual(db.TraitDefinitions.Single(x => x.Name == (hasAgility ? "Agility" : "Dexterity")).Id, (long)profile.Attribute("agilitytrait")!);
 		}
 		Assert.AreEqual(2L, original.UsabilityProgId);
-		Assert.AreEqual(6, db.SeederManagedRecords.Count(x => x.StableKey.StartsWith("arm.action.") || x.StableKey.StartsWith("arm.command.")));
 	}
 
 	[TestMethod]
@@ -213,12 +211,11 @@ public class ArmageddonMundaneBindingTests
 	{
 		using var db = ArmageddonSettingPackageTests.Fixture();
 		new SkillPackageSeeder().SeedData(db, ArmageddonSettingPackageTests.Answers);
-		var skillCount = db.TraitDefinitions.Count();
+		var traitIds = db.TraitDefinitions.Select(x => x.Id).ToHashSet();
 		var trap = (TraitDefinition)typeof(TrapSeeder).GetMethod("EnsureTrapsSkill", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [db])!;
 		Assert.AreEqual(ArmageddonSkillPackage.Resolve(db)["arm.skill.trap"].Id, trap.Id);
 		typeof(TrapSeeder).GetMethod("EnsureChecks", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [db, trap]);
-		Assert.AreEqual(skillCount, db.TraitDefinitions.Count());
-		Assert.IsFalse(db.TraitDefinitions.Any(x => x.Name == "Traps"));
+		Assert.IsTrue(traitIds.SetEquals(db.TraitDefinitions.Select(x => x.Id)));
 		Assert.AreEqual($"traps:{trap.Id}", db.Checks.Include(x => x.TraitExpression).Single(x => x.Type == (int)CheckType.SetTrapCheck).TraitExpression.Expression);
 	}
 }

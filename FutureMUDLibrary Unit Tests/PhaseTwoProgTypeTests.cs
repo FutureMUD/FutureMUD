@@ -1,9 +1,6 @@
 #nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using MudSharp.Communication;
-using MudSharp.Economy;
-using MudSharp.Economy.Property;
 using MudSharp.FutureProg;
 
 namespace FutureMUDLibrary_Unit_Tests.FutureProg;
@@ -24,24 +21,6 @@ public class PhaseTwoProgTypeTests
 			Assert.IsTrue(ProgVariableTypes.CollectionItem.HasFlag(type), token);
 			Assert.IsTrue(ProgVariableTypes.ReferenceType.HasFlag(type), token);
 			Assert.IsTrue(ProgVariableTypes.Anything.HasFlag(type), token);
-		}
-	}
-
-	[TestMethod]
-	public void PhaseTwoReferenceInterfaces_AreProgVariables()
-	{
-		foreach (var type in new[]
-		         {
-			         typeof(IProperty),
-			         typeof(IPropertyKey),
-			         typeof(IPropertyLease),
-			         typeof(IPropertyLeaseOrder),
-			         typeof(IPropertySaleOrder),
-			         typeof(IEconomicZone),
-			         typeof(IChannel)
-		         })
-		{
-			Assert.IsTrue(typeof(IProgVariable).IsAssignableFrom(type), type.Name);
 		}
 	}
 

@@ -107,9 +107,9 @@ public class ArmageddonGradeLightTests
 		Assert.IsTrue(prototype.MultiplyIlluminationBySpellGrade);
 		var loaded = new LightPrototype(world.Object, prototype.ExportXml());
 		Assert.IsTrue(loaded.MultiplyIlluminationBySpellGrade);
-		Assert.AreEqual(20.0, loaded.IlluminationProvided);
+		Assert.AreEqual(prototype.IlluminationProvided, loaded.IlluminationProvided);
 		StringAssert.Contains(loaded.ShowBuildingHelp, "spellgrade");
-		StringAssert.Contains(loaded.ComponentDescriptionOLC(actor.Object), "20,00 lux per creation spell grade");
+		StringAssert.Contains(loaded.ComponentDescriptionOLC(actor.Object), loaded.IlluminationProvided.ToString("N2", CultureInfo.GetCultureInfo("de-DE")) + " lux per creation spell grade");
 		StringAssert.Contains(loaded.ComponentDescriptionOLC(actor.Object), "Unbound, copied, and invalid-grade");
 		Assert.IsTrue(loaded.BuildingCommand(actor.Object, new StringStack("spellgrade")));
 		Assert.IsFalse(new LightPrototype(world.Object, loaded.ExportXml()).MultiplyIlluminationBySpellGrade);
@@ -163,7 +163,7 @@ public class ArmageddonGradeLightTests
 			var light = (ProgLightGameItemComponent)loaded.Components.Single();
 			Assert.AreEqual(401L, light.Id);
 			Assert.IsTrue(light.Lit);
-			Assert.AreEqual(140.0, light.CurrentIllumination);
+			Assert.AreEqual(prototype.IlluminationProvided * persistedOrigin.Grade, light.CurrentIllumination);
 			Assert.IsFalse(light.Changed);
 			Assert.AreEqual(xmlBefore, ComponentXml(light));
 		}

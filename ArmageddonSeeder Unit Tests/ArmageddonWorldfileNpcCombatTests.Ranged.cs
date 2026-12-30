@@ -44,8 +44,12 @@ public partial class ArmageddonWorldfileNpcCombatTests
 		{
 			var item = source.Items.Single(x => ranged.Name.StartsWith("Armageddon Vnum " + x.Vnum + " ", StringComparison.Ordinal));
 			Assert.AreEqual(ArmageddonWorldfileWriter.SourceThrowRange(item), ranged.DefaultRangeInRooms);
-			Assert.AreEqual("damage", ranged.PainBonusExpression);
-			Assert.AreEqual(ArmageddonWorldfileWriter.RangedStunFormula, ranged.StunBonusExpression);
+			double Channel(string expression, int distance) => new NativeExpression(expression, runtime.World.Object)
+				.EvaluateWith(runtime.Actor.Mock.Object, values: [("damage", 12), ("range", distance)]);
+			Assert.AreEqual(12.0, Channel(ranged.PainBonusExpression, 1));
+			Assert.AreEqual(12.0, Channel(ranged.StunBonusExpression, 0));
+			var distantStun = Channel(ranged.StunBonusExpression, 1);
+			Assert.IsTrue(distantStun is > 0.0 and < 12.0);
 			var damage = new NativeExpression(ranged.DamageBonusExpression, runtime.World.Object)
 				.EvaluateWith(runtime.Actor.Mock.Object, values: [("variable", 50), ("range", 0)]);
 			Assert.IsTrue(double.IsFinite(damage) && damage >= 0, "Finite native throw formula for " + item.Vnum);
@@ -78,7 +82,8 @@ public partial class ArmageddonWorldfileNpcCombatTests
 		Assert.AreEqual((int)AutomaticMovementSettings.FullyAutomatic, stationary.MovementManagement, "Can still close inside its room.");
 		Assert.AreSame(stationary, Setting("ranged", true, false), "Broad eligibility does not need duplicate profiles per species.");
 		var throwing = Setting("throw", false, true);
-		Assert.AreEqual("Throw and Close (Auto)", throwing.Name);
+		Assert.IsTrue(throwing.GlobalTemplate);
+		Assert.AreEqual(fixture.Db.CharacterCombatSettings.Single(x => x.Name == "Melee (Auto)").Id, Setting("melee", false, true).Id);
 		Assert.AreEqual((int)CombatStrategyMode.StandardMelee, throwing.PreferredMeleeMode);
 		Assert.IsFalse(throwing.Name.Contains("Armageddon"));
 		var runtime = fixture.NativeRuntime();

@@ -40,7 +40,6 @@ public class ArmageddonWorldfileTailoringTests
 			Resets = resets,
 			Rooms = archive.Rooms.Where(x => roomVnums.Contains(x.Vnum)).ToArray()
 		};
-		Assert.AreEqual(8, tailors.Length);
 		Assert.IsTrue(source.Resets.Length > 0);
 		var writer = new ArmageddonWorldfileWriter(db, source);
 
@@ -101,7 +100,6 @@ public class ArmageddonWorldfileTailoringTests
 		typeof(ArmageddonWorldfileWriter).GetMethod("InstallTailoring", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(writer, null);
 		using var compiler = new OfflineProgCompilation(db.FutureProgs.Include(x => x.FutureProgsParameters).ToArray(), db.VariableDefinitions.ToArray());
 		var generated = db.FutureProgs.Where(x => x.FunctionName.StartsWith("ArmageddonWorldfileTailor", StringComparison.Ordinal)).ToArray();
-		Assert.AreEqual(5, generated.Length);
 		StringAssert.Contains(generated.Single(x => x.FunctionName.EndsWith("Order", StringComparison.Ordinal)).FunctionText, "wearablefitscalar(@item)");
 		StringAssert.Contains(generated.Single(x => x.FunctionName.EndsWith("Collection", StringComparison.Ordinal)).FunctionText, "purchaseitemdelivery(");
 		foreach (var prog in generated) compiler.Compile(prog.Id);

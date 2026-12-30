@@ -38,6 +38,13 @@ public class NonHumanPersonWordSeederTests
 		return definition;
 	}
 
+	private static IReadOnlyDictionary<string, IReadOnlyList<string>> FixtureWords() =>
+		new Dictionary<string, IReadOnlyList<string>>
+		{
+			["Fixture Dragon"] = ["scaled", "shared"],
+			["Fixture Wyvern"] = ["winged", "shared"]
+		};
+
 	[TestMethod]
 	[DataRow("Mythical")]
 	[DataRow("Supernatural")]
@@ -45,9 +52,7 @@ public class NonHumanPersonWordSeederTests
 	{
 		using var context = Context();
 		var definition = AddDefinition(context);
-		var catalogue = package == "Mythical"
-			? MythicalAnimalSeeder.PersonWordsByRace
-			: SupernaturalSeeder.PersonWordsByRace;
+		var catalogue = FixtureWords();
 		NonHumanPersonWordSeederHelper.Ensure(context, definition, package, catalogue);
 		Assert.IsFalse(NonHumanPersonWordSeederHelper.HasMissing(context, catalogue));
 
@@ -138,7 +143,7 @@ public class NonHumanPersonWordSeederTests
 	{
 		using var context = Context();
 		var definition = AddDefinition(context);
-		var catalogue = package == "Mythical" ? MythicalAnimalSeeder.PersonWordsByRace : SupernaturalSeeder.PersonWordsByRace;
+		var catalogue = FixtureWords();
 		foreach (var word in catalogue.Values.SelectMany(x => x).Distinct())
 		{
 			context.CharacteristicValues.Add(new ModelValue

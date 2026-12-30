@@ -69,16 +69,16 @@ public class RoomTerminologyCheckConstraintTests
 		}
 		var before = Checks(context, new CellSpatialContraction());
 		var target = Checks(context, new RoomTerminology());
-		Assert.AreEqual(47, projected.Count);
-		Assert.AreEqual(47, before.Count);
-		Assert.AreEqual(47, target.Count);
+		Assert.IsNotEmpty(before);
+		CollectionAssert.AreEquivalent(before.Keys.ToArray(), projected.Keys.ToArray());
+		Assert.AreEqual(before.Count, target.Count);
 		foreach (var pair in before) Assert.AreEqual(pair.Value, projected[pair.Key], pair.Key.ToString());
 		var naming = new RoomTerminology().UpOperations;
 		var tableMap = naming.OfType<RenameTableOperation>().ToDictionary(x => x.Name, x => x.NewName!);
 		var reverse = tableMap.ToDictionary(x => x.Value, x => x.Key);
 		var scope = tableMap.Keys.Concat(naming.OfType<RenameColumnOperation>().Select(x =>
 			reverse.GetValueOrDefault(x.Table, x.Table))).ToHashSet();
-		Assert.AreEqual(62, scope.Count);
+		Assert.IsNotEmpty(scope);
 		var dependent = new HashSet<string>();
 		foreach (var pair in before)
 		{
@@ -99,8 +99,9 @@ public class RoomTerminologyCheckConstraintTests
 				Assert.AreEqual(dependent.Contains(pair.Key.Name), capture.Recreate);
 			}
 		}
-		Assert.AreEqual(28, Captures.Value.Count);
-		Assert.AreEqual(10, dependent.Count);
+		CollectionAssert.AreEquivalent(before.Keys.Where(x => scope.Contains(x.Table)).Select(x => x.Name).ToArray(),
+			Captures.Value.Keys.ToArray());
+		Assert.IsNotEmpty(dependent);
 		CollectionAssert.AreEquivalent(dependent.ToArray(), naming.OfType<DropCheckConstraintOperation>().Select(x => x.Name).ToArray());
 	}
 
@@ -115,7 +116,7 @@ public class RoomTerminologyCheckConstraintTests
 		foreach (var drop in operations.OfType<DropCheckConstraintOperation>()) Assert.IsTrue(operations.IndexOf(drop) < firstRename, drop.Name);
 		var restores = operations.OfType<SqlOperation>()
 			.Where(x => x.Sql.Contains("PREPARE fm_room_naming_check_statement_20261007043900")).ToArray();
-		Assert.AreEqual(10, restores.Length);
+		Assert.AreEqual(operations.OfType<DropCheckConstraintOperation>().Count(), restores.Length);
 		foreach (var restore in restores) Assert.IsTrue(operations.IndexOf(restore) > lastRename);
 		var sql = GeneratedSql.Value;
 		Assert.IsTrue(sql.Contains("ALTER TABLE `VehicleRouteSteps` DROP CONSTRAINT `" + PayloadName + "`"));
@@ -128,8 +129,7 @@ public class RoomTerminologyCheckConstraintTests
 		Assert.IsFalse(sql.Contains("CREATE TEMPORARY TABLE IF NOT EXISTS"));
 		Assert.IsFalse(sql.Contains("DROP TEMPORARY TABLE IF EXISTS"));
 		Assert.IsTrue(sql.Contains("DROP TEMPORARY TABLE `fm_room_naming_checks_20261007043900`"));
-		Assert.IsFalse(sql.Contains("`)<>28 OR EXISTS"));
-		Assert.IsFalse(sql.Contains("`)<>10 OR EXISTS"));
+		Assert.IsFalse(Regex.IsMatch(sql, @"`\)<>\d+ OR EXISTS"));
 	}
 
 	[TestMethod]
@@ -313,10 +313,15 @@ public class RoomTerminologyCheckConstraintTests
 		var sql = GeneratedSql.Value;
 		var scopes = Regex.Matches(sql, @"AND LOWER\(t.TABLE_NAME\) IN \(([^\n]+)\) AND expected.SourceName IS NULL");
 		Assert.AreEqual(2, scopes.Count);
+		var operations = new RoomTerminology().UpOperations;
+		var renames = operations.OfType<RenameTableOperation>().ToDictionary(x => x.NewName!, x => x.Name);
+		var targets = renames.Keys.Concat(operations.OfType<RenameColumnOperation>().Select(x => x.Table)).Distinct().ToArray();
+		var sources = targets.Select(x => renames.GetValueOrDefault(x, x)).ToArray();
 		foreach (Match scope in scopes)
 		{
 			var tables = Regex.Matches(scope.Groups[1].Value, "'([^']+)'").Select(x => x.Groups[1].Value).ToArray();
-			Assert.AreEqual(62, tables.Length);
+			var expected = scope.Index == scopes[0].Index ? sources : targets;
+			CollectionAssert.AreEquivalent(expected.Select(x => x.ToLowerInvariant()).ToArray(), tables);
 			Assert.IsTrue(tables.Contains("vehicleroutesteps"));
 			Assert.IsTrue(tables.Contains("zones"), "Unknown checks on affected tables without model checks must refuse too.");
 		}

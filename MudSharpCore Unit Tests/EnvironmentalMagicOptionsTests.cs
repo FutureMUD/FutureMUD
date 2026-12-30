@@ -27,11 +27,12 @@ public class EnvironmentalMagicOptionsTests
 	public void ValidDeploymentEdit_UpdatesOneBudgetAndRetainsOtherLimits()
 	{
 		var original = new EnvironmentalMagicOptions();
+		var budget = original.SoftBudgetMilliseconds;
 		var changed = original.WithSetting("EnvironmentalMagicBudgetMilliseconds", "7.5");
 		Assert.AreEqual(7.5, changed.SoftBudgetMilliseconds);
 		Assert.AreEqual(original.MaximumRoomVisits, changed.MaximumRoomVisits);
 		Assert.AreEqual(original.ActiveCadenceSeconds, changed.ActiveCadenceSeconds);
 		Assert.AreEqual(original.ReconciliationSeconds, changed.ReconciliationSeconds);
-		Assert.AreEqual(5.0, original.SoftBudgetMilliseconds);
+		Assert.AreEqual(budget, original.SoftBudgetMilliseconds);
 	}
 }

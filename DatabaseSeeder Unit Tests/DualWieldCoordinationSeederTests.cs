@@ -56,7 +56,8 @@ public class DualWieldCoordinationSeederTests
 		Assert.IsTrue(check.CheckTemplate.ImproveTraits);
 		Assert.AreEqual((short)FailIfTraitMissingType.FailIfAnyMissing, check.CheckTemplate.FailIfTraitMissingMode);
 		Assert.IsFalse(check.CheckTemplate.CanBranchIfTraitMissing);
-		Assert.AreEqual(11, check.CheckTemplate.CheckTemplateDifficulties.Count);
+		CollectionAssert.AreEquivalent(Enum.GetValues<Difficulty>().Select(x => (int)x).ToArray(),
+			check.CheckTemplate.CheckTemplateDifficulties.Select(x => x.Difficulty).ToArray());
 		Assert.AreEqual("true", context.StaticConfigurations.Single(x =>
 			x.SettingName == DualWieldCoordinationSeederHelper.EnabledSetting).Definition);
 		Assert.AreEqual("37", skill.Expression.Expression);

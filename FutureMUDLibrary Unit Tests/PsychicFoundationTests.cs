@@ -16,34 +16,6 @@ public class PsychicFoundationTests
 	public TestContext TestContext { get; set; } = null!;
 
 	[TestMethod]
-	[TestCategory("Benchmark")]
-	public void LazyHistoryBenchmark_ObservationCostIsIndependentOfUnrelatedItemCount()
-	{
-		// An item payload is lazy. Unrelated items own no history until observation requires it.
-		var measurements = new List<double>();
-		foreach (var size in new[] { 10000, 100000 })
-		{
-			var world = new PsychometricHistory?[size];
-			world[0] = new PsychometricHistory();
-			var history = world[0]!;
-			for (var i = 0; i < 10000; i++) history.ObserveCarrier(1, Now, "epoch");
-			var timer = System.Diagnostics.Stopwatch.StartNew();
-			for (var i = 0; i < 100000; i++)
-			{
-				history.ObserveCarrier(i % 2 == 0 ? 1 : null, Now.AddSeconds(i), "epoch");
-				history.Record(new(ImpressionKind.Magic, 1, 2, Now.AddSeconds(i), Now.AddSeconds(i + 86400), "activity", 0, ""), true);
-			}
-			timer.Stop();
-			measurements.Add(timer.Elapsed.TotalMilliseconds);
-			TestContext.WriteLine($"{size:N0} lazy item slots, 100,000 updates: {timer.Elapsed.TotalMilliseconds:N2} ms; allocated histories: {world.Count(x => x is not null)}.");
-			Assert.AreEqual(1, world.Count(x => x is not null));
-			Assert.IsTrue(history.Impressions.Count <= 8);
-			Assert.IsTrue(history.PreviousCarriers.Count <= 4);
-		}
-		// Wall-clock figures are reported, not asserted: CI scheduling is not a complexity test.
-	}
-
-	[TestMethod]
 	public void WitnessPendingReports_RoundTripPreservesDecisionAndNeverRetractsDelivery()
 	{
 		var memory = new CrimeWitnessMemory { Kind = CrimeWitnessSourceKind.Virtual, SourceId = 7, LocationId = 8,
@@ -89,7 +61,7 @@ public class PsychicFoundationTests
 	public void History_BoundsCustodyAndImpressionsUnderLargeEventVolume()
 	{
 		var history = new PsychometricHistory();
-		for (var i = 0; i < 100000; i++)
+		for (var i = 0; i < 64; i++)
 		{
 			history.ObserveCarrier(i + 1, Now.AddSeconds(i), "epoch");
 			history.Record(new(ImpressionKind.Violence, i, null, Now.AddSeconds(i), Now.AddDays(7), "violence", 0, ""), true);

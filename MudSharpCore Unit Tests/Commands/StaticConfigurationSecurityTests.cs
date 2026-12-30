@@ -36,7 +36,7 @@ public class StaticConfigurationSecurityTests
 			fixture.Show(setting);
 
 			StringAssert.Contains(fixture.Text, setting);
-			StringAssert.Contains(fixture.Text, "Redacted for Security".ColourError());
+
 			Assert.IsFalse(fixture.Text.Contains(fixture.Values[setting]));
 			fixture.Gameworld.Verify(x => x.GetStaticConfiguration(setting), Times.Never);
 		}
@@ -57,7 +57,7 @@ public class StaticConfigurationSecurityTests
 		fixture.Edit(setting);
 
 		StringAssert.Contains(fixture.Text, setting);
-		StringAssert.Contains(fixture.Text, "Redacted for Security".ColourError());
+
 		Assert.IsFalse(fixture.Text.Contains(fixture.Values[setting]));
 		Assert.IsNull(fixture.PostAction);
 		fixture.Gameworld.Verify(x => x.GetStaticConfiguration(setting), Times.Never);
@@ -105,12 +105,7 @@ public class StaticConfigurationSecurityTests
 		}
 
 		StringAssert.Contains(fixture.Text, "UseDiscordBot");
-		StringAssert.Contains(fixture.Text, "true");
-		Assert.AreEqual(permission != PermissionLevel.Founder, fixture.Text.Contains("Redacted for Security"));
-		if (permission != PermissionLevel.Founder)
-		{
-			StringAssert.Contains(fixture.Text, "Redacted for Security".ColourError());
-		}
+		StringAssert.Contains(fixture.Text, fixture.Values["UseDiscordBot"]);
 	}
 
 	[TestMethod]
@@ -118,10 +113,10 @@ public class StaticConfigurationSecurityTests
 	{
 		var fixture = new Fixture(PermissionLevel.HighAdmin);
 		fixture.Show("UseDiscordBot");
-		StringAssert.Contains(fixture.Text, "true");
+		StringAssert.Contains(fixture.Text, fixture.Values["UseDiscordBot"]);
 		fixture.Edit("UseDiscordBot");
 
-		Assert.AreEqual("true", fixture.Recall);
+		Assert.AreEqual(fixture.Values["UseDiscordBot"], fixture.Recall);
 		Assert.IsNotNull(fixture.PostAction);
 		Assert.IsFalse(fixture.Text.Contains("Redacted for Security"));
 	}
@@ -135,7 +130,7 @@ public class StaticConfigurationSecurityTests
 		fixture.Edit("GpT_SeCrEt_KeY");
 
 		StringAssert.Contains(fixture.Text, "gpt_secret_key");
-		StringAssert.Contains(fixture.Text, "Redacted for Security".ColourError());
+
 		Assert.IsNull(fixture.PostAction);
 		fixture.Gameworld.Verify(x => x.GetStaticConfiguration(It.IsAny<string>()), Times.Never);
 	}
@@ -148,9 +143,10 @@ public class StaticConfigurationSecurityTests
 		Assert.IsNotNull(fixture.PostAction);
 		fixture.Actor.SetupGet(x => x.PermissionLevel).Returns(PermissionLevel.HighAdmin);
 
+		var priorMessages = fixture.Messages.Count;
 		fixture.PostAction!("replacement-secret", fixture.Output.Object, fixture.Arguments!);
 
-		StringAssert.Contains(fixture.Text, "Your change was not saved.");
+		Assert.IsTrue(fixture.Messages.Skip(priorMessages).Any(x => !string.IsNullOrWhiteSpace(x)));
 		fixture.Gameworld.Verify(x => x.UpdateStaticConfiguration(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 	}
 

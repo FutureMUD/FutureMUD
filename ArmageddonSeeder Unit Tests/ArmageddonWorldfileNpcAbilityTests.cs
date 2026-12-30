@@ -123,7 +123,7 @@ public class ArmageddonWorldfileNpcAbilityTests
 		}
 		foreach (var original in originals) Assert.AreEqual(original.Value, db.MagicCapabilities.Find(original.Key)!.Definition);
 		Assert.IsTrue(db.Hooks.Any(x => x.TargetEventType == (int)EventType.CharacterCombatAttackResolved));
-		Assert.AreEqual(0, db.ChargenRolesMerits.Count(), "No player class grants.");
+		Assert.IsFalse(db.ChargenRolesMerits.Any(), "No player class grants.");
 		Assert.IsTrue(db.FutureProgs.Any(x => x.FunctionText.Contains("performcombataction(@npc, @target, 500002)")), "Disarm uses its native combat action, never the trap-disarming command.");
 		Assert.IsTrue(db.RacesCombatActions.Any(x => x.RaceId == 1 && x.CombatActionId == 500002), "Authored disarming has native race availability.");
 		var baseDefinition = XElement.Parse(templates[familySource.Vnum].Definition);

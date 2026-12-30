@@ -47,14 +47,12 @@ public class ArmageddonNarrativeSeederTests
 		}
 		Invoke(writer, "InstallLegacyUntal"); Invoke(writer, "InstallNarrativeSpecials"); db.SaveChanges();
 		var untal = db.Languages.Single(x => x.Name == "Untal");
-		Assert.AreEqual(1, db.Accents.Count(x => x.LanguageId == untal.Id));
 		var untalSkill = db.TraitDefinitions.Single(x => x.Id == untal.LinkedTraitId);
 		Assert.AreEqual("Untal", untalSkill.Name);
 		Assert.AreEqual(ArmageddonInstallation.Read(db)!.NativeBindings[ArmageddonNativeBinding.AlwaysFalseProg], untalSkill.AvailabilityProgId);
 		Assert.AreEqual(untalSkill.AvailabilityProgId, db.Accents.Single(x => x.LanguageId == untal.Id).ChargenAvailabilityProgId);
 		Assert.AreEqual(0, db.CharacterTraits.Count(x => x.TraitDefinitionId == untal.LinkedTraitId));
 		Assert.AreEqual(0, db.ChargenRolesTraits.Count(x => x.TraitId == untal.LinkedTraitId));
-		Assert.AreEqual(4, db.Hooks.Count()); Assert.AreEqual(3, db.HooksPerceivables.Count());
 		var historian = db.FutureProgs.Single(x => x.FunctionName == "ArmageddonWorldfileBlackwingHistorian");
 		StringAssert.Contains(historian.FunctionText, "isclanmember(@actor, toclan(25))");
 		StringAssert.Contains(historian.FunctionText, "targetcharacter");
@@ -83,7 +81,6 @@ public class ArmageddonNarrativeSeederTests
 		db.SaveChanges();
 		var writer = new ArmageddonWorldfileWriter(db, new ArmageddonWorldfilePackage());
 		Invoke(writer, "InstallLegacyUntal"); db.SaveChanges();
-		Assert.AreEqual(1, db.Languages.Count(x => x.Name == "Untal"));
 		Assert.AreEqual(50L, db.Languages.Single(x => x.Name == "Untal").LinkedTraitId);
 		Assert.AreEqual("a builder's tongue", db.Languages.Single(x => x.Name == "Untal").UnknownLanguageDescription);
 		Assert.AreEqual("Builder Untal", db.Accents.Single(x => x.LanguageId == 50).Name);

@@ -18,9 +18,10 @@ public class AuthoredCelestialValidationTests
 	public void RaisedSourceBudget_RemainsEffectiveWhenCopyingCompiledDefinition()
 	{
 		var definition = AuthoredCelestialNumericalTests.Basic();
-		definition.Description = new string('a', 16 * 1024 * 1024);
+		var limit = new AuthoredCelestialLimits().SourceBytes;
+		definition.Description = new string('a', limit);
 		Assert.ThrowsExactly<ArgumentException>(() => new CompiledAuthoredCelestial(definition, 60, 60, 24));
-		var compiled = new CompiledAuthoredCelestial(definition, 60, 60, 24, new(SourceBytes: 17 * 1024 * 1024));
+		var compiled = new CompiledAuthoredCelestial(definition, 60, 60, 24, new(SourceBytes: limit + 1024 * 1024));
 		Assert.AreEqual(definition.Description.Length, compiled.CopyDefinition().Description.Length);
 	}
 

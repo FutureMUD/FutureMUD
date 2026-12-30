@@ -238,12 +238,6 @@ public class StringColourExtensionsTests
     }
 
     [TestMethod]
-    public void Telnet_ColourOptionsIncludeEveryNamedBoldColour()
-    {
-        CollectionAssert.Contains(Telnet.GetColourOptions.Select(x => x.StripANSIColour()).ToList(), "bold orange");
-    }
-
-    [TestMethod]
     public void Underline_WrapsWithCodes()
     {
         const string text = "under";

@@ -63,7 +63,7 @@ public class StartupScriptGeneratorTests
 		StringAssert.Contains(script, "xcopy \"%CODEDIR%\\*\" \"%MUDDIR%\\\" /E /I /H /Y /Q >nul");
 		StringAssert.Contains(script, "\"%MUDDIR%\\MudSharp.exe\"");
 		StringAssert.Contains(script, "timeout /t 5 /nobreak >nul");
-		Assert.IsFalse(script.Contains("%loopcount%0", StringComparison.Ordinal));
+		StringAssert.Contains(script, "if %loopcount% LEQ 0");
 	}
 
 	[TestMethod]
@@ -77,7 +77,22 @@ public class StartupScriptGeneratorTests
 		StringAssert.Contains(script, "attempt=$((attempt + 1))");
 		StringAssert.Contains(script, "sleep 5");
 		StringAssert.Contains(script, "chmod +x \"$SCRIPT_DIR/MudSharp\"");
-		Assert.IsFalse(script.Contains("for i in 'seq 1 100'", StringComparison.Ordinal));
+		if (!OperatingSystem.IsWindows())
+		{
+			using TemporaryDirectoryHarness harness = new();
+			var binaries = Path.Combine(harness.DirectoryPath, "Binaries");
+			Directory.CreateDirectory(binaries);
+			var engine = Path.Combine(binaries, "MudSharp");
+			File.WriteAllText(engine, "#!/bin/sh\nprintf '%s' \"$PWD\" > launched\ntouch BOOTING\nexit 7\n");
+			File.SetUnixFileMode(engine, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+			var launcher = Path.Combine(harness.DirectoryPath, "Start-MUD.sh");
+			File.WriteAllText(launcher, script);
+			using var process = Process.Start(new ProcessStartInfo("/bin/sh", launcher) { UseShellExecute = false })!;
+			Assert.IsTrue(process.WaitForExit(10000));
+			Assert.AreEqual(7, process.ExitCode);
+			Assert.AreEqual(harness.DirectoryPath, File.ReadAllText(Path.Combine(harness.DirectoryPath, "launched")));
+			Assert.IsTrue(File.Exists(Path.Combine(harness.DirectoryPath, "MudSharp")));
+		}
 	}
 
 	[TestMethod]
@@ -98,7 +113,7 @@ $SERVER_PORT_BASEDIR/MudSharp
 			isWindows: false);
 
 		Assert.AreEqual(StartupScriptGenerationResult.Updated, result);
-		StringAssert.Contains(File.ReadAllText(scriptPath), "FutureMUD generated startup script v2");
+		Assert.AreEqual(StartupScriptGenerator.BuildLinuxScript("server=localhost;database=futuremud;"), File.ReadAllText(scriptPath));
 	}
 
 	[TestMethod]

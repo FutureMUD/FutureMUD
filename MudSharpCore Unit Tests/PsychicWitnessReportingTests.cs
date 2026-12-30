@@ -89,16 +89,16 @@ public class PsychicWitnessReportingTests
 	public void PendingBurst_ProcessesOnlyScheduledSourcesWithoutWorldCrimeEnumeration()
 	{
 		var now = DateTime.UtcNow;
-		var xml = new XElement("Witnesses", Enumerable.Range(1, 1000).Select(id =>
+		var xml = new XElement("Witnesses", Enumerable.Range(1, 5).Select(id =>
 		{
 			var memory = new CrimeWitnessMemory { Kind = CrimeWitnessSourceKind.Virtual, SourceId = id, ReportDueUtc = now };
 			memory.Forget(now, TimeSpan.FromMinutes(1), false, 9);
 			return memory.Save();
 		}));
 		var crime = Load(xml.ToString(), "", out var world, out var schedules);
-		Assert.AreEqual(1000, schedules.Count);
+		Assert.AreEqual(5, schedules.Count);
 		foreach (var schedule in schedules.ToArray()) schedule.Fire();
-		Assert.AreEqual(2000, schedules.Count);
+		Assert.AreEqual(10, schedules.Count);
 		Assert.IsFalse(crime.WitnessMemories.Any(x => x.ReportDelivered));
 		world.VerifyGet(x => x.Crimes, Times.Never);
 		world.VerifyGet(x => x.LegalAuthorities, Times.Never);

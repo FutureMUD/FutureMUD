@@ -36,12 +36,13 @@ public partial class MagicEngineV4Tests
 	public void ExchangePlaces_StockPaidCastSwapsExactlyTwoBodiesAndLayersWithRankedMaterials(int grade, int rank)
 	{
 		var f = new ExchangeFixture(rank); f.TargetLayer = RoomLayer.HighInAir;
+		var expectedBalance = f.F.QuotedBalance(f.Intent(grade));
 		var result = f.Cast(grade);
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
 		Assert.AreSame(f.Destination.Object, f.CasterLocation, $"Moves={f.Moves}; consumed={3-f.AlterationQuantity}; {string.Join("; ", f.F.Messages)}"); Assert.AreSame(f.Source.Object, f.TargetLocation);
 		Assert.AreEqual(RoomLayer.HighInAir, f.CasterLayer); Assert.AreEqual(RoomLayer.GroundLevel, f.TargetLayer);
 		Assert.AreEqual(2, f.Moves); Assert.AreEqual(2, f.AlterationQuantity); Assert.AreEqual(3, f.TeleportationQuantity);
-		Assert.AreEqual(grade == 7 ? 50.0 : 67.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(expectedBalance, f.F.Balances[f.F.Resources[1]]);
 		var before = f.Moves;
 		var retry = f.F.Service.Cast(f.Intent(grade) with { OriginId = result.OperationId });
 		Assert.AreEqual(MagicCastingStatus.Refused, retry.Status); Assert.AreEqual(before, f.Moves);
@@ -68,9 +69,11 @@ public partial class MagicEngineV4Tests
 			case "consumed": f.Items.Remove(f.Alteration); break;
 			case "plane": f.TargetBody.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(2)); break;
 		}
+		var quantity = f.AlterationQuantity;
+		var balance = f.F.Balances[f.F.Resources[1]];
 		var result = f.Cast(1);
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(100.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(3, f.AlterationQuantity);
+		Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(quantity, f.AlterationQuantity);
 		Assert.AreEqual(0, f.Moves); Assert.IsNull(result.OperationId);
 	}
 
@@ -86,19 +89,22 @@ public partial class MagicEngineV4Tests
 			if (change == "contact") f.TargetEffects.Clear();
 			if (change == "component") f.Items.Remove(f.Teleportation);
 		};
+		var quantity = f.AlterationQuantity;
+		var balance = f.F.Balances[f.F.Resources[1]];
 		var result = f.Cast(1);
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(100.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(3, f.AlterationQuantity); Assert.AreEqual(0, f.Moves);
+		Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(quantity, f.AlterationQuantity); Assert.AreEqual(0, f.Moves);
 	}
 
 	[TestMethod]
 	public void ExchangePlaces_SecondMoveRefusalRestoresFirstWithoutRefundOrMastery()
 	{
 		var f = new ExchangeFixture { RefuseTargetMove = true };
+		var expectedBalance = f.F.QuotedBalance(f.Intent(1));
 		var result = f.Cast(1);
 		Assert.AreEqual("false", (string?)XElement.Parse(f.F.Store.Operations[result.OperationId!.Value].Definition).Attribute("applied"));
 		Assert.AreSame(f.Source.Object, f.CasterLocation); Assert.AreSame(f.Destination.Object, f.TargetLocation);
-		Assert.AreEqual(3, f.Moves); Assert.AreEqual(67.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(2, f.AlterationQuantity);
+		Assert.AreEqual(3, f.Moves); Assert.AreEqual(expectedBalance, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(2, f.AlterationQuantity);
 		Assert.AreEqual(0, f.F.Samples);
 	}
 
@@ -115,6 +121,7 @@ public partial class MagicEngineV4Tests
 	public void ExchangePlaces_ArrivalAndRollbackCallbackFailuresIndependentlyCompensateBothBodies()
 	{
 		var f = new ExchangeFixture { ThrowAfterTargetArrival = true };
+		var expectedBalance = f.F.QuotedBalance(f.Intent(1));
 		var result = f.Cast(1);
 		Assert.AreEqual("false", (string?)XElement.Parse(f.F.Store.Operations[result.OperationId!.Value].Definition).Attribute("applied"));
 		Assert.AreSame(f.Source.Object, f.CasterLocation); Assert.AreSame(f.Destination.Object, f.TargetLocation);
@@ -122,7 +129,7 @@ public partial class MagicEngineV4Tests
 		CollectionAssert.AreEquivalent(new[] { f.Target.Object }, f.DestinationMembers);
 		CollectionAssert.AreEquivalent(new[] { f.F.Actor.Object, f.Target.Object }, f.ZoneMembers);
 		Assert.AreEqual(4, f.Moves);
-		Assert.AreEqual(67.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(2, f.AlterationQuantity);
+		Assert.AreEqual(expectedBalance, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(2, f.AlterationQuantity);
 		Assert.AreEqual(0, f.F.Samples);
 	}
 
@@ -132,11 +139,12 @@ public partial class MagicEngineV4Tests
 		// An uncooperative movement seam leaves a gap which the real native receipt
 		// normally repairs. A location pointer alone must never certify NoChange.
 		var f = new ExchangeFixture { ThrowAfterFirstLeave = true };
+		var expectedBalance = f.F.QuotedBalance(f.Intent(1));
 		var result = f.Cast(1);
 		Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status, result.Message);
 		Assert.AreSame(f.Source.Object, f.CasterLocation);
 		Assert.IsFalse(f.SourceMembers.Any(x => ReferenceEquals(x, f.F.Actor.Object)));
-		Assert.AreEqual(0, f.F.Samples); Assert.AreEqual(67.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(0, f.F.Samples); Assert.AreEqual(expectedBalance, f.F.Balances[f.F.Resources[1]]);
 		Assert.AreEqual(2, f.AlterationQuantity);
 	}
 
@@ -156,29 +164,33 @@ public partial class MagicEngineV4Tests
 			if (condition == "closing") f.PouchOpen = false;
 			if (condition == "moved") f.Items.RemoveAll(x => ReferenceEquals(x, pouch.Object));
 		};
+		var quantity = f.AlterationQuantity;
+		var balance = f.F.Balances[f.F.Resources[1]];
+		var retained = f.TeleportationQuantity;
 		var result = f.Cast(1);
 		if (condition == "open")
 		{
 			Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-			Assert.AreEqual(2, f.Moves); Assert.AreEqual(2, f.AlterationQuantity);
+			Assert.AreEqual(2, f.Moves); Assert.AreEqual(quantity - 1, f.AlterationQuantity);
 			Assert.AreSame(f.Destination.Object, f.CasterLocation);
 		}
 		else
 		{
 			Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-			Assert.AreEqual(0, f.Moves); Assert.AreEqual(100.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(3, f.AlterationQuantity);
+			Assert.AreEqual(0, f.Moves); Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(quantity, f.AlterationQuantity);
 		}
-		Assert.AreEqual(3, f.TeleportationQuantity);
+		Assert.AreEqual(retained, f.TeleportationQuantity);
 	}
 
 	[TestMethod]
 	public void ExchangePlaces_IncompleteRollbackQuarantinesPaidOriginWithoutMasteryOrReplay()
 	{
 		var f = new ExchangeFixture { RefuseTargetMove = true, RefuseCasterRollback = true };
+		var expectedBalance = f.F.QuotedBalance(f.Intent(1));
 		var result = f.Cast(1);
 		Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status, result.Message);
 		Assert.AreSame(f.Destination.Object, f.CasterLocation); Assert.AreEqual(0, f.F.Samples);
-		Assert.AreEqual(67.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(2, f.AlterationQuantity);
+		Assert.AreEqual(expectedBalance, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(2, f.AlterationQuantity);
 		var moves = f.Moves;
 		Assert.AreEqual(MagicCastingStatus.Refused, f.F.Service.Cast(f.Intent(1) with { OriginId = result.OperationId }).Status);
 		Assert.AreEqual(moves, f.Moves);
@@ -190,11 +202,12 @@ public partial class MagicEngineV4Tests
 		var f = new ExchangeFixture(); var outdoors = RoomOutdoorsType.Outdoors;
 		Mock.Get(f.Destination.Object.CurrentOverlay).SetupGet(x => x.OutdoorsType).Returns(() => outdoors);
 		f.BeforeTargetMove = () => outdoors = RoomOutdoorsType.Indoors;
+		var expectedBalance = f.F.QuotedBalance(f.Intent(1));
 		var result = f.Cast(1);
 		Assert.AreEqual("false", (string?)XElement.Parse(f.F.Store.Operations[result.OperationId!.Value].Definition).Attribute("applied"));
 		Assert.AreSame(f.Source.Object, f.CasterLocation); Assert.AreSame(f.Destination.Object, f.TargetLocation);
 		Assert.AreEqual(3, f.Moves); Assert.AreEqual(0, f.F.Samples);
-		Assert.AreEqual(67.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(2, f.AlterationQuantity);
+		Assert.AreEqual(expectedBalance, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(2, f.AlterationQuantity);
 	}
 
 	[TestMethod]
@@ -221,9 +234,11 @@ public partial class MagicEngineV4Tests
 		f.Destination.Setup(x => x.EffectsOfType<IMagicInterdictionEffect>(It.IsAny<Predicate<IMagicInterdictionEffect>>())).Returns([ward.Object]);
 		f.Destination.SetupGet(x => x.Effects).Returns([effect.Object]);
 		f.F.Checkpoint = stage => { if (stage == "BeforePayment") armed = true; };
+		var quantity = f.AlterationQuantity;
+		var balance = f.F.Balances[f.F.Resources[1]];
 		var result = f.Cast(1);
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(100.0, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(3, f.AlterationQuantity); Assert.AreEqual(0, f.Moves);
+		Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]); Assert.AreEqual(quantity, f.AlterationQuantity); Assert.AreEqual(0, f.Moves);
 	}
 
 	private sealed class ExchangeFixture

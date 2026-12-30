@@ -87,7 +87,6 @@ public class AuxiliaryCombatReachSecurityTests
 		Assert.IsFalse(result.Success);
 		StringAssert.Contains(result.Error, "target location");
 		fixture.Actor.Verify(x => x.CanSpendStamina(It.IsAny<double>()), Times.Never);
-		Assert.AreEqual(0, fixture.Actor.Invocations.Count(x => x.Method.Name == nameof(ICharacter.CanSpendStamina)));
 	}
 
 	[TestMethod]

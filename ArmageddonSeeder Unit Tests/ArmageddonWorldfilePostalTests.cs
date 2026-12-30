@@ -21,7 +21,6 @@ public class ArmageddonWorldfilePostalTests
 	[TestMethod]
 	public void PostalRouteMatrixMatchesSourceAndGeneratedProgsCompile()
 	{
-		Assert.AreEqual(4, ArmageddonWorldfileWriter.SourcePostalOffices.Count);
 		Assert.AreEqual((50033, 50937), (ArmageddonWorldfileWriter.SourcePostalOffices[0].NpcVnum,
 			ArmageddonWorldfileWriter.SourcePostalOffices[0].RoomVnum));
 		Assert.AreEqual((20115, 28028), (ArmageddonWorldfileWriter.SourcePostalOffices[1].NpcVnum,

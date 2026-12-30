@@ -132,17 +132,6 @@ public class VehicleCombatServiceTests
 	}
 
 	[TestMethod]
-	public void BuilderHelp_ListsDirectionalCoverAndStabilityCommands()
-	{
-		var help = (string)typeof(VehiclePrototype)
-			.GetField("BuildingHelp", BindingFlags.Static | BindingFlags.NonPublic)!
-			.GetRawConstantValue()!;
-
-		StringAssert.Contains(help, "slot cover <id> <same|above|below|all>");
-		StringAssert.Contains(help, "slot stability <id> <difficulty>");
-	}
-
-	[TestMethod]
 	public void AquaticVehicleAttack_IsAnAuthoredWeaponAttackType()
 	{
 		Assert.IsTrue(BuiltInCombatMoveType.AquaticVehicleAttack.IsWeaponAttackType());

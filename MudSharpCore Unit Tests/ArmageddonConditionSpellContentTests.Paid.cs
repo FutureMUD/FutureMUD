@@ -30,18 +30,22 @@ public partial class ArmageddonConditionSpellContentTests
 		{
 			var f = new Fixture(); var spell = LoadPaid(f, suffix); var original = spell.SpellEffects.Single().SaveToXml();
 			Assert.AreEqual(0, spell.GradeConfigurationErrors().Count, string.Join("\n", spell.GradeConfigurationErrors()));
+			var first = spell.CastingCopy(f.Base.Actor.Object, f.Base.Traits[0], 1, SpellPower.ExtremelyWeak, Difficulty.Normal);
+			var cost = first.CastingCosts.Single().Value.Evaluate(f.Base.Actor.Object);
+			var duration = first.EffectDurationExpression.Evaluate(f.Base.Actor.Object);
+			Assert.IsTrue(cost > 0);
 			for (var grade = 1; grade <= 7; grade++)
 			{
 				var power = grade % 2 == 1 ? SpellPower.ExtremelyStrong : SpellPower.ExtremelyWeak;
 				var copy = spell.CastingCopy(f.Base.Actor.Object, f.Base.Traits[0], grade, power, Difficulty.Normal);
-				Assert.AreEqual((suffix == "sow_sickness" ? 8.0 : 7.0) * grade, copy.CastingCosts.Single().Value.Evaluate(f.Base.Actor.Object));
-				Assert.AreEqual(suffix == "sow_sickness" ? 60.0 * grade : 0, copy.EffectDurationExpression.Evaluate(f.Base.Actor.Object));
+				Assert.AreEqual(cost * grade, copy.CastingCosts.Single().Value.Evaluate(f.Base.Actor.Object));
+				Assert.AreEqual(duration * grade, copy.EffectDurationExpression.Evaluate(f.Base.Actor.Object));
 				if (copy.SpellEffects.Single() is DiseaseEffect disease)
 				{
 					Assert.AreEqual((double)grade, disease.IntensityExpression.Evaluate(f.Base.Actor.Object));
-					Assert.AreEqual(1.0, disease.VirulenceExpression.Evaluate(f.Base.Actor.Object));
+					Assert.IsTrue(disease.VirulenceExpression.Evaluate(f.Base.Actor.Object) > 0);
 					Assert.AreSame(f.Base.Traits[1], copy.OpposedTrait);
-					Assert.AreEqual(Difficulty.Normal, copy.OpposedDifficulty);
+					Assert.AreEqual(spell.OpposedDifficulty, copy.OpposedDifficulty);
 				}
 			}
 			Assert.IsTrue(XNode.DeepEquals(original, spell.SpellEffects.Single().SaveToXml()));
@@ -53,15 +57,19 @@ public partial class ArmageddonConditionSpellContentTests
 	[DataRow(7)]
 	public void SowSickness_PaidRouteCreatesOneRealNativeInfectionAtSelectedGrade(int grade)
 	{
-		var f = new Fixture(); using var time = RuntimeClock.Push(new TestClock(f.Base.Now)); LoadPaid(f, "sow_sickness");
+		var f = new Fixture(); using var time = RuntimeClock.Push(new TestClock(f.Base.Now));
+		var spell = LoadPaid(f, "sow_sickness");
+		var copy = spell.CastingCopy(f.Base.Actor.Object, f.Base.Traits[0], grade, SpellPower.ExtremelyStrong, Difficulty.Normal);
+		var disease = (DiseaseEffect)copy.SpellEffects.Single();
+		var expectedBalance = f.Base.QuotedBalance(f.Base.Intent(grade, false));
 		var result = f.Base.Service.Cast(f.Base.Intent(grade, false));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
 		var infection = (SownSicknessInfection)f.Infections.Single();
-		Assert.AreEqual(grade, infection.Grade); Assert.AreEqual((double)grade, infection.Intensity); Assert.AreEqual(1.0, infection.Virulence);
-		Assert.AreEqual(grade == 1 ? 92.0 : 50.0, f.Base.Balances[f.Base.Resources[1]]);
+		Assert.AreEqual(grade, infection.Grade); Assert.AreEqual((double)grade, infection.Intensity); Assert.AreEqual(disease.VirulenceExpression.Evaluate(f.Base.Actor.Object), infection.Virulence);
+		Assert.AreEqual(expectedBalance, f.Base.Balances[f.Base.Resources[1]]);
 		Assert.AreEqual(1, f.Base.Rolls);
 		var parent = f.Effects.OfType<MagicSpellParent>().Single();
-		Assert.AreEqual(TimeSpan.FromSeconds(60 * grade), f.Base.World.Object.EffectScheduler.RemainingDuration(parent));
+		Assert.AreEqual(TimeSpan.FromSeconds(copy.EffectDurationExpression.Evaluate(f.Base.Actor.Object)), f.Base.World.Object.EffectScheduler.RemainingDuration(parent));
 	}
 
 	[TestMethod]
@@ -70,14 +78,15 @@ public partial class ArmageddonConditionSpellContentTests
 		var f = new Fixture(); LoadPaid(f, "sow_sickness");
 		f.Base.Body.Setup(x => x.AddInfection(It.IsAny<IInfection>())).Callback<IInfection>(x =>
 		{ f.Infections.Add(x); f.ChangeBody(); });
+		var expectedBalance = f.Base.QuotedBalance(f.Base.Intent(7, false));
 		var result = f.Base.Service.Cast(f.Base.Intent(7, false));
 		Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status, result.Message);
-		Assert.AreEqual(1, f.Infections.Count); Assert.AreEqual(50.0, f.Base.Balances[f.Base.Resources[1]]);
+		Assert.AreEqual(1, f.Infections.Count); Assert.AreEqual(expectedBalance, f.Base.Balances[f.Base.Resources[1]]);
 		Assert.IsTrue(f.Base.Store.Operations.Values.Any(x => x.Stage == "NeedsReview"));
 		Assert.IsTrue(f.Base.Body.Object.Changed);
 		f.Base.Actor.SetupGet(x => x.Body).Returns(f.Base.Body.Object);
 		Assert.AreEqual(MagicCastingStatus.Refused, f.Base.Service.Cast(f.Base.Intent(7, false)).Status);
-		Assert.AreEqual(1, f.Infections.Count); Assert.AreEqual(50.0, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(1, f.Base.Rolls);
+		Assert.AreEqual(1, f.Infections.Count); Assert.AreEqual(expectedBalance, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(1, f.Base.Rolls);
 	}
 
 	[TestMethod]
@@ -98,9 +107,10 @@ public partial class ArmageddonConditionSpellContentTests
 			f.Base.Actor.Object, It.IsAny<double>(), It.IsAny<TraitUseType>(), It.IsAny<(string, object)[]>()))
 			.Returns(Enum.GetValues<Difficulty>().ToDictionary(x => x, _ => CheckOutcome.SimpleOutcome(CheckType.ResistMagicSpellCheck, Outcome.MajorPass)));
 		f.Base.World.Setup(x => x.GetCheck(CheckType.ResistMagicSpellCheck)).Returns(resistance.Object);
+		var expectedBalance = f.Base.QuotedBalance(f.Base.Intent(7, false) with { Targets = "recipient" });
 		var result = f.Base.Service.Cast(f.Base.Intent(7, false) with { Targets = "recipient" });
 		Assert.AreEqual(MagicCastingStatus.Failed, result.Status, result.Message);
-		Assert.AreEqual(50.0, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(0, f.Infections.Count);
+		Assert.AreEqual(expectedBalance, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(0, f.Infections.Count);
 		body.Verify(x => x.AddInfection(It.IsAny<IInfection>()), Times.Never);
 		resistance.Verify(x => x.CheckAgainstAllDifficulties(recipient.Object, Difficulty.Normal, f.Base.Traits[1],
 			f.Base.Actor.Object, It.IsAny<double>(), It.IsAny<TraitUseType>(), It.IsAny<(string, object)[]>()), Times.Once);
@@ -113,22 +123,24 @@ public partial class ArmageddonConditionSpellContentTests
 		var effect = f.LoadOwned(91, "arm.effect.disease"); f.Effects.Add(effect);
 		f.Base.Body.Setup(x => x.RemoveInfection(It.IsAny<IInfection>())).Callback<IInfection>(x =>
 		{ f.Infections.Remove(x); f.ChangeBody(); });
+		var expectedBalance = f.Base.QuotedBalance(f.Base.Intent(7, false));
 		var result = f.Base.Service.Cast(f.Base.Intent(7, false));
 		Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status, result.Message);
 		Assert.AreEqual(0, f.Infections.Count); Assert.AreEqual(1, f.Deleted.Count);
-		Assert.AreEqual(50.0, f.Base.Balances[f.Base.Resources[1]]);
+		Assert.AreEqual(expectedBalance, f.Base.Balances[f.Base.Resources[1]]);
 		f.Base.Actor.SetupGet(x => x.Body).Returns(f.Base.Body.Object);
 		Assert.AreEqual(MagicCastingStatus.Refused, f.Base.Service.Cast(f.Base.Intent(7, false)).Status);
-		Assert.AreEqual(1, f.Deleted.Count); Assert.AreEqual(50.0, f.Base.Balances[f.Base.Resources[1]]);
+		Assert.AreEqual(1, f.Deleted.Count); Assert.AreEqual(expectedBalance, f.Base.Balances[f.Base.Resources[1]]);
 	}
 
 	[TestMethod]
 	public void PurgeDisease_PaidNoChangeConsumesOneCommitWithoutInventingNativeDeletion()
 	{
 		var f = new Fixture(); LoadPaid(f, "purge_disease");
+		var expectedBalance = f.Base.QuotedBalance(f.Base.Intent(1, false));
 		var result = f.Base.Service.Cast(f.Base.Intent(1, false));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(93.0, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(0, f.Deleted.Count);
+		Assert.AreEqual(expectedBalance, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(0, f.Deleted.Count);
 		Assert.IsFalse((bool)XElement.Parse(f.Base.Store.Operations.Values.Single().Definition).Attribute("applied")!);
 	}
 
@@ -143,9 +155,10 @@ public partial class ArmageddonConditionSpellContentTests
 		var f = new Fixture(); var row = LoadPaid(f, "sow_sickness").SnapshotModel();
 		var definition = XElement.Parse(row.Definition); definition.Element("Effects")!.Elements().Single().Element(field)!.Value = formula;
 		row.Definition = definition.ToString(); f.Base.Spells[0] = new MagicSpell(row, f.Base.World.Object);
+		var initialBalance = f.Base.Balances[f.Base.Resources[1]];
 		var result = f.Base.Service.Cast(f.Base.Intent(7, false));
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(100.0, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(0, f.Base.Rolls);
+		Assert.AreEqual(initialBalance, f.Base.Balances[f.Base.Resources[1]]); Assert.AreEqual(0, f.Base.Rolls);
 		Assert.AreEqual(0, f.Infections.Count); Assert.AreEqual(0, f.Base.Store.Operations.Count);
 	}
 

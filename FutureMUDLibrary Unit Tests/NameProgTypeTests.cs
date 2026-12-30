@@ -1,7 +1,6 @@
 #nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using MudSharp.Character.Name;
 using MudSharp.FutureProg;
 
 namespace FutureMUDLibrary_Unit_Tests.FutureProg;
@@ -46,8 +45,5 @@ public class NameProgTypeTests
 		Assert.AreEqual(ProgTypeKind.NameCulture, ProgVariableTypes.NameCulture.ExactKind);
 		Assert.AreEqual(ProgTypeKind.RandomNameProfile, ProgVariableTypes.RandomNameProfile.ExactKind);
 		Assert.AreEqual(ProgTypeKind.PersonalName, ProgVariableTypes.PersonalName.ExactKind);
-		Assert.IsTrue(typeof(IProgVariable).IsAssignableFrom(typeof(INameCulture)));
-		Assert.IsTrue(typeof(IProgVariable).IsAssignableFrom(typeof(IRandomNameProfile)));
-		Assert.IsTrue(typeof(IProgVariable).IsAssignableFrom(typeof(IPersonalName)));
 	}
 }

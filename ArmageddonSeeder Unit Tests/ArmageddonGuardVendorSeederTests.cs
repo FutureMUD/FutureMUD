@@ -97,7 +97,7 @@ public partial class ArmageddonGuardVendorSeederTests
 		StringAssert.Contains(db.FutureProgs.Single(x => x.FunctionName == "ArmageddonWorldfileNobleGatePermission").FunctionText, "false or isclanmember");
 		var ai = db.ArtificialIntelligences.Single();
 		Assert.AreEqual("Doorguard", ai.Type);
-		foreach (var id in new long[] { 50205, 150205 })
+		foreach (var id in Field<Dictionary<int, long[]>>(writer, "_npcFamilyIds")[50205])
 			Assert.IsTrue(db.NpcTemplates.Single(x => x.Id == id).NpctemplatesArtificalIntelligences.Any(x => x.AiId == ai.Id));
 		var cash = db.FutureProgs.Single(x => x.FunctionName == "FixtureCash50205");
 		StringAssert.Contains(cash.FunctionText, "setregister @npc \"fixture_cash\" 123");

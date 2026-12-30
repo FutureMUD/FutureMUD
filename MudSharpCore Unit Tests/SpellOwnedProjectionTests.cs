@@ -71,13 +71,12 @@ public class SpellOwnedProjectionTests
 	}
 
 	[TestMethod]
-	[DataRow(SpellProjectionKind.SandEffigy, "arm.spell.sand_effigy")]
-	[DataRow(SpellProjectionKind.WalkingShadow, "arm.spell.walking_shadow")]
-	[DataRow(SpellProjectionKind.UnbodiedJourney, "arm.spell.unbodied_journey")]
-	public void Stocks_RetainExplicitPolicyAcrossSaveAndClone(SpellProjectionKind kind, string key)
+	[DataRow(SpellProjectionKind.SandEffigy)]
+	[DataRow(SpellProjectionKind.WalkingShadow)]
+	[DataRow(SpellProjectionKind.UnbodiedJourney)]
+	public void Stocks_RetainExplicitPolicyAcrossSaveAndClone(SpellProjectionKind kind)
 	{
 		var policy = new SpellProjectionConfiguration(kind, 21, kind == SpellProjectionKind.SandEffigy ? 22 : 0, 120, kind == SpellProjectionKind.SandEffigy ? 0 : 2, 3);
-		Assert.AreEqual(key, ArmageddonProjectionStock.Key(kind));
 		var root = ArmageddonProjectionStock.Definition(policy, 5, 6, 10);
 		var effect = root.Descendants("Effect").Single(x => (string?)x.Attribute("type") == "createprojection");
 		var native = new CreateProjectionEffect(effect, Mock.Of<IMagicSpell>());

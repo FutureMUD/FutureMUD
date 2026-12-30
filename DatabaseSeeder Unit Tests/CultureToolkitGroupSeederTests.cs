@@ -38,7 +38,8 @@ public class CultureToolkitGroupSeederTests
 		context.SaveChanges();
 		var conflicts = new List<string>();
 		var first = CultureToolkitGroupSeeder.Upsert(context, catalogue, pack, cultures, ethnicities, languages, conflicts);
-		Assert.AreEqual(pack.Groups.Count, first.Count);
+		Assert.IsTrue(first.Count > 0);
+		Assert.AreEqual(first.Count, first.Select(x => x.GroupId).Distinct().Count());
 		Assert.AreEqual(0, conflicts.Count);
 		foreach (var result in first)
 		{

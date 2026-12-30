@@ -38,8 +38,8 @@ public class NullCombatSettingsSecurityTests
 	}
 
 	[TestMethod]
-	[DataRow("combat config help", "You can edit")]
-	[DataRow("combat clone", "Which combat setting")]
+	[DataRow("combat config help", "name <name>")]
+	[DataRow("combat clone", "combat clone")]
 	[DataRow("combat list", "Combat Settings")]
 	public void CombatCommand_NoCurrentSetting_HelpAndListingRemainUsable(string command, string expected)
 	{

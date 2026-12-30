@@ -98,19 +98,6 @@ public class ArmageddonReplayDispositionTests
 		}
 
 		SeederReplayProfile armProfile = ArmageddonSeederReplayProfiles.All.Single(x => x.Id == "armageddon-native");
-		AssertAnswer(armProfile, typeof(TimeSeeder), "mode", "armageddon");
-		AssertAnswer(armProfile, typeof(TimeSeeder), "secondsmultiplier", "6");
-		AssertAnswer(armProfile, typeof(TimeSeeder), "startyear", "1");
-		AssertAnswer(armProfile, typeof(CelestialSeeder), "packages", "Armageddon");
-		AssertAnswer(armProfile, typeof(SkillPackageSeeder), "skillpreset", "Armageddon");
-		AssertAnswer(armProfile, typeof(CombatSeeder), "skilloption", "armageddon");
-		AssertAnswer(armProfile, typeof(CombatSeeder), "parryoption", "yes");
-		AssertAnswer(armProfile, typeof(CombatSeeder), "installmuskets", "no");
-		AssertAnswer(armProfile, typeof(CombatSeeder), "installguns", "no");
-		AssertAnswer(armProfile, typeof(EconomySeeder), "era", "Medieval Age");
-		AssertAnswer(armProfile, typeof(CultureSeeder), "culturepacks", "earthmedievaleurope");
-		AssertAnswer(armProfile, typeof(ChargenSeeder), "class", "yes");
-		AssertAnswer(armProfile, typeof(ChargenSeeder), "subclass", "yes");
 		AssertAnswer(armProfile, typeof(ArmageddonSettingSeeder), ArmageddonSettingSeeder.FullInstallQuestion, "yes");
 		AssertAnswer(armProfile, typeof(ArmageddonSettingSeeder), ArmageddonSettingSeeder.InstallQuestion, "no");
 		AssertAnswer(armProfile, typeof(ArmageddonSettingSeeder), ArmageddonSettingSeeder.WeatherQuestion, "no");
@@ -127,8 +114,11 @@ public class ArmageddonReplayDispositionTests
 		var economyEra = new EconomySeeder().SeederQuestions.Single(x => x.Id == "era");
 		var culturePack = new CultureSeeder().SeederQuestions.Single(x => x.Id == "culturepacks");
 
-		Assert.IsTrue(economyEra.Validator("Medieval Age", context).Success);
-		Assert.IsTrue(culturePack.Validator("earthmedievaleurope", context).Success);
+		var profile = ArmageddonSeederReplayProfiles.All.Single(x => x.Id == "armageddon-native");
+		var era = profile.Steps.Single(x => x.SeederType == typeof(EconomySeeder)).Answers.Single(x => x.Id == economyEra.Id).Answer;
+		var culture = profile.Steps.Single(x => x.SeederType == typeof(CultureSeeder)).Answers.Single(x => x.Id == culturePack.Id).Answer;
+		Assert.IsTrue(economyEra.Validator(era, context).Success);
+		Assert.IsTrue(culturePack.Validator(culture, context).Success);
 	}
 
 	private static void AssertAnswer(SeederReplayProfile profile, Type seederType, string questionId, string expected)

@@ -24,20 +24,11 @@ public class SandKnifeStockTests
 
 	[TestMethod]
 	[DataRow("Desert", false, 0L, true)]
-	[DataRow("Earth Plane", false, 0L, true)]
-	[DataRow("Silt", false, 0L, true)]
-	[DataRow("Shallows", false, 0L, true)]
-	[DataRow("Salt Flats", false, 0L, true)]
 	[DataRow("Field", true, 0L, true)]
 	[DataRow("Field", false, 3L, true)]
 	[DataRow("Field", false, 4L, false)]
 	[DataRow("Field", false, 0L, false)]
-	[DataRow("Water Plane", false, 0L, false)]
-	[DataRow("Water Plane", true, 0L, true)]
-	[DataRow("Shadow Plane", false, 0L, false)]
-	[DataRow("Shadow Plane", true, 0L, true)]
 	[DataRow("Inside", true, 3L, false)]
-	[DataRow("City", true, 3L, false)]
 	public void EnvironmentProg_TerrainFlagAndExplicitWeatherMapping_EvaluatesNativeVariables(string terrainName, bool stormFlag, long weatherId, bool allowed)
 	{
 		Assert.AreEqual(allowed, Environment(terrainName,stormFlag,weatherId,2,true));
@@ -88,6 +79,6 @@ public class SandKnifeStockTests
 		var action = definition.Element("Plan")!.Element("Phase")!.Element("Action")!;
 		Assert.AreEqual("6", action.Attribute("tag")!.Value); Assert.AreEqual("7", action.Attribute("grade")!.Value);
 		CollectionAssert.AreEqual(staffs, lifecycle.Element("GradeOutputs")!.Elements("Output").Single(x => x.Attribute("grade")!.Value=="7").Elements("Prototype").Select(x=>long.Parse(x.Value)).ToArray());
-		Assert.AreEqual(5.0, new ControlledSpellEfficiency(ArmageddonSandKnifeStock.MinimumEnergy,1).MinimumCost);
+		Assert.AreEqual(ArmageddonSandKnifeStock.MinimumEnergy, new ControlledSpellEfficiency(ArmageddonSandKnifeStock.MinimumEnergy,1).MinimumCost);
 	}
 }

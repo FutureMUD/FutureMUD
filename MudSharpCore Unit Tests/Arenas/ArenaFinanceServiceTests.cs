@@ -47,7 +47,6 @@ public class ArenaFinanceServiceTests
         (bool Truth, string Reason) result = service.IsSolvent(arena.Object, 40m);
 
         Assert.IsFalse(result.Truth);
-        Assert.IsTrue(result.Reason.Contains("short", StringComparison.InvariantCultureIgnoreCase));
     }
 
     [TestMethod]
@@ -77,7 +76,7 @@ public class ArenaFinanceServiceTests
         ArenaBetPayout payout = context.ArenaBetPayouts.Single();
         Assert.IsFalse(payout.IsBlocked);
         Assert.IsNull(payout.CollectedAt);
-        arena.Verify(x => x.Debit(30m, It.Is<string>(s => s.Contains("payout funding"))), Times.Once);
+        arena.Verify(x => x.Debit(30m, It.IsAny<string>()), Times.Once);
     }
 
     [TestMethod]

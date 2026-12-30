@@ -49,8 +49,8 @@ public class ClanBudgetLengthTests
 	}
 
 	[TestMethod]
-	[DataRow(200, true)]
-	[DataRow(201, false)]
+	[DataRow(ClanBudget.MaximumNameLength, true)]
+	[DataRow(ClanBudget.MaximumNameLength + 1, false)]
 	public void BudgetCreate_NameBoundary_ValidatesBeforePersistence(int length, bool accepted)
 	{
 		using var fixture = new BudgetFixture();
@@ -59,7 +59,7 @@ public class ClanBudgetLengthTests
 		Assert.AreEqual(accepted ? 1 : 0, fixture.Clan.Budgets.Count);
 		Assert.AreEqual(accepted ? 1 : 0, fixture.Context.ClanBudgets.Count());
 		if (accepted) Assert.AreEqual(name, fixture.Clan.Budgets.Single().Name);
-		else Assert.IsTrue(fixture.Messages.Single().Contains("200"));
+		else Assert.IsTrue(fixture.Messages.Single().Contains(ClanBudget.MaximumNameLength.ToString()));
 	}
 
 	[TestMethod]
@@ -67,7 +67,7 @@ public class ClanBudgetLengthTests
 	{
 		using var fixture = new BudgetFixture();
 		Assert.ThrowsExactly<ArgumentException>(() => new ClanBudget(fixture.Clan, fixture.Appointment.Object,
-			null, fixture.Currency.Object, new string('n', 201), 10M,
+			null, fixture.Currency.Object, new string('n', ClanBudget.MaximumNameLength + 1), 10M,
 			new RecurringInterval { Type = IntervalType.Daily, IntervalAmount = 1 }));
 		Assert.AreEqual(0, fixture.Context.ClanBudgets.Count());
 	}

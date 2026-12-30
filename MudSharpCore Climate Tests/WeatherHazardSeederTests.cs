@@ -38,6 +38,12 @@ public class WeatherHazardSeederTests
 		Assert.AreEqual("rain", rain.WeatherEventType);
 		Assert.IsNotNull(XElement.Parse(rain.AdditionalInfo).Element("Liquid"));
 		var count = context.WeatherEvents.Count();
+		var gasIds = context.Gases.Select(x => x.Id).ToArray();
+		var air = context.Gases.Single(x => x.Name == "air");
+		var owned = context.SeederManagedRecords.Where(x => x.Module == "weather-hazards-v1" && x.EntityType == "Gas")
+			.Select(x => x.LogicalId).ToArray();
+		var dust = context.Gases.Single(x => owned.Contains(x.Id) && x.CountAsId == air.Id);
+		var severe = context.Gases.Single(x => owned.Contains(x.Id) && x.CountAsId == null);
 		var managed = context.ClimateModels.Include(x => x.ClimateModelSeasons).ThenInclude(x => x.SeasonEvents).First(x => x.Id != custom.Id);
 		var edited = managed.ClimateModelSeasons.First().SeasonEvents.First();
 		edited.ChangeChance = 0.12345;
@@ -47,22 +53,19 @@ public class WeatherHazardSeederTests
 		Assert.AreEqual(count, context.WeatherEvents.Count());
 		Assert.AreEqual(0.12345, edited.ChangeChance);
 		Assert.AreEqual("Builder-authored lightning", rain.WeatherDescription);
-		Assert.AreEqual(1, context.Gases.Count(x => x.Name == "dusty air"));
-		Assert.AreEqual(1, context.Gases.Count(x => x.Name == "choking dust"));
-		Assert.AreEqual(context.Gases.Single(x => x.Name == "air").Id, context.Gases.Single(x => x.Name == "dusty air").CountAsId);
-		Assert.IsNull(context.Gases.Single(x => x.Name == "choking dust").CountAsId);
-		Assert.IsNotNull(context.Gases.Single(x => x.Name == "dusty air").DrugId);
-		var removed = context.Gases.Single(x => x.Name == "dusty air");
-		var originalId = removed.Id;
-		context.Gases.Remove(removed);
+		CollectionAssert.AreEquivalent(gasIds, context.Gases.Select(x => x.Id).ToArray());
+		Assert.IsNotNull(dust.DrugId);
+		Assert.AreNotEqual(dust.Id, severe.Id);
+		var originalId = dust.Id;
+		context.Gases.Remove(dust);
 		context.SaveChanges();
 		Assert.AreEqual("", seeder.SeedData(context, new Dictionary<string, string> { ["operation"] = "hazards" }));
-		Assert.AreEqual(originalId, context.Gases.Single(x => x.Name == "dusty air").Id, "Restoring owned stock must preserve XML references to its gas ID.");
+		Assert.IsTrue(context.Gases.Any(x => x.Id == originalId && x.CountAsId == air.Id), "Restoring owned stock must preserve XML references to its gas ID.");
 		context.Gases.Single(x => x.Id == originalId).Name = "Builder-renamed dusty air";
 		context.SaveChanges();
 		Assert.AreEqual("", seeder.SeedData(context, new Dictionary<string, string> { ["operation"] = "hazards" }));
 		Assert.AreEqual("Builder-renamed dusty air", context.Gases.Single(x => x.Id == originalId).Name);
-		Assert.AreEqual(0, context.Gases.Count(x => x.Name == "dusty air"));
+		CollectionAssert.AreEquivalent(gasIds, context.Gases.Select(x => x.Id).ToArray());
 	}
 
 	[TestMethod]

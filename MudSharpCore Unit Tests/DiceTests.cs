@@ -11,13 +11,26 @@ namespace MudSharp_Unit_Tests;
 [DoNotParallelize]
 public class DiceTests
 {
-    private static void SeedRandom(int seed)
+    private static (int Result, IEnumerable<int> Rolls) RollSeeded(int seed)
     {
         Random newRandom = new(seed);
         FieldInfo[] fields = typeof(Random).GetFields(BindingFlags.Instance | BindingFlags.NonPublic);
-        foreach (FieldInfo field in fields)
+        var previous = fields.Select(field => (Field: field, Value: field.GetValue(Constants.Random))).ToArray();
+        try
         {
-            field.SetValue(Constants.Random, field.GetValue(newRandom));
+            foreach (var field in fields)
+            {
+                field.SetValue(Constants.Random, field.GetValue(newRandom));
+            }
+
+            return Dice.Roll("1d2e2", true);
+        }
+        finally
+        {
+            foreach (var (field, value) in previous)
+            {
+                field.SetValue(Constants.Random, value);
+            }
         }
     }
 
@@ -97,14 +110,11 @@ public class DiceTests
     {
         int seed = FindSeedForExplode(2, 2);
         List<int> expectedRolls = GetExplodingRolls(seed, 1, 2, 2);
-        SeedRandom(seed);
-
-        (int result, IEnumerable<int> rolls) = Dice.Roll("1d2e2", true);
+        var (result, rolls) = RollSeeded(seed);
         List<int> rollList = rolls.ToList();
 
         CollectionAssert.AreEqual(expectedRolls, rollList);
         Assert.AreEqual(expectedRolls.Sum(), result);
-        Assert.AreEqual(expectedRolls.Count, rollList.Count);
     }
 
     [TestMethod]

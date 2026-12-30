@@ -959,7 +959,7 @@ public class ChargenQuestionnaireTests
 		if (!needsReview) return;
 		StringAssert.Contains(w.App.HandleCommand("yes"), "Role Selection");
 		Assert.AreSame(family.Object, w.App.SelectedRoles.Single());
-		StringAssert.Contains(w.App.HandleCommand("continue"), "Wayfarer");
+		StringAssert.Contains(w.App.HandleCommand("continue"), profession.Object.Name);
 	}
 
 	[TestMethod]

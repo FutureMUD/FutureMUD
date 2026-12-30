@@ -40,7 +40,8 @@ public class CultureToolkitNameSeederTests
 		Assert.AreEqual(1, conflicts.Count);
 		Assert.IsTrue(conflicts[0].Contains("unbaselined"));
 		Assert.AreEqual(oldFemale.Id, prussian.EthnicitiesNameCultures.Single(x => x.Gender == (short)Gender.Female).NameCultureId);
-		var finnish = context.NameCultures.Single(x => x.Name == "Finnish Household Names");
+		var nameResolution = first.Single(x => x.SourceKey == "names.target.finnish");
+		var finnish = context.NameCultures.Single(x => x.Id == nameResolution.NameCultureId);
 		var male = finnish.RandomNameProfiles.Single(x => x.Gender == (int)Gender.Male);
 		var edited = male.RandomNameProfilesElements.First();
 		edited.Weighting = 7;

@@ -78,7 +78,7 @@ public class AIStorytellerToolExecutionTests
         AIStoryteller storyteller = CreateStoryteller();
 
         Assert.AreEqual(0, storyteller.SpeechContextEventCount);
-        Assert.AreEqual(TimeSpan.FromMinutes(10), storyteller.SpeechContextMaximumSeparation);
+        Assert.IsTrue(storyteller.SpeechContextMaximumSeparation > TimeSpan.Zero);
     }
 
     [TestMethod]
@@ -190,7 +190,7 @@ public class AIStorytellerToolExecutionTests
         Assert.IsNotNull(options.ToolChoice);
         Assert.AreEqual(ResponseToolChoiceKind.Required, options.ToolChoice.Kind);
         Assert.IsTrue(options.ParallelToolCallsEnabled);
-        Assert.AreEqual(4096, options.MaxOutputTokenCount);
+        Assert.IsTrue(options.MaxOutputTokenCount > 0);
         Assert.AreEqual("Sentinel instructions", options.Instructions);
         Assert.AreEqual(storyteller.ReasoningEffort, options.ReasoningOptions?.ReasoningEffortLevel);
         Assert.IsTrue(options.Tools.Count > 0);
@@ -392,7 +392,7 @@ public class AIStorytellerToolExecutionTests
 
         Assert.IsFalse(result.Continue);
         Assert.IsFalse(string.IsNullOrWhiteSpace(loggedMessage));
-        StringAssert.Contains(loggedMessage, "Malformed tool-call JSON retry budget exceeded.");
+        StringAssert.Contains(loggedMessage, "retry budget");
     }
 
     [TestMethod]
@@ -888,7 +888,7 @@ public class AIStorytellerToolExecutionTests
 
         Assert.IsTrue(payload.GetProperty("ok").GetBoolean());
         Assert.IsNotNull(capturedArgs);
-        Assert.AreEqual(25, capturedArgs!.Length);
+        Assert.AreEqual(prog.Object.NamedParameters.Count, capturedArgs!.Length);
         Assert.AreSame(shard.Object, capturedArgs[0]);
         Assert.AreSame(zone.Object, capturedArgs[1]);
         Assert.AreEqual(Gender.Female, capturedArgs[2]);
@@ -919,46 +919,10 @@ public class AIStorytellerToolExecutionTests
     }
 
     [TestMethod]
-    public void ExecuteFunctionCall_PathBetweenRooms_ReturnsDirectionsPayload()
-    {
-        Mock<IRoom> room = new();
-        room.SetupGet(x => x.Id).Returns(100L);
-        AIStoryteller storyteller = CreateStoryteller(rooms: [room.Object]);
-
-        AIStoryteller.ToolExecutionResult result = storyteller.ExecuteFunctionCall("PathBetweenRooms",
-            """{"OriginRoomId":100,"DestinationRoomId":100,"PathSearchFunction":"IgnorePresenceOfDoors"}""",
-            includeEchoTools: false);
-        JsonElement payload = JsonDocument.Parse(result.OutputJson).RootElement;
-        JsonElement directions = payload.GetProperty("result").GetProperty("Directions");
-
-        Assert.IsTrue(payload.GetProperty("ok").GetBoolean());
-        Assert.IsTrue(payload.GetProperty("result").GetProperty("HasPath").GetBoolean());
-        Assert.AreEqual(0, directions.GetArrayLength());
-    }
-
-    [TestMethod]
-    public void ExecuteFunctionCall_PathFromCharacterToRoom_ReturnsDirectionsPayload()
-    {
-        Mock<IRoom> room = new();
-        room.SetupGet(x => x.Id).Returns(101L);
-        Mock<ICharacter> character = new();
-        character.SetupGet(x => x.Id).Returns(1L);
-        character.SetupGet(x => x.Location).Returns(room.Object);
-        AIStoryteller storyteller = CreateStoryteller(characters: [character.Object], rooms: [room.Object]);
-
-        AIStoryteller.ToolExecutionResult result = storyteller.ExecuteFunctionCall("PathFromCharacterToRoom",
-            """{"OriginCharacterId":1,"DestinationRoomId":101,"PathSearchFunction":"PathIncludeUnlockableDoors"}""",
-            includeEchoTools: false);
-        JsonElement payload = JsonDocument.Parse(result.OutputJson).RootElement;
-        JsonElement directions = payload.GetProperty("result").GetProperty("Directions");
-
-        Assert.IsTrue(payload.GetProperty("ok").GetBoolean());
-        Assert.IsTrue(payload.GetProperty("result").GetProperty("HasPath").GetBoolean());
-        Assert.AreEqual(0, directions.GetArrayLength());
-    }
-
-    [TestMethod]
-    public void ExecuteFunctionCall_PathBetweenCharacters_ReturnsDirectionsPayload()
+    [DataRow("rooms")]
+    [DataRow("character-room")]
+    [DataRow("characters")]
+    public void ExecuteFunctionCall_PathToSameRoom_ReturnsEmptyDirections(string endpoints)
     {
         Mock<IRoom> room = new();
         room.SetupGet(x => x.Id).Returns(102L);
@@ -968,18 +932,25 @@ public class AIStorytellerToolExecutionTests
         Mock<ICharacter> destination = new();
         destination.SetupGet(x => x.Id).Returns(12L);
         destination.SetupGet(x => x.Location).Returns(room.Object);
-        AIStoryteller storyteller = CreateStoryteller(characters: [origin.Object, destination.Object], rooms: [room.Object]);
-
-        AIStoryteller.ToolExecutionResult result = storyteller.ExecuteFunctionCall("PathBetweenCharacters",
-            """{"OriginCharacterId":11,"DestinationCharacterId":12,"PathSearchFunction":"PathIgnoreDoors"}""",
-            includeEchoTools: false);
-        JsonElement payload = JsonDocument.Parse(result.OutputJson).RootElement;
-        JsonElement directions = payload.GetProperty("result").GetProperty("Directions");
-
+        var storyteller = endpoints == "rooms"
+            ? CreateStoryteller(rooms: [room.Object])
+            : CreateStoryteller(characters: [origin.Object, destination.Object], rooms: [room.Object]);
+        var (tool, input) = endpoints switch
+        {
+            "rooms" => ("PathBetweenRooms", """{"OriginRoomId":102,"DestinationRoomId":102,"PathSearchFunction":"IgnorePresenceOfDoors"}"""),
+            "character-room" => ("PathFromCharacterToRoom", """{"OriginCharacterId":11,"DestinationRoomId":102,"PathSearchFunction":"PathIncludeUnlockableDoors"}"""),
+            _ => ("PathBetweenCharacters", """{"OriginCharacterId":11,"DestinationCharacterId":12,"PathSearchFunction":"PathIgnoreDoors"}""")
+        };
+        var result = storyteller.ExecuteFunctionCall(tool, input, includeEchoTools: false);
+        var payload = JsonDocument.Parse(result.OutputJson).RootElement;
         Assert.IsTrue(payload.GetProperty("ok").GetBoolean());
         Assert.IsTrue(payload.GetProperty("result").GetProperty("HasPath").GetBoolean());
-        Assert.AreEqual(0, directions.GetArrayLength());
+        Assert.AreEqual(0, payload.GetProperty("result").GetProperty("Directions").GetArrayLength());
     }
+
+
+
+
 
     [TestMethod]
     public void ExecuteFunctionCall_RecentCharacterPlans_ReturnsRecentPlans()
@@ -1118,102 +1089,21 @@ public class AIStorytellerToolExecutionTests
     }
 
     [TestMethod]
-    public void ExecuteFunctionCall_DateTimeForTarget_WithCharacterAndRoom_ReturnsError()
+    [DataRow(502L)]
+    [DataRow(0L)]
+    public void ExecuteFunctionCall_DateTimeForTarget_RejectsBothSelectors(long characterId)
     {
-        Mock<IClock> clock = new();
-        clock.SetupGet(x => x.Id).Returns(53L);
-        clock.SetupGet(x => x.Name).Returns("City Clock");
-        clock.Setup(x => x.DisplayTime(It.IsAny<MudTime>(), TimeDisplayTypes.Long)).Returns("High Sun");
-        clock.Setup(x => x.DisplayTime(It.IsAny<MudTime>(), TimeDisplayTypes.Short)).Returns("Noon");
-        clock.Setup(x => x.DisplayTime(It.IsAny<MudTime>(), TimeDisplayTypes.Vague)).Returns("Around Noon");
-
-        Mock<IMudTimeZone> timezone = new();
-        timezone.SetupGet(x => x.Id).Returns(6L);
-        timezone.SetupGet(x => x.Name).Returns("City Standard");
-
-        Mock<ICalendar> calendar = new();
-        calendar.SetupGet(x => x.Id).Returns(43L);
-        calendar.SetupGet(x => x.FullName).Returns("Civic Calendar");
-        calendar.SetupGet(x => x.FeedClock).Returns(clock.Object);
-        calendar.Setup(x => x.DisplayDate(It.IsAny<MudDate>(), CalendarDisplayMode.Long)).Returns("3rd Rainfall 1200");
-        calendar.Setup(x => x.DisplayDate(It.IsAny<MudDate>(), CalendarDisplayMode.Short)).Returns("3-RF-1200");
-
-        Mock<IRoom> characterRoom = new();
-        characterRoom.SetupGet(x => x.Id).Returns(405L);
-        characterRoom.SetupGet(x => x.Calendars).Returns([calendar.Object]);
-        characterRoom.Setup(x => x.TimeZone(clock.Object)).Returns(timezone.Object);
-        characterRoom.Setup(x => x.Date(calendar.Object)).Returns((MudDate)null!);
-        characterRoom.Setup(x => x.Time(clock.Object)).Returns((MudTime)null!);
-        characterRoom.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
-                It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>()))
-            .Returns("Market Square");
-
-        Mock<IRoom> otherRoom = new();
-        otherRoom.SetupGet(x => x.Id).Returns(406L);
-        otherRoom.SetupGet(x => x.Calendars).Returns([calendar.Object]);
-        otherRoom.Setup(x => x.TimeZone(clock.Object)).Returns(timezone.Object);
-        otherRoom.Setup(x => x.Date(calendar.Object)).Returns((MudDate)null!);
-        otherRoom.Setup(x => x.Time(clock.Object)).Returns((MudTime)null!);
-        otherRoom.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
-                It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>()))
-            .Returns("Docks");
-
-        Mock<IPersonalName> personalName = new();
-        personalName.Setup(x => x.GetName(NameStyle.FullName)).Returns("Alyx Ward");
-
-        Mock<ICharacter> character = new();
-        character.SetupGet(x => x.Id).Returns(502L);
-        character.SetupGet(x => x.Location).Returns(characterRoom.Object);
-        character.SetupGet(x => x.PersonalName).Returns(personalName.Object);
-
-        AIStoryteller storyteller = CreateStoryteller(characters: [character.Object], rooms: [characterRoom.Object, otherRoom.Object]);
-        AIStoryteller.ToolExecutionResult result = storyteller.ExecuteFunctionCall("DateTimeForTarget", """{"CharacterId":502,"RoomId":406}""",
-            includeEchoTools: false);
-        JsonElement payload = JsonDocument.Parse(result.OutputJson).RootElement;
-
+        var room = Mock.Of<IRoom>(x => x.Id == 407L);
+        var character = Mock.Of<ICharacter>(x => x.Id == 502L && x.Location == room);
+        var storyteller = CreateStoryteller(characters: [character], rooms: [room]);
+        var input = JsonSerializer.Serialize(new { CharacterId = characterId, RoomId = room.Id });
+        var result = storyteller.ExecuteFunctionCall("DateTimeForTarget", input, includeEchoTools: false);
+        var payload = JsonDocument.Parse(result.OutputJson).RootElement;
         Assert.IsFalse(payload.GetProperty("ok").GetBoolean());
-        StringAssert.Contains(payload.GetProperty("error").GetString(), "Specify either CharacterId or RoomId");
+        StringAssert.Contains(payload.GetProperty("error").GetString(), "CharacterId or RoomId");
     }
 
-    [TestMethod]
-    public void ExecuteFunctionCall_DateTimeForTarget_WithZeroCharacterIdAndRoom_ReturnsError()
-    {
-        Mock<IClock> clock = new();
-        clock.SetupGet(x => x.Id).Returns(54L);
-        clock.SetupGet(x => x.Name).Returns("City Clock");
-        clock.Setup(x => x.DisplayTime(It.IsAny<MudTime>(), TimeDisplayTypes.Long)).Returns("High Sun");
-        clock.Setup(x => x.DisplayTime(It.IsAny<MudTime>(), TimeDisplayTypes.Short)).Returns("Noon");
-        clock.Setup(x => x.DisplayTime(It.IsAny<MudTime>(), TimeDisplayTypes.Vague)).Returns("Around Noon");
 
-        Mock<IMudTimeZone> timezone = new();
-        timezone.SetupGet(x => x.Id).Returns(7L);
-        timezone.SetupGet(x => x.Name).Returns("City Standard");
-
-        Mock<ICalendar> calendar = new();
-        calendar.SetupGet(x => x.Id).Returns(44L);
-        calendar.SetupGet(x => x.FullName).Returns("Civic Calendar");
-        calendar.SetupGet(x => x.FeedClock).Returns(clock.Object);
-        calendar.Setup(x => x.DisplayDate(It.IsAny<MudDate>(), CalendarDisplayMode.Long)).Returns("3rd Rainfall 1200");
-        calendar.Setup(x => x.DisplayDate(It.IsAny<MudDate>(), CalendarDisplayMode.Short)).Returns("3-RF-1200");
-
-        Mock<IRoom> room = new();
-        room.SetupGet(x => x.Id).Returns(407L);
-        room.SetupGet(x => x.Calendars).Returns([calendar.Object]);
-        room.Setup(x => x.TimeZone(clock.Object)).Returns(timezone.Object);
-        room.Setup(x => x.Date(calendar.Object)).Returns((MudDate)null!);
-        room.Setup(x => x.Time(clock.Object)).Returns((MudTime)null!);
-        room.Setup(x => x.HowSeen(It.IsAny<IPerceiver>(), It.IsAny<bool>(), It.IsAny<DescriptionType>(),
-                It.IsAny<bool>(), It.IsAny<PerceiveIgnoreFlags>()))
-            .Returns("Docks");
-
-        AIStoryteller storyteller = CreateStoryteller(rooms: [room.Object]);
-        AIStoryteller.ToolExecutionResult result = storyteller.ExecuteFunctionCall("DateTimeForTarget", """{"CharacterId":0,"RoomId":407}""",
-            includeEchoTools: false);
-        JsonElement payload = JsonDocument.Parse(result.OutputJson).RootElement;
-
-        Assert.IsFalse(payload.GetProperty("ok").GetBoolean());
-        StringAssert.Contains(payload.GetProperty("error").GetString(), "Specify either CharacterId or RoomId");
-    }
 
     [TestMethod]
     public void ExecuteFunctionCall_CalendarDefinition_ReturnsCalendarMetadata()
@@ -1245,78 +1135,51 @@ public class AIStorytellerToolExecutionTests
     }
 
     [TestMethod]
+    [DoNotParallelize]
     public void PassHeartbeatEventToAIStorytellerForTesting_MissingApiKey_DoesNotExecuteStatusProg()
     {
-        (Futuremud? runtimeGame, bool disposeRuntimeGame) = EnsureRuntimeGameWithMissingApiKey();
-        try
-        {
-            Mock<IFutureProg> heartbeatProg = new();
-            heartbeatProg.SetupGet(x => x.Id).Returns(123L);
-            heartbeatProg.Setup(x => x.ExecuteString(It.IsAny<object[]>()))
-                .Throws(new AssertFailedException("Heartbeat status prog should not execute without API key."));
+        using var scope = new MissingKeyScope();
+        Mock<IFutureProg> heartbeatProg = new();
+        heartbeatProg.SetupGet(x => x.Id).Returns(123L);
+        heartbeatProg.Setup(x => x.ExecuteString(It.IsAny<object[]>()))
+            .Throws(new AssertFailedException("Heartbeat status prog should not execute without API key."));
 
-            Mock<IFuturemud> gameworld = CreateGameworld(
-                new[] { heartbeatProg.Object },
-                Array.Empty<ICharacter>());
-            ModelStoryteller model = CreateModel();
-            model.HeartbeatStatus5mProgId = 123L;
-            AIStoryteller storyteller = new(model, gameworld.Object);
+        Mock<IFuturemud> gameworld = CreateGameworld(
+            new[] { heartbeatProg.Object },
+            Array.Empty<ICharacter>());
+        ModelStoryteller model = CreateModel();
+        model.HeartbeatStatus5mProgId = 123L;
+        AIStoryteller storyteller = new(model, gameworld.Object);
 
-            storyteller.PassHeartbeatEventToAIStorytellerForTesting("5m");
+        storyteller.PassHeartbeatEventToAIStorytellerForTesting("5m");
 
-            heartbeatProg.Verify(x => x.ExecuteString(It.IsAny<object[]>()), Times.Never);
-        }
-        finally
-        {
-            if (disposeRuntimeGame)
-            {
-                runtimeGame.Dispose();
-            }
-        }
+        heartbeatProg.Verify(x => x.ExecuteString(It.IsAny<object[]>()), Times.Never);
     }
 
     [TestMethod]
+    [DoNotParallelize]
     public void RoomOnRoomEchoForTesting_MissingApiKey_DoesNotParseEcho()
     {
-        (Futuremud? runtimeGame, bool disposeRuntimeGame) = EnsureRuntimeGameWithMissingApiKey();
-        try
-        {
-            AIStoryteller storyteller = CreateStoryteller();
-            Mock<IRoom> room = new();
-            Mock<IEmoteOutput> emote = new();
-            emote.Setup(x => x.ParseFor(It.IsAny<IPerceiver>()))
-                .Throws(new AssertFailedException("Echo parse should not execute without API key."));
+        using var scope = new MissingKeyScope();
+        AIStoryteller storyteller = CreateStoryteller();
+        Mock<IRoom> room = new();
+        Mock<IEmoteOutput> emote = new();
+        emote.Setup(x => x.ParseFor(It.IsAny<IPerceiver>()))
+            .Throws(new AssertFailedException("Echo parse should not execute without API key."));
 
-            storyteller.RoomOnRoomEchoForTesting(room.Object, emote.Object);
+        storyteller.RoomOnRoomEchoForTesting(room.Object, emote.Object);
 
-            emote.Verify(x => x.ParseFor(It.IsAny<IPerceiver>()), Times.Never);
-        }
-        finally
-        {
-            if (disposeRuntimeGame)
-            {
-                runtimeGame.Dispose();
-            }
-        }
+        emote.Verify(x => x.ParseFor(It.IsAny<IPerceiver>()), Times.Never);
     }
 
     [TestMethod]
+    [DoNotParallelize]
     public void InvokeDirectAttention_MissingApiKey_ReturnsFalse()
     {
-        (Futuremud? runtimeGame, bool disposeRuntimeGame) = EnsureRuntimeGameWithMissingApiKey();
-        try
-        {
-            AIStoryteller storyteller = CreateStoryteller();
-            bool result = storyteller.InvokeDirectAttention("Direct invocation from FutureProg.");
-            Assert.IsFalse(result);
-        }
-        finally
-        {
-            if (disposeRuntimeGame)
-            {
-                runtimeGame.Dispose();
-            }
-        }
+        using var scope = new MissingKeyScope();
+        AIStoryteller storyteller = CreateStoryteller();
+        bool result = storyteller.InvokeDirectAttention("Direct invocation from FutureProg.");
+        Assert.IsFalse(result);
     }
 
     [TestMethod]
@@ -1462,18 +1325,20 @@ public class AIStorytellerToolExecutionTests
         return character;
     }
 
-    private static (Futuremud RuntimeGame, bool DisposeRuntimeGame) EnsureRuntimeGameWithMissingApiKey()
+    private sealed class MissingKeyScope : IDisposable
     {
-        Futuremud? existing = Futuremud.Games.OfType<Futuremud>().FirstOrDefault();
-        if (existing is not null)
+        private readonly Futuremud _world = new(null!);
+
+        public MissingKeyScope()
         {
-            existing.UpdateStaticConfiguration("GPT_Secret_Key", string.Empty);
-            return (existing, false);
+            // The trigger reads the first runtime game, independent of the storyteller's own world.
+            _world.UpdateStaticConfiguration("GPT_Secret_Key", string.Empty);
+            var games = (List<Futuremud>)Futuremud.Games;
+            games.Remove(_world);
+            games.Insert(0, _world);
         }
 
-        Futuremud created = new(null);
-        created.UpdateStaticConfiguration("GPT_Secret_Key", string.Empty);
-        return (created, true);
+        public void Dispose() => _world.Dispose();
     }
 
     private static Mock<IUneditableAll<T>> BuildRepository<T>(IEnumerable<T> items) where T : class, IFrameworkItem

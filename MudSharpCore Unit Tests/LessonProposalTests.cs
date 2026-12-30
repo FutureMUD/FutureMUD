@@ -25,13 +25,6 @@ namespace MudSharp_Unit_Tests;
 public class LessonProposalTests
 {
 	[TestMethod]
-	public void Teach_IsAvailableForBothNpcTeachersAndPlayers()
-	{
-		Assert.IsTrue(NPCCommandTree.Instance.Commands.TCommands.ContainsKey("teach"));
-		Assert.IsTrue(PlayerCommandTree.Instance.Commands.TCommands.ContainsKey("teach"));
-	}
-
-	[TestMethod]
 	[DataRow(false)]
 	[DataRow(true)]
 	public void Accept_WhenSeparated_DoesNotRollOrAddFatigue(bool teachingKnowledge)

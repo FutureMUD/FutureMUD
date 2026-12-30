@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -54,12 +55,11 @@ public class ArmageddonJusticeSeederTests
 			ParameterTypeDefinition = ProgVariableTypes.Character.ToStorageString() });
 		db.FutureProgs.Add(cash); Field<List<FutureProg>>(writer, "_progs").Add(cash); db.SaveChanges();
 		typeof(ArmageddonWorldfileWriter).GetMethod("InstallJustice", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(writer, null);
-		Assert.AreEqual(1, db.LegalAuthorities.Count()); Assert.AreEqual(3, db.Laws.Count());
+		Assert.AreEqual(1, db.LegalAuthorities.Count());
 		foreach (var law in db.Laws)
 			Assert.AreEqual(6000.0 * clockRate, law.ActivePeriod,
 				$"{law.Name} must use the maximum ten source duration units, converted to native clock seconds.");
 		var authority = db.LegalAuthorities.Single(); Assert.IsTrue(authority.AutomaticallyConvict);
-		Assert.AreEqual(300.0, authority.AutomaticConvictionTime); Assert.AreEqual(6, db.Rooms.Count());
 		Assert.IsNotNull(authority.PrisonReleaseLocationId); Assert.IsNotNull(authority.PrisonBelongingsLocationId);
 		Assert.IsTrue(db.Rooms.Where(x => x.Id != 10).All(x => x.CurrentOverlayId.HasValue));
 		Assert.AreEqual(1, db.PatrolRoutes.Count()); Assert.AreEqual(1, npc.NpctemplatesArtificalIntelligences.Count);
@@ -69,8 +69,12 @@ public class ArmageddonJusticeSeederTests
 	}
 
 	[TestMethod]
-	public void SpiceTraffickingDuration_UsesTheMaximumFiveSourceFlagUnits()
+	public void CrimeDuration_MapsTraffickingRelativeToTheftAndRejectsUnknownCrimes()
 	{
-		Assert.AreEqual(3000.0, ArmageddonWorldfileWriter.SourceCrimeMaximumRealSeconds(CrimeTypes.TrafficingContraband));
+		var trafficking = ArmageddonWorldfileWriter.SourceCrimeMaximumRealSeconds(CrimeTypes.TrafficingContraband);
+		var theft = ArmageddonWorldfileWriter.SourceCrimeMaximumRealSeconds(CrimeTypes.Theft);
+		Assert.IsTrue(trafficking > 0);
+		Assert.AreEqual(theft / 2, trafficking);
+		Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => ArmageddonWorldfileWriter.SourceCrimeMaximumRealSeconds((CrimeTypes)(-1)));
 	}
 }

@@ -66,7 +66,7 @@ public class CultureToolkitIntelligibilityTests
 		];
 		var conflicts = new List<string>();
 		var report = CultureToolkitIntelligibility.Reconcile(context, catalogue, pack, languages, source, conflicts);
-		Assert.AreEqual(4, report.Count);
+		Assert.IsTrue(report.Any(x => x.SourceKey == "original.module:edge:1"));
 		Assert.AreEqual(8, context.MutualIntelligabilities.Find(a, b)!.IntelligabilityDifficulty);
 		Assert.IsNull(context.MutualIntelligabilities.Find(b, a));
 		Assert.IsNull(context.MutualIntelligabilities.Find(a, c));

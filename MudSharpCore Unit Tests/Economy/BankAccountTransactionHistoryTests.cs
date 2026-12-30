@@ -49,7 +49,6 @@ public class BankAccountTransactionHistoryTests
 	{
 		string source = File.ReadAllText(GetSourcePath("MudSharpCore", "Economy", "Banking", "BankAccount.cs"));
 
-		Assert.IsFalse(source.Contains("LoadTransactions", StringComparison.Ordinal));
 		StringAssert.Contains(source, "IBankAccount, ILazyLoadDuringIdleTime");
 		StringAssert.Contains(source, "RecordTransaction(new BankAccountTransaction");
 		StringAssert.Contains(source, "RequestTransactionHistoryLazyLoad();");

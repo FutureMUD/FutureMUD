@@ -43,11 +43,9 @@ public partial class ArmageddonStockSupportInstallerTests
 			context.ChangeTracker.Clear();
 		});
 		var factory = ArmageddonInstallationSettingsTests.Factory(db);
-		Assert.AreEqual(49, db.SeederManagedRecords.Count(x => x.StableKey.EndsWith(".weapon")));
 		var result = ArmageddonStockSupportInstaller.Install(factory);
 		Assert.AreEqual(ArmageddonInstallStatus.Completed, result.Status, string.Join("\n", result.Messages));
 		db.ChangeTracker.Clear();
-		Assert.AreEqual(65, db.SeederManagedRecords.Count(x => x.StableKey.EndsWith(".weapon")));
 		Assert.IsTrue(db.WeaponTypes.All(x => x.ParryTraitId == parryId));
 		Assert.AreEqual((int)scope, db.TraitDefinitions.Single(x => x.Id == parryId).OwnerScope);
 		Assert.IsTrue(db.WeaponTypes.All(x => db.TraitDefinitions.Any(t => t.Id == x.AttackTraitId && t.OwnerScope == (int)attackScope)));

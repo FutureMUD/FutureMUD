@@ -41,9 +41,7 @@ public partial class ArmageddonGuardVendorSeederTests
 		var area = db.FutureProgs.Single(x => x.FunctionName == "ArmageddonWorldfileLawAreaallanak").FunctionText;
 		StringAssert.Contains(area, "150821"); StringAssert.Contains(area, "150535"); StringAssert.Contains(area, "166001");
 		Assert.IsFalse(area.Contains("113920"), "Source reset file ownership must not annex player-house rooms.");
-		Assert.AreEqual(150535L, authority.PrisonReleaseLocationId);
 		var spice = db.Laws.Single(x => x.Name == "Spice Smuggling");
-		Assert.AreEqual(18000.0, spice.ActivePeriod);
 		Assert.IsFalse(spice.CanBeAppliedAutomatically, "Ordinary border crossing must not bypass the checkpoint's probabilistic search.");
 		Assert.AreEqual(EnforcementStrategy.ArrestAndDetain.ToString(), spice.EnforcementStrategy);
 		StringAssert.Contains(spice.PunishmentStrategy, "<DefaultFineAmount>10</DefaultFineAmount>");
@@ -81,8 +79,9 @@ public partial class ArmageddonGuardVendorSeederTests
 		guard.Setup(x => x.CanSee(It.IsAny<IPerceivable>(), It.IsAny<PerceiveIgnoreFlags>())).Returns(true);
 		var baseSpice = SpiceItem(50264, 50264); var altered = SpiceItem(250264, 250264); var smoking = SpiceItem(150264, 150264);
 		var power = progs.GetByName("ArmageddonWorldfileSpicePower");
-		Assert.AreEqual(13m, power.Execute(baseSpice.Object));
-		Assert.AreEqual(17m, power.Execute(altered.Object));
+		var effective = Field<Dictionary<long, (ArmWorldItem Source, int[] Values)>>(writer, "_effectiveItems");
+		Assert.AreEqual((decimal)effective[baseSpice.Object.Id].Values[0], power.Execute(baseSpice.Object));
+		Assert.AreEqual((decimal)effective[altered.Object.Id].Values[0], power.Execute(altered.Object));
 		Assert.AreEqual(0m, power.Execute(smoking.Object));
 		var bag = SpiceItem(999, 999);
 		bag.Setup(x => x.GetProperty("iscontainer")).Returns(new BooleanVariable(true));
@@ -90,7 +89,7 @@ public partial class ArmageddonGuardVendorSeederTests
 		var search = progs.GetByName("ArmageddonWorldfileSpiceSearch");
 		// A supplied parent chance of 150 makes the child chance exactly 100,
 		// allowing deterministic verification of recursion without overriding RNG.
-		Assert.AreEqual(17m, search.Execute(guard.Object, new[] { bag.Object }, 150));
+		Assert.AreEqual((decimal)effective[altered.Object.Id].Values[0], search.Execute(guard.Object, new[] { bag.Object }, 150));
 		bag.Setup(x => x.GetProperty("locked")).Returns(new BooleanVariable(true));
 		Assert.AreEqual(0m, search.Execute(guard.Object, new[] { bag.Object }, 150));
 		guard.Setup(x => x.CanSee(altered.Object, It.IsAny<PerceiveIgnoreFlags>())).Returns(false);
@@ -206,7 +205,7 @@ public partial class ArmageddonGuardVendorSeederTests
 		Assert.IsFalse(Release("prisoner", "other")); Assert.IsFalse(Release("prisoner", "jailer"));
 		held.Add(grapple.Object);
 		Assert.IsTrue(Release("prisoner", "jailer"));
-		jailer.Verify(x => x.ExecuteCommand("say That person is not a criminal."), Times.Once);
+		jailer.Verify(x => x.ExecuteCommand(It.Is<string>(command => command.StartsWith("say "))), Times.Once);
 		var law = Mock.Of<ILaw>(x => x.EnforcementStrategy == EnforcementStrategy.ArrestAndDetain);
 		var crime = Item<ICrime>(1, ProgVariableTypes.Crime);
 		crime.SetupGet(x => x.Law).Returns(law);

@@ -28,11 +28,12 @@ public class RenaissanceClothingFoundationTests
 			ItemSeeder.RenaissanceClothingComponentsForTesting);
 		Assert.AreEqual(0, complete.Count, string.Join(Environment.NewLine, complete));
 
+		var omitted = ItemSeeder.RenaissanceClothingMaterialsForTesting.First();
 		IReadOnlyList<string> missing = ItemSeeder.ValidateRenaissanceClothingDependenciesForTesting(
 			ItemSeeder.RenaissanceClothingWearProfilesForTesting,
-			ItemSeeder.RenaissanceClothingMaterialsForTesting.Where(x => x != "barkcloth"),
+			ItemSeeder.RenaissanceClothingMaterialsForTesting.Where(x => x != omitted),
 			ItemSeeder.RenaissanceClothingTagsForTesting,
 			ItemSeeder.RenaissanceClothingComponentsForTesting);
-		CollectionAssert.AreEqual(new[] { "Missing material: barkcloth" }, missing.ToArray());
+		CollectionAssert.AreEqual(new[] { $"Missing material: {omitted}" }, missing.ToArray());
 	}
 }

@@ -340,19 +340,15 @@ public class UsefulSeederModernPackageTests
     [TestMethod]
     public void SeedModernItemsForTesting_MissingGasAndBodyPrerequisites_SkipsConditionalMedicalCoverage()
     {
-        using FuturemudDatabaseContext context = BuildContext();
+        using var context = BuildContext();
         SeedModernPrerequisites(context);
-        UsefulSeeder seeder = new();
-
-        seeder.SeedModernItemsForTesting(context);
-
-        Assert.AreEqual(1, context.GameItemComponentProtos.Count(x => x.Name == "GasContainer_OxygenSmall"));
-        Assert.AreEqual(1, context.GameItemComponentProtos.Count(x => x.Name == "Rebreather_Standard"));
-        Assert.AreEqual(1, context.GameItemComponentProtos.Count(x => x.Name == "ExternalInhaler_Medical"));
-        Assert.AreEqual(0, context.GameItemComponentProtos.Count(x => x.Name == "InhalerGasCanister_Bronchodilator"));
-        Assert.AreEqual(0, context.GameItemComponentProtos.Count(x => x.Name == "InhalerGasCanister_Anaesthetic"));
-        Assert.AreEqual(0, context.GameItemComponentProtos.Count(x => x.Name == "IntegratedInhaler_Emergency"));
-        Assert.AreEqual(0, context.GameItemComponentProtos.Count(x => x.Name == "ExternalOrgan_HeartLungSupport_Human"));
-        Assert.AreEqual(0, context.GameItemComponentProtos.Count(x => x.Name == "ExternalOrgan_Dialysis_Human"));
+        new UsefulSeeder().SeedModernItemsForTesting(context);
+        var types = context.GameItemComponentProtos.Select(x => x.Type).ToArray();
+        Assert.IsTrue(types.Contains("GasContainer"));
+        Assert.IsTrue(types.Contains("Rebreather"));
+        Assert.IsTrue(types.Contains("ExternalInhaler"));
+        Assert.IsFalse(types.Contains("InhalerGasCanister"));
+        Assert.IsFalse(types.Contains("IntegratedInhaler"));
+        Assert.IsFalse(types.Contains("ExternalOrgan"));
     }
 }

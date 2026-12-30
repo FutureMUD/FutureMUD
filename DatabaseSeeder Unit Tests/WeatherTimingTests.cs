@@ -69,9 +69,11 @@ public class WeatherTimingTests
 			["packages"] = "EarthSun", ["sunepoch"] = "1/jan/2000"
 		});
 		var timing = SeederWeatherTiming.Resolve(db, new Dictionary<string, string>());
-		Assert.AreEqual(24, timing.HoursPerDay);
-		Assert.AreEqual(60, timing.MinutesPerHour);
-		Assert.AreEqual(365.24, timing.YearDays);
+		var sun = db.Celestials.Single(x => x.Id == timing.CelestialId);
+		var clock = XElement.Parse(db.Clocks.Find(sun.FeedClockId)!.Definition);
+		Assert.AreEqual((int)clock.Element("HoursPerDay")!, timing.HoursPerDay);
+		Assert.AreEqual((int)clock.Element("MinutesPerHour")!, timing.MinutesPerHour);
+		Assert.AreEqual((double)XElement.Parse(sun.Definition).Element("Orbital")!.Element("CelestialDaysPerYear")!, timing.YearDays);
 	}
 
 	[TestMethod]
@@ -86,8 +88,12 @@ public class WeatherTimingTests
 		var source = JsonNode.Parse(moon.Definition)!; source["TimeOfDay"] = true; moon.Definition = source.ToJsonString(); db.SaveChanges();
 		var timing = SeederWeatherTiming.Resolve(db, new Dictionary<string, string>());
 		Assert.AreEqual(moon.Id, timing.CelestialId);
-		Assert.AreEqual(693.0, timing.YearDays);
-		Assert.AreEqual(9, timing.HoursPerDay);
+		var clock = XElement.Parse(db.Clocks.Find(moon.FeedClockId)!.Definition);
+		var hours = (int)clock.Element("HoursPerDay")!;
+		var minutes = (int)clock.Element("MinutesPerHour")!;
+		Assert.AreEqual(hours, timing.HoursPerDay);
+		Assert.AreEqual(minutes, timing.MinutesPerHour);
+		Assert.AreEqual((double)source["AnnualPeriod"]! / (hours * minutes), timing.YearDays);
 	}
 
 	[TestMethod]
@@ -106,7 +112,9 @@ public class WeatherTimingTests
 		Assert.ThrowsExactly<InvalidOperationException>(() => new WeatherSeeder().SeedData(db, answers));
 		Assert.AreEqual(0, db.Seasons.Count());
 		answers["weathercelestial"] = "2";
-		Assert.AreEqual(365.25, SeederWeatherTiming.Resolve(db, answers).YearDays);
+		var selected = db.Celestials.Single(x => x.Id == 2);
+		Assert.AreEqual((double)XElement.Parse(selected.Definition).Element("Orbital")!.Element("CelestialDaysPerYear")!,
+			SeederWeatherTiming.Resolve(db, answers).YearDays);
 		answers["weathercelestial"] = "999";
 		Assert.ThrowsExactly<InvalidOperationException>(() => new WeatherSeeder().SeedData(db, answers));
 		Assert.AreEqual(0, db.WeatherEvents.Count());
@@ -138,15 +146,20 @@ public class WeatherTimingTests
 		var seeder = new WeatherSeeder();
 		var answers = new Dictionary<string, string> { ["operation"] = "install", ["rain"] = "none" };
 		Assert.AreEqual("", seeder.SeedData(db, answers));
-		Assert.IsTrue(db.RegionalClimatesSeasons.AsEnumerable().All(x => XElement.Parse(x.TemperatureInfo).Elements().Count() == 9));
-		Assert.AreEqual(116, db.Seasons.Single(x => x.Name == "temperate_early_spring").CelestialDayOnset, "61/365 of 693 rounds to 116.");
-		Assert.IsTrue(db.RegionalClimates.All(x => x.TemperatureFluctuationPeriodMinutes < 8 * 9 * 37 + 1));
+		var timing = SeederWeatherTiming.Resolve(db, answers);
+		Assert.IsTrue(db.RegionalClimatesSeasons.Any());
+		Assert.IsTrue(db.RegionalClimatesSeasons.AsEnumerable().All(x =>
+			XElement.Parse(x.TemperatureInfo).Elements().Count() == timing.HoursPerDay));
+		var onset = SeederWeatherTiming.ConventionalOnsets[3];
+		Assert.AreEqual(timing.ScaleOnset(onset), db.Seasons.Single(x => x.Name == "temperate_early_spring").CelestialDayOnset);
+		Assert.IsTrue(db.RegionalClimates.All(x => x.TemperatureFluctuationPeriodMinutes >= timing.DaysToMinutes(3) &&
+			x.TemperatureFluctuationPeriodMinutes <= timing.DaysToMinutes(8)));
 		var season = db.Seasons.First(); season.CelestialDayOnset = 13;
 		var temperature = db.RegionalClimatesSeasons.First(); temperature.TemperatureInfo = "<Temperatures><Value hour=\"0\">123</Value></Temperatures>";
 		var period = db.RegionalClimates.First(); period.TemperatureFluctuationPeriodMinutes = 123;
 		db.Clocks.Single().Definition = "<Clock><HoursPerDay>24</HoursPerDay><MinutesPerHour>60</MinutesPerHour><SecondsPerMinute>60</SecondsPerMinute></Clock>";
 		db.SaveChanges();
-		Assert.IsTrue(seeder.SeedData(db, answers).Contains("Weather already exists"));
+		seeder.SeedData(db, answers);
 		Assert.AreEqual("", seeder.SeedData(db, new Dictionary<string, string> { ["operation"] = "hazards" }));
 		Assert.AreEqual(13, season.CelestialDayOnset);
 		Assert.AreEqual("<Temperatures><Value hour=\"0\">123</Value></Temperatures>", temperature.TemperatureInfo);

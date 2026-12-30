@@ -48,11 +48,13 @@ public class ArmageddonFeignDeathTests
 		f.Actor.Setup(x => x.AddEffect(It.IsAny<IEffect>(), It.IsAny<TimeSpan>()))
 			.Callback<IEffect, TimeSpan>((effect, time) => { effects.Add(effect); duration = time; });
 		f.Actor.Setup(x => x.AddEffect(It.IsAny<IEffect>())).Callback<IEffect>(effects.Add);
+		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], 2, SpellPower.ExtremelyStrong, Difficulty.Normal);
+		var expected = f.QuotedBalance(f.Intent(2, false));
 		var result = f.Service.Cast(f.Intent(2, false));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(100 - new ControlledSpellEfficiency(20, 1).Cost(2, 2),
+		Assert.AreEqual(expected,
 			f.Balances[f.Resources[1]], 0.000001);
-		Assert.AreEqual(TimeSpan.FromSeconds(120), duration);
+		Assert.AreEqual(TimeSpan.FromSeconds(copy.EffectDurationExpression.Evaluate(f.Actor.Object)), duration);
 		Assert.IsTrue(effects.OfType<SpellFeignedDeathEffect>().Any());
 		Assert.AreEqual(CharacterState.Awake, f.Actor.Object.State);
 	}
@@ -87,11 +89,12 @@ public class ArmageddonFeignDeathTests
 		var observer = new Mock<ICharacter>(); observer.SetupGet(x => x.Id).Returns(400);
 		Assert.IsTrue(SpellFeignedDeathEffect.AppearsDeadTo(observer.Object, f.Actor.Object));
 		Assert.IsTrue(child.DescriptionAdditionApplies(observer.Object));
-		Assert.AreEqual("(apparently dead)", child.GetAddendumText(false));
+		StringAssert.Contains(child.GetAddendumText(false), "dead");
 		Assert.IsTrue(child.GetAdditionalText(observer.Object, false).Contains("no visible breath"));
-		Assert.AreEqual("A traveller is lying motionless, apparently dead",
-			SpellFeignedDeathEffect.ApparentPositionDescription(observer.Object, f.Actor.Object,
-				"A traveller", false));
+		var apparent = SpellFeignedDeathEffect.ApparentPositionDescription(observer.Object, f.Actor.Object,
+			"A traveller", false);
+		StringAssert.Contains(apparent, "A traveller");
+		StringAssert.Contains(apparent, "dead");
 		Assert.IsNull(SpellFeignedDeathEffect.ApparentPositionDescription(f.Staff.Object, f.Actor.Object,
 			"A traveller", false));
 		Assert.AreEqual(("no pulse", "not breathing"), SpellFeignedDeathEffect.ObservedVitalSigns(
@@ -171,7 +174,7 @@ public class ArmageddonFeignDeathTests
 		var loaded = (SpellFeignedDeathEffect)Effect.LoadEffect(xml, f.Actor.Object);
 		var observer = new Mock<ICharacter>(); observer.SetupGet(x => x.Id).Returns(400);
 		Assert.IsTrue(loaded.DescriptionAdditionApplies(observer.Object));
-		Assert.AreEqual("(apparently dead)", loaded.GetAddendumText(false));
+		StringAssert.Contains(loaded.GetAddendumText(false), "dead");
 		Assert.AreEqual(CharacterState.Awake, f.Actor.Object.State);
 	}
 

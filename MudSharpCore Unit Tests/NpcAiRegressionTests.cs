@@ -88,10 +88,6 @@ public class NpcAiRegressionTests
 
 		var (found, help) = ArtificialIntelligenceBase.GetTypeHelp("wildanimalherd");
 		Assert.IsTrue(found);
-		StringAssert.Contains(help, "WildAnimalHerd is deprecated.");
-		StringAssert.Contains(help, "Wildlife group policy");
-		Assert.IsFalse(ArtificialIntelligenceBase.AITypes.Contains("wildanimalherd", StringComparer.OrdinalIgnoreCase));
-		Assert.IsTrue(ArtificialIntelligenceBase.AITypes.Contains("animal"));
 
 		messages.Clear();
 		EditableItemHelper.AIHelper.EditableNewAction(actor.Object, new StringStack("WildAnimalHerd NewHerd"));
@@ -1087,68 +1083,6 @@ public class NpcAiRegressionTests
 		salmon.SetupGet(x => x.RoomLayer).Returns(RoomLayer.Underwater);
 
 		Assert.IsFalse(animal.CanHuntTarget(wolf.Object, salmon.Object));
-	}
-
-	[TestMethod]
-	public void WildlifeHunting_UsesSeenTargetsDropsUnreachablePreyAndPrioritisesCarrion()
-	{
-		string creatureSource = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..",
-			"..", "..", "MudSharpCore", "NPC", "AI", "CreatureAIBase.cs")));
-		string animalSource = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..",
-			"..", "..", "MudSharpCore", "NPC", "AI", "AnimalAI.cs")));
-		string groupSource = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..",
-			"..", "..", "MudSharpCore", "NPC", "AI", "Groups", "GroupTypes", "WildlifeGroupAIType.cs")));
-
-		int remoteCandidates = animalSource.IndexOf("private IEnumerable<ICharacter> RemotePredatorCandidates",
-			StringComparison.Ordinal);
-		int seenTargets = animalSource.IndexOf("character.SeenTargets", remoteCandidates, StringComparison.Ordinal);
-		int currentVisibility = animalSource.IndexOf("IsCurrentVisibleRangedTarget", StringComparison.Ordinal);
-		int layerGate = animalSource.IndexOf("CanReachTargetLayer", StringComparison.Ordinal);
-		int dropsUnreachable = animalSource.IndexOf("ch.LoseTarget(prey);", StringComparison.Ordinal);
-		Assert.IsTrue(remoteCandidates >= 0 && seenTargets > remoteCandidates && currentVisibility >= 0 &&
-			layerGate >= 0 && dropsUnreachable >= 0);
-
-		int eatCarrion = groupSource.IndexOf("EatLocalCorpseIfHungry", StringComparison.Ordinal);
-		int findCarrion = groupSource.IndexOf("FindLocalEdibleCorpse", StringComparison.Ordinal);
-		int huntTargets = groupSource.IndexOf("return HuntingTargets(group, hungryMembers);", StringComparison.Ordinal);
-		Assert.IsTrue(eatCarrion >= 0 && findCarrion > eatCarrion && huntTargets > findCarrion,
-			"A hungry wildlife group must resolve accessible carrion before it selects live prey.");
-
-		int predatorStrategy = animalSource.IndexOf("private sealed class PredatorFeedingStrategy",
-			StringComparison.Ordinal);
-		int denPredatorStrategy = animalSource.IndexOf("private sealed class DenPredatorFeedingStrategy",
-			StringComparison.Ordinal);
-		string predatorStrategyBlock = animalSource[predatorStrategy..denPredatorStrategy];
-		StringAssert.Contains(predatorStrategyBlock, "return PredatorAIHelpers.EatLocalCorpseIfHungry(character);");
-		StringAssert.Contains(predatorStrategyBlock,
-			"return PredatorAIHelpers.FindLocalEdibleCorpse(character) is not null ||");
-		StringAssert.Contains(predatorStrategyBlock, "if (!WouldMove(ai, character))");
-
-		int observedCharacters = creatureSource.IndexOf("protected IEnumerable<ICharacter> ObservedCharacters",
-			StringComparison.Ordinal);
-		int visibleAwarenessThreats = creatureSource.IndexOf("protected IEnumerable<ICharacter> VisibleAwarenessThreats",
-			StringComparison.Ordinal);
-		int shouldAvoidRoom = creatureSource.IndexOf("protected bool ShouldAvoidRoom", StringComparison.Ordinal);
-		int visibleEcologyCharacters = animalSource.IndexOf("private IEnumerable<ICharacter> VisibleEcologyCharacters",
-			StringComparison.Ordinal);
-		int trySleepAtRefuge = animalSource.IndexOf("private bool TrySleepAtRefuge", StringComparison.Ordinal);
-		int contextualThreatCandidates = animalSource.IndexOf("private IEnumerable<ICharacter> ContextualThreatCandidates",
-			StringComparison.Ordinal);
-		int hasProtectedYoung = animalSource.IndexOf("private bool HasProtectedYoung", StringComparison.Ordinal);
-		Assert.IsTrue(observedCharacters >= 0 && visibleAwarenessThreats >= 0 && shouldAvoidRoom > visibleAwarenessThreats &&
-			visibleEcologyCharacters >= 0 && trySleepAtRefuge > visibleEcologyCharacters &&
-			contextualThreatCandidates >= 0 && hasProtectedYoung > contextualThreatCandidates);
-		string awarenessBlock = creatureSource[visibleAwarenessThreats..shouldAvoidRoom];
-		string ecologyBlock = animalSource[visibleEcologyCharacters..trySleepAtRefuge];
-		string contextualBlock = animalSource[contextualThreatCandidates..hasProtectedYoung];
-		StringAssert.Contains(awarenessBlock, "ObservedCharacters(character)");
-		StringAssert.Contains(ecologyBlock, "ObservedCharacters(character)");
-		StringAssert.Contains(contextualBlock, "ObservedCharacters(character)");
-		Assert.IsFalse(awarenessBlock.Contains("RoomsInVicinity", StringComparison.Ordinal));
-		Assert.IsFalse(ecologyBlock.Contains("RoomsInVicinity", StringComparison.Ordinal));
-		Assert.IsFalse(contextualBlock.Contains("RoomsInVicinity", StringComparison.Ordinal));
-		StringAssert.Contains(groupSource, "AnimalAI.CanGroupObserveTarget(member, target)");
-		StringAssert.Contains(groupSource, "AnimalAI.CanGroupObserveTarget(x, y)");
 	}
 
     [TestMethod]

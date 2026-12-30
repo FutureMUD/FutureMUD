@@ -31,9 +31,10 @@ public partial class MagicEngineV4Tests
 		pair.Items.Clear(); f.Body.SetupGet(x => x.DirectItems).Returns([]);
 		f.Body.SetupGet(x => x.HeldItems).Returns([]); f.Body.SetupGet(x => x.WieldedItems).Returns([]); f.Body.SetupGet(x => x.WornItems).Returns([]);
 		f.Actor.SetupGet(x => x.Inventory).Returns([]);
+		var expectedBalance = f.QuotedBalance(pair.Intent(1));
 		var result = pair.Cast(1);
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(2, pair.Moves); Assert.AreEqual(67.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(2, pair.Moves); Assert.AreEqual(expectedBalance, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(3, pair.AlterationQuantity); Assert.AreEqual(3, pair.TeleportationQuantity);
 	}
 }

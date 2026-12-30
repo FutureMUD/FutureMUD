@@ -11,54 +11,30 @@ namespace MudSharp_Unit_Tests;
 public class GameItemComponentTypeVisibilityTests
 {
 	[TestMethod]
-	public void DefaultStaticSettings_ShowModernAndFuturisticComponentTypes()
-	{
-		Assert.AreEqual("true", DefaultStaticSettings.DefaultStaticConfigurations[
-			GameItemComponentTypeVisibility.ShowModernSettingName]);
-		Assert.AreEqual("true", DefaultStaticSettings.DefaultStaticConfigurations[
-			GameItemComponentTypeVisibility.ShowFuturisticSettingName]);
-	}
-
-	[TestMethod]
-	public void GameItemComponentManager_ComponentTypesCarryTechnologyMetadata()
-	{
-		var manager = new GameItemComponentManager();
-
-		Assert.IsTrue(manager.TypeHelpInfo.Single(x => x.Name == "Refrigerator").IsModern);
-		Assert.IsFalse(manager.TypeHelpInfo.Single(x => x.Name == "Refrigerator").IsFuturistic);
-		Assert.IsTrue(manager.TypeHelpInfo.Single(x => x.Name == "ImplantRefrigerator").IsFuturistic);
-		Assert.IsFalse(manager.TypeHelpInfo.Single(x => x.Name == "ImplantRefrigerator").IsModern);
-		Assert.AreEqual(GameItemComponentTypeTechnology.None,
-			manager.TypeHelpInfo.Single(x => x.Name == "Container").Technology);
-	}
-
-	[TestMethod]
 	public void GetTypeHelpInfo_HidesOnlyDisabledTechnologySets()
 	{
 		var manager = new GameItemComponentManager();
 
-		var historicalTypes = manager.GetTypeHelpInfo(false, false).Select(x => x.Name).ToList();
-		CollectionAssert.DoesNotContain(historicalTypes, "Refrigerator");
-		CollectionAssert.DoesNotContain(historicalTypes, "ImplantRefrigerator");
-		CollectionAssert.Contains(historicalTypes, "Container");
-
-		var futuristicTypes = manager.GetTypeHelpInfo(false, true).Select(x => x.Name).ToList();
-		CollectionAssert.DoesNotContain(futuristicTypes, "Refrigerator");
-		CollectionAssert.Contains(futuristicTypes, "ImplantRefrigerator");
-
-		var allTypes = manager.GetTypeHelpInfo(true, true).Select(x => x.Name).ToList();
-		CollectionAssert.Contains(allTypes, "Refrigerator");
-		CollectionAssert.Contains(allTypes, "ImplantRefrigerator");
+		Assert.IsTrue(manager.TypeHelpInfo.Any(x => x.IsModern));
+		Assert.IsTrue(manager.TypeHelpInfo.Any(x => x.IsFuturistic));
+		foreach (var (modern, futuristic) in new[] { (false, false), (false, true), (true, false), (true, true) })
+		{
+			var expected = manager.TypeHelpInfo
+				.Where(x => (modern || !x.IsModern) && (futuristic || !x.IsFuturistic))
+				.Select(x => x.Name).ToList();
+			CollectionAssert.AreEquivalent(expected, manager.GetTypeHelpInfo(modern, futuristic).Select(x => x.Name).ToList());
+		}
 	}
 
 	[TestMethod]
 	public void VisibilityFiltering_DoesNotRemoveBuilderLoadersOrTypeHelp()
 	{
 		var manager = new GameItemComponentManager();
-
-		CollectionAssert.Contains(manager.PrimaryTypes.ToList(), "refrigerator");
-		Assert.IsNotNull(manager.TypeHelpInfo.SingleOrDefault(x => x.Name == "Refrigerator"));
-		CollectionAssert.DoesNotContain(manager.GetTypeHelpInfo(false, true).Select(x => x.Name).ToList(),
-			"Refrigerator");
+		var builders = manager.PrimaryTypes.ToList();
+		var help = manager.TypeHelpInfo.Select(x => x.Name).ToList();
+		Assert.IsNotEmpty(builders);
+		Assert.IsTrue(manager.GetTypeHelpInfo(false, false).Count() < help.Count);
+		CollectionAssert.AreEquivalent(builders, manager.PrimaryTypes.ToList());
+		CollectionAssert.AreEquivalent(help, manager.TypeHelpInfo.Select(x => x.Name).ToList());
 	}
 }

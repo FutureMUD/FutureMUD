@@ -51,8 +51,10 @@ public partial class ArmageddonPreparedWorldSeederTests
 			var policy = CapabilityMeritPolicy(db);
 			var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings with { WaterSee = selection });
 			Assert.AreEqual(ArmageddonInstallStatus.Blocked, result.Status, result.Describe()); Assert.AreEqual(0, result.Modules.Count);
-			Assert.AreEqual(ids.Count, db.SeederManagedRecords.Count()); Assert.AreEqual(policy, CapabilityMeritPolicy(db));
-			Assert.AreEqual(0, db.SeederManagedRecords.Count(x => x.Module == ArmageddonWaterSeeInstaller.Module));
+			var after = db.SeederManagedRecords.AsNoTracking().ToDictionary(x => x.StableKey, x => x.LogicalId);
+			CollectionAssert.AreEquivalent(ids.ToArray(), after.ToArray());
+			Assert.AreEqual(policy, CapabilityMeritPolicy(db));
+			Assert.IsFalse(db.SeederManagedRecords.Any(x => x.Module == ArmageddonWaterSeeInstaller.Module));
 		}
 	}
 

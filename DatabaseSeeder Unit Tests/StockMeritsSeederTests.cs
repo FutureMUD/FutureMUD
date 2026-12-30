@@ -231,32 +231,34 @@ public class StockMeritsSeederTests
         using FuturemudDatabaseContext context = BuildContext();
         SeedPrerequisites(context);
         StockMeritsSeeder seeder = new();
-
         seeder.SeedData(context, new Dictionary<string, string>());
+        var merits = context.Merits.OrderBy(x => x.Id).Select(x => new { x.Id, x.Name }).ToArray();
+        var progs = context.FutureProgs.OrderBy(x => x.Id).Select(x => new { x.Id, x.FunctionName }).ToArray();
+        Assert.IsTrue(merits.Any() && progs.Any());
+        Assert.AreEqual(merits.Length, merits.Select(x => x.Name).Distinct().Count());
+        Assert.AreEqual(progs.Length, progs.Select(x => x.FunctionName).Distinct().Count());
         seeder.SeedData(context, new Dictionary<string, string>());
-
-        foreach (string meritName in StockMeritsSeeder.StockMeritNamesForTesting)
-        {
-            Assert.AreEqual(1, context.Merits.Count(x => x.Name == meritName), $"Expected a single stock merit named {meritName}.");
-        }
-
-        foreach (string progName in StockMeritsSeeder.HelperProgNamesForTesting)
-        {
-            Assert.AreEqual(1, context.FutureProgs.Count(x => x.FunctionName == progName), $"Expected a single helper prog named {progName}.");
-        }
+        CollectionAssert.AreEqual(merits, context.Merits.OrderBy(x => x.Id).Select(x => new { x.Id, x.Name }).ToArray());
+        CollectionAssert.AreEqual(progs, context.FutureProgs.OrderBy(x => x.Id).Select(x => new { x.Id, x.FunctionName }).ToArray());
     }
 
     [TestMethod]
     public void SeedData_MissingPerceptionAttribute_SkipsInapplicableTraitMeritAndStillCountsAsInstalled()
     {
-        using FuturemudDatabaseContext context = BuildContext();
+        using var baseline = BuildContext();
+        SeedPrerequisites(baseline);
+        new StockMeritsSeeder().SeedData(baseline, new Dictionary<string, string>());
+        var perception = baseline.TraitDefinitions.Single(x => x.Name == "Perception").Id;
+        var dependent = baseline.Merits.AsEnumerable()
+            .Where(x => (long?)XElement.Parse(x.Definition).Attribute("trait") == perception)
+            .Select(x => x.Name).ToArray();
+        Assert.IsTrue(dependent.Any());
+        using var context = BuildContext();
         SeedPrerequisites(context, "Perception");
-        StockMeritsSeeder seeder = new();
-
+        var seeder = new StockMeritsSeeder();
         seeder.SeedData(context, new Dictionary<string, string>());
-
-        Assert.IsFalse(context.Merits.Any(x => x.Name == "Keen-Eyed"));
-        Assert.IsTrue(context.Merits.Any(x => x.Name == "Weak-Willed"));
+        Assert.IsFalse(context.Merits.Any(x => dependent.Contains(x.Name)));
+        Assert.IsTrue(context.Merits.Any());
         Assert.AreEqual(ShouldSeedResult.MayAlreadyBeInstalled, seeder.ShouldSeedData(context));
     }
 

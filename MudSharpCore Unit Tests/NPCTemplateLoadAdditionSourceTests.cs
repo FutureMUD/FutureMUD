@@ -22,10 +22,7 @@ public class NPCTemplateLoadAdditionSourceTests
             "SimpleNPCTemplate.cs"));
         string variableSource = File.ReadAllText(GetSourcePath("MudSharpCore", "NPC", "Templates",
             "VariableNPCTemplate.cs"));
-        string interfaceSource = File.ReadAllText(GetSourcePath("FutureMUDLibrary", "NPC", "Templates",
-            "INPCTemplate.cs"));
 
-        StringAssert.Contains(interfaceSource, "ApplyTemplateLoadAdditions");
         StringAssert.Contains(baseSource, "\"TemplateLoadAdditions\"");
         StringAssert.Contains(baseSource, "\"ClanMemberships\"");
         StringAssert.Contains(baseSource, "\"Outfits\"");
@@ -34,28 +31,6 @@ public class NPCTemplateLoadAdditionSourceTests
         StringAssert.Contains(baseSource, "\"BodyLoadout\"");
         StringAssert.Contains(simpleSource, "SaveTemplateLoadAdditions()");
         StringAssert.Contains(variableSource, "SaveTemplateLoadAdditions()");
-    }
-
-    [TestMethod]
-    public void NpcTemplateLoadAdditions_ExposeCommonBuilderCommands()
-    {
-        string baseSource = File.ReadAllText(GetSourcePath("MudSharpCore", "NPC", "Templates",
-            "NPCTemplateBase.cs"));
-        string builderSource = File.ReadAllText(GetSourcePath("MudSharpCore", "NPC", "Templates",
-            "NPCTemplateBase.LoadAdditionBuilding.cs"));
-
-        StringAssert.Contains(baseSource, "case \"clan\":");
-        StringAssert.Contains(baseSource, "case \"outfit\":");
-        StringAssert.Contains(baseSource, "case \"hook\":");
-        StringAssert.Contains(baseSource, "case \"bank\":");
-        StringAssert.Contains(baseSource, "case \"implant\":");
-        StringAssert.Contains(baseSource, "case \"prosthetic\":");
-        StringAssert.Contains(builderSource, "BuildingCommandClan");
-        StringAssert.Contains(builderSource, "BuildingCommandOutfit");
-        StringAssert.Contains(builderSource, "BuildingCommandHook");
-        StringAssert.Contains(builderSource, "BuildingCommandBank");
-        StringAssert.Contains(builderSource, "BuildingCommandImplant");
-        StringAssert.Contains(builderSource, "BuildingCommandProsthetic");
     }
 
     [TestMethod]

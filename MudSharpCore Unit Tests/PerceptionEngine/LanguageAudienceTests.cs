@@ -277,16 +277,16 @@ public class LanguageAudienceTests
 		using var otherWorld = new Futuremud(null);
 		const string setting = DefaultStaticSettings.LanguageWordMaskSetting;
 		CollectionAssert.Contains(world.StaticStringNames.ToArray(), setting);
-		Assert.AreEqual("...", DefaultStaticSettings.DefaultStaticStrings[setting]);
-		Assert.AreEqual("...", world.LanguageScrambler.Scramble("unheard", 1.0));
+		var fallback = DefaultStaticSettings.DefaultStaticStrings[setting];
+		Assert.AreEqual(fallback, world.LanguageScrambler.Scramble("unheard", 1.0));
 		world.UpdateStaticString(setting, "  ???  ");
 		Assert.AreEqual("???", world.LanguageScrambler.Scramble("unheard", 1.0));
-		Assert.AreEqual("...", otherWorld.LanguageScrambler.Scramble("unheard", 1.0));
+		Assert.AreEqual(fallback, otherWorld.LanguageScrambler.Scramble("unheard", 1.0));
 
 		world.UpdateStaticString(setting, " \r\n ");
-		Assert.AreEqual("...", world.LanguageScrambler.Scramble("unheard", 1.0));
+		Assert.AreEqual(fallback, world.LanguageScrambler.Scramble("unheard", 1.0));
 		world.UpdateStaticString(setting, "???\n???");
-		Assert.AreEqual("...", world.LanguageScrambler.Scramble("unheard", 1.0));
+		Assert.AreEqual(fallback, world.LanguageScrambler.Scramble("unheard", 1.0));
 	}
 
 	[TestMethod]

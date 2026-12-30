@@ -99,9 +99,9 @@ public class CultureSeederHeritageCoverageTests
 		GetPrivateDictionary<string, CharacteristicProfile>(seeder, "_profiles")[expectedProfile.Name] = expectedProfile;
 		GetPrivateDictionary<string, CharacteristicProfile>(seeder, "_profiles")[wrongProfile.Name] = wrongProfile;
 
+		var before = context.Ethnicities.Select(x => x.Id).ToHashSet();
 		InvokePrivate(seeder, "SeedDarkAgesAndMedievalHeritageExpansion");
-
-		Ethnicity bavarian = context.Ethnicities.Single(x => x.Name == "High Medieval Bavarian");
+		Ethnicity bavarian = context.Ethnicities.AsEnumerable().First(x => !before.Contains(x.Id));
 		EthnicitiesCharacteristics originalCharacteristic = bavarian.EthnicitiesCharacteristics.Single();
 		context.EthnicitiesCharacteristics.Remove(originalCharacteristic);
 		context.EthnicitiesCharacteristics.Add(new EthnicitiesCharacteristics
@@ -114,7 +114,7 @@ public class CultureSeederHeritageCoverageTests
 
 		InvokePrivate(seeder, "SeedDarkAgesAndMedievalHeritageExpansion");
 
-		Assert.AreEqual(1, context.Ethnicities.Count(x => x.Name == "High Medieval Bavarian"));
+		Assert.AreEqual(bavarian.Id, context.Ethnicities.Single(x => x.Name == bavarian.Name).Id);
 		Assert.AreEqual(expectedProfile.Id,
 			context.EthnicitiesCharacteristics.Single(x => x.EthnicityId == bavarian.Id).CharacteristicProfileId);
 

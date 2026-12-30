@@ -33,19 +33,6 @@ public sealed class DownloadAndDocumentationEndpointTests
 	}
 
 	[TestMethod]
-	public async Task DownloadsPageListsStandaloneItemSeederProduct()
-	{
-		await using var factory = CreateFactory();
-		var client = factory.CreateClient();
-
-		var response = await client.GetAsync("/downloads");
-		var content = await response.Content.ReadAsStringAsync();
-
-		Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
-		StringAssert.Contains(content, "FutureMUD Item Seeder");
-	}
-
-	[TestMethod]
 	public async Task VersionedDownloadSupportsRangesEtagsChecksumsAndNoCacheLatestRedirect()
 	{
 		var bytes = Enumerable.Range(0, 32).Select(value => (byte)value).ToArray();

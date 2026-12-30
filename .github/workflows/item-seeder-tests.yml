@@ -72,8 +72,6 @@ jobs:
         run: dotnet restore "ItemSeeder Unit Tests/ItemSeeder Unit Tests.csproj" -m:1 -p:RestoreBuildInParallel=false -p:NuGetAudit=true
       - name: Build Item Seeder Debug
         run: dotnet build ItemSeeder/ItemSeeder.csproj -c Debug --no-restore -m:1
-      - name: Build Item Seeder Release
-        run: dotnet build ItemSeeder/ItemSeeder.csproj -c Release --no-restore -m:1
       - name: Run Item Seeder unit tests
         if: runner.os == 'Linux'
         run: bash ./scripts/invoke-test-reporting.sh fast --output-mode compact --project 'ItemSeeder Unit Tests/ItemSeeder Unit Tests.csproj'
@@ -95,3 +93,22 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
+
+  item-seeder-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+      - name: Restore ItemSeeder for Release
+        run: dotnet restore ItemSeeder/ItemSeeder.csproj -m:1 -p:RestoreBuildInParallel=false -p:NuGetAudit=true
+      - name: Build Item Seeder Release
+        run: dotnet build ItemSeeder/ItemSeeder.csproj -c Release --no-restore -m:1

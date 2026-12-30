@@ -240,12 +240,13 @@ public class ReadAttunementTests
 		{
 			if (effect is MagicSpellParent value) { parent = value; applied = seconds; }
 		});
+		var expectedBalance = f.QuotedBalance(f.Intent(grade, false));
 		var result = f.Service.Cast(f.Intent(grade, false));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
 		Assert.IsTrue((bool)XElement.Parse(f.Store.Operations[result.OperationId!.Value].Definition).Attribute("applied")!,
 			"A saved information overlay must report its actual defining operation to the ordinary casting journal.");
-		Assert.AreEqual(100 - new ControlledSpellEfficiency(20, 1).Cost(7, grade), f.Balances[f.Resources[1]], 0.00001);
-		Assert.AreEqual(TimeSpan.FromSeconds(60 * grade), applied);
+		Assert.AreEqual(expectedBalance, f.Balances[f.Resources[1]], 0.00001);
+		Assert.AreEqual(TimeSpan.FromSeconds(MagicCastingFixture.GradeValue(duration.Expression, grade)), applied);
 		Assert.IsNotNull(parent);
 		Assert.IsInstanceOfType(parent.SpellEffects.Single(), typeof(SpellReadAttunementEffect));
 		var rolls = f.Rolls; var writes = f.Store.Writes;

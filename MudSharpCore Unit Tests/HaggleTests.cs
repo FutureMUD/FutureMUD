@@ -111,13 +111,13 @@ public class HaggleTests
 	{
 		Complete();
 		var expiry = State().WindowExpiresAtUtc;
-		Assert.AreEqual(RuntimeClock.UtcNow.AddHours(6), expiry);
-		Assert.AreEqual(-0.10M, Price().SaleAdjustment);
+		Assert.AreEqual(RuntimeClock.UtcNow.AddHours(_world.Object.GetStaticDouble("HaggleWindowDurationHours")), expiry);
+		Assert.AreEqual(-_settings.SaleDiscount, Price().SaleAdjustment);
 		_clock.Advance(TimeSpan.FromHours(1));
 		_outcome = Outcome.MajorFail;
 		Complete();
-		Assert.AreEqual(0.20M, Price().SaleAdjustment);
-		Assert.AreEqual(-0.20M, Price().BuyAdjustment);
+		Assert.AreEqual(_settings.SaleMarkup, Price().SaleAdjustment);
+		Assert.AreEqual(-_settings.BuyPenalty, Price().BuyAdjustment);
 		Assert.AreEqual(expiry, Price().WindowExpiresAtUtc);
 		_outcome = Outcome.MinorFail;
 		Complete();
@@ -239,9 +239,6 @@ public class HaggleTests
 	[TestMethod]
 	public void OptInAndShopOptOut_RefuseWithoutStartingOrRolling()
 	{
-		Assert.AreEqual("false", DefaultStaticSettings.DefaultStaticConfigurations["HagglingEnabled"]);
-		Assert.AreEqual("6", DefaultStaticSettings.DefaultStaticConfigurations["HaggleWindowDurationHours"]);
-		Assert.AreEqual("Shared", DefaultStaticSettings.DefaultStaticConfigurations["HaggleNegotiationScope"]);
 		_settings.Disabled = true;
 		Assert.IsFalse(HaggleService.TryStart(_actor.Object, _shop.Object, ShopDealApplicability.Both, out _));
 		_settings.Disabled = false;

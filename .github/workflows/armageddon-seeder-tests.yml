@@ -70,8 +70,6 @@ jobs:
         run: dotnet restore "ArmageddonSeeder Unit Tests/ArmageddonSeeder Unit Tests.csproj" -m:1 -p:RestoreBuildInParallel=false -p:NuGetAudit=true
       - name: Build Armageddon Seeder Debug
         run: dotnet build ArmageddonSeeder/ArmageddonSeeder.csproj -c Debug --no-restore -m:1
-      - name: Build Armageddon Seeder Release
-        run: dotnet build ArmageddonSeeder/ArmageddonSeeder.csproj -c Release --no-restore -m:1
       - name: Run Armageddon Seeder unit tests
         if: runner.os == 'Linux'
         run: bash ./scripts/invoke-test-reporting.sh fast --output-mode compact --project 'ArmageddonSeeder Unit Tests/ArmageddonSeeder Unit Tests.csproj'
@@ -93,3 +91,22 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
+
+  armageddon-seeder-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+      - name: Restore ArmageddonSeeder for Release
+        run: dotnet restore ArmageddonSeeder/ArmageddonSeeder.csproj -m:1 -p:RestoreBuildInParallel=false -p:NuGetAudit=true
+      - name: Build Armageddon Seeder Release
+        run: dotnet build ArmageddonSeeder/ArmageddonSeeder.csproj -c Release --no-restore -m:1

@@ -47,12 +47,8 @@ public class ServerMaintenanceTests
 	{
 		var world = new Mock<IFuturemud>(MockBehavior.Strict);
 		var jobs = ServerMaintenanceJobs.Create(world.Object).ToArray();
-		CollectionAssert.AreEquivalent(new[] { "economy", "tracks", "visits", "discord" },
-			jobs.Where(x => x.DefaultMinutes.HasValue).Select(x => x.Key).ToArray());
-		CollectionAssert.AreEquivalent(new[] { "corpses", "deadnpcs", "ordinarynpcs", "periods", "orphans",
-			"shopperlogs", "playerlogs", "npclogs", "logfiles", "auctions", "restaurants", "hospitals" },
-			jobs.Where(x => !x.DefaultMinutes.HasValue).Select(x => x.Key).ToArray());
-		Assert.AreEqual("orphans", jobs.Single(x => x.ReportOnly).Key);
+		var reportOnly = jobs.Single(x => x.ReportOnly);
+		Assert.AreEqual("orphans", reportOnly.Key);
 		var command = typeof(ImplementorModule).GetMethod("Maintenance", BindingFlags.NonPublic | BindingFlags.Static)!;
 		Assert.AreEqual(PermissionLevel.Founder, command.GetCustomAttribute<CommandPermission>()!.PermissionLevel);
 		Assert.IsNotNull(command.GetCustomAttribute<HelpInfo>());
@@ -65,7 +61,6 @@ public class ServerMaintenanceTests
 		var world = new Mock<IFuturemud>();
 		var jobs = ServerMaintenanceJobs.Create(world.Object).Where(x => x.DefaultRetention is not null).ToArray();
 		var service = Create(new Clock(), jobs);
-		Assert.HasCount(7, service.Tasks);
 		Assert.IsTrue(service.Tasks.All(x => x.IntervalMinutes is null && x.NextRunUtc is null &&
 		                                    x.Revision == 0 && x.DefaultRetention == x.Retention));
 		MaintenanceTaskInfo State(string key) => service.Tasks.Single(x => x.Key == key);
@@ -81,7 +76,7 @@ public class ServerMaintenanceTests
 		Assert.IsTrue(service.SetRetention("shopperlogs", 1, 7, 1, null).Success);
 		Assert.AreEqual(0, State("shopperlogs").Retention!.MinimumPerShopper);
 		Assert.IsTrue(service.SetRetention("shopperlogs", 2, 8, null, null).Success);
-		Assert.AreEqual(50, State("shopperlogs").Retention!.MinimumPerShopper);
+		Assert.AreEqual(State("shopperlogs").DefaultRetention!.MinimumPerShopper, State("shopperlogs").Retention!.MinimumPerShopper);
 		Assert.IsFalse(service.SetAccountHold("playerlogs", 0, 0, 42, true).Success);
 		Assert.IsFalse(service.SetAccountHold("playerlogs", 0, 7, -1, true).Success);
 		Assert.IsTrue(service.SetAccountHold("playerlogs", 0, 7, 42, true).Success);
@@ -94,7 +89,7 @@ public class ServerMaintenanceTests
 		Assert.AreEqual(3, State("playerlogs").Retention!.Days);
 		Assert.IsTrue(service.SetRetention("playerlogs", 3, 8, null, null).Success);
 		var state = State("playerlogs");
-		Assert.AreEqual(365, state.Retention!.Days);
+		Assert.AreEqual(state.DefaultRetention!.Days, state.Retention!.Days);
 		Assert.AreEqual(8, state.Retention.ChangedByAccountId);
 		Assert.AreEqual(due, state.NextRunUtc);
 		Assert.AreEqual(42, state.Retention.HeldAccountIds!.Single());

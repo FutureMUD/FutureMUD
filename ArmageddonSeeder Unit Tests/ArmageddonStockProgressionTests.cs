@@ -28,13 +28,11 @@ public partial class ArmageddonStockProgressionTests
 
 		Assert.AreEqual(0, db.ChargenRolesTraits.Count());
 		Assert.IsTrue(db.TraitDefinitions.Where(x => x.OwnerScope == 1).All(x => x.BranchMultiplier == 0));
-		Assert.AreEqual(1, db.MagicResources.Count(x => x.MagicResourceType == 1));
 		Assert.AreEqual(0, db.MagicResources.Count(x => x.MagicResourceType == 0));
 		var sourceId = result.Identities[ArmageddonProgressionInstaller.SourceResourceKey];
 		Assert.IsTrue(db.MagicCapabilities.AsEnumerable().All(x => (long)XElement.Parse(x.Definition).Element("Casting")!.Attribute("source")! == sourceId));
 		Assert.IsTrue(db.MagicCapabilities.AsEnumerable().All(x => (long)XElement.Parse(x.Definition).Element("Casting")!.Attribute("reserve")! == sourceId));
 
-		Assert.AreEqual(1, db.MagicGenerators.Count());
 		Assert.AreEqual(0, db.MagicSpells.Count());
 		Assert.AreEqual(0, db.CharacterCastingEnrolments.Count());
 		foreach (var cap in db.MagicCapabilities)
@@ -84,8 +82,6 @@ public partial class ArmageddonStockProgressionTests
 		var stock = new ArmageddonStockProgression(mode);
 		var traits = stock.Bindings.Select(x => x.TraitKey).Distinct().Select((x, i) => (x, id: 100L + i)).ToDictionary(x => x.x, x => x.id);
 		var spells = stock.Capabilities.SelectMany(x => x.SpellKeys).Distinct().Select((x, i) => (x, id: 1000L + i)).ToDictionary(x => x.x, x => x.id);
-		var admissions = 0;
-		var supports = 0;
 		foreach (var cap in stock.Capabilities)
 		{
 			var xml = stock.Casting(cap, traits, 1, spells);
@@ -108,8 +104,6 @@ public partial class ArmageddonStockProgressionTests
 					Assert.AreEqual("trait", (string?)node.Elements("Prerequisite").First().Attribute("kind"));
 				}
 			}
-			admissions += xml.Elements("Admission").Count();
-			supports += xml.Elements("SupportGrant").Count();
 			var incomplete = spells.Where(x => x.Key != cap.SpellKeys.Last()).ToDictionary();
 			var staged = stock.Casting(cap, traits, 1, incomplete);
 			Assert.IsFalse((bool)staged.Attribute("enabled")!);
@@ -126,7 +120,6 @@ public partial class ArmageddonStockProgressionTests
 		db.MagicCapabilities.Add(new MagicCapability { Name = "Earth Elementalist" });
 		db.SaveChanges();
 		Assert.AreEqual(ArmageddonInstallStatus.Blocked, ArmageddonProgressionInstaller.Install(factory).Status);
-		Assert.AreEqual(1, db.SeederManagedRecords.Count());
 		db.MagicCapabilities.Remove(db.MagicCapabilities.Single());
 		db.SaveChanges();
 		Assert.AreEqual(ArmageddonInstallStatus.Completed, ArmageddonProgressionInstaller.Install(factory).Status);

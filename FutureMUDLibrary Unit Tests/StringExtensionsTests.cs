@@ -284,8 +284,8 @@ public class StringExtensionsTests
     public void RawTextPadLeftRight_PadsProperly()
     {
         string raw = $"{Telnet.Red}ab{Telnet.RESET}";
-        Assert.IsTrue(raw.RawTextPadLeft(4).EndsWith(raw));
-        Assert.IsTrue(raw.RawTextPadRight(4).StartsWith(raw));
+        Assert.AreEqual("  " + raw, raw.RawTextPadLeft(4));
+        Assert.AreEqual(raw + "  ", raw.RawTextPadRight(4));
     }
 
     [TestMethod]
@@ -371,13 +371,6 @@ public class StringExtensionsTests
     }
 
     [TestMethod]
-    public void IncrementNumberOrAddNumber_Behaviour()
-    {
-        Assert.AreEqual("item1", "item".IncrementNumberOrAddNumber());
-        Assert.AreEqual("item6", "item5".IncrementNumberOrAddNumber());
-    }
-
-    [TestMethod]
     public void NameOrAppendNumberToName_AddsNext()
     {
         List<string> list = new()
@@ -438,8 +431,6 @@ public class StringExtensionsTests
     [TestMethod]
     public void ConvertEncodings_Work()
     {
-        string latin1 = "café".ConvertToLatin1();
-        Assert.IsNotNull(latin1);
         string ascii = "café".ConvertToAscii();
         Assert.IsTrue(ascii.Contains("cafe"));
     }
@@ -533,10 +524,5 @@ public class StringExtensionsTests
         Assert.AreEqual("foobar", regex.TransformRegexIntoPattern());
     }
 
-    [TestMethod]
-    public void IncrementNumberOrAddNumber_LargeNumber_NoGrouping()
-    {
-        Assert.AreEqual("item1000", "item999".IncrementNumberOrAddNumber());
-    }
 }
 

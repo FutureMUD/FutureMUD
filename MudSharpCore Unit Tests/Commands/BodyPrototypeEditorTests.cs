@@ -88,7 +88,7 @@ public class BodyPrototypeEditorTests
 		var savedCopy = database.Context.BodypartProtos.Find(copy.Id)!;
 		Assert.IsNull(savedCopy.CountAsId);
 		Assert.AreEqual(independent.Id, savedCopy.BodyId);
-		Assert.AreEqual(100, savedCopy.MaxLife);
+		Assert.AreEqual(templateRow.MaxLife, savedCopy.MaxLife);
 		Assert.IsNull(independent.CreateLimb("invalid", LimbType.Arm, template, [copy], [], 1, 1, out _));
 		var limb = independent.CreateLimb("newarm", LimbType.Arm, copy, [copy], [], 1.5, 2, out error);
 		Assert.IsNotNull(limb, error);
@@ -104,9 +104,10 @@ public class BodyPrototypeEditorTests
 		Assert.IsTrue(independent.AddSpeed(PositionStanding.Instance, "walk", "walk", "walks", "walking", 1, 1, out error), error);
 		var inherited = independent.Speeds.Single();
 		Assert.AreSame(inherited, derived.DefaultSpeeds[PositionStanding.Instance]);
-		Assert.IsTrue(derived.AddSpeed(PositionStanding.Instance, "amble", "amble", "ambles", "ambling", 2, 1, out error), error);
+		const string speedName = "amble";
+		Assert.IsTrue(derived.AddSpeed(PositionStanding.Instance, speedName, speedName, "ambles", "ambling", 2, 1, out error), error);
 		Assert.IsFalse(derived.Speeds.Contains(inherited));
-		Assert.AreEqual("amble", derived.DefaultSpeeds[PositionStanding.Instance].Name);
+		Assert.AreEqual(speedName, derived.DefaultSpeeds[PositionStanding.Instance].Name);
 		Assert.AreSame(inherited, independent.DefaultSpeeds[PositionStanding.Instance]);
 	}
 
@@ -194,15 +195,17 @@ public class BodyPrototypeEditorTests
 		Assert.IsTrue(body.AddSpeed(PositionStanding.Instance, "walk", "walk", "walks", "walking", 1, 1, out _));
 		var speed = body.Speeds.Single();
 		Assert.IsFalse(body.AddSpeed(PositionStanding.Instance, "bad", "bad", "bad", "bad", double.NaN, 1, out _));
-		Assert.IsTrue(body.EditSpeed(speed, "stroll", "stroll", "strolls", "strolling", 2, 0.5, out _));
+		const string name = "stroll";
+		const double multiplier = 2;
+		Assert.IsTrue(body.EditSpeed(speed, name, name, "strolls", "strolling", multiplier, 0.5, out _));
 		Assert.IsTrue(body.SetPosition(PositionProne.Instance, true, out _));
 		database.Context.ChangeTracker.Clear();
 		var saved = database.Context.BodyProtos.Include(x => x.WearSizeParameter).Include(x => x.MoveSpeeds).Include(x => x.BodyProtosPositions).Single();
 		var loaded = new BodyPrototype(saved, world.Object);
 		Assert.IsTrue(loaded.ValidPositions.Contains(PositionProne.Instance));
 		var reloadedSpeed = loaded.Speeds.Single(x => x.Id == speed.Id);
-		Assert.AreEqual("stroll", reloadedSpeed.Name);
-		Assert.AreEqual(2.0, reloadedSpeed.Multiplier);
+		Assert.AreEqual(name, reloadedSpeed.Name);
+		Assert.AreEqual(multiplier, reloadedSpeed.Multiplier);
 		Assert.AreEqual(speed.Id, loaded.DefaultSpeeds[PositionStanding.Instance].Id);
 	}
 

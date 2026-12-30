@@ -17,10 +17,12 @@ public class CultureToolkitInstallerPreflightTests
 	{
 		using var context = Context();
 		var result = CultureToolkitInstaller.Install(context, "antiquity", false, false, false);
-		Assert.AreEqual(0, result.CultureIds.Count);
+		Assert.IsFalse(result.CultureIds.Any());
 		Assert.AreEqual(0, context.SeederManagedRecords.Count());
 		Assert.IsFalse(context.ChangeTracker.HasChanges());
 		CultureToolkitInstaller.Install(context, "medieval", false, false, false);
+		Assert.IsFalse(context.SeederManagedRecords.Any());
+		Assert.IsFalse(context.ChangeTracker.HasChanges());
 	}
 
 	[TestMethod]

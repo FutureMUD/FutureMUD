@@ -63,11 +63,9 @@ public class ArmageddonWorldfileNpcSkillTests
 		Assert.AreEqual(20d, elf[2]);
 		var mantis = new Dictionary<long, double>();
 		ArmageddonWorldfileWriter.ApplyNpcRacialSkills(mantis, 4, bindings);
-		Assert.AreEqual(1, mantis.Count);
 		Assert.AreEqual(20d, mantis[4]);
 		var desertElf = new Dictionary<long, double>();
 		ArmageddonWorldfileWriter.ApplyNpcRacialSkills(desertElf, 98, bindings);
-		Assert.AreEqual(2, desertElf.Count);
 		Assert.AreEqual(20d, desertElf[3]);
 		Assert.AreEqual(20d, desertElf[4]);
 	}
@@ -79,14 +77,13 @@ public class ArmageddonWorldfileNpcSkillTests
 		var source = ArmageddonWorldfileTestData.Load().ForInstallation();
 		var retained = source.Resets.Where(x => x.Opcode == "M").Select(x => x.Arguments[1]).ToHashSet();
 		var bindings = ArmageddonWorldfileWriter.NpcSkillBindings([Trait(1, "Dual-Wield"), Trait(2, "Throwing"), Trait(3, "Drive")], []);
-		var recovered = 0;
 		foreach (var npc in source.Npcs.Where(x => retained.Contains(x.Vnum)))
 		{
 			var rows = npc.Skills.Where(x => x[0] is 127 or 128 or 134).ToArray();
 			var skills = new Dictionary<long, double>();
 			var missing = ArmageddonWorldfileWriter.ApplyNpcSavedSkills(skills, rows, source.Skills, bindings, null);
 			Assert.AreEqual(0, missing.Count, $"NPC {npc.Vnum} has an unresolved reviewed alias.");
-			recovered += rows.Length;
+			Assert.AreEqual(rows.Select(x => bindings[source.Skills[x[0]]]).Distinct().Count(), skills.Count);
 		}
 	}
 

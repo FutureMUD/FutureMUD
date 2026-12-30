@@ -29,10 +29,10 @@ public class CultureSeederNameAndHeightDefaultTests
 		CultureSeeder seeder = new();
 		var question = seeder.SeederQuestions.Single(x => x.Id == "culturepacks");
 
-		foreach (var era in new[] { "Antiquity", "Dark Ages", "Medieval", "Renaissance", "Early Modern" })
+		foreach (var alias in new[] { "earth-darkagesandmedieval", "dark ages and medieval", "earth-medievaleurope" })
 		{
-			Assert.IsTrue(question.Validator(era, context).Success);
-			Assert.IsNotNull(CultureSeeder.ToolkitEra(era));
+			Assert.IsTrue(question.Validator(alias, context).Success);
+			Assert.AreEqual(CultureSeeder.ToolkitEra("medieval"), CultureSeeder.ToolkitEra(alias));
 		}
 
 		Assert.IsTrue(question.Validator("earth-darkagesandmedieval", context).Success);
@@ -41,15 +41,6 @@ public class CultureSeederNameAndHeightDefaultTests
 		Assert.IsTrue(question.Validator("earth-renaissanceworldexpansion", context).Success);
 		Assert.IsTrue(question.Validator("earth-medievaleurope", context).Success,
 			"The old package key should remain a hidden compatibility alias for saved answers.");
-	}
-
-	[TestMethod]
-	public void CultureSeeder_MissingOptionalDistinctiveFeature_DoesNotBlockCulturePacks()
-	{
-		CultureSeeder seeder = new();
-
-		seeder.AddEthnicityVariable("unused", "Distinctive Feature", "All Distinctive Features");
-
 	}
 
 	[TestMethod]

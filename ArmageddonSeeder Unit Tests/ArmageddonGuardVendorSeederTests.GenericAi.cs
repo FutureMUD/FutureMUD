@@ -130,13 +130,21 @@ public partial class ArmageddonGuardVendorSeederTests
 		var humanId = db.SeederManagedRecords.Single(x => x.StableKey == "arm.race.human").LogicalId!.Value;
 		var race = Item<IRace>(humanId, ProgVariableTypes.Race); actor.Setup(x => x.GetProperty("race")).Returns(race.Object);
 		var expression = new MudSharp.Body.Traits.TraitExpression(db.TraitExpressions.Single(x => x.Name == "human Player Health Capacity"), world.Object);
-		Assert.AreEqual(100.5d, expression.Evaluate(actor.Object), 1e-8);
+		var baseline = expression.Evaluate(actor.Object);
+		Assert.AreEqual(ArmageddonPlayerHealth.DefaultBasePools[(int)currentEndurance], baseline, 1e-8);
 		actor.SetupGet(x => x.Roles).Returns(new List<IChargenRole> { warrior });
-		Assert.AreEqual(105.5d, expression.Evaluate(actor.Object), 1e-8);
-		currentEndurance = 20; Assert.AreEqual(130.5d, expression.Evaluate(actor.Object), 1e-8);
+		var withRole = expression.Evaluate(actor.Object);
+		Assert.IsTrue(withRole > baseline);
+		currentEndurance = 20;
+		var withEndurance = expression.Evaluate(actor.Object);
+		Assert.AreEqual(ArmageddonPlayerHealth.DefaultBasePools[(int)currentEndurance] -
+			ArmageddonPlayerHealth.DefaultBasePools[15], withEndurance - withRole, 1e-8);
 		var bonus = db.VariableValues.Single(x => x.ReferenceId == humanId && x.ReferenceProperty == ArmageddonPlayerHealth.SizeBonus);
-		bonus.ValueDefinition = "<var>7</var>";
-		Assert.AreEqual(137.5d, expression.Evaluate(actor.Object), 1e-8, "Register edits affect existing formulas without reseeding.");
+		var oldBonus = double.Parse(XElement.Parse(bonus.ValueDefinition).Value, CultureInfo.InvariantCulture);
+		var newBonus = oldBonus + 7;
+		bonus.ValueDefinition = new XElement("var", newBonus.ToString(CultureInfo.InvariantCulture)).ToString();
+		Assert.AreEqual(newBonus - oldBonus, expression.Evaluate(actor.Object) - withEndurance, 1e-8,
+			"Register edits affect existing formulas without reseeding.");
 	}
 
 	[TestMethod]

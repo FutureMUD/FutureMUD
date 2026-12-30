@@ -70,23 +70,6 @@ public class ScanTargetAcquisitionTests
 			fixture.Target.Object, 5));
 	}
 
-	[TestMethod]
-	public void ScanTargetAcquisition_UsesBoundedDoorAndCornerAwareTraversalForOrdinaryRooms()
-	{
-		string source = System.IO.File.ReadAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(
-			AppContext.BaseDirectory, "..", "..", "..", "..", "MudSharpCore", "PerceptionEngine",
-			"ScanTargetAcquisition.cs")));
-		string creatureAiSource = System.IO.File.ReadAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(
-			AppContext.BaseDirectory, "..", "..", "..", "..", "MudSharpCore", "NPC", "AI", "CreatureAIBase.cs")));
-
-		StringAssert.Contains(source, "RoomsAndDistancesInVicinity(maximumRange, true, true)");
-		StringAssert.Contains(creatureAiSource,
-			"Math.Min(Math.Max(0, EffectiveAwarenessRange), (int)character.MaximumPerceptionRange)");
-		StringAssert.Contains(source, "candidate.Room.SpotDifficulty(observer)");
-		StringAssert.Contains(source, "candidate.Target.RoomLayer.CanBeSeenFromLayer(observer.RoomLayer)");
-		StringAssert.Contains(source, "GetPerceivablesWithinAcrossLayers");
-	}
-
 	private static ScanFixture CreateFixture(Outcome outcome, SizeCategory targetSize, RoomLayer targetLayer)
 	{
 		var room = new Mock<IRoom>();

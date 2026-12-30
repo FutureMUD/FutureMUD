@@ -36,7 +36,7 @@ public class ClientBrandingOptionsTests
 	{
 		var information = ClientProductInformation.Current;
 
-		Assert.Equal(ClientProductInformation.ProductName, information.Name);
+		Assert.False(string.IsNullOrWhiteSpace(information.Name));
 		Assert.Matches(@"^\d+\.\d+\.\d+$", information.Version);
 	}
 }

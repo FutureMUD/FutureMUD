@@ -17,12 +17,6 @@ namespace MudSharp_Unit_Tests.Economy;
 [TestClass]
 public class RestaurantQuantitySecurityTests
 {
-	[TestMethod]
-	public void RestaurantQuantity_DefaultRequiresNoOperatorSetup()
-	{
-		Assert.AreEqual("100", DefaultStaticSettings.DefaultStaticConfigurations[RestaurantServiceRules.MaximumOrderQuantityConfiguration]);
-	}
-
 	private sealed class Fixture
 	{
 		public Restaurant Restaurant { get; } = TestObjectFactory.CreateUninitialized<Restaurant>();

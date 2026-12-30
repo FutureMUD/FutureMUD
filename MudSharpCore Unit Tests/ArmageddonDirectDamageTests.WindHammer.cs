@@ -29,12 +29,13 @@ public partial class ArmageddonDirectDamageTests
 		f.Victim.Setup(x => x.Teleport(exit.Destination.Object, RoomLayer.GroundLevel,
 			It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
 			.Callback(() => woundCountAtMovement = f.Body.Wounds.Count());
+		var balance = f.BalanceAfter(WindIntent(f, 2));
 		var result = f.F.Service.Cast(WindIntent(f, 2));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(100 - new ControlledSpellEfficiency(33, 1).Cost(7, 2),
+		Assert.AreEqual(balance,
 			f.F.Balances[f.F.Resources[1]], 0.000001);
 		Assert.AreEqual(1, woundCountAtMovement);
-		Assert.AreEqual(10.0, f.Body.Wounds.Single().CurrentDamage, 0.000001);
+		Assert.AreEqual(f.BoundDamage(2).DamageExpression.Evaluate(f.F.Actor.Object), f.Body.Wounds.Single().CurrentDamage, 0.000001);
 		f.Victim.Verify(x => x.Teleport(exit.Destination.Object, RoomLayer.GroundLevel,
 			It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Once);
 	}
@@ -45,9 +46,10 @@ public partial class ArmageddonDirectDamageTests
 		var f = new Fixture(ArmageddonWindHammerSpellContent.Key);
 		var exit = AdmitExit(f);
 		((WindHammerEffect)f.Spell.SpellEffects.Single()).Damage.DamageExpression = new TraitExpression("0", f.F.World.Object);
+		var balance = f.BalanceAfter(WindIntent(f, 1));
 		var result = f.F.Service.Cast(WindIntent(f, 1));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(67.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(balance, f.F.Balances[f.F.Resources[1]]);
 		Assert.IsFalse(f.Body.Wounds.Any());
 		Assert.AreEqual(0, f.F.Samples);
 		f.Victim.Verify(x => x.Teleport(exit.Destination.Object, RoomLayer.GroundLevel,
@@ -66,7 +68,7 @@ public partial class ArmageddonDirectDamageTests
 			: CanMoveResponse.True);
 		var result = f.F.Service.Cast(WindIntent(f, 1));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(5.0, f.Body.Wounds.Single().CurrentDamage, 0.000001);
+		Assert.AreEqual(f.BoundDamage(1).DamageExpression.Evaluate(f.F.Actor.Object), f.Body.Wounds.Single().CurrentDamage, 0.000001);
 		f.Victim.Verify(x => x.Teleport(It.IsAny<IRoom>(), It.IsAny<RoomLayer>(),
 			It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 	}
@@ -86,7 +88,7 @@ public partial class ArmageddonDirectDamageTests
 		});
 		var result = f.F.Service.Cast(WindIntent(f, 1));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(5.0, f.Body.Wounds.Single().CurrentDamage, 0.000001);
+		Assert.AreEqual(f.BoundDamage(1).DamageExpression.Evaluate(f.F.Actor.Object), f.Body.Wounds.Single().CurrentDamage, 0.000001);
 		f.Victim.Verify(x => x.Teleport(It.IsAny<IRoom>(), It.IsAny<RoomLayer>(),
 			It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 	}
@@ -104,7 +106,7 @@ public partial class ArmageddonDirectDamageTests
 		});
 		var result = f.F.Service.Cast(WindIntent(f, 1));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(5.0, f.Body.Wounds.Single().CurrentDamage, 0.000001);
+		Assert.AreEqual(f.BoundDamage(1).DamageExpression.Evaluate(f.F.Actor.Object), f.Body.Wounds.Single().CurrentDamage, 0.000001);
 		f.Victim.Verify(x => x.Teleport(It.IsAny<IRoom>(), It.IsAny<RoomLayer>(),
 			It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 	}
@@ -125,7 +127,7 @@ public partial class ArmageddonDirectDamageTests
 			f.F.Actor.Object);
 		f.F.Service.Cast(WindIntent(f, 1));
 		Assert.IsFalse(authorized);
-		Assert.AreEqual(5.0, f.Body.Wounds.Single().CurrentDamage, 0.000001);
+		Assert.AreEqual(f.BoundDamage(1).DamageExpression.Evaluate(f.F.Actor.Object), f.Body.Wounds.Single().CurrentDamage, 0.000001);
 		f.Victim.Verify(x => x.Teleport(It.IsAny<IRoom>(), It.IsAny<RoomLayer>(),
 			It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 	}
@@ -139,9 +141,10 @@ public partial class ArmageddonDirectDamageTests
 		{
 			if (stage == "BeforePayment") exit.Exit.SetupGet(x => x.Destination).Returns(new Mock<IRoom>().Object);
 		};
+		var initialBalance = f.F.Balances[f.F.Resources[1]];
 		var result = f.F.Service.Cast(WindIntent(f, 1));
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
-		Assert.AreEqual(100.0, f.F.Balances[f.F.Resources[1]]);
+		Assert.AreEqual(initialBalance, f.F.Balances[f.F.Resources[1]]);
 		Assert.IsFalse(f.Body.Wounds.Any());
 		f.Victim.Verify(x => x.Teleport(It.IsAny<IRoom>(), It.IsAny<RoomLayer>(),
 			It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
@@ -154,13 +157,13 @@ public partial class ArmageddonDirectDamageTests
 		var effect = (WindHammerEffect)f.Spell.SpellEffects.Single();
 		Assert.AreEqual(DamageType.Shockwave, effect.Damage.DamageType);
 		Assert.IsTrue(effect.Damage.IdentitySafeDamage);
-		Assert.AreEqual("5*grade", effect.Damage.DamageExpression.OriginalFormulaText);
 		Assert.AreEqual(0, f.Spell.GradeConfigurationErrors().Count,
 			string.Join("\n", f.Spell.GradeConfigurationErrors()));
 		var copy = f.Spell.CastingCopy(f.F.Actor.Object, f.F.Traits[0], 2,
 			SpellPower.ExtremelyWeak, Difficulty.Normal);
-		Assert.AreEqual("CastingExpression",
-			((WindHammerEffect)copy.SpellEffects.Single()).Damage.DamageExpression.GetType().Name);
+		var hit = ((WindHammerEffect)copy.SpellEffects.Single()).Damage;
+		Assert.IsTrue(hit.DamageExpression.Evaluate(f.F.Actor.Object) >
+			f.BoundDamage(1).DamageExpression.Evaluate(f.F.Actor.Object));
 		var cold = new MagicSpell(f.Spell.SnapshotModel(), f.F.World.Object);
 		Assert.IsTrue(((WindHammerEffect)cold.SpellEffects.Single()).Damage.IdentitySafeDamage);
 		Assert.IsTrue(MudSharp.Magic.Vancian.ScrollSpellCompatibility.Errors(f.Spell, false)

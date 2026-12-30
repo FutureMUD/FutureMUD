@@ -502,8 +502,9 @@ public class DiscordBotProtocolTests
 		Assert.IsFalse(neutral.Contains("<@123>", StringComparison.Ordinal));
 		Assert.IsFalse(neutral.Contains("@here", StringComparison.OrdinalIgnoreCase));
 
-		var chunks = DiscordResponseText.Split(new string('x', 4000));
-		Assert.AreEqual(3, chunks.Count);
+		var input = new string('x', 4000);
+		var chunks = DiscordResponseText.Split(input);
+		Assert.AreEqual(input, string.Concat(chunks));
 		Assert.IsTrue(chunks.All(x => x.Length <= 1850));
 	}
 

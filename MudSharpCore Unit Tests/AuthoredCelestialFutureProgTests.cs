@@ -52,7 +52,7 @@ public class AuthoredCelestialFutureProgTests
 			["nextsolarlongitude"] = AstronomicalEventType.SolarLongitude, ["nextvisiblecrescent"] = AstronomicalEventType.VisibleCrescent,
 			["nextcelestialevent"] = null
 		};
-		var count = 0;
+		var exercised = new HashSet<(string Name, bool Ranked, ProgVariableTypes Location)>();
 		foreach (var info in FutureProg.GetFunctionCompilerInformations().Where(x => functions.ContainsKey(x.FunctionName)))
 		{
 			var types = info.Parameters.ToArray();
@@ -91,9 +91,14 @@ public class AuthoredCelestialFutureProgTests
 					Assert.IsNull(((MudDateTime)bad.Result.GetObject).Date, $"{info.FunctionName} accepted {invalid}");
 				}
 			}
-			count++;
+			exercised.Add((info.FunctionName, rank > 1, types[0]));
 		}
-		Assert.IsTrue(count >= 56, $"Only executed {count} overloads.");
+		foreach (var function in functions.Keys)
+		foreach (var ranked in new[] { true, false })
+		foreach (var location in new[] { ProgVariableTypes.Zone, ProgVariableTypes.Location })
+		{
+			Assert.IsTrue(exercised.Contains((function, ranked, location)), $"{function}, ranked={ranked}, {location}");
+		}
 		foreach (var name in new[] { "moonphase", "celestialelevation" })
 		{
 			foreach (var info in FutureProg.GetFunctionCompilerInformations().Where(x => x.FunctionName == name))

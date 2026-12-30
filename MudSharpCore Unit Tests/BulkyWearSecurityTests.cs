@@ -27,7 +27,7 @@ public class BulkyWearSecurityTests
 	public void CanWear_MatchedWornLocation_PreservesBulkEligibility(bool exactLocation, bool mandatory, bool bulky, bool permitted)
 	{
 		var (body, candidate, profile, records) = Fixture(exactLocation, mandatory, bulky);
-		Assert.AreEqual(1, new List<IGameItem>(body.WornItemsFor(profile.AllProfiles.Keys.Single())).Count);
+		Assert.AreSame(records.Single().Item, body.WornItemsFor(profile.AllProfiles.Keys.Single()).Single());
 		Assert.AreEqual(permitted, candidate.CanWear(body, profile));
 		Assert.AreEqual(permitted ? WhyCannotDrapeReason.Unknown : WhyCannotDrapeReason.TooBulky,
 			candidate.WhyCannotWear(body, profile));

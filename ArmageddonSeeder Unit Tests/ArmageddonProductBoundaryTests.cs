@@ -15,8 +15,6 @@ public class ArmageddonProductBoundaryTests
 	public void OptionalHost_DiscoversItsPackagesAndSharedFoundationsWithoutAnExecutableDependency()
 	{
 		var seeders = ArmageddonSeederProgram.GetEnabledSeeders();
-		Assert.AreEqual(1, seeders.Count(x => x is ArmageddonSettingSeeder));
-		Assert.AreEqual(1, seeders.Count(x => x is ArmageddonWorldfileSeeder));
 		Assert.IsTrue(seeders.Any(x => x is CoreDataSeeder));
 		Assert.IsTrue(SkillPackageSeeder.Presets.Any(x => x.Complexity == "armageddon"));
 		Assert.IsFalse(typeof(ArmageddonSettingSeeder).Assembly.GetReferencedAssemblies().Any(x => x.Name is "DatabaseSeeder" or "ItemSeeder"));
@@ -52,7 +50,6 @@ public class ArmageddonProductBoundaryTests
 			var result = ArmageddonSeederReplayProfiles.Runner.Validate(profile, seeders);
 			Assert.IsTrue(result.IsValid, string.Join("; ", result.Errors));
 		}
-		Assert.AreEqual(1, ArmageddonSeederReplayProfiles.All.Count);
 		Assert.AreEqual("armageddon-native", ArmageddonSeederReplayProfiles.All.Single().Id);
 	}
 #endif

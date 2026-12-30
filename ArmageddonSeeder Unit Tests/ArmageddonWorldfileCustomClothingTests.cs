@@ -34,7 +34,6 @@ public class ArmageddonWorldfileCustomClothingTests
 		var room = archive.Rooms.Single(x => x.Vnum == 50419);
 		var garments = archive.Items.Where(x => x.Vnum is >= 13700 and <= 13843).OrderBy(x => x.Vnum).ToArray();
 		var ticket = archive.Items.Single(x => x.Vnum == 1598);
-		Assert.AreEqual(144, garments.Length);
 		Assert.IsTrue(garments.All(x => x.ItemType == 11), "Every source output is an ITEM_WORN prototype.");
 		var source = new ArmageddonWorldfilePackage { Npcs = [npc], Resets = [reset], Rooms = [room], Items = [.. garments, ticket] };
 		var writer = new ArmageddonWorldfileWriter(db, source);
@@ -75,7 +74,6 @@ public class ArmageddonWorldfileCustomClothingTests
 		typeof(ArmageddonWorldfileWriter).GetMethod("InstallCustomClothing", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(writer, null);
 
 		var generated = db.FutureProgs.Where(x => x.FunctionName.StartsWith("ArmageddonWorldfileCustomClothing", StringComparison.Ordinal)).ToArray();
-		Assert.AreEqual(5, generated.Length);
 		var buy = generated.Single(x => x.FunctionName.EndsWith("Buy", StringComparison.Ordinal)).FunctionText;
 		var quote = generated.Single(x => x.FunctionName.EndsWith("Quote", StringComparison.Ordinal)).FunctionText;
 		var collect = generated.Single(x => x.FunctionName.EndsWith("Collection", StringComparison.Ordinal)).FunctionText;

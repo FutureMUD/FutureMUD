@@ -47,7 +47,12 @@ public partial class ClanElectionGovernanceTests
 		Assert.IsFalse(setup.F.Database.Context.Elections.Any());
 		var status = setup.F.World.Object.FutureProgs.Single(x => x.FunctionName == "CatholicClanStatus")
 			.ExecuteString(setup.F.Actor.Object, clone);
-		Assert.IsTrue(status.Contains("church", StringComparison.Ordinal));
+		var missing = profile.Definition.LiveBindings.Where(x => x.Required && !profile.Bindings.ContainsKey(x.Role)).ToList();
+		Assert.IsNotEmpty(missing);
+		foreach (var binding in missing)
+		{
+			Assert.IsTrue(status.Contains(binding.Role, StringComparison.OrdinalIgnoreCase), status);
+		}
 		var exported = setup.F.World.Object.FutureProgs.Single(x => x.FunctionName == "CatholicClanExport")
 			.ExecuteString(setup.F.Actor.Object, clone);
 		Assert.AreEqual(profile.TemplateKey, System.Text.Json.JsonSerializer.Deserialize<ClanTemplateProfile>(exported)!.TemplateKey);
@@ -319,7 +324,7 @@ public partial class ClanElectionGovernanceTests
 		setup.F.Actor.Setup(x => x.IsAdministrator(It.IsAny<PermissionLevel>())).Returns(false);
 		var result = setup.F.World.Object.FutureProgs.Single(x => x.FunctionName == "CatholicClanActivate")
 			.ExecuteString(setup.F.Actor.Object, copy);
-		Assert.AreEqual("Only administrators may provision template copies.", result);
+		Assert.IsTrue(result.Contains("administrator", StringComparison.OrdinalIgnoreCase));
 		Assert.IsTrue(copy.IsTemplate);
 		Assert.IsFalse(ClanTemplateProfile.Read(setup.F.World.Object, copy.Id)!.Activated);
 		Assert.IsFalse(setup.F.Database.Context.Elections.Any());

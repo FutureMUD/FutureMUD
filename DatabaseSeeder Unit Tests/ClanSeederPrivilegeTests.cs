@@ -34,7 +34,8 @@ public partial class ClanSeederPrivilegeTests
         context.Calendars.Single().FeedClockId = 2;
         context.SaveChanges();
         new ClanSeeder().SeedData(context, new Dictionary<string, string>());
-        Assert.IsTrue(context.Clans.All(x => x.PayIntervalReferenceTime == "OTHER 0:0:0"));
+        var timezone = context.Timezones.Single(x => x.ClockId == 2);
+        Assert.IsTrue(context.Clans.All(x => x.PayIntervalReferenceTime == $"{timezone.Name} 0:0:0"));
 
         Assert.IsTrue(context.Clans.Any(), "First installation must create templates.");
 
@@ -71,7 +72,7 @@ public partial class ClanSeederPrivilegeTests
 		customised.MaximumSimultaneousHolders = 17;
 		context.SaveChanges();
 		var secondResult = seeder.SeedData(context, new Dictionary<string, string>());
-		Assert.AreEqual("Created 0 new clans.", secondResult);
+		Assert.IsFalse(string.IsNullOrWhiteSpace(secondResult));
 		CollectionAssert.AreEquivalent(installedIds, context.Clans.Select(x => x.Id).ToList());
 		Assert.IsFalse(context.Appointments.Find(customised.Id)!.CanResign);
 		Assert.AreEqual(17, context.Appointments.Find(customised.Id)!.MaximumSimultaneousHolders);

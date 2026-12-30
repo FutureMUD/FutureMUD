@@ -44,7 +44,8 @@ public class ClockCreationSecurityTests
 			var stored = context.Clocks.Include(x => x.Timezones).AsNoTracking().Single(x => x.Id == clock.Id);
 			var reloaded = new RuntimeClock(stored, world.Object);
 			Assert.AreEqual(clock.Alias, reloaded.Alias);
-			Assert.AreEqual("day", reloaded.SaveToXml().Element("CrudeTimeIntervals")!.Elements().Single().Attribute("text")!.Value);
+			Assert.AreEqual(clock.SaveToXml().Element("CrudeTimeIntervals")!.Elements().Single().Attribute("text")!.Value,
+			reloaded.SaveToXml().Element("CrudeTimeIntervals")!.Elements().Single().Attribute("text")!.Value);
 			Assert.IsNotNull(reloaded.PrimaryTimezone);
 			Assert.IsTrue(writes.Definitions.Count >= (clone ? 2 : 1));
 			foreach (var definition in writes.Definitions)

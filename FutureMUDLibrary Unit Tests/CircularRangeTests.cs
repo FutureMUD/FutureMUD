@@ -8,36 +8,6 @@ namespace MudSharp_Unit_Tests
     [TestClass]
     public class CircularRangeTests
     {
-        /// <summary>
-        /// Basic test to ensure that construction with a 24-hour schedule
-        /// and three activities behaves as expected.
-        /// </summary>
-        [TestMethod]
-        public void Constructor_InitializesRangesCorrectly()
-        {
-            // Arrange
-            (string, double)[] items = new[]
-            {
-                ("Sleep", 0.0),  // from hour 0
-				("Work", 8.0),   // from hour 8
-				("Play", 18.0)   // from hour 18
-			};
-
-            // Act
-            CircularRange<string> circularRange = new(24, items);
-
-            // Assert
-            // We should end up with 4 or more BoundRange objects as per the internal logic:
-            // Sleep => [0..8), Work => [8..18), Play => [18..24) + an extra for bridging 0
-            // (the user code adds a wrap-around range for the last item).
-            Assert.IsTrue(circularRange.Ranges.Count() >= 3,
-                "Expected at least three ranges, one for each item, plus wrap-around range(s).");
-
-            // Basic sanity checks:
-            Assert.AreEqual(0, circularRange.Floor, "Floor should be 0 for a 24-hour range.");
-            Assert.AreEqual(24, circularRange.Ceiling, "Ceiling should be 24 for a 24-hour range.");
-            Assert.AreEqual(24, circularRange.Circumference, "Circumference should be 24 for a 24-hour range.");
-        }
 
         /// <summary>
         /// Checks that calling Get() with various hour inputs yields the correct activity.

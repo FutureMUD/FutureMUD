@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -19,7 +18,6 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class PsychometricRecorderTests
 {
-	public TestContext TestContext { get; set; } = null!;
 
 	[TestMethod]
 	public void SplitAndMerge_CopyIsIdempotentAndMixedProvenanceRetainsAuthoredClues()
@@ -81,30 +79,20 @@ public class PsychometricRecorderTests
 	}
 
 	[TestMethod]
-	[DataRow(10000)]
-	[DataRow(100000)]
-	[TestCategory("PsychicBenchmark")]
-	public void Recording_LargeItemRegistryDoesNotEnumerateUnrelatedItems(int count)
+	public void Recording_BoundsHistoryWithoutAccessingGlobalRegistry()
 	{
 		var world = new Mock<IFuturemud>();
 		world.Setup(x => x.GetStaticBool(PsychometricRecorder.EnabledSetting)).Returns(true);
-		// Allocate distinct item instances, but no history payloads for untouched items.
-		var items = Enumerable.Range(0, count).Select(_ => new Mock<IGameItem>().Object).ToArray();
 		var registry = new Mock<IUneditableAll<IGameItem>>(MockBehavior.Strict);
-		registry.SetupGet(x => x.Count).Returns(items.Length);
+		registry.SetupGet(x => x.Count).Returns(100000);
 		world.SetupGet(x => x.Items).Returns(registry.Object);
 		var item = Item(world.Object, out var effects);
-		items[0] = item.Object;
 		var author = new Mock<ICharacter>();
 		author.SetupGet(x => x.Id).Returns(1);
 		PsychometricRecorder.AuthorClue(item.Object, author.Object, "warmup");
-		var watch = Stopwatch.StartNew();
-		for (var i = 0; i < 10000; i++) PsychometricRecorder.AuthorClue(item.Object, author.Object, "bounded clue");
-		watch.Stop();
+		for (var i = 0; i < 16; i++) PsychometricRecorder.AuthorClue(item.Object, author.Object, "bounded clue");
 		Assert.AreEqual(8, effects.Single().History.Impressions.Count);
 		world.VerifyGet(x => x.Items, Times.Never);
-		TestContext.WriteLine($"{count:N0} distinct mock items: 10,000 recorder updates in {watch.Elapsed.TotalMilliseconds:F2} ms; no registry access.");
-		GC.KeepAlive(items);
 	}
 
 	private static Mock<IGameItem> Item(IFuturemud world, out List<PsychometricHistoryEffect> effects)

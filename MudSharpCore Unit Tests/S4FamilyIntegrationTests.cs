@@ -94,6 +94,7 @@ public class S4FamilyIntegrationTests
 	[DataRow(true)]
 	public void PlanarStock_ConcreteInitialEffectEjectsOnlyNoncorporealInventoryAndResolverReturnsOnRemoval(bool manifested)
 	{
+
 		var f = new MagicCastingFixture();
 		var body = EmptyBody(f);
 		var item = new Mock<IGameItem>();
@@ -105,17 +106,17 @@ public class S4FamilyIntegrationTests
 		item.SetupGet(x => x.InInventoryOf).Returns(() => holdable.Object.HeldBy);
 		Field(body, "_heldItems").SetValue(body, new List<Tuple<IGameItem, IGrab>> { Tuple.Create(item.Object, Mock.Of<IGrab>()) });
 		body.RecalculateItemHelpers();
-		var key = manifested ? ArmageddonPlanarSpellContent.CrossTheVeilKey : ArmageddonPlanarSpellContent.ShadowPassageKey;
-		var contribution = ArmageddonPlanarSpellContent.Create(2).Single(x => x.Content.Key == key);
-		var definition = contribution.Content.BuildDefinition(11, 1, 0).Descendants("PlanarData").Single();
-		var presence = PlanarPresenceDefinition.FromXml(definition, f.World.Object);
+		var plane = new long[] { 2 };
+		var presence = new PlanarPresenceDefinition(plane, plane, plane,
+			new Dictionary<PlanarInteractionKind, IEnumerable<long>>(), !manifested, manifested,
+			false, false, false, false, false, "fixture");
 		var parent = new MagicSpellParent(f.Actor.Object, f.Spell, f.Actor.Object);
 		var child = new SpellPlanarStateEffect(f.Actor.Object, parent, presence);
 		var overlays = new List<IPlanarOverlayEffect> { child };
 		f.Actor.Setup(x => x.EffectsOfType<IPlanarOverlayEffect>(It.IsAny<Predicate<IPlanarOverlayEffect>>())).Returns(() => overlays);
 		parent.AddSpellEffect(child);
 		child.InitialEffect();
-		CollectionAssert.AreEquivalent(new long[] { 2 }, f.Actor.Object.GetPlanarPresence().PresencePlaneIds.ToArray());
+		CollectionAssert.AreEquivalent(plane, f.Actor.Object.GetPlanarPresence().PresencePlaneIds.ToArray());
 		Assert.AreEqual(manifested, body.HeldItems.Contains(item.Object));
 		Assert.AreEqual(manifested ? body : null, holdable.Object.HeldBy);
 		item.Verify(x => x.Drop(It.IsAny<IRoom>()), manifested ? Times.Never() : Times.Once());

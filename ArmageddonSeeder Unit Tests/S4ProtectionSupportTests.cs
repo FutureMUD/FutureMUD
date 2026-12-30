@@ -41,7 +41,7 @@ public class S4ProtectionSupportTests
 		StringAssert.Contains(gate.FunctionText, ">= 90");
 		using var compiler = new OfflineProgCompilation([gate]); var compiled = compiler.Compile(gate.Id);
 		Assert.AreEqual(ProgVariableTypes.Boolean, compiled.ReturnType); Assert.IsTrue(compiled.MatchesParameters([ProgVariableTypes.Character]));
-		Assert.AreEqual(0, db.GameItems.Count()); Assert.AreEqual(210, new ArmageddonStockCatalogue().Blueprints.Count);
+		Assert.AreEqual(0, db.GameItems.Count());
 	}
 
 	[TestMethod]

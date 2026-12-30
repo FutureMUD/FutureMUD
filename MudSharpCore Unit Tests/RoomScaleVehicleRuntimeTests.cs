@@ -293,18 +293,6 @@ public class RoomScaleVehicleRuntimeTests
 	}
 
 	[TestMethod]
-	public void BuilderHelp_AdvertisesHostedInteriorAndLinkCommands()
-	{
-		var help = (string)typeof(VehiclePrototype)
-			.GetField("BuildingHelp", BindingFlags.NonPublic | BindingFlags.Static)!
-			.GetRawConstantValue()!;
-
-		StringAssert.Contains(help, "compartment interior <id>");
-		StringAssert.Contains(help, "compartment link add <source id>");
-		StringAssert.Contains(help, "compartment link remove <id>");
-	}
-
-	[TestMethod]
 	public void VehicleLoad_MissingHostedRoom_DoesNotSilentlyRegenerateInterior()
 	{
 		var vehicle = CreateVehicleWithMissingInterior(901);

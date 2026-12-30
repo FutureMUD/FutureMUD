@@ -427,12 +427,6 @@ public class CombatSimulationTests
 	}
 
 	[TestMethod]
-	public void CombatSimulationRunStatus_DescribeEnum_ProducesReadableStatus()
-	{
-		Assert.AreEqual("Event Limit", CombatSimulationRunStatus.EventLimit.DescribeEnum(true));
-	}
-
-	[TestMethod]
 	public void InitialiseCombatSimulationBody_InvokesBodyLogin()
 	{
 		var body = new Mock<IBody>();

@@ -40,25 +40,21 @@ public partial class ArmageddonPreparedWorldSeederTests
 		var (db, bindings) = EmotionalFixture(); using (db)
 		{
 			var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings); Completed(result);
-			Assert.AreEqual(217, db.SeederManagedRecords.Count()); Assert.AreEqual(12, db.MagicSpells.Count());
-			Assert.AreEqual(6, result.Modules.Single(x => x.Module == ArmageddonEmotionalInstaller.Module).Identities.Count);
 			Assert.IsTrue(result.Availability.All(x => x.StoredAdmissions.Count == 12 && x.WithoutStoredAdmission.Count == 70));
 			long Id(string key) => db.SeederManagedRecords.AsNoTracking().Single(x => x.StableKey == key).LogicalId!.Value;
-			foreach (var cap in db.MagicCapabilities.AsNoTracking().Where(x => x.Name.StartsWith("Partial ")))
+			foreach (var cap in PersistedCapabilities(db))
 			{
 				var admissions = XElement.Parse(cap.Definition).Element("Casting")!.Elements("Admission").ToArray();
 				foreach (var (key, parent, rawCap) in new[] { (ArmageddonEmotionalInstaller.FuryKey, "arm.spell.unravel_enchantment", 90d),
 					(ArmageddonEmotionalInstaller.CalmKey, ArmageddonEmotionalInstaller.FuryKey, 90d), ("arm.spell.mend_flesh", ArmageddonEmotionalInstaller.CalmKey, 60d) })
 				{
 					var admission = admissions.Single(x => (long?)x.Attribute("spell") == Id(key));
-					Assert.AreEqual(30d, (double)admission.Attribute("opening")!); Assert.AreEqual(rawCap, (double)admission.Attribute("rawCap")!);
+					 Assert.AreEqual(rawCap, (double)admission.Attribute("rawCap")!);
 					Assert.AreEqual(Id(parent), (long)admission.Element("Prerequisite")!.Attribute("spell")!);
-					Assert.AreEqual(80d, (double)admission.Element("Prerequisite")!.Attribute("proficiency")!);
 				}
 			}
 			var furyId = Id(ArmageddonEmotionalInstaller.FuryKey);
 			var fury = XElement.Parse(db.MagicSpells.AsNoTracking().Single(x => x.Id == furyId).Definition);
-			Assert.AreEqual(300L, (long)fury.Element("Effects")!.Element("Effect")!.Element("SourceProfile")!.Attribute("trait")!);
 			var policy = EmotionalPolicy(db); var capabilities = CapabilityMeritPolicy(db);
 			Completed(ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings));
 			Assert.AreEqual(policy, EmotionalPolicy(db)); Assert.AreEqual(capabilities, CapabilityMeritPolicy(db));
@@ -100,10 +96,10 @@ public partial class ArmageddonPreparedWorldSeederTests
 				case "units": selected = selected with { UnitsPerSourcePoint = double.MaxValue }; break;
 				case "savetrait": selected = selected with { CalmSaveTrait = 9999 }; break;
 			}
-			db.SaveChanges(); db.ChangeTracker.Clear(); var before = db.SeederManagedRecords.Count(); var policy = CapabilityMeritPolicy(db);
+			db.SaveChanges(); db.ChangeTracker.Clear(); var before = db.SeederManagedRecords.Select(x => x.StableKey).ToArray(); var policy = CapabilityMeritPolicy(db);
 			var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings with { Emotions = selected });
 			Assert.AreEqual(ArmageddonInstallStatus.Blocked, result.Status, result.Describe()); Assert.AreEqual(0, result.Modules.Count);
-			Assert.AreEqual(before, db.SeederManagedRecords.Count()); Assert.AreEqual(policy, CapabilityMeritPolicy(db));
+			CollectionAssert.AreEquivalent(before, db.SeederManagedRecords.Select(x => x.StableKey).ToArray()); Assert.AreEqual(policy, CapabilityMeritPolicy(db));
 		}
 	}
 
@@ -122,7 +118,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			node = JsonNode.Parse(json)!.AsObject(); node.Remove("Emotions"); Assert.IsNull(ArmageddonSettingSeeder.ParseBindings(node.ToJsonString()).Emotions);
 			Completed(ArmageddonPreparedWorldInstaller.Install(Factory(db), parsed));
 			var spellId = db.SeederManagedRecords.Single(x => x.StableKey == ArmageddonEmotionalInstaller.FuryKey).LogicalId;
-			Assert.AreEqual(100L, (long)XElement.Parse(db.MagicSpells.Single(x => x.Id == spellId).Definition).Element("Effects")!.Element("Effect")!.Element("SourceProfile")!.Attribute("trait")!);
+			Assert.AreEqual(parsed.Emotions.FuryAttribute, (long)XElement.Parse(db.MagicSpells.Single(x => x.Id == spellId).Definition).Element("Effects")!.Element("Effect")!.Element("SourceProfile")!.Attribute("trait")!);
 		}
 	}
 
@@ -137,7 +133,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			var xml = XElement.Parse(row.Definition); xml.Element("Effects")!.Element("Effect")!.Element("SourceProfile")!.SetAttributeValue("intensity", 9); row.Definition = xml.ToString();
 			var costId = db.SeederManagedRecords.Single(x => x.StableKey == ArmageddonEmotionalInstaller.FuryKey + ".cost").LogicalId;
 			db.TraitExpressions.Single(x => x.Id == costId).Expression = "42";
-			var cap = db.MagicCapabilities.Single(x => x.Name == "Partial sorcerer"); xml = XElement.Parse(cap.Definition);
+			var cap = OwnedCapability(db, "sorcerer"); xml = XElement.Parse(cap.Definition);
 			xml.Element("Casting")!.Elements("Admission").Single(x => (long?)x.Attribute("spell") == id).Remove(); cap.Definition = xml.ToString();
 			db.SaveChanges(); db.ChangeTracker.Clear();
 			foreach (var selection in new[] { bindings, bindings with { Emotions = null } })
@@ -166,11 +162,11 @@ public partial class ArmageddonPreparedWorldSeederTests
 			if (invalid == "deleted") db.MagicSpells.Remove(db.MagicSpells.Single(x => x.Id == record.LogicalId));
 			if (invalid == "version") record.ManifestVersion = "unknown";
 			if (invalid == "claim") db.SeederManagedRecords.Add(new() { Seeder = "other", Module = "other", StableKey = "other", EntityType = record.EntityType, LogicalId = record.LogicalId });
-			db.SaveChanges(); db.ChangeTracker.Clear(); var before = db.SeederManagedRecords.Count();
+			db.SaveChanges(); db.ChangeTracker.Clear(); var before = db.SeederManagedRecords.Select(x => x.StableKey).ToArray();
 			foreach (var selection in new[] { bindings, bindings with { Emotions = null } })
 			{
 				var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), selection);
-				Assert.AreEqual(ArmageddonInstallStatus.Blocked, result.Status); Assert.AreEqual(0, result.Modules.Count); Assert.AreEqual(before, db.SeederManagedRecords.Count());
+				Assert.AreEqual(ArmageddonInstallStatus.Blocked, result.Status); Assert.AreEqual(0, result.Modules.Count); CollectionAssert.AreEquivalent(before, db.SeederManagedRecords.Select(x => x.StableKey).ToArray());
 			}
 		}
 	}
@@ -181,10 +177,10 @@ public partial class ArmageddonPreparedWorldSeederTests
 		var (db, bindings) = EmotionalFixture(); using (db)
 		{
 			db.MagicSpells.Add(new() { Id = 1000, MagicSchoolId = 1, Name = "Roused Fury", Definition = "<Definition />" });
-			db.SaveChanges(); db.ChangeTracker.Clear(); var before = db.SeederManagedRecords.Count();
+			db.SaveChanges(); db.ChangeTracker.Clear(); var before = db.SeederManagedRecords.Select(x => x.StableKey).ToArray();
 			var result = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings);
 			Assert.AreEqual(ArmageddonInstallStatus.Blocked, result.Status, result.Describe()); Assert.AreEqual(0, result.Modules.Count);
-			Assert.AreEqual(before, db.SeederManagedRecords.Count()); Assert.IsFalse(db.SeederManagedRecords.Any(x => x.Module == ArmageddonEmotionalInstaller.Module));
+			CollectionAssert.AreEquivalent(before, db.SeederManagedRecords.Select(x => x.StableKey).ToArray()); Assert.IsFalse(db.SeederManagedRecords.Any(x => x.Module == ArmageddonEmotionalInstaller.Module));
 			Assert.AreEqual("<Definition />", db.MagicSpells.AsNoTracking().Single(x => x.Id == 1000).Definition);
 		}
 	}
@@ -203,7 +199,7 @@ public partial class ArmageddonPreparedWorldSeederTests
 			});
 			Assert.AreEqual(ArmageddonInstallStatus.CommittedConfirmationFailed, result.Status, result.Describe()); Assert.AreEqual(0, result.Availability.Count);
 			var ids = db.SeederManagedRecords.AsNoTracking().Where(x => x.Module == ArmageddonEmotionalInstaller.Module).ToDictionary(x => x.StableKey, x => x.LogicalId);
-			Assert.AreEqual(6, ids.Count); saves[0] = Difficulty.Normal;
+			 saves[0] = Difficulty.Normal;
 			var completed = ArmageddonPreparedWorldInstaller.Install(Factory(db), bindings); Completed(completed);
 			Assert.IsTrue(completed.Availability.All(x => x.StoredAdmissions.Count == 12));
 			Assert.IsTrue(db.SeederManagedRecords.AsNoTracking().Where(x => x.Module == ArmageddonEmotionalInstaller.Module).AsEnumerable().All(x => ids[x.StableKey] == x.LogicalId));

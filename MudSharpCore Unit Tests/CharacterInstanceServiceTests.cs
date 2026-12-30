@@ -46,7 +46,7 @@ public class CharacterInstanceServiceTests
 		Assert.AreEqual(CharacterInstanceDeathPolicy.DestroyInstanceOnly, options.DeathPolicy);
 		Assert.AreEqual(CharacterInstancePerceptionPolicy.OrdinaryEmbodied, options.PerceptionPolicy);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnReboot, options.PersistencePolicy);
-		Assert.AreEqual("astral form", options.InstanceName);
+		Assert.AreEqual(form.Object.Alias, options.InstanceName);
 	}
 
 	[TestMethod]
@@ -58,15 +58,16 @@ public class CharacterInstanceServiceTests
 		var form = BuildForm(202, "silver projection");
 		var location = new Mock<IRoom>();
 
+		const string formKey = "astral";
 		var options = CharacterInstanceService.CreateAstralProjectionSpawnOptions(pc.Object, form.Object,
-			location.Object, RoomLayer.GroundLevel, 303, AstralProjectionAnchorPolicy.Sleep, 404, "astral");
+			location.Object, RoomLayer.GroundLevel, 303, AstralProjectionAnchorPolicy.Sleep, 404, formKey);
 
 		Assert.AreEqual(CharacterInstanceKind.AstralProjection, options.InstanceKind);
 		Assert.AreEqual(CharacterInstanceControlPolicy.PlayerFocusable, options.ControlPolicy);
 		Assert.AreEqual(CharacterInstanceDeathPolicy.CollapseToAnchor, options.DeathPolicy);
 		Assert.AreEqual(CharacterInstancePerceptionPolicy.PlanarProjection, options.PerceptionPolicy);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnReboot, options.PersistencePolicy);
-		Assert.AreEqual("silver projection", options.InstanceName);
+		Assert.AreEqual(form.Object.Alias, options.InstanceName);
 		Assert.IsTrue(CharacterInstanceMetadata.TryGetAstralProjectionMetadata(options.EffectData,
 			out var metadata));
 		Assert.AreEqual(10, metadata.AnchorCharacterId);
@@ -75,7 +76,7 @@ public class CharacterInstanceServiceTests
 		Assert.AreEqual(303, metadata.PlaneId);
 		Assert.AreEqual(AstralProjectionAnchorPolicy.Sleep, metadata.AnchorPolicy);
 		Assert.AreEqual(404, metadata.SourceSpellId);
-		Assert.AreEqual("astral", metadata.FormKey);
+		Assert.AreEqual(formKey, metadata.FormKey);
 	}
 
 	[TestMethod]
@@ -87,8 +88,9 @@ public class CharacterInstanceServiceTests
 		var form = BuildForm(222, "mirror copy");
 		var location = new Mock<IRoom>();
 
+		const string formKey = "copy";
 		var options = CharacterInstanceService.CreateMagicalCopySpawnOptions(pc.Object, form.Object,
-			location.Object, RoomLayer.GroundLevel, 333, 444, "copy", true, true,
+			location.Object, RoomLayer.GroundLevel, 333, 444, formKey, true, true,
 			CharacterInstancePersistencePolicy.DespawnOnLogout);
 
 		Assert.AreEqual(CharacterInstanceKind.MagicalCopy, options.InstanceKind);
@@ -96,14 +98,14 @@ public class CharacterInstanceServiceTests
 		Assert.AreEqual(CharacterInstanceDeathPolicy.CollapseToAnchor, options.DeathPolicy);
 		Assert.AreEqual(CharacterInstancePerceptionPolicy.PlanarProjection, options.PerceptionPolicy);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnLogout, options.PersistencePolicy);
-		Assert.AreEqual("mirror copy", options.InstanceName);
+		Assert.AreEqual(form.Object.Alias, options.InstanceName);
 		Assert.IsTrue(CharacterInstanceMetadata.TryGetMagicalCopyMetadata(options.EffectData, out var metadata));
 		Assert.AreEqual(11, metadata.AnchorCharacterId);
 		Assert.AreEqual(111, metadata.AnchorInstanceId);
 		Assert.AreEqual(222, metadata.CopyBodyId);
 		Assert.AreEqual(333, metadata.PlaneId);
 		Assert.AreEqual(444, metadata.SourceSpellId);
-		Assert.AreEqual("copy", metadata.FormKey);
+		Assert.AreEqual(formKey, metadata.FormKey);
 		Assert.IsTrue(metadata.PlayerFocusable);
 		Assert.IsTrue(metadata.Intangible);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnLogout, metadata.PersistencePolicy);
@@ -118,8 +120,9 @@ public class CharacterInstanceServiceTests
 		var form = BuildForm(232, "spare clone");
 		var location = new Mock<IRoom>();
 
+		const string formKey = "clone";
 		var options = CharacterInstanceService.CreatePhysicalCloneSpawnOptions(pc.Object, form.Object,
-			location.Object, RoomLayer.GroundLevel, 454, "clone", false,
+			location.Object, RoomLayer.GroundLevel, 454, formKey, false,
 			CharacterInstancePersistencePolicy.Persistent);
 
 		Assert.AreEqual(CharacterInstanceKind.PhysicalClone, options.InstanceKind);
@@ -127,13 +130,13 @@ public class CharacterInstanceServiceTests
 		Assert.AreEqual(CharacterInstanceDeathPolicy.DestroyInstanceOnly, options.DeathPolicy);
 		Assert.AreEqual(CharacterInstancePerceptionPolicy.OrdinaryEmbodied, options.PerceptionPolicy);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.Persistent, options.PersistencePolicy);
-		Assert.AreEqual("spare clone", options.InstanceName);
+		Assert.AreEqual(form.Object.Alias, options.InstanceName);
 		Assert.IsTrue(CharacterInstanceMetadata.TryGetPhysicalCloneMetadata(options.EffectData, out var metadata));
 		Assert.AreEqual(12, metadata.AnchorCharacterId);
 		Assert.AreEqual(121, metadata.AnchorInstanceId);
 		Assert.AreEqual(232, metadata.CloneBodyId);
 		Assert.AreEqual(454, metadata.SourceSpellId);
-		Assert.AreEqual("clone", metadata.FormKey);
+		Assert.AreEqual(formKey, metadata.FormKey);
 		Assert.IsFalse(metadata.PlayerFocusable);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.Persistent, metadata.PersistencePolicy);
 	}
@@ -203,7 +206,7 @@ public class CharacterInstanceServiceTests
 		Assert.AreSame(routeRoom.Room.Object, location.Room);
 		Assert.AreEqual(RoomLayer.GroundLevel, location.Layer);
 		Assert.IsTrue(location.RoutePositionMetres.HasValue);
-		Assert.AreEqual(3_750.5, location.RoutePositionMetres.Value);
+		Assert.AreEqual(routeRoom.Definition.Object.DefaultPositionMetres, location.RoutePositionMetres.Value);
 	}
 
 	[TestMethod]
@@ -346,15 +349,16 @@ public class CharacterInstanceServiceTests
 		var form = BuildForm(252, "borrowed shell");
 		var location = new Mock<IRoom>();
 
+		const string formKey = "possessed-body:515";
 		var options = CharacterInstanceService.CreatePossessedBodySpawnOptions(pc.Object, form.Object,
-			location.Object, RoomLayer.GroundLevel, 515, 616, 717, "possessed-body:515");
+			location.Object, RoomLayer.GroundLevel, 515, 616, 717, formKey);
 
 		Assert.AreEqual(CharacterInstanceKind.PossessedBody, options.InstanceKind);
 		Assert.AreEqual(CharacterInstanceControlPolicy.PlayerFocusable, options.ControlPolicy);
 		Assert.AreEqual(CharacterInstanceDeathPolicy.CollapseToAnchor, options.DeathPolicy);
 		Assert.AreEqual(CharacterInstancePerceptionPolicy.OrdinaryEmbodied, options.PerceptionPolicy);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnReboot, options.PersistencePolicy);
-		Assert.AreEqual("borrowed shell", options.InstanceName);
+		Assert.AreEqual(form.Object.Alias, options.InstanceName);
 		Assert.IsTrue(CharacterInstanceMetadata.TryGetPossessedBodyMetadata(options.EffectData, out var metadata));
 		Assert.AreEqual(14, metadata.AnchorCharacterId);
 		Assert.AreEqual(141, metadata.AnchorInstanceId);
@@ -362,7 +366,7 @@ public class CharacterInstanceServiceTests
 		Assert.AreEqual(515, metadata.SourceTargetCharacterId);
 		Assert.AreEqual(616, metadata.SourceTargetInstanceId);
 		Assert.AreEqual(717, metadata.SourceSpellId);
-		Assert.AreEqual("possessed-body:515", metadata.FormKey);
+		Assert.AreEqual(formKey, metadata.FormKey);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnReboot, metadata.PersistencePolicy);
 	}
 
@@ -431,14 +435,14 @@ public class CharacterInstanceServiceTests
 		Assert.AreEqual(CharacterInstanceDeathPolicy.DestroyInstanceOnly, options.DeathPolicy);
 		Assert.AreEqual(CharacterInstancePerceptionPolicy.OrdinaryEmbodied, options.PerceptionPolicy);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnReboot, options.PersistencePolicy);
-		Assert.AreEqual("evil twin", options.InstanceName);
+		Assert.AreEqual(form.Object.Alias, options.InstanceName);
 		Assert.IsTrue(options.CloneInventoryFromPrimary);
 		CollectionAssert.AreEquivalent(new[] { aiOne.Object, aiTwo.Object }, options.ArtificialIntelligences.ToList());
 		Assert.IsTrue(CharacterInstanceMetadata.TryGetScriptedAiMetadata(options.EffectData, out var metadata));
 		Assert.AreEqual(13, metadata.AnchorCharacterId);
 		Assert.AreEqual(131, metadata.AnchorInstanceId);
 		Assert.AreEqual(242, metadata.BodyId);
-		Assert.AreEqual("evil twin", metadata.FormKey);
+		Assert.AreEqual(form.Object.Alias, metadata.FormKey);
 		Assert.IsTrue(metadata.CloneInventory);
 		CollectionAssert.AreEqual(new long[] { 1, 2 }, metadata.ArtificialIntelligenceIds.ToArray());
 	}

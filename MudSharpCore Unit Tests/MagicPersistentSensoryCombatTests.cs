@@ -90,8 +90,14 @@ public class MagicPersistentSensoryCombatTests
 		var fixture = new MagicCastingFixture();
 		typeof(MagicSpell).GetProperty("InvocationGrade", BindingFlags.Instance | BindingFlags.NonPublic)!
 			.SetValue(fixture.Spell, grade);
-		var root = ArmageddonImmolateSpellContent.Create().Content.BuildDefinition(10, 11, 0);
-		var effect = SpellEffectFactory.LoadEffect(root.Element("Effects")!.Elements().Last(), fixture.Spell);
+		var definition = new XElement("Effect", new XAttribute("type", "burning"),
+			new XElement("DamageType", (int)DamageType.Burning),
+			new XElement("DamageFormula", "2*grade"), new XElement("PainFormula", "0"),
+			new XElement("StunFormula", "0"), new XElement("ThermalFormula", "0"),
+			new XElement("TickSeconds", 10), new XElement("MinimumOxidation", 0),
+			new XElement("SelfOxidising", true), new XElement("SDescAddendum", "(burning)"),
+			new XElement("DescAddendum", "@ burns."), new XElement("AddendumColour", "bold red"));
+		var effect = SpellEffectFactory.LoadEffect(definition, fixture.Spell);
 		var target = CreateCharacter(8, "Target", fixture.World.Object);
 		var parent = CreateParent(fixture.Spell, fixture.Actor.Object);
 		var applied = effect.GetOrApplyEffect(fixture.Actor.Object, target.Object, OpposedOutcomeDegree.None,

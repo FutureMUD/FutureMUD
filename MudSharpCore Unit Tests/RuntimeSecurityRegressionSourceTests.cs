@@ -2,7 +2,18 @@
 
 using System;
 using System.IO;
+using System.Reflection;
+using Moq;
+using MudSharp.Body;
+using MudSharp.Character;
+using MudSharp.Commands.Modules;
+using MudSharp.PerceptionEngine;
+using MudSharp.Events;
+using MudSharp.GameItems;
+using MudSharp.GameItems.Components;
+using MudSharp.GameItems.Prototypes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MudSharp.Framework;
 
 namespace MudSharp_Unit_Tests;
 
@@ -25,42 +36,41 @@ public class RuntimeSecurityRegressionSourceTests
 			StringComparison.Ordinal));
 		Assert.IsFalse(runtimeSource.Contains("string.Format(System.Globalization.CultureInfo.InvariantCulture, _prototype.LiquidAcceptEcho",
 			StringComparison.Ordinal));
-		Assert.AreEqual("some liquid {1}",
-			"{0} {1}".Replace("{0}", "some liquid", StringComparison.Ordinal));
-		Assert.AreEqual("some liquid {",
-			"{0} {".Replace("{0}", "some liquid", StringComparison.Ordinal));
 	}
 
 	[TestMethod]
 	public void LockingCashRegister_KeylessAdminPathDoesNotDereferenceKey()
 	{
-		var source = ReadSource("MudSharpCore", "GameItems", "Components",
-			"LockingCashRegisterGameItemComponent.cs");
-		var emitStart = source.IndexOf("private void EmitLockChange", StringComparison.Ordinal);
-		var installStart = source.IndexOf("public void InstallLock", emitStart, StringComparison.Ordinal);
+		var proto = TestObjectFactory.CreateUninitialized<LockingCashRegisterGameItemComponentProto>();
+		typeof(LockingCashRegisterGameItemComponentProto).GetProperty(nameof(proto.LockEmoteNoActor))!
+			.SetValue(proto, "$0 click|clicks locked.");
+		var register = new Mock<IGameItem> { DefaultValue = DefaultValue.Mock };
+		register.SetupGet(x => x.TrueLocations).Returns([]);
+		var component = new LockingCashRegisterGameItemComponent(proto, register.Object, temporary: true);
+		var actor = Mock.Of<ICharacter>();
 
-		Assert.IsTrue(emitStart >= 0);
-		Assert.IsTrue(installStart > emitStart);
-		var emitSource = source[emitStart..installStart];
-		StringAssert.Contains(emitSource, "if (actor is not null && key is not null)");
-		StringAssert.Contains(emitSource, "key?.Parent");
-		StringAssert.Contains(emitSource, "_prototype.LockEmoteNoActor");
+		typeof(LockingCashRegisterGameItemComponent).GetMethod("EmitLockChange", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.Invoke(component, [actor, null, register.Object, null, true]);
+
+		register.Verify(x => x.HandleEvent(EventType.ItemLocked, register.Object, actor, null!, register.Object), Times.Once);
 	}
 
 	[TestMethod]
 	public void Undo_RequiresColocationBeforeRemovingRestraint()
 	{
-		var source = ReadSource("MudSharpCore", "Commands", "Modules", "InventoryModule.cs");
-		var undoStart = source.IndexOf("protected static void Undo", StringComparison.Ordinal);
-		var unwieldStart = source.IndexOf("[PlayerCommand(\"Unwield\"", undoStart, StringComparison.Ordinal);
+		var actor = new Mock<ICharacter> { DefaultValue = DefaultValue.Mock };
+		var target = new Mock<ICharacter>();
+		var arm = Mock.Of<ILimb>(x => x.LimbType == LimbType.Arm);
+		actor.SetupGet(x => x.Body.Limbs).Returns([arm]);
+		actor.Setup(x => x.Body.CanUseLimb(arm)).Returns(CanUseLimbResult.CanUse);
+		actor.Setup(x => x.TargetActor("distant", PerceiveIgnoreFlags.None)).Returns(target.Object);
+		actor.Setup(x => x.ColocatedWith(target.Object)).Returns(false);
 
-		Assert.IsTrue(undoStart >= 0);
-		Assert.IsTrue(unwieldStart > undoStart);
-		var undoSource = source[undoStart..unwieldStart];
-		var proximityGuard = undoSource.IndexOf("if (!actor.ColocatedWith(target))", StringComparison.Ordinal);
-		var restraintRemoval = undoSource.IndexOf("target.Body.Take(item);", StringComparison.Ordinal);
-		Assert.IsTrue(proximityGuard >= 0);
-		Assert.IsTrue(restraintRemoval > proximityGuard);
+		typeof(InventoryModule).GetMethod("Undo", BindingFlags.NonPublic | BindingFlags.Static)!
+			.Invoke(null, [actor.Object, "undo distant"]);
+
+		actor.Verify(x => x.ColocatedWith(target.Object), Times.Once);
+		target.VerifyGet(x => x.Body, Times.Never);
 	}
 
 	[TestMethod]

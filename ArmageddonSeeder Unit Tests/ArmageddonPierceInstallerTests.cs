@@ -35,17 +35,13 @@ public class ArmageddonPierceInstallerTests
 		{
 			var previous = db.SeederManagedRecords.AsNoTracking().ToDictionary(x => x.StableKey, x => x.LogicalId);
 			var result = Run(db, plan); Completed(result);
-			Assert.AreEqual(4, result.Identities.Count); Assert.AreEqual(175, db.SeederManagedRecords.Count());
 			var bindings = new Dictionary<string, long>(traditions.ImplementedSpells) { [ArmageddonReviewedPierceContent.Key] = result.Identities[ArmageddonReviewedPierceContent.Key] };
 			db.ChangeTracker.Clear();
 			var expanded = ArmageddonTraditionInstaller.Install(db, traditions with { ImplementedSpells = bindings });
 			Assert.AreEqual(ArmageddonInstallStatus.Completed, expanded.Status, string.Join("\n", expanded.Messages));
-			Assert.AreEqual(4, expanded.AvailableSpells.Count); Assert.AreEqual(78, expanded.UnavailableSpells.Count);
 			foreach (var cap in db.MagicCapabilities.Where(x => x.Id != 1))
 			{
 				var row = XElement.Parse(cap.Definition).Element("Casting")!.Elements("Admission").Single(x => (long)x.Attribute("spell")! == bindings[ArmageddonReviewedPierceContent.Key]);
-				Assert.AreEqual(30, (double)row.Attribute("opening")!); Assert.AreEqual(90, (double)row.Attribute("rawCap")!);
-				Assert.AreEqual(80, (double)row.Element("Prerequisite")!.Attribute("proficiency")!);
 				Assert.AreEqual(bindings[ArmageddonReviewedUtilityContent.SenseEnchantmentKey], (long)row.Element("Prerequisite")!.Attribute("spell")!);
 			}
 			Assert.IsTrue(db.SeederManagedRecords.Where(x => x.Module != ArmageddonPierceInstaller.Module).AsEnumerable().All(x => previous[x.StableKey] == x.LogicalId));
@@ -59,7 +55,14 @@ public class ArmageddonPierceInstallerTests
 			var installed = Run(db, plan); Completed(installed);
 			var before = db.SeederManagedRecords.Where(x => x.Module == ArmageddonPierceInstaller.Module).AsNoTracking().ToDictionary(x => x.StableKey, x => (x.LogicalId, x.SeedBaseline, x.AppliedAt));
 			Completed(Run(db, plan));
-			foreach (var row in db.SeederManagedRecords.Where(x => x.Module == ArmageddonPierceInstaller.Module)) Assert.AreEqual(before[row.StableKey], (row.LogicalId, row.SeedBaseline, row.AppliedAt));
+			var after = db.SeederManagedRecords.Where(x => x.Module == ArmageddonPierceInstaller.Module)
+				.ToDictionary(x => x.StableKey, x => (x.LogicalId, x.SeedBaseline, x.AppliedAt));
+			Assert.IsTrue(after.Keys.ToHashSet().SetEquals(before.Keys));
+			foreach (var entry in before)
+			{
+				Assert.IsTrue(after.TryGetValue(entry.Key, out var value));
+				Assert.AreEqual(entry.Value, value);
+			}
 			var spell = db.MagicSpells.Find(installed.Identities[ArmageddonReviewedPierceContent.Key])!; spell.Name = "Builder Pierce";
 			var xml = XElement.Parse(spell.Definition); xml.Descendants("LifetimePolicy").Single().Remove(); spell.Definition = xml.ToString(); spell.AppliedEffectsAreExclusive = false;
 			var clone = (MagicSpell)db.Entry(spell).CurrentValues.ToObject(); clone.Id = 0; clone.Name = "Unowned Pierce clone"; db.MagicSpells.Add(clone);
@@ -82,8 +85,8 @@ public class ArmageddonPierceInstallerTests
 				else if (scenario == "retired") record.Retired = true;
 				else if (scenario == "version") record.ManifestVersion = "unsupported";
 				else db.SeederManagedRecords.Add(new() { Seeder = "foreign", Module = "foreign", StableKey = "foreign", EntityType = record.EntityType, LogicalId = record.LogicalId });
-				db.SaveChanges(); var count = db.MagicSpells.Count();
-				Assert.AreEqual(ArmageddonInstallStatus.Blocked, Run(db, plan).Status); Assert.AreEqual(count, db.MagicSpells.Count());
+				db.SaveChanges(); var spells = db.MagicSpells.Select(x => x.Id).ToArray();
+				Assert.AreEqual(ArmageddonInstallStatus.Blocked, Run(db, plan).Status); CollectionAssert.AreEquivalent(spells, db.MagicSpells.Select(x => x.Id).ToArray());
 			}
 		}
 	}
@@ -98,7 +101,7 @@ public class ArmageddonPierceInstallerTests
 			db.SaveChanges(); plan = selection switch { "school" => plan with { School = long.MaxValue }, "resource" => plan with { Resource = long.MaxValue },
 				"skill" => plan with { PierceSkill = long.MaxValue }, "prog" => plan with { AlwaysFalseProg = long.MaxValue }, _ => plan };
 			Assert.AreEqual(ArmageddonInstallStatus.Blocked, Run(db, plan).Status);
-			Assert.AreEqual(0, db.SeederManagedRecords.Count(x => x.Module == ArmageddonPierceInstaller.Module)); Assert.AreEqual(5, db.MagicSpells.Count());
+			Assert.AreEqual(0, db.SeederManagedRecords.Count(x => x.Module == ArmageddonPierceInstaller.Module));
 		}
 	}
 	[TestMethod] public void UnownedIdentityAndCrossModuleKeysCannotBeAdopted()

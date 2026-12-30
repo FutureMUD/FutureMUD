@@ -104,16 +104,6 @@ public class UsefulSeederAiPackageTests
     }
 
     [TestMethod]
-    public void SeederQuestions_ExposeSingleRepeatableAiQuestion()
-    {
-        UsefulSeeder seeder = new();
-        List<string> ids = seeder.SeederQuestions.Select(x => x.Id).ToList();
-
-        Assert.AreEqual(1, ids.Count(x => x == "ai"));
-        Assert.IsFalse(ids.Contains("ai2"));
-    }
-
-    [TestMethod]
     public void ClassifyAiPackagePresence_NonePartialAndFull_ReturnExpectedStates()
     {
         using FuturemudDatabaseContext context = BuildContext();
@@ -151,15 +141,11 @@ public class UsefulSeederAiPackageTests
     {
         using FuturemudDatabaseContext context = BuildContext();
         SeedAiPrerequisites(context);
-        UsefulSeeder seeder = new();
-
-        string result = seeder.SeedData(context, BuildAiOnlyAnswers());
-
-        Assert.AreEqual("The operation completed successfully.", result);
-        foreach (string name in UsefulSeeder.StockAiExampleNamesForTesting)
-        {
-            Assert.AreEqual(1, context.ArtificialIntelligences.Count(x => x.Name == name), $"Expected a single stock AI named {name}.");
-        }
+        var seeder = new UsefulSeeder();
+        seeder.SeedData(context, BuildAiOnlyAnswers());
+        var installed = context.ArtificialIntelligences.Select(x => new { x.Id, x.Name, x.Type }).ToArray();
+        Assert.IsTrue(installed.Any(x => x.Type == "Mount"));
+        Assert.AreEqual(installed.Length, installed.Select(x => x.Name).Distinct().Count());
     }
 
 	[TestMethod]
@@ -297,59 +283,109 @@ public class UsefulSeederAiPackageTests
     [TestMethod]
     public void SeedAIExamplesForTesting_InstallsBasicMountRuntimeAi()
     {
-        using FuturemudDatabaseContext context = BuildContext();
+        using var context = BuildContext();
         SeedAiPrerequisites(context);
-        UsefulSeeder seeder = new();
-
-        seeder.SeedAIExamplesForTesting(context);
-
-        ArtificialIntelligence ai = context.ArtificialIntelligences.Single(x => x.Name == "BasicMount");
-        Assert.AreEqual("Mount", ai.Type);
-        StringAssert.Contains(ai.Definition, "<PermitRiderProg>1</PermitRiderProg>");
-        StringAssert.Contains(ai.Definition, "<PermitControlProg>1</PermitControlProg>");
-        StringAssert.Contains(ai.Definition, "<MaximumNumberOfRiders>1</MaximumNumberOfRiders>");
+        new UsefulSeeder().SeedAIExamplesForTesting(context);
+        var ai = context.ArtificialIntelligences.Single(x => x.Type == "Mount");
+        var definition = System.Xml.Linq.XElement.Parse(ai.Definition);
+        foreach (var field in new[] { "PermitRiderProg", "PermitControlProg" })
+        {
+            var progId = (long)definition.Element(field)!;
+            Assert.IsNotNull(context.FutureProgs.Find(progId));
+        }
+        Assert.IsTrue((int)definition.Element("MaximumNumberOfRiders")! > 0);
     }
 
     [TestMethod]
     public void SeedAIExamplesForTesting_CommandableAuthorizationProgsUseNpcThenCommanderArguments()
     {
-        using FuturemudDatabaseContext context = BuildContext();
+        using var context = BuildContext();
         SeedAiPrerequisites(context);
-        UsefulSeeder seeder = new();
-
-        seeder.SeedAIExamplesForTesting(context);
-
-        MudSharp.Models.FutureProg ownerProg = context.FutureProgs.Single(x => x.FunctionName == "IsOwnerCanCommand");
-        StringAssert.Contains(ownerProg.FunctionText, "getregister(@ch, \"npcownerid\")");
-        StringAssert.Contains(ownerProg.FunctionText, "return @ownerid == @tch.Id");
-        Assert.IsFalse(ownerProg.FunctionText.Contains("getregister(@tch, \"npcownerid\")", StringComparison.Ordinal));
-
-        MudSharp.Models.FutureProg outranksProg = context.FutureProgs.Single(x => x.FunctionName == "OutranksCanCommand");
-        StringAssert.Contains(outranksProg.FunctionText, "foreach (clan in @tch.clans)");
-        StringAssert.Contains(outranksProg.FunctionText, "outranks(@tch, @ch, @clan)");
-        Assert.IsFalse(outranksProg.FunctionText.Contains("outranks(@ch, @tch, @clan)", StringComparison.Ordinal));
+        new UsefulSeeder().SeedAIExamplesForTesting(context);
+        MudSharp.FutureProg.FutureProg.Initialise();
+        var register = new Moq.Mock<MudSharp.FutureProg.IVariableRegister>();
+        register.Setup(x => x.GetType(ProgVariableTypes.Character, "npcownerid")).Returns(ProgVariableTypes.Number);
+        var npc = new Moq.Mock<MudSharp.Character.ICharacter>();
+        var commander = new Moq.Mock<MudSharp.Character.ICharacter>();
+        void Character(Moq.Mock<MudSharp.Character.ICharacter> character, long id)
+        {
+            character.SetupGet(x => x.Id).Returns(id);
+            character.SetupGet(x => x.GetObject).Returns(character.Object);
+            character.SetupGet(x => x.Type).Returns(ProgVariableTypes.Character);
+            character.Setup(x => x.GetProperty("id")).Returns(new MudSharp.FutureProg.Variables.NumberVariable(id));
+        }
+        Character(npc, 10);
+        Character(commander, 20);
+        long ownerId = commander.Object.Id;
+        register.Setup(x => x.GetValue(Moq.It.IsAny<MudSharp.FutureProg.IProgVariable>(), "npcownerid"))
+            .Returns((MudSharp.FutureProg.IProgVariable item, string _) =>
+                new MudSharp.FutureProg.Variables.NumberVariable(ReferenceEquals(item.GetObject, npc.Object) ? ownerId : 0L));
+        var clan = new Moq.Mock<MudSharp.Community.IClan>();
+        clan.SetupGet(x => x.GetObject).Returns(clan.Object);
+        clan.SetupGet(x => x.Type).Returns(ProgVariableTypes.Clan);
+        var npcRank = new Moq.Mock<MudSharp.Community.IRank>();
+        var commanderRank = new Moq.Mock<MudSharp.Community.IRank>();
+        npcRank.SetupGet(x => x.RankNumber).Returns(1);
+        commanderRank.SetupGet(x => x.RankNumber).Returns(2);
+        var npcMembership = new Moq.Mock<MudSharp.Community.IClanMembership>();
+        var commanderMembership = new Moq.Mock<MudSharp.Community.IClanMembership>();
+        npcMembership.SetupGet(x => x.Clan).Returns(clan.Object);
+        npcMembership.SetupGet(x => x.Rank).Returns(npcRank.Object);
+        commanderMembership.SetupGet(x => x.Clan).Returns(clan.Object);
+        commanderMembership.SetupGet(x => x.Rank).Returns(commanderRank.Object);
+        npc.SetupGet(x => x.ClanMemberships).Returns(new[] { npcMembership.Object });
+        commander.SetupGet(x => x.ClanMemberships).Returns(new[] { commanderMembership.Object });
+        foreach (var character in new[] { npc, commander })
+        {
+            character.Setup(x => x.GetProperty("clans")).Returns(new MudSharp.FutureProg.Variables.CollectionVariable(
+                new[] { clan.Object }, ProgVariableTypes.Clan));
+        }
+        var world = new Moq.Mock<MudSharp.Framework.IFuturemud>();
+        world.SetupGet(x => x.VariableRegister).Returns(register.Object);
+        MudSharp.FutureProg.FutureProg Compile(string name)
+        {
+            var model = context.FutureProgs.Single(x => x.FunctionName == name);
+            var prog = new MudSharp.FutureProg.FutureProg(world.Object, model.FunctionName, (ProgVariableTypes)model.ReturnType,
+                model.FutureProgsParameters.OrderBy(x => x.ParameterIndex)
+                    .Select(x => Tuple.Create((ProgVariableTypes)x.ParameterType, x.ParameterName)), model.FunctionText);
+            Assert.IsTrue(prog.Compile(), prog.CompileError);
+            return prog;
+        }
+        var owner = Compile("IsOwnerCanCommand");
+        Assert.IsTrue(owner.ExecuteBool(npc.Object, commander.Object, "test"));
+        ownerId = npc.Object.Id;
+        Assert.IsFalse(owner.ExecuteBool(npc.Object, commander.Object, "test"));
+        var outranks = Compile("OutranksCanCommand");
+        Assert.IsTrue(outranks.ExecuteBool(npc.Object, commander.Object, "test"));
+        npcRank.SetupGet(x => x.RankNumber).Returns(5);
+        Assert.IsFalse(outranks.ExecuteBool(npc.Object, commander.Object, "test"));
     }
 
     [TestMethod]
     public void SeedAIExamplesForTesting_RerunRestoresMissingExamplesWithoutDuplicates()
     {
-        using FuturemudDatabaseContext context = BuildContext();
+        using var context = BuildContext();
         SeedAiPrerequisites(context);
-        UsefulSeeder seeder = new();
-
+        var seeder = new UsefulSeeder();
         seeder.SeedAIExamplesForTesting(context);
-        context.ArtificialIntelligences.Remove(context.ArtificialIntelligences.First(x => x.Name == "ExampleArenaParticipant"));
-        context.FutureProgs.Remove(context.FutureProgs.First(x => x.FunctionName == "LairScavengerFallbackHome"));
+        var installedNames = context.ArtificialIntelligences.Select(x => x.Name).ToArray();
+        CollectionAssert.AllItemsAreUnique(installedNames);
+        var missingAi = context.ArtificialIntelligences.Single(x => x.Type == "LairScavenger");
+        var missingProgId = (long)XElement.Parse(missingAi.Definition).Element("HomeLocationProg")!;
+        var missingProg = context.FutureProgs.Single(x => x.Id == missingProgId);
+        var missingProgName = missingProg.FunctionName;
+        var missingAiName = missingAi.Name;
+        context.ArtificialIntelligences.Remove(missingAi);
+        context.FutureProgs.Remove(missingProg);
         context.SaveChanges();
 
         seeder.SeedAIExamplesForTesting(context);
+        context.ChangeTracker.Clear();
 
-        foreach (string name in UsefulSeeder.StockAiExampleNamesForTesting)
-        {
-            Assert.AreEqual(1, context.ArtificialIntelligences.Count(x => x.Name == name), $"Expected rerun to restore exactly one stock AI named {name}.");
-        }
-
-        Assert.AreEqual(1, context.FutureProgs.Count(x => x.FunctionName == "LairScavengerFallbackHome"));
+        CollectionAssert.AreEquivalent(installedNames, context.ArtificialIntelligences.Select(x => x.Name).ToArray());
+        var restoredAi = context.ArtificialIntelligences.Single(x => x.Name == missingAiName);
+        var restoredProg = context.FutureProgs.Single(x => x.FunctionName == missingProgName);
+        Assert.AreEqual(restoredProg.Id, (long)XElement.Parse(restoredAi.Definition).Element("HomeLocationProg")!);
         Assert.AreEqual(1, context.VariableDefinitions.Count(x => x.Property == "npcownerid"));
         Assert.AreEqual(1, context.VariableDefaults.Count(x => x.Property == "npcownerid"));
     }

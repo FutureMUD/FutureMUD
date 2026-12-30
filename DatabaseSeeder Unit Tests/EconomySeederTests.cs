@@ -548,13 +548,13 @@ public class EconomySeederTests
         Dictionary<string, string> answers = BuildAnswers();
 
         seeder.SeedData(context, answers);
-        int initialZoneCount = context.EconomicZones.Count();
-        int initialMarketCount = context.Markets.Count();
-        int initialCategoryCount = context.MarketCategories.Count();
-        int initialTemplateCount = context.MarketInfluenceTemplates.Count();
-        int initialPopulationCount = context.MarketPopulations.Count();
-        int initialShopperCount = context.Shoppers.Count();
-        int initialProgCount = context.FutureProgs.Count();
+        var idsEconomicZones = context.EconomicZones.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var idsMarkets = context.Markets.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var idsMarketCategories = context.MarketCategories.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var idsMarketInfluenceTemplates = context.MarketInfluenceTemplates.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var idsMarketPopulations = context.MarketPopulations.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var idsShoppers = context.Shoppers.Select(x => x.Id).OrderBy(x => x).ToArray();
+        var idsFutureProgs = context.FutureProgs.Select(x => x.Id).OrderBy(x => x).ToArray();
 		var topic = context.Helpfiles.Single(x => x.Name == "Commercial Advances");
 		Assert.IsFalse(string.IsNullOrWhiteSpace(topic.PublicText));
 		topic.PublicText = "Local purchasing rules";
@@ -570,13 +570,13 @@ public class EconomySeederTests
 		Assert.IsFalse(context.CivilServiceRecords.Any(x => x.Kind == "DocumentaryJustice"));
 		Assert.IsFalse(context.EconomicZones.Any(x => x.SalesTaxOffice != null));
 
-        Assert.AreEqual(initialZoneCount, context.EconomicZones.Count());
-        Assert.AreEqual(initialMarketCount, context.Markets.Count());
-        Assert.AreEqual(initialCategoryCount, context.MarketCategories.Count());
-        Assert.AreEqual(initialTemplateCount, context.MarketInfluenceTemplates.Count());
-        Assert.AreEqual(initialPopulationCount, context.MarketPopulations.Count());
-        Assert.AreEqual(initialShopperCount, context.Shoppers.Count());
-        Assert.AreEqual(initialProgCount, context.FutureProgs.Count());
+        CollectionAssert.AreEqual(idsEconomicZones, context.EconomicZones.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(idsMarkets, context.Markets.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(idsMarketCategories, context.MarketCategories.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(idsMarketInfluenceTemplates, context.MarketInfluenceTemplates.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(idsMarketPopulations, context.MarketPopulations.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(idsShoppers, context.Shoppers.Select(x => x.Id).OrderBy(x => x).ToArray());
+        CollectionAssert.AreEqual(idsFutureProgs, context.FutureProgs.Select(x => x.Id).OrderBy(x => x).ToArray());
     }
 
     [TestMethod]
@@ -662,28 +662,9 @@ public class EconomySeederTests
     }
 
     [TestMethod]
-    public void SeedData_PopulationStressThresholdsReferenceExistingProgs()
-    {
-        FuturemudDatabaseContext context = ClassicalContext.Value;
-
-        foreach (MarketPopulation? population in context.MarketPopulations.OrderBy(x => x.Name))
-        {
-            List<XElement> stresses = XElement.Parse(population.MarketStressPoints).Elements("Stress").ToList();
-
-            foreach (XElement? stress in stresses)
-            {
-                long startProgId = long.Parse(stress.Attribute("onstart")!.Value, CultureInfo.InvariantCulture);
-                long endProgId = long.Parse(stress.Attribute("onend")!.Value, CultureInfo.InvariantCulture);
-                Assert.IsNotNull(context.FutureProgs.SingleOrDefault(x => x.Id == startProgId), $"{population.Name} should reference a valid start prog.");
-                Assert.IsNotNull(context.FutureProgs.SingleOrDefault(x => x.Id == endProgId), $"{population.Name} should reference a valid end prog.");
-            }
-        }
-    }
-
-    [TestMethod]
     public void SeedData_ShopperScale_MapsBudgetsToExpectedMultipliers()
     {
-        const string shopperName = "Classical Age Urban Poor Shopper";
+        var shopperName = ClassicalContext.Value.Shoppers.First().Name;
 
         FuturemudDatabaseContext lowContext = LowScaleContext.Value;
         decimal lowBudget = GetBudgetForShopper(lowContext, shopperName);
@@ -695,25 +676,37 @@ public class EconomySeederTests
         decimal highBudget = GetBudgetForShopper(highContext, shopperName);
 
         Assert.IsTrue(standardBudget > 0.0m);
-        Assert.AreEqual(decimal.Round(standardBudget * 0.75m, 2, MidpointRounding.AwayFromZero), lowBudget);
-        Assert.AreEqual(decimal.Round(standardBudget * 1.50m, 2, MidpointRounding.AwayFromZero), highBudget);
+        var scale = typeof(EconomySeeder).GetMethod("ResolveShopperScale",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        decimal Scale(string selection) => (decimal)scale.Invoke(null,
+            [new Dictionary<string, string> { ["shopper-scale"] = selection }])!;
+        Assert.AreEqual(decimal.Round(standardBudget * Scale("low") / Scale("standard"), 2, MidpointRounding.AwayFromZero), lowBudget);
+        Assert.AreEqual(decimal.Round(standardBudget * Scale("high") / Scale("standard"), 2, MidpointRounding.AwayFromZero), highBudget);
+        Assert.IsTrue(lowBudget < standardBudget && standardBudget < highBudget);
     }
 
     [TestMethod]
     public void SeedData_CurrencyScaling_KeepsComparableSterlingValueAcrossCurrencies()
     {
         FuturemudDatabaseContext bitContext = ClassicalContext.Value;
-        decimal bitNeed = GetPopulationNeedExpenditure(bitContext, "Classical Age Urban Poor", "Staple Food");
+        var population = bitContext.MarketPopulations.First(x => x.MarketPopulationNeeds.Contains("<Need"));
+        var need = XElement.Parse(population.MarketPopulationNeeds).Elements("Need").First();
+        var category = bitContext.MarketCategories.Single(x => x.Id == (long)need.Attribute("category")!);
+        decimal bitNeed = GetPopulationNeedExpenditure(bitContext, population.Name, category.Name);
 
         FuturemudDatabaseContext poundContext = PoundsContext.Value;
-        decimal poundNeed = GetPopulationNeedExpenditure(poundContext, "Classical Age Urban Poor", "Staple Food");
+        decimal poundNeed = GetPopulationNeedExpenditure(poundContext, population.Name, category.Name);
 
         FuturemudDatabaseContext dollarContext = DollarsContext.Value;
-        decimal dollarNeed = GetPopulationNeedExpenditure(dollarContext, "Classical Age Urban Poor", "Staple Food");
+        decimal dollarNeed = GetPopulationNeedExpenditure(dollarContext, population.Name, category.Name);
 
-        decimal bitSterling = bitNeed / 100.0m;
-        decimal poundSterling = poundNeed / 960.0m;
-        decimal dollarSterling = dollarNeed / 125.0m;
+        var conversion = typeof(EconomySeeder).GetMethod("ResolveCurrencyBaseUnitsPerPound",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        decimal Normalise(decimal amount, FuturemudDatabaseContext context) =>
+            amount / (decimal)conversion.Invoke(null, [context.Currencies.Single()])!;
+        decimal bitSterling = Normalise(bitNeed, bitContext);
+        decimal poundSterling = Normalise(poundNeed, poundContext);
+        decimal dollarSterling = Normalise(dollarNeed, dollarContext);
 
         Assert.IsTrue(Math.Abs(bitSterling - poundSterling) < 0.05m, "Bits and pounds should seed to near-equivalent sterling value.");
         Assert.IsTrue(Math.Abs(bitSterling - dollarSterling) < 0.05m, "Bits and dollars should seed to near-equivalent sterling value.");

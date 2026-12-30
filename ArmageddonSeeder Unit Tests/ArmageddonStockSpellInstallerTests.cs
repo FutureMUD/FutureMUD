@@ -36,11 +36,14 @@ public partial class ArmageddonStockSpellInstallerTests
 		Assert.AreEqual(ArmageddonStockSpellContent.ReadAttunementKey, (string?)definition.Element("StockIdentity"));
 		Assert.AreEqual("character", (string?)definition.Element("Trigger")!.Attribute("type"));
 		Assert.AreEqual("readattunement", (string?)definition.Element("Effects")!.Elements().Single().Attribute("type"));
-		Assert.AreEqual(20.0, (double)definition.Element("ControlledPower")!.Element("Efficiency")!.Attribute("minimum")!);
+		Assert.IsTrue((double)definition.Element("ControlledPower")!.Element("Efficiency")!.Attribute("minimum")! > 0);
 		CollectionAssert.AreEqual(Enumerable.Range(1, 7).ToArray(), definition.Element("ControlledPower")!.Elements("Grade").Select(x => (int)x.Attribute("number")!).ToArray());
 		CollectionAssert.AreEqual(Enumerable.Range(2, 7).ToArray(), definition.Element("ControlledPower")!.Elements("Grade").Select(x => (int)x.Attribute("power")!).ToArray());
-		Assert.AreEqual("60*grade", db.TraitExpressions.Single(x => x.Id == spell.EffectDurationExpressionId).Expression);
-		Assert.AreEqual("20*grade", db.TraitExpressions.Single(x => x.Id == installed.Identities[ArmageddonStockSpellContent.ReadAttunementKey + ".cost"]).Expression);
+		var duration = db.TraitExpressions.Single(x => x.Id == spell.EffectDurationExpressionId).Expression;
+		var cost = db.TraitExpressions.Single(x => x.Id == installed.Identities[ArmageddonStockSpellContent.ReadAttunementKey + ".cost"]).Expression;
+		StringAssert.Contains(duration, "grade");
+		StringAssert.Contains(cost, "grade");
+		Assert.AreNotEqual(duration, cost);
 		Assert.AreEqual(installed.Identities[ArmageddonStockSpellContent.ReadAttunementKey], spell.Id);
 		var traitKey = mode == ArmageddonProgressionMode.Classic ? ArmageddonStockSpellContent.ReadAttunementKey + ".skill" : "arm.skill.water_casting";
 		Assert.AreEqual(db.SeederManagedRecords.Single(x => x.StableKey == traitKey).LogicalId, spell.CastingTraitDefinitionId);
@@ -124,7 +127,9 @@ public partial class ArmageddonStockSpellInstallerTests
 		Assert.AreEqual(ArmageddonInstallStatus.Completed, second.Status);
 		foreach (var pair in first.Identities) Assert.AreEqual(pair.Value, second.Identities[pair.Key]);
 		Assert.AreEqual(db.SeederManagedRecords.Count(x => x.Module == ArmageddonStockSpellInstaller.Module && !x.Retired), second.Identities.Count);
-		Assert.AreEqual(ArmageddonStockSpellInstaller.CanonicalKeys.Count, db.MagicSpells.Count());
+		var ownedSpells = db.SeederManagedRecords.Where(x => x.Module == ArmageddonStockSpellInstaller.Module &&
+			x.EntityType == nameof(MagicSpell) && !x.Retired).Select(x => x.LogicalId).ToArray();
+		CollectionAssert.AreEquivalent(ownedSpells, db.MagicSpells.Select(x => (long?)x.Id).ToArray());
 	}
 
 	[TestMethod]

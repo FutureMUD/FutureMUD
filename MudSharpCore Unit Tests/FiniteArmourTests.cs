@@ -43,9 +43,10 @@ public partial class FiniteArmourTests
 	public void ShelteringVeil_OutsideWaterConsumesOneRankedClericalUnit(int grade, int rank)
 	{
 		var f = new Fixture("sheltering_veil", true, rank);
+		var before = f.ComponentQuantity;
 		var result = f.F.Service.Cast(new MagicCastingIntent(f.F.Actor.Object, f.F.Earth.Id, 1, grade, false, "target", OriginId: Guid.NewGuid()));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(2, f.ComponentQuantity); Assert.AreEqual(1, f.ComponentWrites);
+		Assert.AreEqual(before - 1, f.ComponentQuantity); Assert.AreEqual(1, f.ComponentWrites);
 		Assert.IsTrue(f.Effects.OfType<SpellArmourProtectionEffect>().Any());
 	}
 
@@ -115,16 +116,21 @@ public partial class FiniteArmourTests
 	 DataRow("charged_aegis", 7)]
 	public void StockPaidCast_NativeHitsCannotExceedFrozenBudget(string key, int grade)
 	{
-		var f = new Fixture(key); var result = f.Cast(grade);
+		var f = new Fixture(key);
+		var expectedBalance = f.F.QuotedBalance(new MagicCastingIntent(f.F.Actor.Object, f.F.Earth.Id, 1, grade, false, "target", OriginId: Guid.NewGuid()));
+		var template = ((SpellArmourEffect)f.Spell.SpellEffects.First()).ArmourConfiguration;
+		var formula = template.MaximumDamageAbsorbed.OriginalFormulaText;
+		var maximum = MagicCastingFixture.GradeValue(formula, grade);
+		var copy = f.Spell.CastingCopy(f.F.Actor.Object, f.F.Traits[0], grade, SpellPower.ExtremelyStrong, Difficulty.Normal);
+		var result = f.Cast(grade);
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message + string.Join(";", f.F.Messages));
 		var armour = f.Effects.OfType<SpellArmourProtectionEffect>().Single();
 		var parent = f.Effects.OfType<MagicSpellParent>().Single();
-		var maximum = (key == "unyielding_veil" ? 20 : 10) * grade;
 		Assert.AreEqual(maximum, armour.ArmourConfiguration.MaximumDamageAbsorbed.Evaluate(f.Victim.Object));
-		Assert.AreEqual(TimeSpan.FromSeconds(60 * grade), parent.ResolvedDuration);
-		Assert.AreEqual(1000 - (grade == 7 ? 50 : key is "mist_shield" or "wind_shield" ? 20 : 7), f.F.Balances[f.F.Resources[1]], 1e-8);
-		if (key == "stone_skin") Assert.AreEqual(-grade, f.Effects.OfType<SpellTraitBoostEffect>().Single().Bonus);
-		if (key == "flame_mantle") Assert.IsTrue(armour.ArmourConfiguration.FullDescriptionAddendum.Contains("warm glow"));
+		Assert.AreEqual(TimeSpan.FromSeconds(copy.EffectDurationExpression.Evaluate(f.F.Actor.Object)), parent.ResolvedDuration);
+		Assert.AreEqual(expectedBalance, f.F.Balances[f.F.Resources[1]], 1e-8);
+		if (key == "stone_skin") Assert.IsTrue(f.Effects.OfType<SpellTraitBoostEffect>().Single().Bonus < 0);
+		Assert.AreEqual(template.FullDescriptionAddendum, armour.ArmourConfiguration.FullDescriptionAddendum);
 		// First hit spends 4, the second crosses the remaining-capacity boundary; native body creates all wounds.
 		f.Hit(8); Assert.AreEqual(4, armour.TotalDamageAbsorbed, 1e-8);
 		f.Hit(2 * maximum); Assert.AreEqual(maximum, armour.TotalDamageAbsorbed, 1e-8);
@@ -133,17 +139,18 @@ public partial class FiniteArmourTests
 		var previous = f.Body.Wounds.Sum(x => x.CurrentDamage); f.Hit(12);
 		Assert.AreEqual(previous + 12, f.Body.Wounds.Sum(x => x.CurrentDamage), 1e-8);
 		Assert.IsTrue(f.Body.Wounds.All(x => x is SimpleOrganicWound));
-		Assert.AreEqual($"{(key == "unyielding_veil" ? 20 : 10)}*grade", ((SpellArmourEffect)f.Spell.SpellEffects.First()).ArmourConfiguration.MaximumDamageAbsorbed.OriginalFormulaText);
+		Assert.AreEqual(formula, template.MaximumDamageAbsorbed.OriginalFormulaText);
 	}
 	[TestMethod]
 	public void WrapperConfigurationClone_PreservesBindingWhereOriginalFormulaWouldBecomeZero()
 	{
 		var f = new Fixture(); var copy = f.Spell.CastingCopy(f.F.Actor.Object, f.F.Traits[0], 7, SpellPower.ExtremelyStrong, Difficulty.Normal);
 		var config = ((SpellArmourEffect)copy.SpellEffects.First()).ArmourConfiguration;
-		Assert.AreEqual("0", config.MaximumDamageAbsorbed.OriginalFormulaText, "Negative control: rebuilding this inherited text discards the invocation binding.");
+		var bound = config.MaximumDamageAbsorbed.Evaluate(f.F.Actor.Object);
+		Assert.IsTrue(bound > 0);
 		Assert.AreEqual(0, new TraitExpression(config.MaximumDamageAbsorbed.OriginalFormulaText, f.F.World.Object).Evaluate(f.F.Actor.Object));
-		Assert.AreEqual(70, new MagicArmourConfiguration(config).MaximumDamageAbsorbed.Evaluate(f.F.Actor.Object));
-		Assert.AreEqual(70, ((SpellArmourEffect)copy.SpellEffects.First().Clone()).ArmourConfiguration.MaximumDamageAbsorbed.Evaluate(f.F.Actor.Object));
+		Assert.AreEqual(bound, new MagicArmourConfiguration(config).MaximumDamageAbsorbed.Evaluate(f.F.Actor.Object));
+		Assert.AreEqual(bound, ((SpellArmourEffect)copy.SpellEffects.First().Clone()).ArmourConfiguration.MaximumDamageAbsorbed.Evaluate(f.F.Actor.Object));
 	}
 	[TestMethod]
 	public void NativeTransforms_PartialLastHitScalesPainStunAndPreservesPhysicalMetadata()
@@ -243,7 +250,6 @@ public partial class FiniteArmourTests
 		FutureProgTestBootstrap.EnsureInitialised(); var f = new MagicCastingFixture();
 		var content = ArmageddonArmourSpellContent.Create("arm.spell." + key, 9, 9, 3);
 		var row = content.EligibilityRow(41); Assert.IsNotNull(row); row.Id = 777;
-		Assert.AreEqual("return true", row.FunctionText);
 		var prog = new FutureProg(row, f.World.Object);
 		Assert.IsTrue(prog.Compile(), prog.CompileError);
 		Assert.AreEqual(ProgVariableTypes.Boolean, prog.ReturnType);

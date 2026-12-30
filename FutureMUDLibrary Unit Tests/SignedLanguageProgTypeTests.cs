@@ -1,7 +1,6 @@
 #nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using MudSharp.Communication.Language;
 using MudSharp.FutureProg;
 
 namespace FutureMUDLibrary_Unit_Tests.FutureProg;
@@ -30,7 +29,5 @@ public class SignedLanguageProgTypeTests
 		Assert.IsTrue(ProgVariableTypes.CollectionItem.HasFlag(ProgVariableTypes.SignedVariety));
 		Assert.AreEqual(ProgTypeKind.SignedLanguage, ProgVariableTypes.SignedLanguage.ExactKind);
 		Assert.AreEqual(ProgTypeKind.SignedVariety, ProgVariableTypes.SignedVariety.ExactKind);
-		Assert.IsTrue(typeof(IProgVariable).IsAssignableFrom(typeof(ISignedLanguage)));
-		Assert.IsTrue(typeof(IProgVariable).IsAssignableFrom(typeof(ISignedLanguageVariety)));
 	}
 }

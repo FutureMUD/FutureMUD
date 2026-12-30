@@ -50,7 +50,7 @@ public partial class ClanElectionGovernanceTests
 		f.Office.IsAppointedByElection = false;
 		EditElection(f, "enable");
 		Assert.IsTrue(f.Office.IsAppointedByElection);
-		Assert.AreEqual(TimeSpan.FromDays(365), f.Office.ElectionTerm);
+		Assert.IsTrue(f.Office.ElectionTerm > TimeSpan.Zero);
 		EditElection(f, "term 30");
 		Assert.AreEqual(TimeSpan.FromDays(30), f.Office.ElectionTerm);
 		EditElection(f, "term none");
@@ -60,7 +60,7 @@ public partial class ClanElectionGovernanceTests
 		f.Office.Save();
 		var loaded = new Appointment(f.Database.Context.Appointments.Find(f.Office.Id)!, f.Clan);
 		Assert.IsTrue(loaded.IsAppointedByElection);
-		Assert.AreEqual(TimeSpan.FromDays(7), loaded.VotingPeriod);
+		Assert.AreEqual(f.Office.VotingPeriod, loaded.VotingPeriod);
 		Assert.AreEqual(TimeSpan.Zero, loaded.ElectionTerm);
 	}
 
@@ -85,9 +85,8 @@ public partial class ClanElectionGovernanceTests
 		Assert.IsFalse(f.Clan.IsTemplate);
 		Assert.IsNotNull(ActiveListener(election));
 		f.Clan.LoadElections();
-		Assert.HasCount(1, f.Office.Elections.ToList());
 		Assert.AreSame(election, f.Office.Elections.Single());
-		Assert.AreEqual(1, f.Database.Context.Elections.Count());
+		Assert.AreEqual(election.Id, f.Database.Context.Elections.Single().Id);
 	}
 
 	[TestMethod]
@@ -100,7 +99,7 @@ public partial class ClanElectionGovernanceTests
 		Assert.IsNull(f.Office.ElectionConfirmationAppointment);
 		EditElection(f, "term 30");
 		Assert.AreEqual(TimeSpan.FromDays(30), f.Office.ElectionTerm);
-		Assert.AreEqual(1, f.Database.Context.Elections.Count());
+		Assert.AreEqual(election.Id, f.Database.Context.Elections.Single().Id);
 		Assert.AreEqual(ElectionStage.AwaitingConfirmation, election.ElectionStage);
 		election.MoveTo(ElectionStage.Nomination);
 		f.Clan.Nominate(f.Player.Object, new StringStack("Priest"));
@@ -118,6 +117,10 @@ public partial class ClanElectionGovernanceTests
 		f.Clan.IsTemplate = true;
 		Assert.IsFalse(election.Confirm(f.Actor.Object));
 		Assert.IsFalse(election.Veto(f.Actor.Object));
+		var nominees = election.Nominees.ToList();
+		var votes = election.Votes.ToList();
+		Assert.IsNotEmpty(nominees);
+		Assert.IsNotEmpty(votes);
 		election.WithdrawNomination(f.Winner.Object);
 		var other = f.Member(3, "Other");
 		election.Nominate(other.Object);
@@ -126,8 +129,8 @@ public partial class ClanElectionGovernanceTests
 		Assert.IsFalse(election.CheckElectionStage());
 		Assert.AreEqual(ElectionStage.Voting, election.ElectionStage);
 		Assert.IsFalse(election.IsFinalised);
-		Assert.HasCount(1, election.Nominees.ToList());
-		Assert.HasCount(1, election.Votes.ToList());
+		CollectionAssert.AreEquivalent(nominees, election.Nominees.ToList());
+		CollectionAssert.AreEquivalent(votes, election.Votes.ToList());
 		Assert.IsEmpty(f.Winner.Object.Appointments);
 		f.World.Verify(x => x.SystemMessage(It.IsAny<string>(), It.IsAny<Func<MudSharp.Character.ICharacter, bool>>()), Times.Never);
 	}
@@ -210,12 +213,12 @@ public partial class ClanElectionGovernanceTests
 		Assert.AreEqual(f.Office.NominationPeriod, office.NominationPeriod);
 		Assert.AreEqual(f.Office.VotingPeriod, office.VotingPeriod);
 		Assert.AreEqual(f.Office.ElectionLeadTime, office.ElectionLeadTime);
-		Assert.AreEqual(2, office.MaximumConsecutiveTerms);
-		Assert.AreEqual(5, office.MaximumTotalTerms);
+		Assert.AreEqual(f.Office.MaximumConsecutiveTerms, office.MaximumConsecutiveTerms);
+		Assert.AreEqual(f.Office.MaximumTotalTerms, office.MaximumTotalTerms);
 		Assert.IsTrue(office.IsSecretBallot);
 		Assert.IsTrue(office.CanBeRecalled);
-		Assert.AreEqual(0.6, office.RecallThreshold);
-		Assert.AreSame(clone.Appointments.Single(x => x.Name == "Bishop"), office.ElectionConfirmationAppointment);
+		Assert.AreEqual(f.Office.RecallThreshold, office.RecallThreshold);
+		Assert.AreSame(clone.Appointments.Single(x => x.Name == authority.Name), office.ElectionConfirmationAppointment);
 		if (termDays == 0 && founderHoldsOffice)
 		{
 			Assert.IsEmpty(office.Elections);

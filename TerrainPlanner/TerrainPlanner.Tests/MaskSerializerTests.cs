@@ -64,7 +64,8 @@ public class MaskSerializerTests
 		var map = new PlannerMap(1, 1);
 		map.PaintTerrain([new(0, 0)], 5);
 
-		Assert.AreEqual(3, index.ById.Count);
+		Assert.AreEqual(firstRoad, index.ById[firstRoad.Id]);
+		Assert.AreEqual(secondRoad, index.ById[secondRoad.Id]);
 		MaskSerializer.ImportFeatureMask(map, "10|11", index.ById);
 		Assert.AreEqual("10|11", MaskSerializer.ExportFeatureMask(map));
 	}

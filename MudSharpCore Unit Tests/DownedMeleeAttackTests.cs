@@ -12,8 +12,8 @@ public class DownedMeleeAttackTests
 	public void ResolveExpression_BlankConfigurationUsesStaggeringFallback()
 	{
 		Assert.AreEqual(
-			"(2*str:1)+(damage/6)+(stun/12)",
-			DownedMeleeAttack.ResolveExpression(string.Empty, "(2*str:1)+(damage/6)+(stun/12)"));
+			"damage + stun",
+			DownedMeleeAttack.ResolveExpression(string.Empty, "damage + stun"));
 	}
 
 	[TestMethod]

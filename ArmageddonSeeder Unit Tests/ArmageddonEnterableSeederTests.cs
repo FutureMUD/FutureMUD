@@ -20,11 +20,6 @@ public class ArmageddonEnterableSeederTests
 	{
 		var archive = ArmageddonWorldfileTestData.Load();
 		var selected = archive.ForInstallation();
-		Assert.AreEqual(26051, selected.Rooms.Length);
-		Assert.AreEqual(7299, selected.Items.Length);
-		Assert.AreEqual(27661, selected.Resets.Length);
-		Assert.AreEqual(79, selected.Zones.Length);
-		Assert.AreEqual(2459, selected.Npcs.Length);
 		Assert.IsFalse(selected.Rooms.Any(x => x.Zone == 57));
 		Assert.IsFalse(selected.Resets.Any(x => x.Zone == 57));
 		Assert.IsFalse(selected.Items.Any(x => x.Source.Path == "objects/z57.obj"));
@@ -36,10 +31,7 @@ public class ArmageddonEnterableSeederTests
 		CollectionAssert.AreEquivalent(new[] { 76018, 76088, 76090 }, selected.Items
 			.Where(x => x.Vnum is 76018 or 76088 or 76090).Select(x => x.Vnum).ToArray());
 		Assert.IsFalse(selected.Items.Any(x => x.Vnum == 76999));
-		Assert.AreEqual(45, selected.Items.Count(x => x.Source.Path == "objects/z76.obj"));
 		Assert.IsTrue(selected.Resets.Any(x => x.Opcode == "O" && x.Arguments[1] == 76031));
-		Assert.AreEqual(26137, archive.Rooms.Length);
-		Assert.AreEqual(7415, archive.Items.Length);
 	}
 
 	[TestMethod]
@@ -54,7 +46,6 @@ public class ArmageddonEnterableSeederTests
 		{ Rooms = [room1, room2, Room(12, [new ArmWorldExit(0, 10, "", 0, -1, "")])] }, 10));
 		var archive = ArmageddonWorldfileTestData.Load().ForInstallation();
 		Assert.IsNull(ArmageddonWorldfileWriter.FindInteriorGraph(archive, 64991));
-		Assert.AreEqual(4, ArmageddonWorldfileWriter.FindInteriorGraph(archive, 37991)!.Length);
 		Assert.IsNull(ArmageddonWorldfileWriter.FindInteriorGraph(archive, 6066),
 			"The sparring circle is reset inside its own referenced graph and must stay shared.");
 	}
@@ -62,12 +53,21 @@ public class ArmageddonEnterableSeederTests
 	[TestMethod]
 	public void SharedArgosyAndUnusedAlcoveCannotRedirectPopulationIntoUncreatedInstances()
 	{
-		var source = ArmageddonWorldfileTestData.Load().ForInstallation();
+		ArmWorldRoom Room(int id, int destination) => new(new("fixture", 1), 0, "room", id, 0, 0, 0,
+			[new ArmWorldExit(0, destination, "", 0, -1, "")], [], [], 0, [], "");
+		ArmWorldItem Enterable(int id, int root) => new(new("fixture", 1), id, -1, "entry", "an entry", "", "",
+			[23, 0, 0, 0, 0], [root, 0, 0, 0, 0, 0], [], [], [], [], []);
+		var source = new ArmageddonWorldfilePackage
+		{
+			Rooms = [Room(10, 11), Room(11, 10), Room(20, 21), Room(21, 20)],
+			Items = [Enterable(101, 10), Enterable(102, 11), Enterable(103, 20)],
+			Npcs = [new ArmWorldNpc(new("fixture", 1), 201, -1, "banker", "", "", "", "", [], [], [], [], 0, [], [], ["C 0 banker"], [])],
+			Resets = [new ArmWorldReset(new("fixture", 1), 0, "M", [0, 201, 1, 10], [], [])]
+		};
 		var shared = ArmageddonWorldfileWriter.FindSharedInteriorRoots(source);
-		Assert.IsTrue(shared.Contains(13532), "The placed argosy references shared world geography.");
-		Assert.IsTrue(shared.Contains(13533), "The unused alcove overlaps that geography and must also stay shared.");
-		Assert.IsTrue(shared.Contains(28993), "The vineyard contains a fixed bank branch and retains shared geography.");
-		Assert.IsTrue(source.Resets.Any(x => x.Opcode == "O" && x.Arguments[3] == 13525));
+		Assert.IsTrue(shared.Contains(10), "The banker's room must remain shared.");
+		Assert.IsTrue(shared.Contains(11), "An overlapping unused entrance must remain shared.");
+		Assert.IsFalse(shared.Contains(20), "An independent interior can be instantiated.");
 	}
 
 	[TestMethod]

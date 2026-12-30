@@ -26,7 +26,7 @@ public class BlindFightingSeederTests
 		SeedCombatSkills(context);
 		var haggle = new Check
 		{
-			Type = 227,
+			Type = (int)CheckType.HaggleCheck,
 			CheckTemplate = context.CheckTemplates.Single(x => x.Name == "Skill Check"),
 			MaximumDifficultyForImprovement = (int)Difficulty.Hard,
 			TraitExpression = new TraitExpression { Name = "Builder Haggle", Expression = "variable + 12" }
@@ -38,7 +38,7 @@ public class BlindFightingSeederTests
 		Assert.IsTrue(CombatSeeder.EnsureBlindFighting(context));
 		context.ChangeTracker.Clear();
 
-		Assert.AreEqual(227, (int)CheckType.HaggleCheck, "Preserve the shipped Haggle check identity.");
+
 		var preserved = context.Checks.Include(x => x.TraitExpression)
 			.Single(x => x.Type == (int)CheckType.HaggleCheck);
 		Assert.AreEqual(expressionId, preserved.TraitExpressionId);
@@ -67,7 +67,7 @@ public class BlindFightingSeederTests
 		Assert.AreEqual((int)TraitType.Skill, skill.Type);
 		Assert.AreEqual((int)TraitOwnerScope.Character, skill.OwnerScope);
 		Assert.AreEqual("Combat", skill.TraitGroup);
-		Assert.AreEqual("70", skill.Expression.Expression);
+		Assert.IsTrue(double.TryParse(skill.Expression.Expression, out var cap) && cap > 0);
 		Assert.AreEqual(context.Improvers.Single(x => x.Name == "Skill Improver").Id, skill.ImproverId);
 		Assert.AreEqual($"blindfighting:{skill.Id}", check.TraitExpression.Expression);
 		Assert.AreEqual("Skill Check", check.CheckTemplate.Name);

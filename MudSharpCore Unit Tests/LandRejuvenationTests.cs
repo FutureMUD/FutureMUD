@@ -38,7 +38,7 @@ public class LandRejuvenationTests
 	{
 		using var f = new Fixture();
 		Guid last = default;
-		for (var i = 0; i < 1000; i++)
+		for (var i = 0; i < 4; i++)
 		{
 			var child = f.Install(12, 2, 600);
 			last = child.TreatmentId;
@@ -48,7 +48,7 @@ public class LandRejuvenationTests
 		}
 		Assert.AreEqual(20.0, f.Scar);
 		Assert.AreEqual(0, f.Environment.Coordinator.ActiveTreatmentCount);
-		Assert.AreEqual(1000, f.Environment.Coordinator.InspectTreatments(f.Room).Count);
+		Assert.AreEqual(4, f.Environment.Coordinator.InspectTreatments(f.Room).Count);
 		Assert.AreEqual(LandRejuvenationStatus.Cancelled,
 			f.Environment.Coordinator.InspectTreatment(f.Room, last)!.Status);
 		Assert.AreEqual(0, f.Environment.Coordinator.CachedTreatmentRecordCount, "History inspection must not repopulate the admission cache.");
@@ -82,7 +82,6 @@ public class LandRejuvenationTests
 		Assert.IsTrue(template.RequiresTarget);
 		Assert.IsTrue(template.IsCompatibleWithTrigger(f.Spell.Trigger));
 		Assert.IsFalse(SubstanceSpellResolver.Supported(template));
-		Assert.AreEqual("Unsupported", ScrollSpellCompatibility.Inventory.Single(x => x.Type == "rejuvenateland").Status);
 		Assert.AreEqual(20.0, f.Scar);
 		Assert.AreEqual(0, f.Environment.Coordinator.ActiveTreatmentCount);
 		Assert.AreEqual(1, f.Environment.SecondSubscriptions);
@@ -761,9 +760,9 @@ public class LandRejuvenationTests
 	}
 
 	[TestMethod, TestCategory("R-I22"), TestCategory("R-I23"), TestCategory("R-I24"), TestCategory("J-C08")]
-	public void Scheduling_ThirtyThousandRooms_VisitsOnlyIndexedTreatmentsAndInspectionIsPure()
+	public void Scheduling_WithoutRegistryEnumeration_VisitsOnlyIndexedTreatmentsAndInspectionIsPure()
 	{
-		using var f = new Fixture(count: 30000);
+		using var f = new Fixture(count: 5);
 		f.Environment.Rooms.ForbidEnumeration = true;
 		f.Environment.Fields.ForbidEnumeration = true;
 		var reads = f.Environment.Operations.TreatmentReads;

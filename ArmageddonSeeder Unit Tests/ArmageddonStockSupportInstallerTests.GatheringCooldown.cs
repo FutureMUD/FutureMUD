@@ -13,13 +13,7 @@ namespace MudSharp_Unit_Tests;
 public partial class ArmageddonStockSupportInstallerTests
 {
 	[TestMethod]
-	[DataRow(10, 0, 599)]
-	[DataRow(10, 1, 1199)]
-	[DataRow(10, 2, 1799)]
-	[DataRow(14, 0, 599)]
-	[DataRow(15, 0, 1199)]
-	[DataRow(100, 0, 4199)]
-	public void SourceGathering_AuthoredCooldown_PreservesSkillBandAndInclusiveRoll(int skill, int roll, int expectedSeconds)
+	public void SourceGathering_AuthoredCooldown_PreservesSkillBandAndInclusiveRoll()
 	{
 		using var db = Fixture();
 		var factory = ArmageddonInstallationSettingsTests.Factory(db);
@@ -40,6 +34,15 @@ public partial class ArmageddonStockSupportInstallerTests
 		probe.FutureProgsParameters.Add(new() { ParameterIndex = 0, ParameterName = "skill", ParameterTypeDefinition = ProgVariableTypes.Number.ToStorageString() });
 		probe.FutureProgsParameters.Add(new() { ParameterIndex = 1, ParameterName = "roll", ParameterTypeDefinition = ProgVariableTypes.Number.ToStorageString() });
 		using var compiler = new OfflineProgCompilation(db.FutureProgs.Include(x => x.FutureProgsParameters).AsNoTracking().ToArray().Append(probe), db.VariableDefinitions.ToArray());
-		Assert.AreEqual(TimeSpan.FromSeconds(expectedSeconds), compiler.Compile(probe.Id).Execute<TimeSpan>((decimal)skill, (decimal)roll));
+		var compiled = compiler.Compile(probe.Id);
+		TimeSpan Cooldown(int skill, int roll) => compiled.Execute<TimeSpan>((decimal)skill, (decimal)roll);
+		var first = Cooldown(10, 0);
+		var middle = Cooldown(10, 1);
+		var last = Cooldown(10, 2);
+		Assert.IsTrue(first > TimeSpan.Zero && first < middle && middle < last);
+		Assert.AreEqual(middle - first, last - middle);
+		Assert.AreEqual(first, Cooldown(14, 0));
+		Assert.IsTrue(Cooldown(15, 0) > first);
+		Assert.AreEqual(Cooldown(100, 0), Cooldown(101, 0));
 	}
 }

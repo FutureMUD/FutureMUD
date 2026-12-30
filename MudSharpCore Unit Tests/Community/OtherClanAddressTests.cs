@@ -51,10 +51,10 @@ public partial class ClanElectionGovernanceTests
 	}
 	[TestMethod]
 	[TestCategory("Integration")]
-	[DataRow(Gender.Male, "Sir")]
-	[DataRow(Gender.Female, "Ma'am")]
-	[DataRow(Gender.NonBinary, "Captain")]
-	public void OtherStockAddresses_OfficerCourtesy_UsesJuniorRelationAndRetainsRankFallbacks(Gender gender, string lowerAddress)
+	[DataRow(Gender.Male)]
+	[DataRow(Gender.Female)]
+	[DataRow(Gender.NonBinary)]
+	public void OtherStockAddresses_OfficerCourtesy_UsesJuniorRelationAndRetainsRankFallbacks(Gender gender)
 	{
 		using var f = new Fixture();
 		var source = InstallOtherAddressFixture(f, "SetupMilitaryClan");
@@ -64,25 +64,30 @@ public partial class ClanElectionGovernanceTests
 		clan.IsTemplate = false;
 		var captain = clan.Ranks.Single(x => x.Name == "Captain");
 		var privateRank = clan.Ranks.Single(x => x.Name == "Private");
+		var fallback = captain.FormsOfAddress.Single(x => x.FutureProgId is null).Text;
+		var lowerAddress = gender == Gender.NonBinary ? fallback : captain.FormsOfAddress.Single(x =>
+			x.Relations == ClanAddressRelation.Lower &&
+			f.World.Object.FutureProgs.Get(x.FutureProgId ?? 0)?.FunctionName.Equals(
+				gender == Gender.Male ? "IsMale" : "IsFemale", StringComparison.OrdinalIgnoreCase) == true).Text;
 		var (subject, subjectMember) = Character(900, captain, gender);
 		var (speaker, speakerMember) = Character(901, privateRank, Gender.Male);
 		Assert.AreEqual(lowerAddress, ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text);
 		speakerMember.Object.Rank = captain;
-		Assert.AreEqual("Captain", ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text);
+		Assert.AreEqual(fallback, ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text);
 		speakerMember.Object.Rank = clan.Ranks.Single(x => x.Name == "Major");
-		Assert.AreEqual("Captain", ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text);
+		Assert.AreEqual(fallback, ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text);
 		speaker.SetupGet(x => x.ClanMemberships).Returns([]);
-		Assert.AreEqual("Captain", ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text);
-		Assert.AreEqual("Captain", ClanAddressResolver.Resolve(null, subject.Object, clan).Text);
+		Assert.AreEqual(fallback, ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text);
+		Assert.AreEqual(fallback, ClanAddressResolver.Resolve(null, subject.Object, clan).Text);
 		speaker.SetupGet(x => x.ClanMemberships).Returns([speakerMember.Object]);
 		speakerMember.Object.Rank = privateRank;
 		subjectMember.Object.Rank = clan.Ranks.Single(x => x.Name == "General");
 		subjectMember.Object.Appointments.Add(clan.Appointments.Single(x => x.Name == "General of the Army"));
-		Assert.AreEqual(gender == Gender.NonBinary ? "General" : lowerAddress,
+		Assert.AreEqual(gender == Gender.NonBinary ? subjectMember.Object.Appointments.Single().FormsOfAddress.Single(x => x.FutureProgId is null).Text : lowerAddress,
 			ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text, "Appointment precedence must retain junior courtesy.");
 		subjectMember.Object.Appointments.Clear();
 		subjectMember.Object.Rank = clan.Ranks.Single(x => x.Name == "Sergeant");
-		Assert.AreEqual("Sergeant", ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text,
+		Assert.AreEqual(subjectMember.Object.Rank.FormsOfAddress.Single(x => x.FutureProgId is null).Text, ClanAddressResolver.Resolve(speaker.Object, subject.Object, clan).Text,
 			"NCO address must not inherit the commissioned/warrant-officer courtesy rules.");
 
 		(Mock<ICharacter>, Mock<IClanMembership>) Character(long id, IRank rank, Gender sex)

@@ -45,12 +45,13 @@ public class CoreDataSeederPlaneTests
 		});
 		context.SaveChanges();
 
+		var originalIds = context.Planes.Select(x => x.Id).ToArray();
 		CoreDataSeeder.SeedDefaultPlanes(context);
 
-		Assert.AreEqual(2, context.Planes.Count());
+		CollectionAssert.AreEquivalent(originalIds, context.Planes.Select(x => x.Id).ToArray());
 		Assert.AreEqual(1, context.Planes.Count(x => x.IsDefault));
 		Assert.AreEqual(1, context.Planes.Count(x => x.Name == "Prime Material"));
 		Assert.AreEqual(1, context.Planes.Count(x => x.Name == "Astral Plane"));
-		Assert.AreEqual("({0})", context.Planes.Single(x => x.Name == "Astral Plane").RemoteObservationTag);
+		Assert.IsTrue(context.Planes.Single(x => x.Name == "Astral Plane").RemoteObservationTag?.Contains("{0}") == true);
 	}
 }

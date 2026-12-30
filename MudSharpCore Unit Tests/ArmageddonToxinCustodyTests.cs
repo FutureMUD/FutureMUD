@@ -43,7 +43,8 @@ public class ArmageddonToxinCustodyTests
 			var copy = spell.CastingCopy(fixture.Actor.Object, fixture.Traits[0], grade,
 				SpellPower.ExtremelyStrong, Difficulty.Normal);
 			var poison = (PoisonEffect)copy.SpellEffects.Single();
-			Assert.AreEqual(0.001 * grade, poison.GramsExpression.Evaluate(fixture.Actor.Object), 1e-12);
+			Assert.IsTrue(poison.GramsExpression.Evaluate(fixture.Actor.Object) > 0);
+			Assert.AreEqual(MagicCastingFixture.GradeValue(ArmageddonToxinSpellContent.GramsFormula, grade), poison.GramsExpression.Evaluate(fixture.Actor.Object), 1e-12);
 			Assert.AreEqual(ArmageddonToxinSpellContent.GramsFormula, poison.GramsFormulaText);
 			Assert.AreEqual(ArmageddonToxinSpellContent.GramsFormula, (string?)poison.SaveToXml().Element("Formula"));
 		}

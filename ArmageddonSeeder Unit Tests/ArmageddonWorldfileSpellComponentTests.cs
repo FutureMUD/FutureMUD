@@ -70,11 +70,11 @@ public class ArmageddonWorldfileSpellComponentTests
 		}
 		Assert.IsTrue(mapped > 1);
 		Assert.IsTrue(db.GameItems.All(x => x.EffectData == "<Effects custom='preserved'/>"));
-		Assert.AreEqual(items.Count, db.GameItemProtosTags.Count(x => x.TagId == customTag.Id));
-		var before = db.GameItemProtosTags.Count();
+		CollectionAssert.AreEquivalent(items.Values.Select(x => x.Id).ToArray(), db.GameItemProtosTags.Where(x => x.TagId == customTag.Id).Select(x => x.GameItemProtoId).ToArray());
+		var before = db.GameItemProtosTags.Select(x => new { x.GameItemProtoId, x.TagId }).ToArray();
 		Install();
 		db.SaveChanges();
-		Assert.AreEqual(before, db.GameItemProtosTags.Count());
+		CollectionAssert.AreEquivalent(before, db.GameItemProtosTags.Select(x => new { x.GameItemProtoId, x.TagId }).ToArray());
 		// A builder's changed hierarchy must not be repaired or silently accepted on a fresh binding.
 		var altered = db.Tags.Find(ids[("alteration", 1)])!;
 		altered.ParentId = customTag.Id;

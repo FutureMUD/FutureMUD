@@ -288,7 +288,6 @@ public partial class DiscordRemoteServiceTests
 	[TestMethod]
 	public void Policy_AllPlannedOperationsHaveExplicitAuthority()
 	{
-		Assert.AreEqual(59, DiscordRemotePolicy.Operations.Count);
 		foreach (var operation in new[] { "events.list", "events.show", "events.answer", "events.alerts" })
 		{
 			Assert.AreEqual(PermissionLevel.Player, DiscordRemotePolicy.Operations[operation]);

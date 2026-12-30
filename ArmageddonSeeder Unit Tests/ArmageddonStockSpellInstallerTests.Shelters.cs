@@ -23,6 +23,7 @@ public partial class ArmageddonStockSpellInstallerTests
 		var rooms = db.Rooms.Count();
 		var installed = ArmageddonStockSpellInstaller.Install(ArmageddonInstallationSettingsTests.Factory(db));
 		Assert.AreEqual(ArmageddonInstallStatus.Completed, installed.Status, string.Join("\n", installed.Messages));
+		var aliasRoom = db.Rooms.Single(x => !x.Temporary).Id;
 		foreach (var shelter in ArmageddonShelterSpellContent.Contributions)
 		{
 			var spell = db.MagicSpells.Single(x => x.Id == installed.Identities[shelter.Key]);
@@ -30,7 +31,7 @@ public partial class ArmageddonStockSpellInstallerTests
 			Assert.AreEqual(db.SeederManagedRecords.Single(x => x.StableKey == shelter.TemplateKey).LogicalId,
 				(long)effect.Element("AutobuilderTemplate")!);
 			Assert.IsTrue(db.AutobuilderRoomTemplates.Any(x => x.Id == (long)effect.Element("AutobuilderTemplate")!));
-			Assert.AreEqual(73L, (long)effect.Element("FallbackRoom")!, "Use the fixture-selected safe fallback, not Room 1.");
+			Assert.AreEqual(aliasRoom, (long)effect.Element("FallbackRoom")!, "Use the fixture-selected safe fallback.");
 			if (shelter.Kind == SpellShelterKind.SeveringRefuge)
 			{
 				var ward = SpellShelterWardConfiguration.Load(effect.Element("Ward")!);
@@ -41,7 +42,7 @@ public partial class ArmageddonStockSpellInstallerTests
 		var aliasRecord = db.SeederManagedRecords.Single(x => x.StableKey == ArmageddonStockSpellInstaller.FallbackBindingKey);
 		Assert.AreEqual(ArmageddonCatalogueLinks.AliasType, aliasRecord.EntityType); Assert.IsNull(aliasRecord.LogicalId);
 		var alias = JsonSerializer.Deserialize<ArmageddonCatalogueAlias>(aliasRecord.SeedBaseline!)!;
-		Assert.AreEqual(nameof(Room), alias.NativeType); Assert.AreEqual(73L, alias.NativeId);
+		Assert.AreEqual(nameof(Room), alias.NativeType); Assert.AreEqual(aliasRoom, alias.NativeId);
 	}
 
 	[TestMethod]

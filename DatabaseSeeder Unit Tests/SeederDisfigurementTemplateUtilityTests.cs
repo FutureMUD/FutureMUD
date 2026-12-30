@@ -381,11 +381,9 @@ public class SeederDisfigurementTemplateUtilityTests
 		var templates = context.DisfigurementTemplates
 			.OrderBy(x => x.Name)
 			.ToList();
-		Assert.AreEqual(2, templates.Count);
-		CollectionAssert.AreEquivalent(
-			new long[] { 1L, 2L },
-			templates.Select(x => x.Id).ToArray(),
-			"New disfigurement templates should receive unique ids even before the context is saved.");
+		Assert.AreEqual(definitions.Length, templates.Count);
+		Assert.IsTrue(templates.All(x => x.Id > 0));
+		Assert.AreEqual(templates.Count, templates.Select(x => x.Id).Distinct().Count());
 	}
 
     private static BodyProto SeedMinimalBodyContext(FuturemudDatabaseContext context)

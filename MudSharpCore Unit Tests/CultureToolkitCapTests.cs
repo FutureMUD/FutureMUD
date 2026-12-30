@@ -35,11 +35,11 @@ public class CultureToolkitCapTests
 		context.SaveChanges();
 		var catalogue = new CultureToolkitCatalogue();
 		var pack = catalogue.Compose("earlymodern");
-		pack = pack with { Languages = pack.Languages.Where(x => CultureToolkitCatalogue.Text(x, "key") == "english.earlymodern").ToArray() };
+		pack = pack with { Languages = [pack.Languages.Single(x => CultureToolkitCatalogue.Text(x, "key") == "english.earlymodern")] };
 		var prerequisites = new CultureLanguagePrerequisites(intelligence, decorator, improver, difficulty, alwaysTrue, alwaysFalse);
 		var result = CultureToolkitLanguageSeeder.Upsert(context, catalogue, pack, new Dictionary<string, FuturemudDatabaseContext>(),
 			new Dictionary<string, MudSharp.Models.Language>(), prerequisites, []);
-		var model = result.Traits["english.earlymodern"];
+		var model = result.Traits[CultureToolkitCatalogue.Text(pack.Languages.Single(), "key")];
 		var capModel = context.TraitExpressions.Find(model.ExpressionId)!;
 		var world = new Mock<IFuturemud>();
 		var traits = new All<ITraitDefinition>();
@@ -53,11 +53,14 @@ public class CultureToolkitCapTests
 		var owner = new Mock<IHaveTraits>();
 		owner.Setup(x => x.TraitValue(runtimeIntelligence.Object, TraitBonusContext.None)).Returns(12);
 		var definition = new SkillDefinition(model, world.Object) { Cap = new TraitExpression(capModel, world.Object) };
-		Assert.AreEqual(200.0, new Skill(definition, 200, owner.Object).Value);
-		Assert.AreEqual(200.0, new Skill(definition, 224, owner.Object).Value);
+		var ordinary = definition.Cap.Evaluate(owner.Object);
+		Assert.IsTrue(ordinary > 0);
+		Assert.AreEqual(ordinary, new Skill(definition, ordinary + 1, owner.Object).Value);
 		owner.Setup(x => x.TraitValue(runtimeIntelligence.Object, TraitBonusContext.None)).Returns(30);
-		Assert.AreEqual(224.0, new Skill(definition, 224, owner.Object).Value);
-		Assert.AreEqual(250.0, new Skill(definition, 250, owner.Object).Value);
+		var raised = definition.Cap.Evaluate(owner.Object);
+		Assert.IsTrue(raised > ordinary);
+		Assert.AreEqual(ordinary + 1, new Skill(definition, ordinary + 1, owner.Object).Value);
+		Assert.AreEqual(raised, new Skill(definition, raised + 1, owner.Object).Value);
 		capModel.Expression = "175";
 		context.SaveChanges();
 		var conflicts = new List<string>();

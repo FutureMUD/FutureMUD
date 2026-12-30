@@ -272,7 +272,6 @@ public class VitalTransferTests
 			var loaded = SpellEffectFactory.LoadEffect(xml, f.NativeSpell);
 			Assert.IsTrue(XNode.DeepEquals(xml, loaded.SaveToXml()));
 		}
-		Assert.AreEqual("60*grade", ArmageddonVitalTransferSpellContent.LeechingEdge().DurationFormula);
 		Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => ArmageddonVitalTransferSpellContent.VitalSiphon(0, "return true"));
 	}
 

@@ -23,12 +23,14 @@ public partial class ArmageddonDirectAlcoholRemovalTests
 		var (f, needs) = Fixture(0.1);
 		var spell = LoadPaidContent(f);
 		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], grade, SpellPower.ExtremelyStrong, Difficulty.Normal);
-		Assert.AreEqual(-0.01 * grade, ((NeedDeltaEffect)copy.SpellEffects.Single()).DrunkDelta, 1e-12);
+		var delta = ((NeedDeltaEffect)copy.SpellEffects.Single()).DrunkDelta;
+		Assert.IsTrue(delta < 0);
 		Assert.IsTrue(((NeedDeltaEffect)copy.SpellEffects.Single().Clone()).DirectAlcoholRemoval);
+		var expectedBalance = f.QuotedBalance(f.Intent(grade, false));
 		var result = f.Service.Cast(f.Intent(grade, false));
 		Assert.AreEqual(MagicCastingStatus.Succeeded, result.Status, result.Message);
-		Assert.AreEqual(Math.Max(0, 0.1 - 0.01 * grade), needs.AlcoholLitres, 1e-12);
-		Assert.AreEqual(grade == 1 ? 93.0 : 50.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(Math.Max(0, 0.1 + delta), needs.AlcoholLitres, 1e-12);
+		Assert.AreEqual(expectedBalance, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(1, f.Rolls);
 	}
 
@@ -42,8 +44,9 @@ public partial class ArmageddonDirectAlcoholRemovalTests
 		row.Definition = definition.ToString();
 		var spell = new MagicSpell(row, f.World.Object); f.Spells[0] = spell;
 		Assert.IsTrue(spell.GradeConfigurationErrors().Any(x => x.Contains("needdelta")));
+		var initialBalance = f.Balances[f.Resources[1]];
 		Assert.AreEqual(MagicCastingStatus.Refused, f.Service.Cast(f.Intent(7, false)).Status);
-		Assert.AreEqual(100.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(initialBalance, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(0, f.Rolls);
 		Assert.AreEqual(0, f.Store.Operations.Count);
 	}
@@ -58,10 +61,11 @@ public partial class ArmageddonDirectAlcoholRemovalTests
 		var definition = XElement.Parse(row.Definition);
 		definition.Element("ControlledPower")!.Element("ScalarBindings")!.Element("Binding")!.Value = formula;
 		row.Definition = definition.ToString(); f.Spells[0] = new MagicSpell(row, f.World.Object);
+		var initialBalance = f.Balances[f.Resources[1]];
 		var result = f.Service.Cast(f.Intent(7, false));
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status, result.Message);
 		Assert.AreEqual(0.1, needs.AlcoholLitres, 1e-12);
-		Assert.AreEqual(100.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(initialBalance, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(0, f.Rolls); Assert.AreEqual(0, f.Store.Operations.Count);
 	}
 
@@ -69,7 +73,10 @@ public partial class ArmageddonDirectAlcoholRemovalTests
 	public void ClearHead_PaidNativeSetterBodyCallbackQuarantinesWithoutRefundOrReplay()
 	{
 		var (f, needs) = Fixture(0.1);
-		LoadPaidContent(f);
+		var spell = LoadPaidContent(f);
+		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], 7, SpellPower.ExtremelyStrong, Difficulty.Normal);
+		var remaining = Math.Max(0, 0.1 + ((NeedDeltaEffect)copy.SpellEffects.Single()).DrunkDelta);
+		Assert.IsTrue(remaining < 0.1);
 		var replacement = new Mock<IBody>();
 		replacement.SetupGet(x => x.Id).Returns(999);
 		replacement.SetupGet(x => x.CurrentBloodVolumeLitres).Returns(5);
@@ -80,17 +87,18 @@ public partial class ArmageddonDirectAlcoholRemovalTests
 			if (needs.AlcoholLitres < 0.1) f.Actor.Object.OutputHandler.Send("native status callback");
 			return 5.0;
 		});
+		var expectedBalance = f.QuotedBalance(f.Intent(7, false));
 		var result = f.Service.Cast(f.Intent(7, false));
 		Assert.AreEqual(MagicCastingStatus.NeedsReview, result.Status, result.Message);
-		Assert.AreEqual(0.03, needs.AlcoholLitres, 1e-12);
-		Assert.AreEqual(50.0, f.Balances[f.Resources[1]], "A paid write is retained when its post-write ownership check is uncertain.");
+		Assert.AreEqual(remaining, needs.AlcoholLitres, 1e-12);
+		Assert.AreEqual(expectedBalance, f.Balances[f.Resources[1]], "A paid write is retained when its post-write ownership check is uncertain.");
 		Assert.IsTrue(f.Store.Operations.Values.Any(x => x.Stage == "NeedsReview"));
 		Assert.IsTrue(f.Actor.Object.Changed);
 		Assert.IsTrue(f.Body.Object.Changed);
 		Assert.IsFalse(replacement.Object.Changed);
 		Assert.AreEqual(MagicCastingStatus.Refused, f.Service.Cast(f.Intent(7, false)).Status);
-		Assert.AreEqual(0.03, needs.AlcoholLitres, 1e-12);
-		Assert.AreEqual(50.0, f.Balances[f.Resources[1]]);
+		Assert.AreEqual(remaining, needs.AlcoholLitres, 1e-12);
+		Assert.AreEqual(expectedBalance, f.Balances[f.Resources[1]]);
 		Assert.AreEqual(1, f.Rolls);
 	}
 

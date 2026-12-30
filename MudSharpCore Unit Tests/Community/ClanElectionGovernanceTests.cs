@@ -130,11 +130,13 @@ public partial class ClanElectionGovernanceTests
 	{
 		using var f = new Fixture();
 		var election = f.Ballot();
+		var originalVotes = election.Votes.ToList();
+		Assert.IsNotEmpty(originalVotes);
 		Assert.IsTrue(election.Veto(f.Actor.Object));
 		Assert.AreEqual(ElectionStage.Vetoed, election.ElectionStage);
 		Assert.IsTrue(election.IsFinalised);
 		Assert.IsEmpty(election.Victors);
-		Assert.HasCount(1, election.Votes.ToList());
+		CollectionAssert.AreEquivalent(originalVotes, election.Votes.ToList());
 		Assert.IsEmpty(f.Winner.Object.Appointments);
 		Assert.HasCount(1, f.Office.Elections.Where(x => !x.IsFinalised && x.IsByElection).ToList());
 		election.Save();
@@ -203,7 +205,7 @@ public partial class ClanElectionGovernanceTests
 
 		Assert.IsTrue(f.Office.Elections.Single(x => x.Id == overdue.Id).IsFinalised);
 		Assert.AreEqual(next.Id, f.Office.Elections.Single(x => !x.IsFinalised).Id);
-		Assert.AreEqual(2, f.Database.Context.Elections.Count());
+		CollectionAssert.AreEquivalent(new[] { overdue.Id, next.Id }, f.Database.Context.Elections.Select(x => x.Id).ToList());
 		Assert.AreEqual(!vacancy, f.Winner.Object.Appointments.Contains(f.Office));
 	}
 
@@ -292,7 +294,7 @@ public partial class ClanElectionGovernanceTests
 		Assert.Contains(f.Office, other.Object.Appointments);
 		Assert.IsEmpty(pending.Victors);
 		f.Office.CheckForByElections();
-		Assert.HasCount(1, f.Office.Elections.Where(x => !x.IsFinalised).ToList());
+		Assert.IsTrue(f.Office.Elections.Single(x => !x.IsFinalised).IsByElection);
 	}
 
 	[TestMethod]
@@ -380,7 +382,7 @@ public partial class ClanElectionGovernanceTests
 		f.Office.CanDirectlyAppoint = true;
 		f.Clan.Dismiss(f.Actor.Object, new StringStack("Winner Priest"));
 		Assert.IsEmpty(f.Winner.Object.Appointments);
-		Assert.HasCount(1, f.Office.Elections.Where(x => !x.IsFinalised).ToList());
+		Assert.IsTrue(f.Office.Elections.Single(x => !x.IsFinalised).IsByElection);
 	}
 
 	[TestMethod]

@@ -117,8 +117,8 @@ public class BuilderDiscoveryTests
 		world.Setup(x => x.RetrieveAppropriateCommandTree(actor.Object)).Returns(tree.Object);
 		var output = Capture(actor);
 		BuilderWorkflowRegressionTests.Invoke(typeof(HelpModule), "Help", actor.Object, "help ZZ");
-		Assert.AreEqual(administrator, output.Single().Contains("builder instructions"));
-		Assert.AreEqual(!administrator, output.Single().Contains("No help files matched"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(output.Single()));
+		Assert.AreEqual(administrator, output.Single().Contains(help.DefaultHelp));
 	}
 
 	[TestMethod]

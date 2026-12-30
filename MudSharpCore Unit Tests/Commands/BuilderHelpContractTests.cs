@@ -25,23 +25,39 @@ public class BuilderHelpContractTests
 			var input = new StringStack(example);
 			var registered = TimeModule.Instance.Commands.TCommands[input.PopSpeech()];
 			Assert.IsTrue(registered.Execute(fixture.Actor.Object, example, permissionLevel: PermissionLevel.Admin));
+			var arguments = new StringStack(example);
+			arguments.PopSpeech();
+			var action = arguments.PopSpeech();
+			if (action == "open") Assert.IsNotEmpty(fixture.Effects);
+			if (action == "close") Assert.IsEmpty(fixture.Effects);
+			if (action == "set")
+			{
+				var setting = arguments.PopSpeech();
+				if (setting == "name") Assert.AreEqual(arguments.PopSpeech(), fixture.Zone.Description);
+				if (setting == "offset")
+				{
+					Assert.AreEqual(int.Parse(arguments.PopSpeech()), fixture.Zone.OffsetHours);
+					Assert.AreEqual(int.Parse(arguments.PopSpeech()), fixture.Zone.OffsetMinutes);
+				}
+			}
 		}
-		Assert.AreEqual("Port Standard Time", fixture.Zone.Description);
-		Assert.AreEqual(2, fixture.Zone.OffsetHours);
-		Assert.AreEqual(30, fixture.Zone.OffsetMinutes);
-		Assert.AreEqual(0, fixture.Effects.Count, "The documented close must release selection without cancelling edits.");
+		Assert.IsEmpty(fixture.Effects);
 	}
 
 	[TestMethod]
 	public void PublishedTimezoneExamples_DenyInsufficientPermissionBeforeHandlersRun()
 	{
 		var fixture = BuilderWorkflowImprovementTests.TimezoneFixture();
+		var description = fixture.Zone.Description;
+		var hours = fixture.Zone.OffsetHours;
+		var minutes = fixture.Zone.OffsetMinutes;
 		var command = TimeModule.Instance.Commands.TCommands["timezone"];
 		foreach (var example in ((CommandHelpInfo)command.HelpInfo).Examples)
 			Assert.IsFalse(command.Execute(fixture.Actor.Object, example, permissionLevel: PermissionLevel.Any));
-		Assert.AreEqual("Old description", fixture.Zone.Description);
-		Assert.AreEqual(0, fixture.Zone.OffsetHours);
-		Assert.AreEqual(0, fixture.Effects.Count);
+		Assert.AreEqual(description, fixture.Zone.Description);
+		Assert.AreEqual(hours, fixture.Zone.OffsetHours);
+		Assert.AreEqual(minutes, fixture.Zone.OffsetMinutes);
+		Assert.IsEmpty(fixture.Effects);
 	}
 
 	[TestMethod]
@@ -54,11 +70,13 @@ public class BuilderHelpContractTests
 		var command = TimeModule.Instance.Commands.TCommands["timezone"];
 		var firstExample = ((CommandHelpInfo)command.HelpInfo).Examples.First();
 		command.Execute(fixture.Actor.Object, firstExample, permissionLevel: PermissionLevel.Admin);
+		var hours = fixture.Zone.OffsetHours;
+		var minutes = fixture.Zone.OffsetMinutes;
 		var output = BuilderWorkflowImprovementTests.Capture(fixture.Actor);
 		command.Execute(fixture.Actor.Object, input, permissionLevel: PermissionLevel.Admin);
-		Assert.AreEqual(0, fixture.Zone.OffsetHours);
-		Assert.AreEqual(0, fixture.Zone.OffsetMinutes);
-		Assert.IsTrue(output.Count > 0);
+		Assert.AreEqual(hours, fixture.Zone.OffsetHours);
+		Assert.AreEqual(minutes, fixture.Zone.OffsetMinutes);
+		StringAssert.Contains(output.Single(), input.EndsWith("2 invalid") ? "minute offset" : "hour offset");
 	}
 
 	[TestMethod]

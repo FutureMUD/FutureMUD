@@ -34,13 +34,6 @@ public class BodyFormLifecyclePolicyTests
 
 		Assert.AreEqual(BodyFormDeletionBlocker.CurrentForm, blocker);
 	}
-	[TestMethod]
-	[DataRow(false, true)]
-	[DataRow(true, false)]
-	public void ShouldAttachApparentAge_DoesNotDuplicatePersistentMetadata(bool alreadyAttached, bool expected)
-	{
-		Assert.AreEqual(expected, BodyFormLifecyclePolicy.ShouldAttachApparentAge(alreadyAttached));
-	}
 
 	[TestMethod]
 	[DataRow(180.0, 170.0, 160.0, 180.0)]

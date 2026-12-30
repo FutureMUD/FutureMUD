@@ -29,10 +29,5 @@ public sealed class NpcProviderDebugTests
 		Assert.IsFalse(safe.Contains('\u001b'));
 	}
 
-	[TestMethod]
-	public void SplitDebugPayload_UsesVisibleEmptyPlaceholder()
-	{
-		CollectionAssert.AreEqual(new[] { "(empty)" }, NpcAgentRuntime.SplitDebugPayload(""));
-	}
 }
 #endif

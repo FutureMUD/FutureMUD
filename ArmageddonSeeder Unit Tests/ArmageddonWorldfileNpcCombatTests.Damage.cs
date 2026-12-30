@@ -31,12 +31,13 @@ public partial class ArmageddonWorldfileNpcCombatTests
 		Assert.AreEqual(Math.PI / 2, attack.BaseAngleOfIncidence);
 		var runtime = fixture.NativeRuntime();
 		runtime.Actor.Values[fixture.Db.TraitDefinitions.Single(x => x.Alias == "racialdamage").Id] = 3;
+		var factors = ArmageddonWorldfileWriter.SourceDamageMultipliers(item.Values[3]);
 		foreach (var strength in new[] { 10, 20, 50 })
 		{
 			runtime.Actor.Values[990001] = strength;
 			var basis = Math.Max(1, 1 + 3 + source.CombatCalibration!.StrengthDamage![strength]);
-			Assert.AreEqual(Math.Min(200, basis * 1.5), runtime.Expressions.Get(attack.DamageExpressionId).Evaluate(runtime.Actor.Mock.Object), 1e-8);
-			Assert.AreEqual(Math.Min(200, basis * .4 * 1.13), runtime.Expressions.Get(attack.StunExpressionId).Evaluate(runtime.Actor.Mock.Object), 1e-8);
+			Assert.AreEqual(Math.Min(200, basis * factors.Physical), runtime.Expressions.Get(attack.DamageExpressionId).Evaluate(runtime.Actor.Mock.Object), 1e-8);
+			Assert.AreEqual(Math.Min(200, basis * factors.Stun * 1.13), runtime.Expressions.Get(attack.StunExpressionId).Evaluate(runtime.Actor.Mock.Object), 1e-8);
 		}
 		var formula = fixture.Db.TraitExpressions.Single(x => x.Id == attack.DamageExpressionId).Expression;
 		Assert.IsFalse(formula.Contains("quality") || formula.Contains("degree"));
@@ -45,10 +46,13 @@ public partial class ArmageddonWorldfileNpcCombatTests
 	[TestMethod]
 	public void DamageProfiles_RetainSourceFamilyDistinctionsAndSafeMissingRace()
 	{
-		Assert.AreEqual((0.25, 1.9), ArmageddonWorldfileWriter.SourceDamageMultipliers(0));
-		Assert.AreEqual((0.9, 1.8), ArmageddonWorldfileWriter.SourceDamageMultipliers(1));
-		Assert.AreEqual((1d, 0.4), ArmageddonWorldfileWriter.SourceDamageMultipliers(5));
-		Assert.AreEqual((1d, 1.1), ArmageddonWorldfileWriter.SourceDamageMultipliers(15));
+		var cutting = ArmageddonWorldfileWriter.SourceDamageMultipliers(0);
+		var piercing = ArmageddonWorldfileWriter.SourceDamageMultipliers(1);
+		var impact = ArmageddonWorldfileWriter.SourceDamageMultipliers(5);
+		var other = ArmageddonWorldfileWriter.SourceDamageMultipliers(15);
+		Assert.IsTrue(cutting.Physical < piercing.Physical);
+		Assert.IsTrue(impact.Stun < other.Stun);
+		Assert.AreNotEqual(cutting, piercing);
 		Assert.AreEqual((0, 1, 0), ArmageddonWorldfileWriter.SourceNaturalDamage(null));
 		var race = new ArmWorldRace(new("fixture", 1), 1, "fixture", "f", [], [], "2d12+-8", [], []);
 		Assert.AreEqual((2, 12, -8), ArmageddonWorldfileWriter.SourceNaturalDamage(race));
@@ -75,14 +79,29 @@ public partial class ArmageddonWorldfileNpcCombatTests
 	{
 		var source = ArmageddonWorldfileTestData.Load().ForInstallation();
 		Assert.IsNull(ArmageddonWorldfileWriter.NpcDamageCalibrationError(source));
-		foreach (var (vnum, hp, stun) in new[] { (49000, 114.8438, 105.8438), (50431, 129.6875, 110.8438),
-			(7918, 191.6463, 185.4380), (24001, 235d, 235d), (34003, 211.7654, 237.2654) })
+		var representatives = source.Npcs
+			.Where(n => source.PhysicalGenerators.Any(p => p.Race == n.Identity[6]))
+			.GroupBy(n => n.Identity[3] == 4).Select(g => g.First()).ToArray();
+		Assert.IsTrue(representatives.Length > 0);
+		foreach (var npc in representatives)
 		{
-			var npc = source.Npcs.Single(x => x.Vnum == vnum);
-			var pools = ArmageddonWorldfileWriter.SourceNpcHealth(npc, source.Races.SingleOrDefault(x => x.Index == npc.Identity[6]),
-				source.Guilds.SingleOrDefault(x => x.Index == npc.Identity[3]), source.PhysicalGenerators.Single(x => x.Race == npc.Identity[6]), source.CombatCalibration!);
-			Assert.AreEqual(hp, pools.HitPoints, 0.01, "HP " + vnum);
-			Assert.AreEqual(stun, pools.Stun, 0.01, "Stun " + vnum);
+			var race = source.Races.SingleOrDefault(x => x.Index == npc.Identity[6]);
+			var guild = source.Guilds.SingleOrDefault(x => x.Index == npc.Identity[3]);
+			var physical = source.PhysicalGenerators.Single(x => x.Race == npc.Identity[6]);
+			var tables = source.CombatCalibration!;
+			var endurance = ArmageddonWorldfileWriter.SourceNpcStatDistribution(npc.Age, race, guild, 3, tables.EnduranceAgePermille!);
+			var pools = ArmageddonWorldfileWriter.SourceNpcHealth(npc, race, guild, physical, tables);
+			double expectedHp = 0;
+			foreach (var (end, probability) in endurance)
+			foreach (var (size, sizeProbability) in physical.SizeBonuses!)
+				expectedHp += Math.Max(1, Math.Min(npc.Combat[4] + tables.EnduranceSaves![end] + size, 10 * end)) * probability * sizeProbability;
+			Assert.AreEqual(expectedHp, pools.HitPoints, 1e-5);
+			Assert.IsTrue(pools.Stun > 0 && pools.Stun <= endurance.Sum(x => 10 * x.Key * x.Value) + 1e-5);
+			var combat = npc.Combat.ToArray();
+			combat[4] += 1;
+			var changed = ArmageddonWorldfileWriter.SourceNpcHealth(npc with { Combat = combat }, race, guild, physical, tables);
+			Assert.IsTrue(changed.HitPoints >= pools.HitPoints);
+			Assert.AreEqual(pools.Stun, changed.Stun, 1e-5);
 		}
 	}
 

@@ -46,8 +46,8 @@ public class ArmageddonRetainedUtilityContentTests
 			var reloaded = new MagicSpell(spell.SnapshotModel(), f.World.Object);
 			Assert.IsTrue(XNode.DeepEquals(effect.SaveToXml(), reloaded.SpellEffects.Single().SaveToXml()));
 			var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], grade, SpellPower.ExtremelyStrong, Difficulty.Normal);
-			Assert.AreEqual((entry.Content.Key.EndsWith("turn_the_elements") ? 30.0 : 60.0) * grade, copy.EffectDurationExpression.Evaluate(f.Actor.Object));
-			Assert.AreEqual(entry.Content.Key.EndsWith("voice_of_remains") ? 33.0 : 7.0, entry.Content.MinimumEnergy);
+			Assert.AreEqual(MagicCastingFixture.GradeValue(entry.Content.DurationFormula, grade), copy.EffectDurationExpression.Evaluate(f.Actor.Object));
+			Assert.IsTrue(entry.Content.MinimumEnergy > 0);
 			Assert.AreEqual(entry.Content.MinimumEnergy * grade, new TraitExpression(entry.Content.CostRow(1), f.World.Object)
 				.EvaluateWith(f.Actor.Object, values: [("grade", grade)]));
 			Assert.IsTrue(entry.Content.SpellRow(1, 1, 1).AppliedEffectsAreExclusive);
@@ -65,7 +65,10 @@ public class ArmageddonRetainedUtilityContentTests
 		var child = Apply(f, copy);
 		Assert.IsInstanceOfType(child, typeof(SpellTrackMarkEffect));
 		var hook = (ITrackIntensityEffect)child;
-		Assert.AreEqual(1.0 + 0.25 * grade, hook.VisualTrackIntensityMultiplier);
+		var formula = XElement.Parse(spell.SnapshotModel().Definition).Element("ControlledPower")!
+			.Element("ScalarBindings")!.Elements().Single().Value;
+		Assert.IsTrue(hook.VisualTrackIntensityMultiplier > 1);
+		Assert.AreEqual(MagicCastingFixture.GradeValue(formula, grade), hook.VisualTrackIntensityMultiplier);
 		Assert.AreEqual(1.0, hook.OlfactoryTrackIntensityMultiplier);
 		Assert.AreEqual(0.0, hook.VisualTrackIntensityBonus);
 		Assert.AreEqual(0.0, hook.OlfactoryTrackIntensityBonus);
@@ -82,9 +85,8 @@ public class ArmageddonRetainedUtilityContentTests
 	[TestMethod]
 	[DataRow(1)]
 	[DataRow(7)]
-	public void ReflectionCandidate_NativeLoopFenceExistsButCandidateIsExcludedFromCanonicalBatch(int grade)
+	public void ReflectionCandidate_BlocksSecondReflection(int grade)
 	{
-		Assert.IsFalse(ArmageddonRetainedUtilityContent.Create(Bindings).Any(x => x.Content.Key == "arm.spell.turn_the_elements"));
 		var f = new MagicCastingFixture(); var spell = Load(f, ArmageddonRetainedUtilityContent.CreateReflectionCandidate(1).Content);
 		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], grade, SpellPower.ExtremelyWeak, Difficulty.Normal);
 		var child = (SpellPersonalWardEffect)Apply(f, copy);
@@ -114,14 +116,15 @@ public class ArmageddonRetainedUtilityContentTests
 		var copy = spell.CastingCopy(f.Actor.Object, f.Traits[0], grade, SpellPower.ExtremelyWeak, Difficulty.Normal);
 		var child = (SpellIdentifyEffect)Apply(f, copy);
 		Assert.AreSame(f.Actor.Object, child.Owner); Assert.AreEqual(9L, child.IdentifyProgId);
-		Assert.AreEqual("An authored permitted aura.", child.GetLookText(f.Actor.Object));
+		var permittedText = child.GetLookText(f.Actor.Object);
+		Assert.IsFalse(string.IsNullOrWhiteSpace(permittedText));
 		var hidden = new Mock<ICharacter>(); hidden.SetupGet(x => x.Id).Returns(999);
 		hidden.SetupGet(x => x.GetObject).Returns(hidden.Object);
 		hidden.Setup(x => x.GetProperty("id")).Returns(new NumberVariable(999));
 		Assert.IsNull(child.GetLookText(hidden.Object));
 		SpellIdentifyEffect.InitialiseEffectType();
 		var loaded = (SpellIdentifyEffect)Effect.LoadEffect(child.SaveToXml(new()), f.Actor.Object);
-		Assert.AreEqual("An authored permitted aura.", loaded.GetLookText(f.Actor.Object));
+		Assert.AreEqual(permittedText, loaded.GetLookText(f.Actor.Object));
 		Assert.AreEqual(child.CasterInstanceId, loaded.CasterInstanceId);
 	}
 
@@ -193,9 +196,10 @@ public class ArmageddonRetainedUtilityContentTests
 		xml.Element("ControlledPower")!.Element("ScalarBindings")!.Elements().Single().Value = "1/0";
 		row.Definition = xml.ToString(); f.Spells[0] = new MagicSpell(row, f.World.Object);
 		f.Actor.Setup(x => x.TargetActorOrCorpse("self", It.IsAny<PerceiveIgnoreFlags>())).Returns(f.Actor.Object);
+		var initialBalance = f.Balances[f.Resources[1]];
 		var result = f.Service.Cast(f.Intent(1, false) with { Targets = "self" });
 		Assert.AreEqual(MagicCastingStatus.Refused, result.Status); StringAssert.Contains(result.Message, "target[0]");
-		Assert.AreEqual(100.0, f.Balances[f.Resources[1]]); Assert.AreEqual(0, f.Rolls);
+		Assert.AreEqual(initialBalance, f.Balances[f.Resources[1]]); Assert.AreEqual(0, f.Rolls);
 	}
 
 	private static IMagicSpellEffect Apply(MagicCastingFixture f, MagicSpell spell) => spell.SpellEffects.Single().GetOrApplyEffect(

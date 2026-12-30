@@ -61,12 +61,13 @@ public class SpellNpcGuardianTests
 	[TestMethod]
 	public void Stock_Definition_GradeCountCreatorBondAndDefaultDissipationAreExplicit()
 	{
-		var xml = ArmageddonAirGuardianStock.Definition(1, 2, 3, "120*grade");
+		const string duration = "120*grade";
+		var xml = ArmageddonAirGuardianStock.Definition(1, 2, 3, duration);
 		var lifecycle = xml.Element("Effects")!.Element("Effect")!.Element("Lifecycle")!;
 		Assert.AreEqual("grade", lifecycle.Element("Count")!.Value);
 		Assert.AreEqual("true", lifecycle.Element("GuardCaster")!.Value);
 		Assert.AreEqual("TemporaryCleanup", lifecycle.Attribute("mode")!.Value);
-		Assert.AreEqual("120*grade", lifecycle.Element("Seconds")!.Value);
+		Assert.AreEqual(duration, lifecycle.Element("Seconds")!.Value);
 		Assert.AreEqual("room", xml.Element("Trigger")!.Attribute("type")!.Value);
 	}
 

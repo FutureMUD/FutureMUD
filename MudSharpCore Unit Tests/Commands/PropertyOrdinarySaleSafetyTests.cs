@@ -41,9 +41,16 @@ public class PropertyOrdinarySaleSafetyTests
 	public void OrdinaryPurchase_UnsafePayout_RejectsBeforePaymentOrTransfer(bool clanPurchase, bool bankPayment, string scenario)
 	{
 		var fixture = new Fixture(scenario);
+		var before = fixture.Reserves[fixture.Currency];
 		var output = BuilderWorkflowImprovementTests.Capture(fixture.Actor);
 		fixture.Execute(clanPurchase, bankPayment);
-		Assert.IsTrue(output.Any(x => x.Contains("cannot be purchased")), string.Join("\n", output));
+		var reason = scenario switch
+		{
+			"Outstanding" => "revenue",
+			"RoundsToZero" or "InvalidShare" or "ZeroShare" => "shares",
+			_ => "account"
+		};
+		Assert.IsTrue(output.Any(x => x.Contains(reason, StringComparison.OrdinalIgnoreCase)), string.Join(Environment.NewLine, output));
 		fixture.BuyerAccount.Verify(x => x.CanWithdraw(It.IsAny<decimal>(), It.IsAny<bool>()), Times.Never);
 		fixture.BuyerAccount.Verify(x => x.WithdrawFromTransaction(It.IsAny<decimal>(), It.IsAny<string>()), Times.Never);
 		fixture.Actor.VerifyGet(x => x.Body, Times.Never);
@@ -54,7 +61,7 @@ public class PropertyOrdinarySaleSafetyTests
 			owner.Verify(x => x.Delete(), Times.Never);
 		}
 		fixture.Property.Verify(x => x.SellProperty(It.IsAny<IFrameworkItem>()), Times.Never);
-		Assert.AreEqual(1000M, fixture.Reserves[fixture.Currency]);
+		Assert.AreEqual(before, fixture.Reserves[fixture.Currency]);
 	}
 
 	[TestMethod]
@@ -65,15 +72,17 @@ public class PropertyOrdinarySaleSafetyTests
 	public void OrdinaryPurchase_ValidBankAccounts_PaysAndTransfers(bool clanPurchase, bool splitOwnership)
 	{
 		var fixture = new Fixture(splitOwnership ? "ValidMultiOwner" : "Valid");
+		var before = fixture.Reserves[fixture.Currency];
+		var price = fixture.Property.Object.SaleOrder.ReservePrice;
 		fixture.Execute(clanPurchase, true);
-		fixture.BuyerAccount.Verify(x => x.WithdrawFromTransaction(100M, It.IsAny<string>()), Times.Once);
+		fixture.BuyerAccount.Verify(x => x.WithdrawFromTransaction(price, It.IsAny<string>()), Times.Once);
 		foreach (var owner in fixture.Owners)
 		{
-			owner.Verify(x => x.CreditRevenue(fixture.Currency, splitOwnership ? 50M : 100M, fixture.Actor.Object,
+			owner.Verify(x => x.CreditRevenue(fixture.Currency, price * owner.Object.ShareOfOwnership, fixture.Actor.Object,
 				fixture.Property.Object, It.IsAny<string>(), It.IsAny<MudDateTime>()), Times.Once);
 		}
 		fixture.Property.Verify(x => x.SellProperty(clanPurchase ? fixture.Clan : fixture.Actor.Object), Times.Once);
-		Assert.AreEqual(900M, fixture.Reserves[fixture.Currency]);
+		Assert.AreEqual(before - price, fixture.Reserves[fixture.Currency]);
 	}
 
 	[TestMethod]

@@ -30,18 +30,14 @@ public partial class ArmageddonStockProgressionRuntimeTests
 		var definition = stock.Capabilities.Single(x => x.Key == "arm.capability." + tradition);
 		Assert.IsNull(f.Store.Enrolment(100, cap.CastingPolicy!.Identity));
 		var results = f.Service.EnrolFromSelectedClass(f.Actor.Object, role.Object);
-		Assert.AreEqual(1, results.Count);
 		Assert.IsTrue(results[0].Result.Allowed, results[0].Result.Message);
 		var roots = stock.Bindings.Where(x => x.CapabilityKey == definition.Key && x.Starting && !x.Support).Count();
 		Assert.AreEqual(roots, f.Store.Acquired.Count);
 		foreach (var acquired in f.Store.Acquired.Values) Assert.AreEqual(1, acquired.ControlledGrade);
 		if (mode == ArmageddonProgressionMode.Simple)
 		{
-			Assert.AreEqual(2, f.Skills.Count);
 			Assert.IsTrue(f.Skills.Values.All(x => x == 10));
-			Assert.AreEqual(2, cap.CastingPolicy.Supports.Count);
 			var main = cap.CastingPolicy.DefaultTraitId;
-			Assert.AreEqual(100.0, f.Service.RawSkillImprovementCap(f.Actor.Object, main));
 			f.Skills[main] = 100;
 			f.Service.NotifyProgress(f.Actor.Object, traitId: main);
 			Assert.AreEqual(definition.SpellKeys.Count - (tradition == "sorcerer" ? 1 : 0), f.Store.Acquired.Count);

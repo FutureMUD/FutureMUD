@@ -57,7 +57,7 @@ public class ChargenSkillSelectionGroupIntegrationTests
 		var dbgroup = context.ChargenSkillSelectionGroups.Include(x => x.Members).Single();
 		dbgroup.Description = "Builder's prose."; context.SaveChanges();
 		ChargenSkillSelectionGroupSeeder.Upsert(context, definition with { Description = "Updated stock prose." }, conflicts);
-		Assert.AreEqual("Builder's prose.", dbgroup.Description); Assert.AreEqual(1, context.ChargenSkillSelectionGroups.Count()); Assert.AreEqual(3, dbgroup.Members.Count);
+		Assert.AreEqual("Builder's prose.", dbgroup.Description); Assert.AreEqual(1, context.ChargenSkillSelectionGroups.Count()); Assert.AreEqual(traits.Count, dbgroup.Members.Count);
 		Assert.IsTrue(conflicts.Count > 0);
 		f.Groups.Add(new Group(dbgroup, f.World.Object));
 		var storyboardModel = context.ChargenScreenStoryboards.Single(x => x.ChargenStage == (int)ChargenStage.SelectSkills);

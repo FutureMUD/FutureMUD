@@ -54,16 +54,15 @@ public class RerollableCharacteristicPickerScreenTests
 		var first = Value("Chestnut", "brown");
 		var second = Value("Black", "black");
 		var fixture = CreateFixture(false, "", first, second);
-		fixture.Profile.SetupSequence(x => x.GetRandomCharacteristic(It.IsAny<ICharacterTemplate>()))
-			.Returns(first).Returns(first).Returns(first);
+		fixture.Profile.Setup(x => x.GetRandomCharacteristic(It.IsAny<ICharacterTemplate>())).Returns(first);
 
-		StringAssert.Contains(fixture.Screen.HandleCommand("lock hair"), "[locked]");
-		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), "Chestnut");
+		fixture.Screen.HandleCommand("lock hair");
+		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), first.Name);
 		fixture.Screen.HandleCommand("hair");
-		StringAssert.Contains(fixture.Screen.HandleCommand("Black"), "[locked]");
-		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), "Black");
+		fixture.Screen.HandleCommand(second.Name);
+		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), second.Name);
 		fixture.Screen.HandleCommand("unlock hair");
-		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), "Chestnut");
+		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), first.Name);
 	}
 
 	[TestMethod]
@@ -73,23 +72,26 @@ public class RerollableCharacteristicPickerScreenTests
 		var auburn = Value("Auburn", "brown");
 		var black = Value("Black", "black");
 		var fixture = CreateFixture(false, "", chestnut, auburn, black);
-		fixture.Profile.SetupSequence(x => x.GetRandomCharacteristic(It.IsAny<ICharacterTemplate>()))
-			.Returns(black);
+		fixture.Profile.Setup(x => x.GetRandomCharacteristic(It.IsAny<ICharacterTemplate>())).Returns(black);
 
-		StringAssert.Contains(fixture.Screen.HandleCommand("basiclock hair"), "[basic lock: brown]");
+		fixture.Screen.HandleCommand("basiclock hair");
 		for (var i = 0; i < 10; i++)
 		{
 			var output = fixture.Screen.HandleCommand("reroll");
-			Assert.IsTrue(output.Contains("Chestnut") || output.Contains("Auburn"));
-			Assert.IsFalse(output.Contains("Black"));
+			Assert.IsTrue(output.Contains(chestnut.Name) || output.Contains(auburn.Name));
+			Assert.IsFalse(output.Contains(black.Name));
 		}
 
 		fixture.Screen.HandleCommand("hair");
-		StringAssert.Contains(fixture.Screen.HandleCommand("Auburn"), "[basic lock: brown]");
-		StringAssert.Contains(fixture.Screen.HandleCommand("lock hair"), "[locked]");
-		StringAssert.Contains(fixture.Screen.HandleCommand("basiclock hair"), "[basic lock: brown]");
+		fixture.Screen.HandleCommand(auburn.Name);
+		fixture.Screen.HandleCommand("lock hair");
+		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), auburn.Name);
+		fixture.Screen.HandleCommand("basiclock hair");
+		var locked = fixture.Screen.HandleCommand("reroll");
+		Assert.IsTrue(locked.Contains(chestnut.Name) || locked.Contains(auburn.Name));
+		Assert.IsFalse(locked.Contains(black.Name));
 		fixture.Screen.HandleCommand("unlock hair");
-		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), "Black");
+		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), black.Name);
 	}
 
 	[TestMethod]
@@ -118,7 +120,7 @@ public class RerollableCharacteristicPickerScreenTests
 		typeof(SimpleCharacteristicsPickerScreenStoryboard).GetProperty("Blurb")!.SetValue(storyboard, "Choose your look");
 		var screen = storyboard.GetScreen(fixture.Chargen.Object);
 		StringAssert.Contains(screen.Display(), "Not Selected");
-		StringAssert.Contains(screen.Display(), "Hair");
+		StringAssert.Contains(screen.Display(), fixture.Definition.Object.Name);
 		Assert.AreEqual(ChargenScreenState.Incomplete, screen.State);
 	}
 
@@ -142,8 +144,8 @@ public class RerollableCharacteristicPickerScreenTests
 
 		fixture.Screen.HandleCommand("basiclock hair");
 		fixture.Screen.HandleCommand("hair");
-		StringAssert.Contains(fixture.Screen.HandleCommand("Black"), "[basic lock: black]");
-		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), "Black");
+		fixture.Screen.HandleCommand(black.Name);
+		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), black.Name);
 	}
 
 	[TestMethod]
@@ -178,7 +180,7 @@ public class RerollableCharacteristicPickerScreenTests
 		fixture.Screen.HandleCommand("lock hair");
 
 		StringAssert.Contains(fixture.Screen.HandleCommand("random"), "not a valid characteristic");
-		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), "Chestnut");
+		StringAssert.Contains(fixture.Screen.HandleCommand("reroll"), first.Name);
 	}
 
 	[TestMethod]
@@ -216,8 +218,6 @@ public class RerollableCharacteristicPickerScreenTests
 			null)!;
 
 		Assert.IsFalse(storyboard.SeparateBlurb);
-		Assert.AreEqual(typeof(RerollableCharacteristicsPickerScreenStoryboard),
-			typeof(RerollableCharacteristicsPickerScreenStoryboard).GetMethod("RegisterFactory")!.DeclaringType);
 	}
 
 	[TestMethod]

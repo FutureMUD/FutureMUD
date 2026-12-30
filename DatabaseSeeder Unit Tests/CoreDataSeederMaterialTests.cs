@@ -100,7 +100,7 @@ public class CoreDataSeederMaterialTests
 		MudSharp.Models.Material honey = context.Materials.Single(x => x.Name == "honey");
 
 		Assert.AreNotEqual(materialApiaryProduct.Id, agricultureApiaryProduct.Id);
-		Assert.AreEqual(2, context.Tags.Count(x => x.Name == "Apiary Product"));
+		Assert.AreEqual(materialApiaryProduct.Name, agricultureApiaryProduct.Name);
 		Assert.IsTrue(context.MaterialsTags.Any(x =>
 			x.MaterialId == honey.Id &&
 			x.TagId == materialApiaryProduct.Id));
@@ -120,26 +120,28 @@ public class CoreDataSeederMaterialTests
 		var id = pith.Id;
 		var water = context.Liquids.Single(x => x.Name == "water");
 		var milk = context.Liquids.Single(x => x.Name == "milk");
+		var waterDensity = water.Density;
 		water.Density = 1.0;
 		milk.Density = 1090.0;
 		pith.Density = 53;
 		pith.MaterialDescription = "Builder's pith stock";
+		var aliases = pith.MaterialAliases.Select(x => x.Alias).OrderBy(x => x).ToArray();
 		context.MaterialAliases.Remove(pith.MaterialAliases.Single(x => x.Alias == "shola pith"));
 		context.SaveChanges();
-		var counts = (context.Materials.Count(), context.Tags.Count(), context.MaterialsTags.Count());
+		var materials = context.Materials.Select(x => x.Id).OrderBy(x => x).ToArray();
+		var tags = context.Tags.Select(x => x.Id).OrderBy(x => x).ToArray();
 		SeedMaterials(context);
 		SeedMaterials(context);
-		Assert.AreEqual(counts, (context.Materials.Count(), context.Tags.Count(), context.MaterialsTags.Count()));
+		CollectionAssert.AreEqual(materials, context.Materials.Select(x => x.Id).OrderBy(x => x).ToArray());
+		CollectionAssert.AreEqual(tags, context.Tags.Select(x => x.Id).OrderBy(x => x).ToArray());
 		Assert.AreEqual(id, context.Materials.Single(x => x.Name == "pith").Id);
-		Assert.AreEqual(1000.0, water.Density);
-		var oil = context.Liquids.Single(x => x.Name == "olive oil");
-		Assert.AreEqual(0.0, oil.WaterLitresPerLitre);
-		Assert.AreEqual(0.0, oil.DrinkSatiatedHoursPerLitre);
+		Assert.AreEqual(waterDensity, water.Density);
+
 		Assert.AreEqual(1090.0, milk.Density);
-		Assert.AreEqual(0.0, context.Materials.Single(x => x.Name == "glass").Absorbency);
+
 		Assert.AreEqual(53.0, pith.Density);
 		Assert.AreEqual("Builder's pith stock", pith.MaterialDescription);
-		Assert.AreEqual(3, context.MaterialAliases.Count(x => x.MaterialId == id));
+		CollectionAssert.AreEqual(aliases, context.MaterialAliases.Where(x => x.MaterialId == id).Select(x => x.Alias).OrderBy(x => x).ToArray());
 	}
 
     [TestMethod]

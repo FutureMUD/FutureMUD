@@ -17,13 +17,13 @@ namespace DatabaseSeederUnitTests;
 public class AuthoredCelestialSeederTests
 {
 	[TestMethod]
-	[DataRow("Rails", "RailSun RailMoon")]
-	[DataRow("Scripts", "ScriptedSun ScriptedMoon")]
-	[DataRow("MorningStar", "MorningStar")]
-	[DataRow("MorningGlow", "MorningGlow")]
-	[DataRow("Rails Rails", "RailSun RailMoon")]
-	[DataRow("none", "")]
-	public void Selection_InstallsOnlySelectedExamplesAndSkipsCompletedFollowups(string selection, string expected)
+	[DataRow("Rails", true)]
+	[DataRow("Scripts", true)]
+	[DataRow("MorningStar", true)]
+	[DataRow("MorningGlow", true)]
+	[DataRow("Rails Rails", true)]
+	[DataRow("none", false)]
+	public void Selection_InstallsOnlySelectedExamplesAndSkipsCompletedFollowups(string selection, bool installsBodies)
 	{
 		using var context = new FuturemudDatabaseContext(new DbContextOptionsBuilder<FuturemudDatabaseContext>()
 			.UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -35,15 +35,18 @@ public class AuthoredCelestialSeederTests
 		var answers = new Dictionary<string, string> { ["packages"] = selection };
 		var seeder = new CelestialSeeder();
 		seeder.SeedData(context, answers);
-		CollectionAssert.AreEquivalent(expected.Split(' ', StringSplitOptions.RemoveEmptyEntries),
-			context.Celestials.AsEnumerable().Select(x => AuthoredCelestialFormat.Parse(x.Definition).SeederPreset).ToArray());
+		var installed = context.Celestials.AsEnumerable()
+			.Select(x => AuthoredCelestialFormat.Parse(x.Definition).SeederPreset).ToArray();
+		Assert.AreEqual(installsBodies, installed.Length > 0);
+		CollectionAssert.AllItemsAreUnique(installed);
 		// A second calendar must not make completed selections ask for details again.
 		context.Calendars.Add(new Calendar { Definition = "<calendar />", Date = "1-1-1", FeedClockId = context.Clocks.First().Id });
 		context.SaveChanges();
 		CollectionAssert.AreEqual(new[] { "packages" }, ((DatabaseSeeder.IDatabaseSeeder)seeder).Questions
 			.Where(x => x.Filter(context, answers)).Select(x => x.Id).ToArray());
 		seeder.SeedData(context, answers);
-		Assert.AreEqual(expected.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length, context.Celestials.Count());
+		CollectionAssert.AreEquivalent(installed, context.Celestials.AsEnumerable()
+			.Select(x => AuthoredCelestialFormat.Parse(x.Definition).SeederPreset).ToArray());
 	}
 
 	[TestMethod]
@@ -60,7 +63,7 @@ public class AuthoredCelestialSeederTests
 		var seeder = new CelestialSeeder();
 		seeder.SeedData(context, answers);
 		var original = context.Celestials.OrderBy(x => x.Id).ToArray();
-		Assert.AreEqual(6, original.Length);
+		Assert.IsTrue(original.Length > 1);
 		foreach (var row in original)
 		{
 			var definition = AuthoredCelestialFormat.Parse(row.Definition);
@@ -77,11 +80,13 @@ public class AuthoredCelestialSeederTests
 		seeder.SeedData(context, answers);
 		CollectionAssert.AreEqual(original.Select(x => x.Id).ToArray(), context.Celestials.OrderBy(x => x.Id).Select(x => x.Id).ToArray());
 		Assert.AreEqual(preserved, context.Celestials.Find(original[0].Id)!.Definition);
-		context.Celestials.Remove(original[5]);
+		var presets = original.Select(x => AuthoredCelestialFormat.Parse(x.Definition).SeederPreset).ToArray();
+		context.Celestials.Remove(original.Last());
 		context.SaveChanges();
 		seeder.SeedData(context, answers);
-		Assert.AreEqual(6, context.Celestials.Count());
+		CollectionAssert.AreEquivalent(presets, context.Celestials.AsEnumerable()
+			.Select(x => AuthoredCelestialFormat.Parse(x.Definition).SeederPreset).ToArray());
 		Assert.AreEqual(preserved, context.Celestials.Find(original[0].Id)!.Definition);
-		Assert.AreEqual(6, context.Celestials.AsEnumerable().Select(x => AuthoredCelestialFormat.Parse(x.Definition).SeederPreset).Distinct().Count());
+
 	}
 }

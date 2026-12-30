@@ -38,13 +38,14 @@ public class CoreDataSeederUnitsTests
 	{
 		using FuturemudDatabaseContext context = BuildContext();
 		SeedUnitsOfMeasure(context);
-		int count = context.UnitsOfMeasure.Count();
+		var ids = context.UnitsOfMeasure.Select(x => x.Id).ToArray();
+        var abbreviation = context.UnitsOfMeasure.Find(1L)!.PrimaryAbbreviation;
 		context.UnitsOfMeasure.Find(1L)!.PrimaryAbbreviation = "broken";
 		context.SaveChanges();
 
 		SeedUnitsOfMeasure(context);
 
-		Assert.AreEqual(count, context.UnitsOfMeasure.Count());
-		Assert.AreEqual("g", context.UnitsOfMeasure.Find(1L)!.PrimaryAbbreviation);
+		CollectionAssert.AreEquivalent(ids, context.UnitsOfMeasure.Select(x => x.Id).ToArray());
+		Assert.AreEqual(abbreviation, context.UnitsOfMeasure.Find(1L)!.PrimaryAbbreviation);
 	}
 }

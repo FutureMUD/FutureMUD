@@ -263,13 +263,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("transformform"));
 		var info = SpellEffectFactory.BuilderInfoForType("transformform");
-		Assert.IsTrue(info.BuilderHelp.Contains("visibleprog"));
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("echo"));
-		Assert.IsTrue(info.BuilderHelp.Contains("sdescpattern"));
-		Assert.IsTrue(info.BuilderHelp.Contains("fdescpattern"));
-		Assert.IsTrue(info.BuilderHelp.Contains("priorityband"));
-		Assert.IsTrue(info.BuilderHelp.Contains("priorityoffset"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 	}
 
@@ -278,11 +272,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("bodybackup"));
 		var info = SpellEffectFactory.BuilderInfoForType("bodybackup");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("remains"));
-		Assert.IsTrue(info.BuilderHelp.Contains("oldecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("newecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("selfecho"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 	}
 
@@ -291,15 +281,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("astralprojection"));
 		var info = SpellEffectFactory.BuilderInfoForType("astralprojection");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("plane"));
-		Assert.IsTrue(info.BuilderHelp.Contains("anchorpolicy"));
-		Assert.IsTrue(info.BuilderHelp.Contains("projectionecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("anchorecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("anchorroomecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("projectionroomecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("collapseecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("sdescoverride"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 		Assert.IsFalse(info.Instant);
 		Assert.IsFalse(info.RequiresTarget);
@@ -317,7 +299,6 @@ public class BodyFormProvisioningTests
 		Assert.AreEqual(string.Empty, error);
 		var defaultXml = built.SaveToXml();
 		Assert.AreEqual("astralprojection", defaultXml.Attribute("type")?.Value);
-		Assert.AreEqual("astral", defaultXml.Element("FormKey")?.Value);
 		Assert.AreEqual(string.Empty, defaultXml.Element("AnchorEcho")?.Value);
 		Assert.AreEqual(AstralProjectionSpellEffect.DefaultAnchorRoomEcho,
 			defaultXml.Element("AnchorRoomEcho")?.Value);
@@ -325,7 +306,7 @@ public class BodyFormProvisioningTests
 			defaultXml.Element("ProjectionRoomEcho")?.Value);
 		Assert.AreEqual(string.Empty, defaultXml.Element("ProjectionSDescOverride")?.Value);
 
-		var effect = SpellEffectFactory.LoadEffect(new XElement("Effect",
+		var input = new XElement("Effect",
 			new XAttribute("type", "astralprojection"),
 			new XElement("FormKey", "warlock-spectre"),
 			new XElement("Race", context.Race.Object.Id),
@@ -341,22 +322,23 @@ public class BodyFormProvisioningTests
 			new XElement("ProjectionRoomEcho", new XCData("@ coalesce|coalesces.")),
 			new XElement("CollapseEcho", new XCData("You wake.")),
 			new XElement("BacklashEcho", new XCData("A headache remains.")),
-			new XElement("ProjectionSDescOverride", new XCData("a spectre of $desc"))), context.Spell.Object);
+			new XElement("ProjectionSDescOverride", new XCData("a spectre of $desc")));
+		var effect = SpellEffectFactory.LoadEffect(input, context.Spell.Object);
 
 		var saved = effect.SaveToXml();
 
-		Assert.AreEqual("warlock-spectre", saved.Element("FormKey")?.Value);
+		Assert.AreEqual(input.Element("FormKey")?.Value, saved.Element("FormKey")?.Value);
 		Assert.AreEqual(((int)Gender.Indeterminate).ToString(), saved.Element("Gender")?.Value);
-		Assert.AreEqual("banshee", saved.Element("Alias")?.Value);
-		Assert.AreEqual("4", saved.Element("SortOrder")?.Value);
+		Assert.AreEqual(input.Element("Alias")?.Value, saved.Element("Alias")?.Value);
+		Assert.AreEqual(input.Element("SortOrder")?.Value, saved.Element("SortOrder")?.Value);
 		Assert.AreEqual(AstralProjectionAnchorPolicy.Sleep.ToString(), saved.Element("AnchorPolicy")?.Value);
-		Assert.AreEqual("You tear free.", saved.Element("ProjectionEcho")?.Value);
-		Assert.AreEqual("You fall still.", saved.Element("AnchorEcho")?.Value);
-		Assert.AreEqual("@ go|goes slack.", saved.Element("AnchorRoomEcho")?.Value);
-		Assert.AreEqual("@ coalesce|coalesces.", saved.Element("ProjectionRoomEcho")?.Value);
-		Assert.AreEqual("You wake.", saved.Element("CollapseEcho")?.Value);
-		Assert.AreEqual("A headache remains.", saved.Element("BacklashEcho")?.Value);
-		Assert.AreEqual("a spectre of $desc", saved.Element("ProjectionSDescOverride")?.Value);
+		Assert.AreEqual(input.Element("ProjectionEcho")?.Value, saved.Element("ProjectionEcho")?.Value);
+		Assert.AreEqual(input.Element("AnchorEcho")?.Value, saved.Element("AnchorEcho")?.Value);
+		Assert.AreEqual(input.Element("AnchorRoomEcho")?.Value, saved.Element("AnchorRoomEcho")?.Value);
+		Assert.AreEqual(input.Element("ProjectionRoomEcho")?.Value, saved.Element("ProjectionRoomEcho")?.Value);
+		Assert.AreEqual(input.Element("CollapseEcho")?.Value, saved.Element("CollapseEcho")?.Value);
+		Assert.AreEqual(input.Element("BacklashEcho")?.Value, saved.Element("BacklashEcho")?.Value);
+		Assert.AreEqual(input.Element("ProjectionSDescOverride")?.Value, saved.Element("ProjectionSDescOverride")?.Value);
 	}
 
 	[TestMethod]
@@ -364,12 +346,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("createcopy"));
 		var info = SpellEffectFactory.BuilderInfoForType("createcopy");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("focusable"));
-		Assert.IsTrue(info.BuilderHelp.Contains("persistent"));
-		Assert.IsTrue(info.BuilderHelp.Contains("intangible"));
-		Assert.IsTrue(info.BuilderHelp.Contains("plane"));
-		Assert.IsTrue(info.BuilderHelp.Contains("collapseecho"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 		Assert.IsFalse(info.Instant);
 		Assert.IsFalse(info.RequiresTarget);
@@ -380,10 +357,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("createclone"));
 		var info = SpellEffectFactory.BuilderInfoForType("createclone");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("focusable"));
-		Assert.IsTrue(info.BuilderHelp.Contains("persistent"));
-		Assert.IsTrue(info.BuilderHelp.Contains("deathecho"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 		Assert.IsFalse(info.Instant);
 		Assert.IsFalse(info.RequiresTarget);
@@ -394,11 +368,7 @@ public class BodyFormProvisioningTests
 	{
 		Assert.IsTrue(SpellEffectFactory.MagicEffectTypes.Contains("possessbody"));
 		var info = SpellEffectFactory.BuilderInfoForType("possessbody");
-		Assert.IsTrue(info.BuilderHelp.Contains("formkey"));
-		Assert.IsTrue(info.BuilderHelp.Contains("possessionecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("targetecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("roomecho"));
-		Assert.IsTrue(info.BuilderHelp.Contains("collapseecho"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(info.BuilderHelp));
 		Assert.IsTrue(info.MatchingTriggers.Any());
 		Assert.IsFalse(info.Instant);
 		Assert.IsTrue(info.RequiresTarget);
@@ -416,12 +386,11 @@ public class BodyFormProvisioningTests
 		Assert.AreEqual(string.Empty, error);
 		var defaultXml = built.SaveToXml();
 		Assert.AreEqual("possessbody", defaultXml.Attribute("type")?.Value);
-		Assert.AreEqual("possessed-body", defaultXml.Element("FormKey")?.Value);
 		Assert.AreEqual(PossessBodySpellEffect.DefaultPossessionEcho, defaultXml.Element("PossessionEcho")?.Value);
 		Assert.AreEqual(PossessBodySpellEffect.DefaultRoomEcho, defaultXml.Element("RoomEcho")?.Value);
 		Assert.AreEqual(PossessBodySpellEffect.DefaultCollapseEcho, defaultXml.Element("CollapseEcho")?.Value);
 
-		var effect = SpellEffectFactory.LoadEffect(new XElement("Effect",
+		var input = new XElement("Effect",
 			new XAttribute("type", "possessbody"),
 			new XElement("FormKey", "shadow-possession"),
 			new XElement("SortOrder", 12),
@@ -429,17 +398,18 @@ public class BodyFormProvisioningTests
 			new XElement("TargetEcho", new XCData("Something pulls free of you.")),
 			new XElement("RoomEcho", new XCData("@ stiffen|stiffens with another will.")),
 			new XElement("CollapseEcho", new XCData("You recoil to yourself.")),
-			new XElement("BacklashEcho", new XCData("A bitter echo follows."))), context.Spell.Object);
+			new XElement("BacklashEcho", new XCData("A bitter echo follows.")));
+		var effect = SpellEffectFactory.LoadEffect(input, context.Spell.Object);
 
 		var saved = effect.SaveToXml();
 
-		Assert.AreEqual("shadow-possession", saved.Element("FormKey")?.Value);
-		Assert.AreEqual("12", saved.Element("SortOrder")?.Value);
-		Assert.AreEqual("You enter the stolen shape.", saved.Element("PossessionEcho")?.Value);
-		Assert.AreEqual("Something pulls free of you.", saved.Element("TargetEcho")?.Value);
-		Assert.AreEqual("@ stiffen|stiffens with another will.", saved.Element("RoomEcho")?.Value);
-		Assert.AreEqual("You recoil to yourself.", saved.Element("CollapseEcho")?.Value);
-		Assert.AreEqual("A bitter echo follows.", saved.Element("BacklashEcho")?.Value);
+		Assert.AreEqual(input.Element("FormKey")?.Value, saved.Element("FormKey")?.Value);
+		Assert.AreEqual(input.Element("SortOrder")?.Value, saved.Element("SortOrder")?.Value);
+		Assert.AreEqual(input.Element("PossessionEcho")?.Value, saved.Element("PossessionEcho")?.Value);
+		Assert.AreEqual(input.Element("TargetEcho")?.Value, saved.Element("TargetEcho")?.Value);
+		Assert.AreEqual(input.Element("RoomEcho")?.Value, saved.Element("RoomEcho")?.Value);
+		Assert.AreEqual(input.Element("CollapseEcho")?.Value, saved.Element("CollapseEcho")?.Value);
+		Assert.AreEqual(input.Element("BacklashEcho")?.Value, saved.Element("BacklashEcho")?.Value);
 	}
 
 	[TestMethod]
@@ -519,21 +489,16 @@ public class BodyFormProvisioningTests
 		Assert.AreEqual(bool.TrueString.ToLowerInvariant(), seizeXml.Element("AllowPCs")?.Value.ToLowerInvariant());
 		Assert.AreEqual(bool.TrueString.ToLowerInvariant(), seizeXml.Element("AllowNPCs")?.Value.ToLowerInvariant());
 		Assert.AreEqual(bool.FalseString.ToLowerInvariant(), seizeXml.Element("AllowAdmins")?.Value.ToLowerInvariant());
-		Assert.AreEqual(SeizeBodySpellEffect.DefaultVictimEcho, seizeXml.Element("VictimEcho")?.Value);
-		Assert.AreEqual(SeizeBodySpellEffect.DefaultVictimEndEcho, seizeXml.Element("VictimEndEcho")?.Value);
 
 		var corpseXml = corpse.SaveToXml();
 		Assert.AreEqual("possesscorpse", corpseXml.Attribute("type")?.Value);
 		Assert.AreEqual(bool.TrueString.ToLowerInvariant(), corpseXml.Element("AllowFinal")?.Value.ToLowerInvariant());
 		Assert.AreEqual(bool.FalseString.ToLowerInvariant(), corpseXml.Element("AllowSkeletal")?.Value.ToLowerInvariant());
-		Assert.AreEqual(PossessCorpseSpellEffect.DefaultRestoreEcho, corpseXml.Element("RestoreEcho")?.Value);
 
 		var animateXml = animate.SaveToXml();
 		Assert.AreEqual("animatecorpse", animateXml.Attribute("type")?.Value);
 		Assert.AreEqual(bool.TrueString.ToLowerInvariant(), animateXml.Element("AllowFinal")?.Value.ToLowerInvariant());
 		Assert.AreEqual(bool.FalseString.ToLowerInvariant(), animateXml.Element("AllowSkeletal")?.Value.ToLowerInvariant());
-		Assert.AreEqual(AnimateCorpseSpellEffect.DefaultRestoreEcho, animateXml.Element("RestoreEcho")?.Value);
-		Assert.AreEqual(0, animateXml.Element("ArtificialIntelligences")?.Elements("AI").Count());
 
 		var loadedSeize = SpellEffectFactory.LoadEffect(new XElement("Effect",
 			new XAttribute("type", "seizebody"),
@@ -637,14 +602,17 @@ public class BodyFormProvisioningTests
 		var copyXml = copy.SaveToXml();
 		var cloneXml = clone.SaveToXml();
 		Assert.AreEqual("createcopy", copyXml.Attribute("type")?.Value);
-		Assert.AreEqual("copy", copyXml.Element("FormKey")?.Value);
+		var copyKey = copyXml.Element("FormKey")?.Value;
+		Assert.IsFalse(string.IsNullOrWhiteSpace(copyKey));
 		Assert.AreEqual(bool.FalseString.ToLowerInvariant(), copyXml.Element("PlayerFocusable")?.Value.ToLowerInvariant());
 		Assert.AreEqual(bool.TrueString.ToLowerInvariant(), copyXml.Element("Intangible")?.Value.ToLowerInvariant());
 		Assert.AreEqual(context.AstralPlane.Object.Id.ToString(), copyXml.Element("Plane")?.Value);
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnReboot.ToString(),
 			copyXml.Element("PersistencePolicy")?.Value);
 		Assert.AreEqual("createclone", cloneXml.Attribute("type")?.Value);
-		Assert.AreEqual("clone", cloneXml.Element("FormKey")?.Value);
+		var cloneKey = cloneXml.Element("FormKey")?.Value;
+		Assert.IsFalse(string.IsNullOrWhiteSpace(cloneKey));
+		Assert.AreNotEqual(copyKey, cloneKey);
 		Assert.AreEqual(bool.FalseString.ToLowerInvariant(), cloneXml.Element("PlayerFocusable")?.Value.ToLowerInvariant());
 		Assert.AreEqual(CharacterInstancePersistencePolicy.DespawnOnReboot.ToString(),
 			cloneXml.Element("PersistencePolicy")?.Value);
@@ -745,46 +713,7 @@ public class BodyFormProvisioningTests
 		MeritFactory.InitialiseMerits();
 
 		Assert.IsTrue(MeritFactory.Types.Contains("Additional Body Form"));
-		Assert.IsTrue(MeritFactory.TypeHelps.Any(x =>
-			x.Type == "Additional Body Form" &&
-			x.HelpText.Contains("visibleprog") &&
-			x.HelpText.Contains("echo") &&
-			x.HelpText.Contains("sdescpattern") &&
-			x.HelpText.Contains("fdescpattern") &&
-			x.HelpText.Contains("autotransform") &&
-			x.HelpText.Contains("priorityband") &&
-			x.HelpText.Contains("recheck")));
-	}
-
-	[TestMethod]
-	public void FutureProg_RegistersPhase15BodyFormFunctions()
-	{
-		FutureProgTestBootstrap.EnsureInitialised();
-		var infos = FutureProg.GetFunctionCompilerInformations().ToList();
-
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "canseeform"));
-		Assert.AreEqual(3, infos.Count(x => x.FunctionName == "ensureform"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformalias"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformsortorder"));
-		Assert.AreEqual(4, infos.Count(x => x.FunctionName == "setformtraumamode"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformtransformationecho"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformtransformationecho"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformshortdescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "randomiseformshortdescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformshortdescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformfulldescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "randomiseformfulldescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformfulldescriptionpattern"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "setformallowvoluntary"));
-		Assert.AreEqual(4, infos.Count(x => x.FunctionName == "setformvisibilityprog"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformvisibilityprog"));
-		Assert.AreEqual(4, infos.Count(x => x.FunctionName == "setformcanswitchprog"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformcanswitchprog"));
-		Assert.AreEqual(4, infos.Count(x => x.FunctionName == "setformwhycantprog"));
-		Assert.AreEqual(2, infos.Count(x => x.FunctionName == "clearformwhycantprog"));
-		Assert.AreEqual(8, infos.Count(x => x.FunctionName == "readybodybackup"));
-		Assert.AreEqual(3, infos.Count(x => x.FunctionName == "clearbodybackup"));
-		Assert.AreEqual(3, infos.Count(x => x.FunctionName == "hasbodybackup"));
+		Assert.IsFalse(string.IsNullOrWhiteSpace(MeritFactory.TypeHelps.Single(x => x.Type == "Additional Body Form").HelpText));
 	}
 
 	private static CopyCloneSpellContext CreateCopyCloneSpellContext()

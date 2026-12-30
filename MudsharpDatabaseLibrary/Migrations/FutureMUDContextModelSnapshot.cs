@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229193533_ManagedTableHandling";
+    public override string LastMigrationId => "20261230205345_PerishableStock";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -13317,6 +13317,28 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.ToTable("FinancialPeriods");
             });
 
+        modelBuilder.Entity("MudSharp.Models.FoodAgeCheckpoint", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<long>("AgeTicks")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("CalendarId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("GameSeconds")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime>("SavedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.HasKey("Id");
+
+                b.ToTable("FoodAgeCheckpoints");
+            });
+
         modelBuilder.Entity("MudSharp.Models.Foragable", b =>
             {
                 b.Property<long>("Id")
@@ -19474,6 +19496,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.Property<ulong>("DefaultMerchandiseForItem")
                     .HasColumnType("bit(1)");
 
+                var freshnessPolicy = b.Property<string>("FreshnessPolicy")
+                    .HasColumnType("text")
+                    .UseCollation("utf8mb4_unicode_ci");
+
+                MySqlPropertyBuilderExtensions.HasCharSet(freshnessPolicy, "utf8mb4");
+
                 b.Property<bool>("IgnoreMarketPricing")
                     .HasColumnType("tinyint(1)");
 
@@ -25426,6 +25454,12 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("ShopId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<long?>("StockItemId")
+                    .HasColumnType("bigint");
+
+                b.Property<int?>("StockQuantity")
+                    .HasColumnType("int");
 
                 b.Property<decimal>("Tax")
                     .HasColumnType("decimal(58,29)");

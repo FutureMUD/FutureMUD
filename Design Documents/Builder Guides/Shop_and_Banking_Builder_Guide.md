@@ -118,6 +118,26 @@ shop merch list
 
 Administrator use of `shop autostock` also creates replenishment stock up to the configured minimums before scanning existing items. To register a physical delivery without generating replacements, run the bulk command as a regular shop employee or use `shop stock` on individual items as an administrator. The order matters if unmarked stock is already on the premises.
 
+## Sell and replenish perishable goods
+
+Managers and proprietors can set different standards at the counter and at delivery. For a line called bread, use the following commands.
+
+```text
+shop merch edit bread
+shop merch set freshness sell fresh
+shop merch set freshness buy fresh 24
+shop merch set freshness spoiled discard
+shop merch stocktake
+```
+
+This shop sells whole fresh loaves and requires at least 24 effective hours of fresh life when buying. The two optional numbers after `fresh` or `usable` are minimum hours left fresh and unspoiled, in that order. `sell usable 0 12` allows stale loaves with at least twelve hours before spoilage. `sell off` or `buy off` removes one standard. `shop merch set freshness off` clears the entire policy. Unconfigured lines keep their existing behaviour. The separate `shop merch set decay` switch pauses or resumes the item's morph timer. Prepared food still ages according to its [clock and storage](Food_Cooking_and_Preservation_Builder_Guide.md#shelf-life-leftovers-and-preserved-stock).
+
+The stocktake counts physical merchandise, including deteriorated goods still on display. Usable stock drives replenishment. Saleable stock must be available for customer checkout. An incoming minimum does not keep generating demand as accepted stock ages past it. Check `list` and `preview 2 bread` to see the next eligible goods. The earliest applicable expiry comes first. Stale goods are labelled. With stale sales enabled, `shop merch set freshness staleprice 50%` discounts the stale units in an item purchase. Replacement costs, other price rules and tax still apply.
+
+Both stale and spoiled goods default to `retain`. Use `shop merch set freshness stale salvage` to withdraw stale food from sale while leaving it in place under shop ownership. `discard` destroys the eligible stock. These actions apply only to ordinary, unencumbered prepared food owned by this shop. Consignments, collateral and goods held for a commission require separate handling. Spoilage and salvage records identify the lot and quantity and carry no cash or tax. The stocktake includes recent receipts.
+
+Review runs about every five minutes. `shop merch review` applies the configured actions immediately, including eligible automatic replenishment. Inspect with `shop merch stocktake` first. Existing staff orders, public work and production goals retain control of their own supply.
+
 ## Reorder automatically after a sale
 
 An administrator can configure auto-reordering on a merchandise profile. For the scarf, use a minimum of five and a reorder cost of 50% of the selling price.

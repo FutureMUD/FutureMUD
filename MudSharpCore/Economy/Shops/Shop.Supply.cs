@@ -19,7 +19,7 @@ public abstract partial class Shop
 		var selection = requested?.Distinct().ToList();
 		var candidates = selection is { Count: > 0 }
 			? selection
-			: StockedItems(line).Where(x => !ReservedStock(x));
+			: this.ForPurchase(line).Where(x => !ReservedStock(x));
 		return candidates.Where(x => x.GetItemType<ICommodity>() is { } commodity && line.IsMerchandiseForCommodity(commodity));
 	}
 

@@ -126,6 +126,9 @@ public class ItemOnDisplayInShop : Effect, IDescriptionAdditionEffect, IHandleEv
             return string.Empty;
         }
 
+		var item = (IGameItem)Owner;
+		if (!PerishableStock.Saleable(merch, item))
+			return "This item does not meet the shop's freshness requirements and is not for sale.".FluentColour(Telnet.BoldYellow, colour);
         (bool truth, string reason) = Shop.CanBuy(voyeur as ICharacter, merch, 1, null);
         if (!truth)
         {
@@ -133,7 +136,9 @@ public class ItemOnDisplayInShop : Effect, IDescriptionAdditionEffect, IHandleEv
                 colour);
         }
 
-        decimal price = Shop.PriceForMerchandise(voyeur as ICharacter, merch, 1);
+		decimal price = merch.FreshnessPolicy?.Sale is not null && Shop is Economy.Shops.Shop shop
+			? shop.QuoteStock(voyeur as ICharacter, merch, 1, voyeur as ICharacter, [item]).TotalPrice
+			: Shop.PriceForMerchandise(voyeur as ICharacter, merch, 1);
         return
             $"This item is for sale for {Shop.Currency.Describe(price, CurrencyDescriptionPatternType.ShortDecimal)}."
                 .FluentColour(Telnet.BoldYellow, colour);

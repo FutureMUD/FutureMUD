@@ -15,6 +15,9 @@ namespace MudSharp.Models
         public DateTime RealDateTime { get; set; }
         public string MudDateTime { get; set; }
         public long? MerchandiseId { get; set; }
+		// Historical identity only. A discarded item no longer has a live GameItem row.
+		public long? StockItemId { get; set; }
+		public int? StockQuantity { get; set; }
 
         public virtual Currency Currency { get; set; }
         public virtual Shop Shop { get; set; }

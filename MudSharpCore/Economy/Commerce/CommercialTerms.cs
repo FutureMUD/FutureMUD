@@ -22,6 +22,7 @@ internal sealed record CommercialTerms : ICommercialAuthority
 	public long SupplierId { get; init; }
 	public long MerchandiseId { get; init; }
 	public string Specification { get; init; } = "";
+	public FreshnessRequirement? Freshness { get; init; }
 	public string Description { get; init; } = "";
 	public double Quantity { get; init; }
 	public bool ByWeight { get; init; }
@@ -204,6 +205,7 @@ internal sealed record CommercialBook : ICommercialCommission, ICommercialAgreem
 	public decimal AgentDue { get; init; }
 	public decimal SupplierDue { get; init; }
 	public bool AtRisk { get; init; }
+	public bool ReturnedShortDated { get; init; }
 	public bool? KnowingMisrepresentation { get; init; }
 	public string Note { get; init; } = "";
 	[JsonIgnore] public CommercialWork Work => Terms.Work;

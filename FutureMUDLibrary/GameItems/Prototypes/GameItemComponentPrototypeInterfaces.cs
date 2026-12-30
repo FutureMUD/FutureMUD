@@ -645,7 +645,12 @@ public interface IOrganImplantPrototype : IExclusiveGameItemComponentPrototype<I
 {
 }
 
-public interface IPreparedFoodPrototype : IExclusiveGameItemComponentPrototype<IPreparedFood>, IEdiblePrototype
+public interface IPerishablePrototype : IExclusiveGameItemComponentPrototype<IPerishable>
+{
+}
+
+public interface IPreparedFoodPrototype : IExclusiveGameItemComponentPrototype<IPreparedFood>, IEdiblePrototype,
+	IPerishablePrototype
 {
 }
 

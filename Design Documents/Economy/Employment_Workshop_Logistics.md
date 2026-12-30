@@ -16,6 +16,10 @@ When the shop also buys the finished article from players, align the buying limi
 
 Use a [replacement-cost goal](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#protect-the-cost-of-replacing-goods) to cover ingredients, failed attempts and any allowance for labour or wear. Check the actual yield and the supplier’s current public prices. A [till transfer](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#move-takings-into-working-capital) can fund later orders. Leave change and allow for taxes. The proprietor needs `CanHandleCash` and the corresponding grants to carry out a standing sweep.
 
+### Deterioration in stock or in transit
+
+Configure [sale and receipt standards](../Builder%20Guides/Shop_and_Banking_Builder_Guide.md#sell-and-replenish-perishable-goods) on the receiving line. A purchase goal snapshots its receipt requirement on the new task. Public claimants and fallback employees share that task. The supplier must have enough qualifying stock, and the receiving shop checks the actual parcel again. A blocked paid transfer retains the original parcel and expenditure. Diagnose it before authorising any replacement. Deterioration of a completed product is separate from a failed workshop attempt and does not consume a craft retry.
+
 ### Spoiled batches
 
 For simple retail production, set `shop goals draft risk spoilage 1` or `2` before approval. Allow one active task. Use a retail shortage, an input requirement, an optional station, a single craft and a stock transfer back to the same shop. The default of zero leaves a failed task for a manager.

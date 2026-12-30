@@ -1,5 +1,5 @@
 {
   "ProductVersion": "3.12.1.0",
-  "LatestMigrationId": "20261229193533_ManagedTableHandling",
-  "GeneratedUtc": "2026-12-30T07:47:20.9983175Z"
+  "LatestMigrationId": "20261230205345_PerishableStock",
+  "GeneratedUtc": "2026-12-30T21:04:34.3539759Z"
 }

@@ -11,6 +11,7 @@ using MudSharp.GameItems.Prototypes;
 using MudSharp.Models;
 using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Time;
+using System.Text.Json;
 
 namespace MudSharp.Economy.Shops;
 
@@ -48,6 +49,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         MaximumStockLevelsToBuy = rhs.MaximumStockLevelsToBuy;
         IgnoreMarketPricing = rhs.IgnoreMarketPricing;
         PermitItemDecayOnStockedItems = rhs.PermitItemDecayOnStockedItems;
+		FreshnessPolicy = rhs.FreshnessPolicy;
         SalesMarkupMultiplier = rhs.SalesMarkupMultiplier;
     }
 
@@ -122,6 +124,8 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         MaximumStockLevelsToBuy = merch.MaximumStockLevelsToBuy;
         IgnoreMarketPricing = merch.IgnoreMarketPricing;
         PermitItemDecayOnStockedItems = merch.PermitItemDecayOnStockedItems;
+		FreshnessPolicy = merch.FreshnessPolicy is null ? null :
+			JsonSerializer.Deserialize<MerchandiseFreshnessPolicy>(merch.FreshnessPolicy);
         SalesMarkupMultiplier = merch.SalesMarkupMultiplier ?? 1.0M;
     }
 
@@ -154,6 +158,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         dbitem.MaximumStockLevelsToBuy = MaximumStockLevelsToBuy;
         dbitem.IgnoreMarketPricing = IgnoreMarketPricing;
         dbitem.PermitItemDecayOnStockedItems = PermitItemDecayOnStockedItems;
+		dbitem.FreshnessPolicy = FreshnessPolicy is null ? null : JsonSerializer.Serialize(FreshnessPolicy);
         dbitem.SalesMarkupMultiplier = SalesMarkupMultiplier;
         Changed = false;
     }
@@ -187,6 +192,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         dbitem.MinimumConditionToBuy = MinimumConditionToBuy;
         dbitem.MaximumStockLevelsToBuy = MaximumStockLevelsToBuy;
         dbitem.PermitItemDecayOnStockedItems = PermitItemDecayOnStockedItems;
+		dbitem.FreshnessPolicy = FreshnessPolicy is null ? null : JsonSerializer.Serialize(FreshnessPolicy);
         dbitem.IgnoreMarketPricing = IgnoreMarketPricing;
         dbitem.SalesMarkupMultiplier = SalesMarkupMultiplier;
         return dbitem;
@@ -220,6 +226,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
     {
         void SendHelpText()
         {
+			actor.OutputHandler.Send(PerishableStock.Help.ColourCommand());
             if (actor.IsAdministrator())
             {
                 actor.OutputHandler.Send(@"You can use the following subcommands:
@@ -249,7 +256,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
 	#3shop merch set reorder <price>|<percentage> <quantity> [<weight>]#0 - sets reorder cost and count. A weight target takes precedence for commodities
 	#3shop merch set preserve#0 - toggles preservation of item variables when reordering
 	#3shop merch set loadargs <arguments|clear>#0 - sets item load arguments for new or restocked items
-	#3shop merch set decay#0 - toggles morph/decay timers being paused on this item".SubstituteANSIColour());
+	#3shop merch set decay#0 - toggles morph timers in stock. Prepared food ages independently".SubstituteANSIColour());
             }
             else
             {
@@ -286,6 +293,16 @@ public class Merchandise : LateInitialisingItem, IMerchandise
 
         switch (command.PopSpeech().ToLowerInvariant())
         {
+			case "freshness":
+				if (!PerishableStock.TryConfigure(actor, command, FreshnessPolicy, out var policy))
+				{
+					actor.OutputHandler.Send(PerishableStock.Help.ColourCommand());
+					return false;
+				}
+				FreshnessPolicy = policy;
+				Changed = true;
+				actor.OutputHandler.Send(PerishableStock.Describe(FreshnessPolicy, actor));
+				return true;
             case "name":
                 return BuildingCommandName(actor, command);
             case "proto":
@@ -936,11 +953,11 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         PermitItemDecayOnStockedItems = !PermitItemDecayOnStockedItems;
         if (PermitItemDecayOnStockedItems)
         {
-            actor.OutputHandler.Send("Item decay will now be enabled for stocked items; items will decay or morph as normal.");
+            actor.OutputHandler.Send("Morph timers will now run normally in stock. Prepared food ages independently.");
         }
         else
         {
-            actor.OutputHandler.Send("Item decay will is now turned off for stocked items. They will have their morph timers paused while in stock.");
+            actor.OutputHandler.Send("Morph timers will now pause in stock. Prepared food ages independently.");
         }
         Changed = true;
         return true;
@@ -1000,6 +1017,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
         sb.AppendLine($"Maximum Buy Stock: {(MaximumStockLevelsToBuy == 0 ? "Unlimited".ColourValue() : MaximumStockLevelsToBuy.ToString("N0", actor).ColourValue())}");
         sb.AppendLine($"Ignore Market Pricing: {IgnoreMarketPricing.ToColouredString()}");
         sb.AppendLine($"Permit Item Decay When Stocked: {PermitItemDecayOnStockedItems.ToColouredString()}");
+		sb.AppendLine(PerishableStock.Describe(FreshnessPolicy, actor));
 
         sb.AppendLine($"Preferred Display Container: {PreferredDisplayContainer?.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee) ?? "None".Colour(Telnet.Red)}");
 
@@ -1110,6 +1128,7 @@ public class Merchandise : LateInitialisingItem, IMerchandise
     public int MaximumStockLevelsToBuy { get; private set; }
     public bool IgnoreMarketPricing { get; private set; }
     public bool PermitItemDecayOnStockedItems { get; private set; }
+	public MerchandiseFreshnessPolicy FreshnessPolicy { get; private set; }
     public decimal EffectivePrice =>
         (BasePrice == -1
         ? Item.CostInBaseCurrency / Shop.Currency.BaseCurrencyToGlobalBaseCurrencyConversion

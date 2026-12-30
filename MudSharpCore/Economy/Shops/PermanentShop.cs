@@ -305,11 +305,12 @@ public class PermanentShop : Shop, IPermanentShop, IRecoverableSaveFailure
 			return RestockCommodityByWeight(merchandise, purchasedItems);
 		}
 
-        int quantityToRestock = merchandise.MinimumStockLevels - _stockedMerchandiseCounts[merchandise];
+        int quantityToRestock = merchandise.MinimumStockLevels - ReorderCount(merchandise);
+		if (quantityToRestock <= 0) return [];
         int originalQuantity = quantityToRestock;
         List<IGameItem> newItems = new();
         DictionaryWithDefault<IGameItem, IGameItem> newItemsOriginalContainers = new();
-        if (merchandise.PreserveVariablesOnReorder && purchasedItems != null)
+        if (merchandise.FreshnessPolicy is null && merchandise.PreserveVariablesOnReorder && purchasedItems != null)
         {
             foreach ((IGameItem Item, IGameItem Container) item in purchasedItems)
             {

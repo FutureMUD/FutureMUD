@@ -35,12 +35,12 @@ public abstract partial class Shop
 		else if (limit.HasValue && buyer is IPermanentShop workshop &&
 		         line is { MerchandiseType: MerchandiseType.Item, WillSell: true })
 		{
-			incoming = EmploymentCraftService.IncomingRetailUnits(workshop, line);
+			incoming = EmploymentCraftService.IncomingRetailUnits(workshop, line) + PerishableStock.IncomingPurchases(workshop, line);
 			if (PublicSupply.IsClaimedFor(workshop, line)) incoming++;
 		}
 
 		return limit is { } maximum
-			? Math.Max(0L, maximum - incoming - goods.DistinctBy(x => x.Id).Sum(x => (long)x.Quantity))
+			? Math.Max(0L, maximum - incoming - goods.Where(x => PerishableStock.Usable(line, x)).DistinctBy(x => x.Id).Sum(x => (long)x.Quantity))
 			: null;
 	}
 
@@ -53,6 +53,7 @@ public abstract partial class Shop
 		}
 
 		var offers = new List<string[]>();
+		var requirements = new List<string>();
 		var qualitySensitive = false;
 		foreach (var line in Merchandises.Where(x => x.WillBuy).OrderBy(x => x.Name))
 		{
@@ -74,6 +75,8 @@ public abstract partial class Shop
 			var remaining = RemainingPurchaseCapacity(this, line);
 			if (Gameworld.GetStaticBool("AppraisalEnabled") && Appraisal.AppraisalRules.For(Gameworld).Purchasing(Id, line.Id) is not null)
 				qualitySensitive = true;
+			if (line.FreshnessPolicy?.Receipt is { } rule)
+				requirements.Add($"{line.Name.ColourName()} requires {PerishableStock.Describe(rule, actor)}.");
 			offers.Add([
 				line.Name,
 				line.ListDescription.ColourObject(),
@@ -98,6 +101,7 @@ public abstract partial class Shop
 		result.AppendLine($"What {Name.TitleCase().ColourName()} buys");
 		result.AppendLine(StringUtilities.GetTextTable(offers, ["Profile", "Item", "Unit offer", "Min condition", "Wanted"],
 			actor.LineFormatLength, truncatableColumnIndex: 1, colour: Telnet.Yellow, unicodeTable: actor.Account.UseUnicode));
+		foreach (var requirement in requirements) result.AppendLine(requirement);
 		result.AppendLine($"Hold the goods and use {"sell <item> [<profile>]".ColourCommand()}. The shop buys whole stacks.");
 		if (qualitySensitive)
 			result.AppendLine("Some offers depend on workmanship. Use " + "sell <item> disclosed [<profile>]".ColourCommand() + " to declare an imitation.");

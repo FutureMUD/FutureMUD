@@ -1519,7 +1519,7 @@ The syntax is as follows:
 			var quote = new StringBuilder();
 			quote.AppendLine($"The price for {mass.ColourValue()} of {merch.ListDescription.ColourObject()} would be {shop.Currency.Describe(total, CurrencyDescriptionPatternType.ShortDecimal).ColourValue()}.");
 			if (actor.Gameworld.GetStaticBool("AppraisalEnabled") && actor.Currency is not null && CommercialAppraisal.CanAssess(actor))
-				CommercialAppraisal.AppendWeighedGoods(quote, actor, shop.StockedItems(merch), merch, weight, deliberate);
+				CommercialAppraisal.AppendWeighedGoods(quote, actor, shop.ForPurchase(merch), merch, weight, deliberate);
 			actor.OutputHandler.Send(quote.ToString());
             return;
         }
@@ -1532,28 +1532,9 @@ The syntax is as follows:
             return;
         }
 
-        decimal price = shop.PriceForMerchandise(actor, merch, quantity);
-        List<IGameItem> items = new();
-        int count = 0;
-
-        foreach (IGameItem item in shop.StockedItems(merch))
-        {
-            if (count + item.Quantity <= quantity)
-            {
-                items.Add(item);
-                count += item.Quantity;
-            }
-            else
-            {
-                items.Add(item.PeekSplit(quantity - count));
-                count = quantity;
-            }
-
-            if (count >= quantity)
-            {
-                break;
-            }
-        }
+        var preview = shop.PreviewBuy(actor, merch, quantity, null);
+        decimal price = preview.Price;
+        List<IGameItem> items = preview.Items.ToList();
 
         StringBuilder sb = new();
         sb.AppendLine(
@@ -1564,7 +1545,7 @@ The syntax is as follows:
         sb.AppendLine();
         foreach (IGameItem item in items)
         {
-            sb.AppendLine($"\t{item.HowSeen(actor)}");
+            sb.AppendLine($"\t{item.HowSeen(actor)}{MudSharp.Economy.Shops.Shop.StockLabel(merch, item, actor)}");
         }
 
 		if (items.Count == 0)
@@ -1767,7 +1748,7 @@ The syntax for this command is as follows:
 
         (decimal Price, IEnumerable<IGameItem> Items) preview = commodityWeight.HasValue
             ? (shop.PriceForMerchandiseWeight(actor, merch, commodityWeight.Value, payment),
-                shop.StockedItems(merch).Where(x => x.GetItemType<ICommodity>() is not null))
+                shop.ForPurchase(merch).Where(x => x.GetItemType<ICommodity>() is not null))
             : shop.PreviewBuy(actor, merch, quantity, payment);
         var previewItems = preview.Items.ToList();
         if (actor.Account.ActLawfully &&
@@ -4472,6 +4453,16 @@ Additionally, you can use the following shop admin subcommands:
     {
         switch (ss.PopSpeech().ToLowerInvariant())
         {
+			case "stocktake":
+			case "review":
+				if (!DoShopCommandFindShop(actor, out var local) || local is not MudSharp.Economy.Shops.Shop store) return;
+				if (!CanManageShopDeals(actor, local))
+				{
+					actor.OutputHandler.Send("Only managers and proprietors can review this shop's stock.");
+					return;
+				}
+				store.ShowFreshness(actor, ss.Last.EqualTo("review"));
+				return;
             case "list":
                 ShopMerchandiseList(actor, ss);
                 return;
@@ -4524,6 +4515,9 @@ Additionally, you can use the following shop admin subcommands:
 	#1Note: All SHOP MERCHANDISE commands must be done from a room within the shop.#0
 
 	#3shop merch list#0 - lists all merchandise records
+	#3shop merch stocktake#0 - compares physical, usable and saleable perishable stock
+	#3shop merch review#0 - applies the configured stock actions and shows the resulting stocktake
+	#3shop merch set freshness#0 - sets sale, receipt, stale price and disposal rules
 	#3shop merch edit <record>#0 - opens a merchandise record for editing
 	#3shop merch edit#0 - equivalent to SHOW <edited record>
 	#3shop merch show <record>#0 - shows information about the specified merchandise record
@@ -4546,6 +4540,9 @@ Additionally, you can use the following shop admin subcommands:
 	#1Note: All SHOP MERCHANDISE commands must be done from a room within the shop.#0
 
 	#3shop merch list#0 - lists all merchandise records
+	#3shop merch stocktake#0 - compares physical, usable and saleable perishable stock
+	#3shop merch review#0 - applies the configured stock actions and shows the resulting stocktake
+	#3shop merch set freshness#0 - sets sale, receipt, stale price and disposal rules
 	#3shop merch edit <record>#0 - opens a merchandise record for editing
 	#3shop merch edit#0 - equivalent to SHOW <edited record>
 	#3shop merch show <record>#0 - shows information about the specified merchandise record
@@ -4589,6 +4586,11 @@ Additionally, you can use the following shop admin subcommands:
             return;
         }
 
+        if (ss.PeekSpeech().EqualTo("freshness") && !CanManageShopDeals(actor, shop))
+        {
+            actor.OutputHandler.Send("Only managers and proprietors can change freshness and disposal rules.");
+            return;
+        }
         editing.EditingItem.BuildingCommand(actor, ss);
     }
 

@@ -117,7 +117,8 @@ internal sealed partial class CommercialBoard
 				    $"Commission #{b.Id}", null, actor.Location.DateTime(), out var reason, item, b.Reference))
 				throw new CommercialRefusal(reason);
 			Move(actor, item, buyer, store.StockroomRoom ?? actor.Location);
-			if (!Matches(b.Terms, [item], amount)) throw new CommercialRefusal("The lot changed during handover.");
+			if (!Matches(b.Terms, [item], amount) || line.FreshnessPolicy?.Receipt?.Accepts(item, DateTime.UtcNow) == false)
+				throw new CommercialRefusal("The lot no longer meets the handover requirements.");
 			buyer.RecordConsignment(actor, item, line, price, informed);
 			return RecordSale(p, b, actor, [item], amount, price.Price, $"Shop #{buyer.Id}");
 		});

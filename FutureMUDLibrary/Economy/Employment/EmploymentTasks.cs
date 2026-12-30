@@ -481,7 +481,8 @@ public sealed record EmploymentTaskProvenance(
 	IReadOnlySet<int>? UncertainFinancialSteps = null,
 	string? RecoveryIssue = null,
 	bool RequiresExplicitRetry = false,
-	PublicSupplyOffer? PublicSupply = null);
+	PublicSupplyOffer? PublicSupply = null,
+	FreshnessRequirement? PurchaseFreshness = null);
 
 public interface IEmploymentActiveTask
 {

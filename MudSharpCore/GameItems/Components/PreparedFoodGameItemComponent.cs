@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 
 namespace MudSharp.GameItems.Components;
 
-public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, IItemTimeRateSensitive
+public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, IItemTimeRateSensitive, IPerishable
 {
 	private PreparedFoodGameItemComponentProto _prototype;
 	private FoodServingScope _servingScope;
@@ -46,6 +46,9 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 	private DateTime _createdAt;
 	private TimeSpan _effectiveAge;
 	private DateTime _lastAgeResolvedUtc;
+	private long _lastAgeTicks;
+	private FoodAgeClock? Clock => (Gameworld as Futuremud)?.FoodClock;
+	private double Rate => Clock?.Rate(Parent) ?? Parent.TimeRateMultiplier(ItemTimeRateType.PreparedFoodFreshness);
 
 	public DateTime CreatedAt
 	{
@@ -54,28 +57,18 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		{
 			_createdAt = value;
 			_lastAgeResolvedUtc = DateTime.UtcNow;
+			_lastAgeTicks = Clock?.Now(_lastAgeResolvedUtc) ?? _lastAgeResolvedUtc.Ticks;
 			_effectiveAge = _lastAgeResolvedUtc > value ? _lastAgeResolvedUtc - value : TimeSpan.Zero;
 		}
 	}
 
-	public FoodFreshness Freshness
+	public FoodFreshness Freshness => AssessFreshness(DateTime.UtcNow).State;
+
+	public FreshnessAssessment AssessFreshness(DateTime utcNow)
 	{
-		get
-		{
-			var now = DateTime.UtcNow;
-			ResolveTimeRate(now);
-			if (_spoilAfter is not null && _effectiveAge >= _spoilAfter.Value)
-			{
-				return FoodFreshness.Spoiled;
-			}
-
-			if (_staleAfter is not null && _effectiveAge >= _staleAfter.Value)
-			{
-				return FoodFreshness.Stale;
-			}
-
-			return FoodFreshness.Fresh;
-		}
+		var rate = Rate;
+		ResolveAge(utcNow, rate);
+		return FreshnessAssessment.FromAge(_effectiveAge, _staleAfter, _spoilAfter, rate);
 	}
 
 	public IEnumerable<FoodIngredientInstance> Ingredients => _ingredients;
@@ -357,6 +350,7 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		other.ResolveTimeRate(now);
 		return (_magicalIngredients?.IsEmpty == false || other._magicalIngredients?.IsEmpty == false) ||
 		       BitesRemaining != other.BitesRemaining ||
+		       _staleAfter != other._staleAfter || _spoilAfter != other._spoilAfter ||
 		       !EffectiveAgesAreMergeCompatible(_effectiveAge, other._effectiveAge) ||
 		       Freshness != other.Freshness ||
 		       !_ingredients.Select(x => x.Description).SequenceEqual(other._ingredients.Select(x => x.Description)) ||
@@ -366,6 +360,18 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 	public static bool EffectiveAgesAreMergeCompatible(TimeSpan first, TimeSpan second)
 	{
 		return (first - second).Duration() <= TimeSpan.FromSeconds(1.0);
+	}
+
+	internal void PreserveOlderAge(PreparedFoodGameItemComponent other)
+	{
+		var now = DateTime.UtcNow;
+		ResolveTimeRate(now);
+		other.ResolveTimeRate(now);
+		if (other._effectiveAge > _effectiveAge)
+		{
+			_effectiveAge = other._effectiveAge;
+			Changed = true;
+		}
 	}
 
 	public override bool DescriptionDecorator(DescriptionType type)
@@ -460,7 +466,8 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		rhs.ResolveTimeRate(DateTime.UtcNow);
 		_createdAt = rhs._createdAt;
 		_effectiveAge = rhs._effectiveAge;
-		_lastAgeResolvedUtc = DateTime.UtcNow;
+		_lastAgeResolvedUtc = rhs._lastAgeResolvedUtc;
+		_lastAgeTicks = rhs._lastAgeTicks;
 		_servingScope = rhs._servingScope;
 		_satiationPoints = rhs._satiationPoints;
 		_waterLitres = rhs._waterLitres;
@@ -512,11 +519,14 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		_magicalIngredients = root.Element("MagicalIngredients")?.Element("Mix") is { } magic ? new LiquidMixture(magic, Gameworld) : null;
 		CreatedAt = DateTime.Parse(root.Attribute("created")?.Value ?? DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
 			CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
-		_effectiveAge = TimeSpan.FromSeconds(Math.Max(0.0,
-			LoadDouble(root, "effectiveAgeSeconds", _effectiveAge.TotalSeconds)));
 		_lastAgeResolvedUtc = DateTime.Parse(
 			root.Attribute("lastAgeResolvedUtc")?.Value ?? DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
 			CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+		// A legacy lot may have a resolution timestamp without an accumulated age.
+		// Count up to that timestamp once, then charge subsequent storage separately.
+		var seconds = Math.Max(0.0, LoadDouble(root, "effectiveAgeSeconds", (_lastAgeResolvedUtc - CreatedAt).TotalSeconds));
+		_effectiveAge = seconds >= TimeSpan.MaxValue.TotalSeconds ? TimeSpan.MaxValue : TimeSpan.FromSeconds(seconds);
+		_lastAgeTicks = (long?)root.Attribute("ageClockTicks") ?? _lastAgeResolvedUtc.Ticks;
 		_servingScope = PreparedFoodGameItemComponentProto.LoadServingScope(root.Attribute("scope")?.Value ?? _servingScope.ToString());
 		_satiationPoints = LoadDouble(root, "satiation", _satiationPoints);
 		_waterLitres = LoadDouble(root, "water", _waterLitres);
@@ -581,6 +591,7 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 			new XAttribute("created", CreatedAt.ToString("o", CultureInfo.InvariantCulture)),
 			new XAttribute("effectiveAgeSeconds", DoubleString(_effectiveAge.TotalSeconds)),
 			new XAttribute("lastAgeResolvedUtc", _lastAgeResolvedUtc.ToString("o", CultureInfo.InvariantCulture)),
+			new XAttribute("ageClockTicks", _lastAgeTicks),
 			new XAttribute("scope", _servingScope),
 			new XAttribute("satiation", DoubleString(_satiationPoints)),
 			new XAttribute("water", DoubleString(_waterLitres)),
@@ -609,22 +620,15 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		).ToString();
 	}
 
-	public void ResolveTimeRate(DateTime utcNow)
+	public void ResolveTimeRate(DateTime utcNow) => ResolveAge(utcNow, Rate);
+
+	private void ResolveAge(DateTime utcNow, double rate)
 	{
-		if (_lastAgeResolvedUtc == default)
-		{
-			_lastAgeResolvedUtc = utcNow;
-			return;
-		}
-
-		var elapsed = utcNow - _lastAgeResolvedUtc;
-		if (elapsed <= TimeSpan.Zero)
-		{
-			return;
-		}
-
-		var rate = Parent.TimeRateMultiplier(ItemTimeRateType.PreparedFoodFreshness);
-		_effectiveAge += ItemTimeRateMath.EffectiveElapsed(elapsed, rate);
+		var ticks = Clock?.Now(utcNow) ?? utcNow.Ticks;
+		if (ticks <= _lastAgeTicks) return;
+		var elapsed = ItemTimeRateMath.EffectiveElapsed(TimeSpan.FromTicks(ticks - _lastAgeTicks), rate);
+		_effectiveAge = TimeSpan.MaxValue - _effectiveAge < elapsed ? TimeSpan.MaxValue : _effectiveAge + elapsed;
+		_lastAgeTicks = ticks;
 		_lastAgeResolvedUtc = utcNow;
 		if (!_noSave)
 		{

@@ -341,6 +341,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
 
             bootTimings.Measure("LoadClocks", game.LoadClocks); // Must come before calendars/celestials/listeners
             bootTimings.Measure("LoadCalendars", game.LoadCalendars);
+			FoodClock = FoodAgeClock.Load(this);
             bootTimings.Measure("LoadCelestials", game.LoadCelestials);
 
             bootTimings.Measure("LoadHearingProfiles", game.LoadHearingProfiles); // must come before LoadWorld(), and after LoadClocks() / LoadCalendars()
@@ -638,6 +639,9 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
         // Boot-finished hooks can populate a large world. Begin the live heartbeat
         // after those callbacks so their runtime is not replayed as overdue ticks.
         HeartbeatManager.FuzzyFiveMinuteHeartbeat += () => EmploymentHiringPass.For(this).Run(this);
+		FoodClock.Checkpoint();
+		HeartbeatManager.FuzzyMinuteHeartbeat += FoodClock.Checkpoint;
+		HeartbeatManager.FuzzyFiveMinuteHeartbeat += () => MudSharp.Economy.Shops.Shop.ReviewPerishables(this);
 		HeartbeatManager.FuzzyMinuteHeartbeat += () => MudSharp.GameItems.Cards.GamingWork.Expire(this);
 		HeartbeatManager.FuzzyFiveSecondHeartbeat += () => NpcAbsences.For(this).Run(this);
 		ServerMaintenance = ServerMaintenanceService.Start(this);

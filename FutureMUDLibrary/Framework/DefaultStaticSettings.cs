@@ -56,6 +56,8 @@ public static class DefaultStaticSettings
 			{ "CommercialTemplates", JsonSerializer.Serialize(CommercialTemplate.Defaults) },
 			{ "PublicSupplyFirstMinutes", "60" },
 			{ "PublicSupplyClaimMinutes", "120" },
+			{ "PreparedFoodClock", "RealTime" },
+			{ "PreparedFoodStorageRates", "" },
 			{ "LoansEnabled", "false" },
 			{ "HaggleNegotiationScope", "Shared" },
 			{ "HaggleWindowDurationHours", "6" },

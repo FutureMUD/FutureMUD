@@ -17,7 +17,7 @@ namespace MudSharp.Economy.Employment;
 
 public sealed partial class EmploymentActiveTask
 {
-	internal void SetSupply(PublicSupplyOffer offer)
+	internal void SetSupply(PublicSupplyOffer offer, bool retire = false)
 	{
 		var before = Provenance;
 		var previous = Status;
@@ -29,7 +29,13 @@ public sealed partial class EmploymentActiveTask
 			for (var i = 0; i < states.Length; i++) _stepStates[i] = states[i];
 		});
 		Provenance = Provenance with { PublicSupply = offer };
-		if (offer.DeliveredItemId.HasValue)
+		if (retire)
+		{
+			// The commissioned purchase used the authority. A replacement needs a new goal evaluation.
+			Status = EmploymentTaskStatus.Cancelled;
+			Provenance = Provenance with { CompletedAt = EmploymentClock.CurrentInstant(Employer) };
+		}
+		else if (offer.DeliveredItemId.HasValue)
 		{
 			Status = EmploymentTaskStatus.Completed;
 			Provenance = Provenance with { CompletedAt = EmploymentClock.CurrentInstant(Employer) };
@@ -181,9 +187,7 @@ internal static class PublicSupply
 			.FirstOrDefault(x => x.Id == offer.MerchandiseId && Specification(x) == offer.Specification);
 	}
 
-	internal static bool Whole(IGameItem item) =>
-		item.Condition >= 1.0 && item.DamageCondition >= 1.0 &&
-		(item.GetItemType<IEdible>() is not { } food || food.BitesRemaining >= food.TotalBites);
+	internal static bool Whole(IGameItem item) => item.IsWholeForTrade();
 
 	internal static string Act(ICharacter actor, EmploymentActiveTask task, string action, IGameItem? item)
 	{
@@ -236,6 +240,8 @@ internal static class PublicSupply
 
 		var purchase = (PurchaseActionStep)task.ActionPlan.Steps[2];
 		var stock = task.ActionPlan.Steps[^1] as ShopStockTransferActionStep;
+		bool Suitable() => task.Provenance.PurchaseFreshness?.Accepts(item, DateTime.UtcNow) ?? true;
+		if (!Suitable()) return "The lot does not meet the agreed freshness or remaining shelf life. You keep the goods.";
 		if (!line.IsMerchandiseFor(item, true) || stock?.TargetMerchandise.IsMerchandiseFor(item, true) == false ||
 		    !Whole(item)) return "Supply the specified goods in perfect condition.";
 		if (purchase.CommodityWeight is { } weight
@@ -247,7 +253,7 @@ internal static class PublicSupply
 		if (!exact || shop is not Shop buyer) return "The shop cannot pay that exact amount.";
 		var destination = stock?.Destination ?? shop.WorkshopRoom;
 		var amount = shop.Currency.Describe(offer.Payment, CurrencyDescriptionPatternType.ShortDecimal);
-		bool Intact() => !item.Deleted && !item.Destroyed && Whole(item) &&
+		bool Intact() => !item.Deleted && !item.Destroyed && Whole(item) && Suitable() &&
 			line.IsMerchandiseFor(item, true) && item.ContainedIn is null && item.InInventoryOf is null &&
 			(purchase.CommodityWeight is { } expected
 				? item.GetItemType<ICommodity>() is { } lot && Math.Abs(lot.Weight - expected) < 0.000001
@@ -258,6 +264,7 @@ internal static class PublicSupply
 		{
 			return LoanService.GuardedTransaction(actor.Gameworld, () =>
 			{
+				if (!Suitable()) throw new CustodyChangedException();
 				if (!VirtualCashLedger.Debit(shop, shop.Currency, offer.Payment, actor, actor, "PublicSupply",
 					    $"Supply order {task.Id:N}", null, actor.Location.DateTime(), out var error, item, task.Id.ToString("N")))
 					return error;

@@ -20,7 +20,9 @@ namespace MudSharp.Economy
         Purchase,
         StockRemoval,
         TaxPayment,
-        Refund
+        Refund,
+		Spoilage,
+		Salvage
     }
 
     public interface ITransactionRecord : ILateInitialisingItem
@@ -32,6 +34,8 @@ namespace MudSharp.Economy
         IShop Shop { get; }
         IEconomicZone EconomicZone { get; }
         long? ThirdPartyId { get; }
+		long? StockItemId => null;
+		int? StockQuantity => null;
         DateTime RealDateTime { get; }
         MudDateTime MudDateTime { get; }
         decimal NetValue { get; }

@@ -146,13 +146,17 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 		}
 		else if (Weight is not null)
 		{
-			var stock = shop.StocktakeMerchandiseWeight(line);
-			current = stock.OnFloorWeight + stock.InStockroomWeight;
+			if (PerishableStock.ForUse(line) is not null)
+				current = PerishableStock.UsableWeight(shop, line);
+			else
+			{
+				var stock = shop.StocktakeMerchandiseWeight(line);
+				current = stock.OnFloorWeight + stock.InStockroomWeight;
+			}
 		}
 		else
 		{
-			var stock = shop.StocktakeMerchandise(line);
-			current = (long)stock.OnFloorCount + stock.InStockroomCount;
+			current = PerishableStock.UnitsOnHand(shop, line);
 		}
 
 		if (!double.IsFinite(current) || current < 0.0)
@@ -225,7 +229,8 @@ public sealed record ShopStockPurchaseCondition(long MerchandiseId, long Prototy
 			return false;
 		}
 
-		if (shop.TaskBoard.ActiveTasks.Any(task => task.SourceGoalId is not null &&
+		if (PerishableStock.Incoming(shop, line).Any() ||
+		    shop.TaskBoard.ActiveTasks.Any(task => task.SourceGoalId is not null &&
 			    task.Status is EmploymentTaskStatus.Pending or EmploymentTaskStatus.Assigned or
 				    EmploymentTaskStatus.InProgress or EmploymentTaskStatus.Blocked &&
 			    task.ActionPlan.Steps is [_, _, PurchaseActionStep, ShopStockTransferActionStep previous] &&

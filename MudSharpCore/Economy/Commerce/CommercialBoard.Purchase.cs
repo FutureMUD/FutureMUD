@@ -21,8 +21,9 @@ internal sealed partial class CommercialBoard
 	// The shop calls the payment callback before releasing stock. A durable paid checkpoint is essential:
 	// if any transfer or item callback interrupts the sale, neither the agent nor a worker can buy again.
 	internal sealed class PurchasePayment(CommercialBoard board, ICharacter actor, CommercialBook book, IShop supplier)
-		: IShopCheckoutPayment
+		: IShopCheckoutPayment, IFreshnessCheckout
 	{
+		public FreshnessRequirement? RequiredFreshness => book.Terms.Freshness;
 		public ICurrency Currency => supplier.Currency;
 		public bool PreservePurchasedItemIdentity => true;
 		public string PaymentFailureMessage { get; private set; } = "The authorised expenditure has changed.";
@@ -86,11 +87,13 @@ internal sealed partial class CommercialBoard
 		return line;
 	}
 
-	internal static List<IGameItem> PurchaseStock(IMerchandise line) =>
+	internal static List<IGameItem> PurchaseStock(IMerchandise line, FreshnessRequirement? required = null) =>
 		line.Shop.StockedItems(line)
-			.Where(x => !Encumbered(x) && Clean(x, retailSource: true) && PublicSupply.Whole(x) &&
+			.Where(x => (required is null && line.FreshnessPolicy?.Sale is null || Shops.Shop.CanReleaseStock(x)) &&
+			            !Encumbered(x) && Clean(x, retailSource: true) && PublicSupply.Whole(x) &&
 			            line.IsMerchandiseFor(x, true))
 			.OrderBy(x => x.Id)
+			.Rotate(FreshnessRequirement.Combine(line.FreshnessPolicy?.Sale, required))
 			.ToList();
 
 	internal string Buy(ICharacter actor, CommercialBook b)
@@ -99,7 +102,7 @@ internal sealed partial class CommercialBoard
 		var supplier = line.Shop;
 		var t = b.Terms;
 		var method = new PurchasePayment(this, actor, b, supplier);
-		var stock = PurchaseStock(line);
+		var stock = PurchaseStock(line, t.Freshness);
 		if (stock.Count == 0) throw new CommercialRefusal("The supplier has none of the specified goods in stock.");
 		var can = t.ByWeight
 			? supplier.CanBuyCommodityWeight(actor, line, t.Quantity, method, stock)
@@ -110,7 +113,7 @@ internal sealed partial class CommercialBoard
 			: supplier.BuyExact(actor, line, (int)t.Quantity, method, stock)).ToArray();
 		if (method.Paid is not { } paid) return method.PaymentFailureMessage;
 		_world.SaveManager.Flush();
-		if (items.Length == 0 || method.Sale is not { Id: > 0 } sale || !Matches(t, items, t.Quantity) ||
+		if (items.Length == 0 || method.Sale is not { Id: > 0 } sale || !Matches(t, items, t.Quantity, checkFreshness: false) ||
 		    items.Any(x => !x.IsOwnedBy(actor) || InCustody(x)))
 		{
 			Flag(paid, actor, "Supplier was paid but the lot could not be verified.", CommercialStatus.Recovery);
@@ -175,7 +178,7 @@ internal sealed partial class CommercialBoard
 		if (b.TaskId.HasValue) RequireTask(b, true);
 		var items = b.EvidenceItems.Select(x => _world.Items.Get(x)!).ToArray();
 		if (items.Any(x => x == null || x.InInventoryOf != actor.Body || !x.IsOwnedBy(actor) || InCustody(x)) ||
-		    !Matches(b.Terms, items, b.Terms.Quantity))
+		    !Matches(b.Terms, items, b.Terms.Quantity, checkFreshness: false))
 			throw new CommercialRefusal("Bring the exact goods on that slip, intact and in your possession.");
 		return AttachReceipt(actor, b, saleId, items);
 	}

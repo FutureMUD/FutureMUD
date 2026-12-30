@@ -377,6 +377,7 @@ namespace MudSharp.Database
         public virtual DbSet<MaterialAlias> MaterialAliases { get; set; }
         public virtual DbSet<MaterialsTags> MaterialsTags { get; set; }
         public virtual DbSet<Merchandise> Merchandises { get; set; }
+        public virtual DbSet<FoodAgeCheckpoint> FoodAgeCheckpoints { get; set; }
         public virtual DbSet<Merit> Merits { get; set; }
         public virtual DbSet<MeritsChargenResources> MeritsChargenResources { get; set; }
         public virtual DbSet<MoveSpeed> MoveSpeeds { get; set; }

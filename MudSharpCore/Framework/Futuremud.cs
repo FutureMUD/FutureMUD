@@ -306,6 +306,8 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
     private StartupDiagnostics? _startupDiagnostics;
 #nullable restore annotations
 
+	internal FoodAgeClock FoodClock { get; private set; }
+
     public void StartGameLoop()
     {
         _needsToHalt = false;
@@ -523,6 +525,7 @@ public sealed partial class Futuremud : IFuturemud, IDisposable, IRuntimePerform
 			LinearRouteMovement.MaterialiseAllForShutdown(this);
 			RouteVehicleMovementStrategy.MaterialiseAllForShutdown(this);
 			InfluenceRuntime?.Checkpoint();
+			FoodClock?.Checkpoint();
 			// A periodic save may still hold up to a minute of elapsed time on a quiet owner.
 			MudSharp.Server.ExceptionReporter.Operation = "Game loop: Save effect durations";
 			EffectScheduler.SaveScheduledEffectDurations();

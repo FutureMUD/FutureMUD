@@ -43,19 +43,21 @@ internal static class ShopIngredientStock
 		return shop.StockroomRoom.GameItems
 			.Where(x => x.Quantity > 0 && !x.Deleted && !x.Destroyed &&
 			            line.IsMerchandiseFor(x, true) && CanSupply(shop, x, line))
-			.DistinctBy(x => x.Id);
+			.DistinctBy(x => x.Id)
+			.Rotate(PerishableStock.ForUse(line));
 	}
 
 	internal static bool CanSupply(IPermanentShop shop, IGameItem item, IMerchandise? line = null)
 	{
-		if (EmploymentEquipmentRegister.ContainsRegistered(item) || item.HasOwner && !item.IsOwnedBy(shop) || SpellOwnedItemValuePolicy.ContainsTemporaryValue(item))
+		if (line is not null && !PerishableStock.Usable(line, item) ||
+		    EmploymentEquipmentRegister.ContainsRegistered(item) || item.HasOwner && !item.IsOwnedBy(shop) || SpellOwnedItemValuePolicy.ContainsTemporaryValue(item))
 		{
 			return false;
 		}
 
 		return item.EffectsOfType<ItemOnDisplayInShop>().All(x =>
 			x.Shop == shop && x.Merchandise is { WillSell: false, MerchandiseType: MerchandiseType.Item } profile &&
-			(line is null || profile.Id == line.Id));
+			(line is null || profile.Id == line.Id) && PerishableStock.Usable(profile, item));
 	}
 
 	/// <summary>
@@ -105,7 +107,7 @@ internal static class ShopIngredientStock
 			{
 				if (current != item || stock.Shop is not IPermanentShop shop ||
 				    stock.Merchandise is not { WillSell: false, MerchandiseType: MerchandiseType.Item } ||
-				    employer is not null && employer != shop ||
+				    !PerishableStock.Usable(stock.Merchandise, item) || employer is not null && employer != shop ||
 				    shop.StockroomRoom is not { } store || actor.Location != store || item.Location != store ||
 				    !item.IsOwnedBy(shop) || !shop.HasAuthority(actor, EmploymentAuthority.ManageCraftRules))
 				{

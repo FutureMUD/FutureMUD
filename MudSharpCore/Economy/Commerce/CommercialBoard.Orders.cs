@@ -19,7 +19,9 @@ internal sealed partial class CommercialBoard
 	private static bool EmptyStore(IPermanentShop shop, EmploymentActiveTask task, IMerchandise goods)
 	{
 		if (task.ActionPlan.Steps[^1] is ShopStockTransferActionStep retail)
-			return !shop.StockedItems(retail.TargetMerchandise).Any();
+			return PerishableStock.ForUse(retail.TargetMerchandise) is null
+				? !shop.StockedItems(retail.TargetMerchandise).Any()
+				: PerishableStock.UnitsOnHand(shop, retail.TargetMerchandise) == 0;
 		return shop.WorkshopRoom?.GameItems.Any(x => x.IsOwnedBy(shop) && goods.IsMerchandiseFor(x, true)) != true;
 	}
 
@@ -185,6 +187,8 @@ internal sealed partial class CommercialBoard
 			var price = supplier == null ? offer.Payment : Price(supplier.Terms);
 			result.Append($"\n  {($"orders claim {reference}").ColourCommand()} · supply for {Money(price)}");
 			if (supplier != null) result.Append($" under agreement #{supplier.Id}");
+			if (FreshnessRequirement.Combine(supplier?.Terms.Freshness, task.Provenance.PurchaseFreshness) is { } supply)
+				result.Append($" · {PerishableStock.Describe(supply, actor)}");
 			result.Append($" · {(supplier?.Terms.DeliveryMinutes ?? offer.ClaimMinutes).ToString("N0", actor)} game minutes.");
 		}
 		if (agency != null || !priority)
@@ -194,6 +198,8 @@ internal sealed partial class CommercialBoard
 			result.Append($"\n  {($"commission accept {reference}").ColourCommand()} · " +
 			              $"{(t?.Funding ?? CommercialFunding.Account).DescribeEnum()} purchase, fee {Money(fee)}");
 			if (t != null) result.Append($" up to {Money(t.MaximumFee)} under agreement #{agency!.Id}");
+			if (FreshnessRequirement.Combine(t?.Freshness, task.Provenance.PurchaseFreshness) is { } agencyRule)
+				result.Append($" · {PerishableStock.Describe(agencyRule, actor)}");
 			result.Append($" · {(t?.DeliveryMinutes ?? offer.ClaimMinutes).ToString("N0", actor)} game minutes.");
 		}
 		return result.ToString();
@@ -235,6 +241,7 @@ internal sealed partial class CommercialBoard
 			SpendingLimit = limit, Price = limit, MaximumFee = fee, Fee = fee, TotalLimit = offer.Payment,
 			DeliveryMinutes = offer.ClaimMinutes, MaxOutstanding = 4
 		};
+		terms = terms with { Freshness = FreshnessRequirement.Combine(terms.Freshness, task.Provenance.PurchaseFreshness) };
 		// A standing ceiling does not increase a manager's authority for this particular purchase.
 		// Hold only the locked bid or the actual approved account limit and its fee.
 		var price = Price(terms);
@@ -292,7 +299,11 @@ internal sealed partial class CommercialBoard
 	{
 		if (b.TaskId == null || b.Delivered + 1e-7 >= b.Terms.Quantity) return;
 		var task = RequireTask(b, false);
-		task.SetSupply(task.Provenance.PublicSupply! with { Released = true, CommissionId = null });
+		var spent = b.Terms.Freshness is not null && b.Expense > 0;
+		task.SetSupply(task.Provenance.PublicSupply! with { Released = true, CommissionId = null }, retire: spent);
+		if (spent)
+			((IShop)task.Employer).EmploymentRegister.Record(EmploymentRegisterEntryType.ActiveTaskCancelled, null,
+				$"Commission #{b.Id} reconciled a paid shortfall. Order {task.Id:N} cannot be spent again.", task.CorrelationId);
 	}
 
 	internal string OrderAction(ICharacter actor, EmploymentActiveTask task, string action, IGameItem? item)

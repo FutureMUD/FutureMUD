@@ -745,6 +745,8 @@ Use `productMaterialInputIndexes` and `failProductMaterialInputIndexes` when an 
 
 That means product 1 inherits material from input 1. The values are one-based to match `$p1` and `$i1` echo notation. The helper converts them to the zero-based index expected by the runtime.
 
+In a typed `CatalogueCommodityRecipeProduct`, put `MaterialDefiningInputIndex = 0` on each product that inherits the first material. For example, both flour and bran should follow the cereal in the mill. Keep a valid fallback material and name the pile tag separately. A consumer that admits several cereals can use `CatalogueCommodityTagRecipeInput` with the material tag `Grain Crop` and the required pile form. A recipe for one specific cereal can use the exact material and its required form. Verify the persisted material index and both tags when refreshing the compiled inventory.
+
 ## Phase Echoes
 
 The runtime scans success and fail echoes for tokens and uses them to infer when inputs, tools, and products participate.

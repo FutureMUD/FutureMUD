@@ -4,6 +4,7 @@ using MudSharp.Form.Material;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.Models;
+using MudSharp.Work.Crafts.Inputs;
 
 namespace MudSharp.Work.Crafts.Products;
 
@@ -15,6 +16,21 @@ public class CommodityProduct : BaseProduct
         public ICharacteristicValue FixedValue { get; init; }
         public int? InputIndex { get; init; }
     }
+
+	internal enum GradeSource { Prototype, Craft, Input }
+
+	internal GradeSource QualitySource { get; private set; }
+	internal int QualityInput { get; private set; }
+	internal int YieldInput { get; private set; }
+
+	internal IEnumerable<int> RequiredInputNumbers
+	{
+		get
+		{
+			if (QualitySource == GradeSource.Input) yield return QualityInput;
+			if (YieldInput > 0) yield return YieldInput;
+		}
+	}
 
     public ISolid Material { get; set; }
     public double Weight { get; set; }
@@ -74,6 +90,10 @@ public class CommodityProduct : BaseProduct
         Weight = double.Parse(root.Element("Weight")?.Value ?? "0");
         Material = Gameworld.Materials.Get(long.Parse(root.Element("Material")?.Value ?? "0"));
         Tag = Gameworld.Tags.Get(long.Parse(root.Element("Tag")?.Value ?? "0"));
+		QualitySource = Enum.TryParse<GradeSource>(root.Element("QualitySource")?.Value, true, out var quality)
+			? quality : GradeSource.Prototype;
+		QualityInput = (int?)root.Element("QualityInput") ?? 0;
+		YieldInput = (int?)root.Element("YieldInput") ?? 0;
         LoadCharacteristicOutputs(root.Element("Characteristics"));
     }
 
@@ -88,6 +108,9 @@ public class CommodityProduct : BaseProduct
             new XElement("Material", Material?.Id ?? 0),
             new XElement("Weight", Weight),
             new XElement("Tag", Tag?.Id ?? 0),
+			YieldInput == 0 ? null : new XElement("YieldInput", YieldInput),
+			QualitySource == GradeSource.Prototype ? null : new XElement("QualitySource", QualitySource),
+			QualitySource == GradeSource.Input ? new XElement("QualityInput", QualityInput) : null,
             new XElement("Characteristics",
                 from rule in CharacteristicOutputs.Values.OrderBy(x => x.Definition.Id)
                 select new XElement("Characteristic",
@@ -138,11 +161,30 @@ public class CommodityProduct : BaseProduct
         }
     }
 
+	internal double YieldWeight(IActiveCraftGameItemComponent component)
+	{
+		if (YieldInput == 0) return Weight;
+		var data = component.ConsumedInputs[Craft.Inputs.ElementAt(YieldInput - 1)].Data;
+		if (data is not BaseInput.SimpleItemInputData { SourceCondition: > 0 and <= 1 } source)
+			throw new InvalidOperationException("The measured input is missing its original condition.");
+
+		return Weight * source.SourceCondition.Value;
+	}
+
     public override ICraftProductData ProduceProduct(IActiveCraftGameItemComponent component,
         ItemQuality referenceQuality)
     {
-        IGameItem newitem = GameItems.Prototypes.CommodityGameItemComponentProto.CreateNewCommodity(DetermineOverrideMaterial(component) ?? Material, Weight, Tag, false,
+        IGameItem newitem = GameItems.Prototypes.CommodityGameItemComponentProto.CreateNewCommodity(DetermineOverrideMaterial(component) ?? Material, YieldWeight(component), Tag, false,
             ResolveProductCharacteristics(component));
+		if (QualitySource == GradeSource.Input)
+		{
+			newitem.Quality = component.ConsumedInputs[Craft.Inputs.ElementAt(QualityInput - 1)].Data.InputQuality;
+		}
+		else if (QualitySource == GradeSource.Craft && !Gameworld.GetStaticBool("DisableCraftQualityCalculation"))
+		{
+			newitem.Quality = referenceQuality;
+		}
+
         newitem.RoomLayer = component.Parent.RoomLayer;
         Gameworld.Add(newitem);
         return new SimpleProductData(new[]
@@ -187,6 +229,8 @@ public class CommodityProduct : BaseProduct
     }
 
     protected override string BuildingHelpText => $@"{base.BuildingHelpText}
+	#3yield <input number>|none#0 - scale the maximum output weight by one item's original condition
+	#3grade prototype|craft|input <number>#0 - use the default grade, the craft result or a consumed input
 	#3commodity <material>#0 - sets the target material
 	#3weight <weight>#0 - sets the required weight of material
 	#3tag <which>|none#0 - sets or clears the tag of the commodity
@@ -196,6 +240,45 @@ public class CommodityProduct : BaseProduct
     {
         switch (command.PopSpeech().ToLowerInvariant())
         {
+			case "yield":
+			{
+				var value = command.PopSpeech();
+				if (value.EqualTo("none")) YieldInput = 0;
+				else if (int.TryParse(value, out var index) && ValidYieldInput(index)) YieldInput = index;
+				else
+				{
+					actor.Send("Select one simple item input with a positive minimum condition.");
+					return false;
+				}
+
+				ProductChanged = true;
+				actor.Send(YieldInput == 0 ? "The yield is fixed." : $"The yield scales with the condition of input #{YieldInput}.");
+				return true;
+			}
+			case "grade":
+			{
+				var source = command.PopSpeech();
+				if (!Enum.TryParse<GradeSource>(source, true, out var kind) || !Enum.IsDefined(kind) ||
+				    !source.EqualTo(kind.ToString()))
+				{
+					actor.Send("Choose prototype, craft or input followed by the input number.");
+					return false;
+				}
+
+				var number = 0;
+				if (kind == GradeSource.Input && (!int.TryParse(command.PopSpeech(), out number) ||
+				                                    number < 1 || number > Craft.Inputs.Count()))
+				{
+					actor.Send("Which numbered input should supply the grade?");
+					return false;
+				}
+
+				QualitySource = kind;
+				QualityInput = number;
+				ProductChanged = true;
+				actor.Send($"The commodity now takes its grade from {GradeDescription}.");
+				return true;
+			}
             case "commodity":
             case "commoditymaterial":
             case "commoditymat":
@@ -392,6 +475,7 @@ public class CommodityProduct : BaseProduct
     {
         return Material != null &&
                Weight > 0.0 &&
+		       ValidGrade && (YieldInput == 0 || ValidYieldInput(YieldInput)) &&
                CharacteristicOutputs.Values.All(x =>
                    (x.FixedValue is not null && x.Definition.IsValue(x.FixedValue)) ||
                    (x.InputIndex.HasValue &&
@@ -399,8 +483,31 @@ public class CommodityProduct : BaseProduct
                     input.DeterminesVariable(x.Definition)));
     }
 
+	private bool ValidYieldInput(int number) => number > 0 &&
+		Craft.Inputs.ElementAtOrDefault(number - 1) is SimpleItemInput { Quantity: 1, MinimumCondition: > 0 };
+
+	private string YieldDescription => YieldInput > 0 ? $" (maximum, scaled by condition of input #{YieldInput})" : "";
+
+	private bool ValidGrade => Enum.IsDefined(QualitySource) && (QualitySource != GradeSource.Input ||
+		(QualityInput > 0 && QualityInput <= Craft.Inputs.Count()));
+
+	private string GradeDescription => QualitySource switch
+	{
+		GradeSource.Input => $"input #{QualityInput}",
+		GradeSource.Craft => "the craft result",
+		_ => "the prototype"
+	};
+
     public override string WhyNotValid()
     {
+		if (YieldInput != 0 && !ValidYieldInput(YieldInput))
+			return "Choose a single simple item with a positive minimum condition to determine the yield.";
+
+		if (!ValidGrade)
+		{
+			return "Select a valid grade source or input number.";
+		}
+
         if (Material == null)
         {
             return "You must first set a material for this product to produce.";
@@ -435,7 +542,7 @@ public class CommodityProduct : BaseProduct
     }
 
     public override string Name => Material != null
-        ? $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, DummyAccount.Instance).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(Tag is not null ? $" {Tag.Name.Pluralise()}" : "")} commodity{DescribeCharacteristicOutputs()}"
+        ? $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, DummyAccount.Instance).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(Tag is not null ? $" {Tag.Name.Pluralise()}" : "")} commodity{DescribeCharacteristicOutputs()}{YieldDescription}"
         : "An unspecified amount of an unspecified commodity";
 
     public override string HowSeen(IPerceiver voyeur)
@@ -443,7 +550,7 @@ public class CommodityProduct : BaseProduct
         if (Material != null)
         {
             return
-                $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, voyeur).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(Tag is not null ? $" {Tag.Name.Pluralise()}" : "")} commodity{DescribeCharacteristicOutputs()}";
+                $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, voyeur).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(Tag is not null ? $" {Tag.Name.Pluralise()}" : "")} commodity{DescribeCharacteristicOutputs()}{YieldDescription} (grade from {GradeDescription})";
         }
 
         return "An unspecified amount of an unspecified commodity";

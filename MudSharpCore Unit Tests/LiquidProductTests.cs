@@ -12,6 +12,8 @@ using MudSharp.GameItems.Prototypes;
 using MudSharp.Models;
 using MudSharp.Work.Crafts;
 using MudSharp.Work.Crafts.Products;
+using MudSharp.Work.Crafts.Inputs;
+using MudSharp.GameItems.Components;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -78,6 +80,133 @@ public class LiquidProductTests
 		StringAssert.Contains(exception.Message, "only has");
 		container.Verify(x => x.MergeLiquid(It.IsAny<LiquidMixture>(), null, "craft"), Times.Never);
 		item.Verify(x => x.Delete(), Times.Once);
+	}
+
+	private sealed class VesselProto(IFuturemud world) : LiquidContainerGameItemComponentProto(
+		new MudSharp.Models.GameItemComponentProto { Id = 9, Name = "Jug", EditableItem = new(),
+			Definition = "<Definition LiquidCapacity='2' WeightLimit='2000'/>" }, world);
+
+	private sealed class Work(IGameItem parent)
+		: ActiveCraftGameItemComponent((ActiveCraftGameItemComponentProto)null!, parent, true)
+	{
+		public XElement Xml => XElement.Parse(SaveToXml());
+		public void Load(XElement root) => LoadFromXml(root);
+	}
+
+	private sealed class EmptyVessel(ICraft craft, IFuturemud world) : SimpleItemInput(
+		new CraftInput { Id = 11, Definition = "<Definition><TargetItemId>10</TargetItemId><Quantity>1</Quantity>" +
+			"<RequireEmptyLiquidContainer>true</RequireEmptyLiquidContainer><MinimumCondition>0.5</MinimumCondition></Definition>" }, craft, world);
+
+	[TestMethod]
+	[DataRow("complete")]
+	[DataRow("cancel")]
+	[DataRow("delete")]
+	[DataRow("failure")]
+	public void FillVessel_ReloadedFinalPhase_PreservesOneVesselAndOnlyFillsOnSuccess(string path)
+	{
+		var liquid = Liquid(1, "must");
+		liquid.SetupGet(x => x.Density).Returns(1020);
+		var container = new Mock<IPreparedLiquidContainer>();
+		var item = Item(container.Object);
+		item.SetupGet(x => x.Id).Returns(17);
+		item.SetupGet(x => x.Condition).Returns(0.9);
+		item.SetupGet(x => x.DamageCondition).Returns(1.0);
+		item.SetupGet(x => x.Quantity).Returns(1);
+		item.Setup(x => x.GetItemType<IPreparedLiquidContainer>()).Returns(container.Object);
+		item.Object.Quality = ItemQuality.Excellent;
+		var proto = Proto(10, "a marked jug", item.Object, true);
+		var world = Gameworld(proto.Object, liquid.Object);
+		Mock.Get(world.Object.UnitManager).SetupGet(x => x.BaseFluidToLitres).Returns(1);
+		Mock.Get(world.Object.UnitManager).SetupGet(x => x.BaseWeightToKilograms).Returns(0.001);
+		var jug = new VesselProto(world.Object);
+		proto.Setup(x => x.GetItemType<ILiquidContainerPrototype>()).Returns(jug);
+		container.SetupGet(x => x.Prototype).Returns(jug);
+		container.SetupGet(x => x.OwnsLiquidMixture).Returns(true);
+		container.SetupGet(x => x.LiquidCapacity).Returns(2);
+		var room = new Mock<IRoom>();
+		room.SetupGet(x => x.Id).Returns(21);
+		world.SetupGet(x => x.Rooms).Returns(Repository(new[] { room.Object }).Object);
+		world.Setup(x => x.TryGetItem(17, false)).Returns(item.Object);
+		var craft = new Mock<ICraft>();
+		craft.SetupGet(x => x.Id).Returns(1);
+		craft.SetupGet(x => x.RevisionNumber).Returns(1);
+		var crafts = new Mock<IUneditableRevisableAll<ICraft>>();
+		crafts.Setup(x => x.Get(1, 1)).Returns(craft.Object);
+		world.SetupGet(x => x.Crafts).Returns(crafts.Object);
+		var input = new EmptyVessel(craft.Object, world.Object);
+		craft.SetupGet(x => x.Inputs).Returns([input]);
+		var product = new FillVesselProduct(new CraftProduct { Id = 12,
+			Definition = "<Definition><ProductProducedId>10</ProductProducedId><Liquid>1</Liquid>" +
+			             "<LiquidVolume>1.5</LiquidVolume></Definition>" }, craft.Object, world.Object);
+		craft.SetupGet(x => x.Products).Returns([product]);
+		Assert.IsFalse(product.IsValid(), "A fixed vessel cannot be reserved.");
+		proto.Setup(x => x.IsItemType<IHoldablePrototype>()).Returns(true);
+		proto.Setup(x => x.IsItemType<IStackablePrototype>()).Returns(true);
+		Assert.IsFalse(product.IsValid(), "Stackable vessels are ambiguous.");
+		proto.Setup(x => x.IsItemType<IStackablePrototype>()).Returns(false);
+		Assert.IsTrue(product.IsValid());
+		Assert.IsFalse(input.IsInput(item.Object), "A closed vessel must be rejected.");
+		container.SetupGet(x => x.IsOpen).Returns(true);
+		product.LiquidVolume = 2;
+		Assert.IsFalse(input.IsInput(item.Object), "2 L fits by volume but weighs 2040 g.");
+		product.LiquidVolume = 1.5;
+		container.SetupGet(x => x.LiquidVolume).Returns(0.01);
+		Assert.IsFalse(input.IsInput(item.Object));
+		container.SetupGet(x => x.LiquidVolume).Returns(0);
+		Assert.IsTrue(input.IsInput(item.Object));
+		item.SetupGet(x => x.IsInProtectedCustody).Returns(true);
+		Assert.IsFalse(input.IsInput(item.Object));
+		item.SetupGet(x => x.IsInProtectedCustody).Returns(false);
+		container.SetupGet(x => x.LiquidMixture).Returns(new LiquidMixture(Array.Empty<LiquidInstance>(), world.Object));
+		Assert.IsTrue(input.IsInput(item.Object), "An emptied jug can retain an empty mixture.");
+		item.SetupGet(x => x.Gameworld).Returns(world.Object);
+		world.SetupGet(x => x.Items).Returns(Repository(Array.Empty<IGameItem>()).Object);
+		var parent = Mock.Of<IGameItem>(x => x.Gameworld == world.Object && x.Location == room.Object);
+		var work = new Work(parent) { Craft = craft.Object, Phase = 3 };
+		var reservation = input.LoadDataFromXml(XElement.Parse("<Data><Consumed>17</Consumed><VesselRoom>21</VesselRoom>" +
+			"<VesselLayer>0</VesselLayer></Data>"), world.Object);
+		work.ConsumedInputs[input] = (reservation.Perceivable, reservation);
+		var receipt = product.ProduceProduct(work, ItemQuality.Poor);
+		Assert.AreEqual(0, ((ICraftProductDataWithItems)receipt).Products.Count());
+		work.ProducedProducts[product] = receipt;
+		var save = work.Xml;
+		save.Add(new XElement("FinalPhasePending", true),
+			new XElement("Produced", new XAttribute("id", 12), receipt.SaveToXml()));
+		var pending = new Work(parent);
+		pending.Load(save);
+		var restored = new Work(parent);
+		restored.Load(pending.Xml);
+		var loaded = restored.ProducedProducts[product];
+		Assert.AreSame(item.Object, loaded.Perceivable);
+		item.SetupGet(x => x.Condition).Returns(0.4);
+		Assert.IsFalse(restored.ValidReservedInputs(out _));
+		Assert.IsFalse(product.CompleteProduct(null!, restored, loaded, out _));
+		item.SetupGet(x => x.Condition).Returns(0.9);
+		Assert.IsTrue(restored.ValidReservedInputs(out var reason), reason);
+		if (path == "complete")
+		{
+			Assert.IsTrue(product.CompleteProduct(null!, restored, loaded, out var error), error);
+			Assert.IsTrue(product.CompleteProduct(null!, restored, loaded, out _));
+			Assert.AreSame(item.Object, ((ICraftProductDataWithItems)loaded).Products.Single());
+		}
+
+		if (path == "failure")
+		{
+			restored.HasFailed = true;
+			Assert.IsFalse(product.CompleteProduct(null!, restored, loaded, out _));
+		}
+
+		if (path != "delete") restored.ReleaseItems(room.Object, RoomLayer.GroundLevel);
+		restored.Delete();
+		restored.Delete();
+		container.Verify(x => x.CommitPreparedLiquidMixture(It.Is<LiquidMixture>(m =>
+			Math.Abs(m.TotalWeight - 1530.0) < 1e-6)), path == "complete" ? Times.Once() : Times.Never());
+		room.Verify(x => x.Insert(item.Object, true), Times.Once());
+		world.Verify(x => x.Add(item.Object), Times.Once());
+		item.Verify(x => x.Delete(), Times.Never());
+		item.Verify(x => x.Login(), Times.Once());
+		proto.Verify(x => x.CreateNew(null), Times.Never());
+		Assert.AreEqual(ItemQuality.Excellent, item.Object.Quality);
 	}
 
 	private static LiquidProduct Product(IGameItemProto proto, ILiquid liquid, double volume)

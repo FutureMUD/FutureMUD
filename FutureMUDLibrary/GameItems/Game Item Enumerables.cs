@@ -170,13 +170,17 @@ namespace MudSharp.GameItems
         public static ItemQuality GetNetQuality(
             this IEnumerable<(ItemQuality Quality, double Weight)> qualitiesAndWeights)
         {
-            List<(ItemQuality Quality, double Weight)> qawList = qualitiesAndWeights.ToList();
-            if (qawList.Count == 0)
-            {
-                return ItemQuality.Standard;
-            }
-            double result = qawList.Sum(x => (int)x.Quality * x.Weight) /
-                         (qawList.Sum(x => x.Weight));
+			var total = 0.0;
+			var weighted = 0.0;
+			foreach (var (grade, weight) in qualitiesAndWeights)
+			{
+				if (!double.IsFinite(weight) || weight <= 0) continue;
+				total += weight;
+				weighted += (int)grade * weight;
+			}
+
+			if (total <= 0.0) return ItemQuality.Standard;
+			var result = weighted / total;
 
             int intResult = (int)result;
             if (intResult < (int)ItemQuality.Terrible)

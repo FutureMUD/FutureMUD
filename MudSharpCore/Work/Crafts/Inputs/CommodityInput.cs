@@ -2,6 +2,8 @@
 using MudSharp.Form.Characteristics;
 using MudSharp.Form.Material;
 using MudSharp.GameItems;
+using MudSharp.Work.Crafts.Products;
+using MudSharp.PerceptionEngine.Lists;
 
 #nullable enable
 #nullable disable warnings
@@ -14,48 +16,59 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
     {
         public CommodityInputData(XElement root, IFuturemud gameworld)
         {
-            OriginalItem = gameworld.TryGetItem(long.Parse(root.Element("Original").Value), true);
-            ConsumedInput = gameworld.TryGetItem(long.Parse(root.Element("Consumed").Value), true);
-            Weight = double.Parse(root.Element("Weight").Value);
+			_originalId = (long)root.Element("Original");
+			_sourceQuality = (ItemQuality?)(int?)root.Element("SourceQuality");
+			_consumedId = (long)root.Element("Consumed");
+            ConsumedInput = gameworld.TryGetItem(_consumedId, true);
+            Weight = (double)root.Element("Weight");
         }
 
         public CommodityInputData(IGameItem item, double weight)
         {
             OriginalItem = item;
+			_originalId = item.Id;
             Weight = weight;
+            if (!item.DropsWholeByWeight(weight)) _sourceQuality = item.Quality;
             ConsumeInput();
+            _consumedId = ConsumedInput.Id;
         }
 
         public XElement SaveToXml()
         {
             return new XElement("Data",
-                new XElement("Original", OriginalItem.Id),
-                new XElement("Consumed", ConsumedInput.Id),
+                new XElement("Original", _originalId),
+                new XElement("Consumed", _consumedId),
+				_sourceQuality.HasValue ? new XElement("SourceQuality", (int)_sourceQuality.Value) : null,
                 new XElement("Weight", Weight)
             );
         }
 
         public void FinaliseLoadTimeTasks()
         {
-            ConsumedInput.FinaliseLoadTimeTasks();
-            OriginalItem.FinaliseLoadTimeTasks();
+            ConsumedInput?.FinaliseLoadTimeTasks();
+
         }
 
         public double Weight { get; set; }
 
-        public ItemQuality InputQuality => ConsumedInput.Quality;
+        private readonly ItemQuality? _sourceQuality;
+        private readonly long _consumedId;
 
-        public IPerceivable Perceivable => ConsumedInput;
+        public ItemQuality InputQuality => _sourceQuality ?? ConsumedInput?.Quality ?? ItemQuality.Standard;
+
+        public IPerceivable Perceivable => (IPerceivable)ConsumedInput ?? new PerceivableGroup([]);
 
         public IGameItem ConsumedInput { get; set; }
 
-        public IGameItem OriginalItem { get; set; }
+		private readonly long _originalId;
+		private IGameItem OriginalItem { get; }
 
         public void ConsumeInput()
         {
             ConsumedInput = OriginalItem.DropsWholeByWeight(Weight)
                 ? OriginalItem
                 : OriginalItem.GetByWeight(null, Weight);
+            MudSharp.Economy.Shops.ShopIngredientStock.WithdrawForCraft(ConsumedInput);
             OriginalItem.InInventoryOf?.Take(ConsumedInput);
             OriginalItem.Location?.Extract(ConsumedInput);
             OriginalItem.ContainedIn?.Take(ConsumedInput);
@@ -68,18 +81,19 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
         public void Delete()
         {
-            ConsumedInput.Delete();
+            ConsumedInput?.Delete();
         }
 
         public void Quit()
         {
-            ConsumedInput.Quit();
+            ConsumedInput?.Quit();
         }
     }
 
     public override string InputType => "Commodity";
 
     public ISolid Material { get; set; }
+	public long PortionItem { get; private set; }
     public ITag? CommodityPileTag { get; set; }
     public CommodityCharacteristicRequirement CharacteristicRequirements { get; } = new();
 
@@ -91,8 +105,9 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
         XElement root = XElement.Parse(input.Definition);
         Material = Gameworld.Materials.Get(long.Parse(root.Element("Material")?.Value ?? "0"));
         CommodityPileTag = Gameworld.Tags.Get(long.Parse(root.Element("CommodityPileTag")?.Value ?? "0"));
-        Weight = double.Parse(root.Element("Weight").Value);
+        Weight = (double)root.Element("Weight");
         CharacteristicRequirements.LoadFromXml(root.Element("Characteristics"), Gameworld);
+		PortionItem = (long?)root.Element("PortionItem") ?? 0;
     }
 
     protected CommodityInput(ICraft craft, IFuturemud gameworld) : base(craft, gameworld)
@@ -113,14 +128,28 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
             new XElement("Material", Material?.Id ?? 0),
             new XElement("CommodityPileTag", CommodityPileTag?.Id ?? 0),
             new XElement("Weight", Weight),
+			PortionItem == 0 ? null : new XElement("PortionItem", PortionItem),
             CharacteristicRequirements.SaveToXml()
         ).ToString();
     }
 
     public override bool IsValid()
     {
-        return Material != null && Weight > 0.0;
+		return Material != null && double.IsFinite(Weight) && Weight > 0.0 &&
+		       (PortionItem == 0 || ValidPortion);
     }
+
+	private bool ValidPortion => CharacteristicRequirements.IsWildcard && CommodityPileTag is null &&
+		FoodPortion.Suitable(Gameworld.ItemProtos.Get(PortionItem), Weight) &&
+		!Craft.FailProducts.Any() && Craft.Products.ToList() is [var output] &&
+		(output is CookedFoodProduct cooked ? cooked.CanUsePortion(Id) :
+			output is LiquidProduct { Quantity: 1 } ||
+			output is SimpleProduct { Quantity: 1 } && output.GetType() == typeof(SimpleProduct));
+
+	public override bool RefersToItemProto(long id) => PortionItem != 0 && id == PortionItem;
+
+	private string PortionDescription => PortionItem == 0 ? "" :
+		$" or a weighed portion of {Gameworld.ItemProtos.Get(PortionItem)?.ShortDescription ?? "an unspecified food"}";
 
     public override string WhyNotValid()
     {
@@ -129,11 +158,13 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
             return "You must first set a material for this input to consume.";
         }
 
-        if (Weight <= 0.0)
+        if (Weight <= 0.0 || !double.IsFinite(Weight))
         {
             return "You must set a positive weight of material for this input to consume.";
         }
 
+		if (PortionItem != 0 && !ValidPortion)
+			return "Use an untagged, unrestricted material with a large enough non-stackable food, one simple, food or liquid output and no failure products. Include the portion once in the food ingredients.";
         throw new ApplicationException("Unknown WhyNotValid reason in CommodityInput.");
     }
 
@@ -147,7 +178,7 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
             }
 
             return
-                $"{Gameworld.UnitManager.DescribeExact(Weight, Framework.Units.UnitType.Mass, DummyAccount.Instance).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(CommodityPileTag is not null ? $" {CommodityPileTag.Name.Pluralise().ColourName()}" : "")} {CharacteristicRequirements.Describe()}";
+                $"{Gameworld.UnitManager.DescribeExact(Weight, Framework.Units.UnitType.Mass, DummyAccount.Instance).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(CommodityPileTag is not null ? $" {CommodityPileTag.Name.Pluralise().ColourName()}" : "")} {CharacteristicRequirements.Describe()}{PortionDescription}";
         }
     }
 
@@ -159,7 +190,7 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
         }
 
         return
-            $"{Gameworld.UnitManager.DescribeExact(Weight, Framework.Units.UnitType.Mass, voyeur).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(CommodityPileTag is not null ? $" {CommodityPileTag.Name.Pluralise().ColourName()}" : "")} {CharacteristicRequirements.Describe()}";
+            $"{Gameworld.UnitManager.DescribeExact(Weight, Framework.Units.UnitType.Mass, voyeur).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(CommodityPileTag is not null ? $" {CommodityPileTag.Name.Pluralise().ColourName()}" : "")} {CharacteristicRequirements.Describe()}{PortionDescription}";
     }
 
     private bool MatchesCommodityTag(ICommodity item)
@@ -170,31 +201,26 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
     public override IEnumerable<IPerceivable> ScoutInput(ICharacter character)
     {
-        return character.DeepContextualItems
-                        .Except(character.Body.WornItems)
-                        .SelectNotNull(x => x.GetItemType<ICommodity>())
-                        .Where(x =>
-                            x.Material == Material &&
-                            x.Weight >= Weight &&
-                            MatchesCommodityTag(x) &&
-                            CharacteristicRequirements.Matches(x))
-                        .Select(x => x.Parent)
-                        .ToList();
+		return ConsumableItems(character).Where(IsInput)
+			.Where(x => PortionItem == 0 || character.CanReachItem(x).Truth).ToList();
     }
 
     public override bool IsInput(IPerceivable item)
     {
-        return item is IGameItem gi &&
-               gi.GetItemType<ICommodity>() is ICommodity ic &&
+		if (item is not IGameItem gi || PortionItem != 0 && gi.IsInProtectedCustody) return false;
+		if (PortionItem != 0 && gi.Prototype.Id == PortionItem) return FoodPortion.CanCut(gi, Weight);
+
+		return gi.GetItemType<ICommodity>() is ICommodity ic &&
                ic.Material == Material &&
+               (PortionItem == 0 || ic.SpoilageTime is null || ic.SpoilageTime > DateTime.UtcNow) &&
                MatchesCommodityTag(ic) &&
                CharacteristicRequirements.Matches(ic) &&
-               ic.Weight >= Weight;
+               ic.Weight >= Weight && GameItem.CanTransferWeight(ic.Weight, Weight);
     }
 
     public override void UseInput(IPerceivable item, ICraftInputData data)
     {
-        ((CommodityInputData)data).ConsumedInput.Delete();
+		data.Delete();
     }
 
     public override double ScoreInputDesirability(IPerceivable item)
@@ -204,12 +230,17 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
     public override ICraftInputData ReserveInput(IPerceivable input)
     {
+		if (PortionItem != 0 && input is GameItem source && source.Prototype.Id == PortionItem)
+			return new FoodPortion(source, Weight);
+
         return new CommodityInputData((IGameItem)input, Weight);
     }
 
     public override ICraftInputData LoadDataFromXml(XElement root, IFuturemud gameworld)
     {
-        return new CommodityInputData(root, gameworld);
+		return root.Element("FoodPortion") is not null
+			? new FoodPortion(root, gameworld)
+			: new CommodityInputData(root, gameworld);
     }
 
     protected override string BuildingHelpString =>
@@ -217,6 +248,7 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
 	#3quality <weighting>#0 - sets the weighting of this input in determining overall quality
 	#3material <material>#0 - sets the target material
+	#3portion <item>|none#0 - also accept this prepared food by weight
 	#3piletag <tag>|none#0 - sets or clears the commodity tag the pile must have
 	#3characteristic any|none|<definition> any|<definition> <value>|<definition> remove#0 - sets commodity characteristic requirements
 	#3weight <weight>#0 - sets the required weight of material";
@@ -225,6 +257,24 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
     {
         switch (command.PopSpeech().ToLowerInvariant())
         {
+			case "portion":
+				var name = command.SafeRemainingArgument;
+				if (name.EqualTo("none")) PortionItem = 0;
+				else
+				{
+					var proto = Gameworld.ItemProtos.GetByIdOrUniqueNameOrName(name);
+					if (!FoodPortion.Suitable(proto, Weight))
+					{
+						actor.Send("Which non-stackable prepared food should supply this weight?");
+						return false;
+					}
+
+					PortionItem = proto.Id;
+				}
+
+				InputChanged = true;
+				actor.Send(PortionItem == 0 ? "This input will only take a commodity." : "This food can also supply the input by weight.");
+				return true;
             case "tag":
             case "piletag":
                 return BuildingCommandTag(actor, command);
@@ -345,7 +395,8 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
     public ICharacteristicValue GetValueForVariable(ICharacteristicDefinition definition, ICraftInputData data)
     {
-        var commodity = ((CommodityInputData)data).ConsumedInput.GetItemType<ICommodity>();
+		if (data is not CommodityInputData pile) return null;
+		var commodity = pile.ConsumedInput.GetItemType<ICommodity>();
         return commodity is null ? null : CharacteristicRequirements.GetValueForVariable(definition, commodity);
     }
 }

@@ -319,7 +319,20 @@ craft set phase add 0 "@ wipe|wipes the neck of $p1 for the shop shelf." "@ set|
 craft set failphase 2
 ```
 
-`emptyliquid` toggles an empty-vessel requirement on the first input. The second input draws a volume and leaves the supply cask in service. The product creates a **new** filled bottle of the chosen prototype, so use interchangeable shop bottles. A customer’s engraved bottle belongs in an ordinary pouring service. The finished liquid is the configured cider; to sell distinct vintages, decide how a recipe will preserve that distinction. If you change the output to two bottles, supply two empties and a full litre: `volume` is per bottle.
+`emptyliquid` requires the specified input vessel to be empty. The liquid input draws from the supply cask. The `liquid` product creates a **new** filled bottle with the configured drink. For two bottles, supply two empties and a full litre. The `volume` setting applies to each bottle.
+
+### Refill a customer's own bottle
+
+For a refill service, use the bottle example above with `craft set product add fillvessel` in place of `craft set product add liquid`. Keep one simple input with `emptyliquid`, one matching bottle as the sole product, and no failure products, skins or material changes. Set the vessel input's quality weight to zero. Name the empty bottle in phase one and the filled bottle in the last phase. The bottle must be portable, non-stackable, accessible, open and able to hold the entire batch by volume and weight.
+
+The worker reserves that bottle before processing the other ingredients. It keeps its ID, owner, wear, markings and grade. A successful run fills it once at completion. A failed run returns it empty. An interrupted run holds the bottle for the worker to resume at the site. `craft discard confirm <workpiece>` abandons a personal batch and returns the vessel. Committed ingredients are lost. Handle shop work through the original task. A bottle's quality describes the bottle, regardless of its contents.
+
+### Weigh food, rewrap it or grade a bulk lot
+
+- For a recipe calling for 45 g of butter, configure an exact-material `commodity` input weighing 45 g. `craft set input 2 portion <pat-id>` also lets that input take a clean cut from one suitable prepared pat. A 180 g pat then supplies four batches. The remainder is still perishable. A bite or spoilage prevents further cuts. `portion none` removes the option.
+- `craft set input 1 wholefood` requires a complete serving in sound condition. A whole stale serving qualifies until it spoils. A FutureProg can test the same rule with `@item.iswholefood`. For a change of wrapper, use one such input, one simple output of identical weight with the same prepared food component, and `craft set product 1 preservefood`. Age, contents and grade carry over. To open a package with a morph timer, use one `simple` input with `condition 100%` and one equal-weight perishable output. The package's remaining time caps the new food's life.
+- On a `commodity` product, `grade craft` gives milled flour the craft result. `grade input 1` keeps the grade of a lot being divided. `grade prototype` restores the default. To reduce output from damaged stock, set `craft set input 1 condition 50%` on a single simple item and `craft set product 1 yield 1`. If the input has 60% usable condition, a 1 kg maximum gives 600 g. Use the last phase for graded or scaled piles.
+- `craft set tool 1 quality 0` keeps a required heat source out of the grade. `craft set input 2 quality 0` does the same for water. Matching and consumption still apply. On a tagged tool, `craft set tool 1 return` toggles putting the tool back after use in a phase. Each weighted slot contributes once, even if the worker uses it repeatedly. A change of tool counts in proportion to the phase durations.
 
 ### Forge nails for the bridge crew
 
@@ -490,11 +503,11 @@ Use:
 ## Builder Reference: Inputs
 | Alias | What it is for | Main subcommands | Important constraints |
 | --- | --- | --- | --- |
-| `simple` | Exact item prototype input | `item`, `quantity`, `quality` | Use `emptyliquid` to require an empty liquid-container instance |
+| `simple` | Exact item prototype input | `item`, `quantity`, `quality`, `wholefood`, `condition` | Use `emptyliquid` to require an empty liquid-container instance |
 | `simplematerial` | Items made from an exact material or material tag | `material`, `tag`, `quantity`, `quality` | Must set either the exact material or the material tag |
 | `tag` | Tagged item input | `tag`, `quantity`, `quality` | Best for generic consumables like thread or padding |
 | `tagvariable` | Tagged item input that also supplies characteristics | `tag`, `quantity`, `variable`, `quality` | Item must expose every declared characteristic definition |
-| `commodity` | Exact-material commodity pile input | `material`, `weight`, `piletag`, `characteristic`, `quality` | Select an exact solid and positive mass. Use `piletag` for the lot (untagged by default). |
+| `commodity` | Exact-material commodity pile input | `material`, `weight`, `piletag`, `characteristic`, `quality`, `portion` | Select an exact solid and positive mass. Use `piletag` for the lot (untagged by default). |
 | `commoditytag` | Material-tagged commodity pile input | `material`, `weight`, `piletag`, `characteristic`, `quality` | Here `material` or `tag` selects the material classification. `piletag` selects the lot (untagged by default). |
 | `liquid` | Specific liquid input | `liquid`, `amount`, `quality` | Must set liquid and positive amount |
 | `tagliquid` | Input accepting tagged liquids | `tag`, `amount`, `quality` | The liquid itself carries the tag |
@@ -516,16 +529,17 @@ All tools also support the shared base tool options:
 | Alias | What it is for | Type-specific subcommands | Important constraints |
 | --- | --- | --- | --- |
 | `simple` | Require one exact item proto | `item` | Use when one specific prototype must be present |
-| `tag` | Require any item matching a tag | `tag` | Use for tool families such as hammer, anvil, pliers, or sewing needle |
+| `tag` | Require any item matching a tag | `tag`, `return` | Use for tool families such as hammer, anvil, pliers, or sewing needle |
 
 ## Builder Reference: Products
 | Alias | What it is for | Main subcommands | Important constraints |
 | --- | --- | --- | --- |
-| `simple` | Load ordinary items | `item`, `skin`, `quantity`, `material` | Must set an item proto; skin must match that proto and be approved |
+| `simple` | Load ordinary items | `item`, `skin`, `quantity`, `material`, `preservefood` | Must set an item proto; skin must match that proto and be approved |
 | `variable` | Load items with inherited and/or deliberately selected characteristics | `item`, `skin`, `quantity`, `variable <definition> <input#>`, `variable <definition> value <value>` | Each definition has one rule; inherited values require a variable-aware input, selected values require an exact compatible value name or ID |
 | `inputvariable` | Load items whose characteristics depend on which item was used for an input | `item`, `skin`, `quantity`, `variable ...` | Requires explicit input index and per-item value mappings |
-| `commodity` | Load commodity piles | `commodity`, `weight`, `tag`, `material` | Requires material and positive weight |
+| `commodity` | Load commodity piles | `commodity`, `weight`, `tag`, `material`, `grade`, `yield` | Requires material and positive weight |
 | `liquid` | Load filled vessels | `item`, `quantity`, `liquid`, `volume` | Each new vessel must have capacity for the configured volume |
+| `fillvessel` | Refill one reserved vessel | `item`, `quantity`, `liquid`, `volume` | Requires a matching simple empty input and a single output |
 | `cookedfood` / `progcookedfood` | Prepare food from the consumed ingredients | `ingredient`, plus the base item or selector prog | Choose a prepared-food prototype |
 | `money` | Produce money | `currency`, `amount` | Requires currency and positive amount |
 | `npc` | Spawn NPCs from a template | `template`, `quantity`, optional `prog` | Template must be approved; optional prog must be `void(Character)` |

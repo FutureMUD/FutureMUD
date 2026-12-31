@@ -43,11 +43,11 @@ public static partial class Inventory05Stock
 		new("knowledge", "Medieval Repair Crafting", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6cb7f1b300143098e9652bc293ff7b01e5946ec6fd5d453c19ab7bd4e79de81"),
 		new("knowledge", "Orchard and Vineyard", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b999434d9275537cec17256b7304be527770afca7894084e5cfaf50fa2731ab"),
 		new("knowledge", "Sorting Trade Goods", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ad7f8bf5ec650796d3c0f5ad4265f553162f43c7fa08033fb15498bd4709148b"),
-		new("liquid", "Ming fermented-black-bean cooking liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "52ba38afe77efd267f78180dd3d0074645950559c817ac952b9608bd07239a4d"),
-		new("liquid", "achiote-red cacao drink", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a33bd2900ab35bb93feb021813198b12d2c9d4cbce5f4fb08f34f73e9bb8941"),
-		new("liquid", "ale-onion pottage liquor", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "53a04749a2cf92c06dbfadda10683b34a1175bc7a368611df29b4cfea68750b7"),
-		new("liquid", "apple reduction syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1046f1701002ae17a182229255f2b52b835203b6323aede7a7b2219703a1ddb8"),
-		new("liquid", "apple vinegar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9ea3fc4dc0966dba8d1ef0419868b4bd7908802fd46a78c15783171e4606648"),
-		new("liquid", "barley water drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9faa0004f2eb29eb18525b051ea328bf64ab8f272d46302fe1a0a1b300d47d4d"),
+		new("liquid", "Ming fermented-black-bean cooking liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "85b2d52b6135f01a5d6659d460e3fa814360f30b2c578c9471150c80e89c0a89"),
+		new("liquid", "achiote-red cacao drink", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6bc2860eaa0511027a5543690fa4f8b0e887c91ee97f24b901de308e727df17c"),
+		new("liquid", "ale-onion pottage liquor", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75334827f8bc76eb60836eb6620afa963ba16c18b4737b8191ed88c93a7eb840"),
+		new("liquid", "apple reduction syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1121429f6ce4315a870731ff1da3cc8b76030b37f0c9dde2fe20b1a1c015949"),
+		new("liquid", "apple vinegar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f1036520a419ddacee414feee2792bb94efd04062790204dd8b615a89d7b4ff"),
+		new("liquid", "barley water drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee07eadf9d8f9276d0b847f33efbb7672aa33f51de619a0c684688060345e109"),
 	];
 }

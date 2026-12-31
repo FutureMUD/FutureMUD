@@ -87,6 +87,12 @@ Builders can use:
 
 The `cook` command only filters and dispatches cooking crafts. Tools, phases, echoes, checks, availability progs, and interruption behaviour remain ordinary craft behaviour.
 
+### Measured ingredients and changes of wrapper
+
+A whole-item prepared food may supply an exact-material commodity input when a builder explicitly identifies a matching `portion` prototype. A single item must cover the requested weight. Consumable mass is prototype mass times remaining servings. Surface liquid is apportioned separately. The source and the reserved cut keep their respective fractions, quality, effective age and ingredient information. A saved limit prevents a partial serving from refilling to the original number of bites. Taking a bite makes that piece ineligible for further clean cuts. Spoiled pieces are rejected even if they spoiled during a pause.
+
+An intact fresh or stale prepared serving passes `wholefood` and the FutureProg item property `iswholefood`. Damage, a cut, a bite or spoilage disqualifies it. A simple `preservefood` product may rewrap an intact serving with the same food component and weight. This carries the original recipe and effective age. A separate mode opens one undamaged timed package into an equal weight of perishable food. Its expiry follows the shorter of the package's remaining life and the normal life of the contents. Neither operation assigns a newly rolled grade. Ordinary cooking continues to start the resulting dish's own ageing clock.
+
 ## Foraging And Direct Creation
 Forageable item yields do not need a new forage process. Point the `Foragable` at a prepared-food item prototype, and the normal forage item-loading path produces usable food. Foragables can also produce commodity piles by specifying a material, optional commodity tag, and weight expression; this is useful for raw harvested foodstuffs that should enter craft and spoilage chains as commodities instead of full item prototypes.
 

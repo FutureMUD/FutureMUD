@@ -9,6 +9,8 @@ using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Work.Crafts;
 using MudSharp.Work.Crafts.Inputs;
+using System;
+using MudSharp.RPG.Checks;
 using System.Collections.Generic;
 using System.Xml.Linq;
 
@@ -17,6 +19,99 @@ namespace MudSharp_Unit_Tests.Crafts;
 [TestClass]
 public class CraftInputPersistenceTests
 {
+	[TestMethod]
+	public void TimedPackage_UseBySurvivesReloadAndCapsTheNewFoodLife()
+	{
+		var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+		var life = TimeSpan.FromHours(24);
+		var xml = new XElement("Data", new XElement("UseBy", now.AddHours(3)),
+			new XElement("ConsumedItems"), new XElement("Quantity", 1));
+		var saved = new BaseInput.SimpleItemInputData(xml, Mock.Of<IFuturemud>()).SaveToXml();
+		var restored = new BaseInput.SimpleItemInputData(saved, Mock.Of<IFuturemud>());
+		Assert.AreEqual(now.AddHours(3), restored.UseBy);
+		var packed = MudSharp.Work.Crafts.Products.SimpleProduct.PackedAt(now.AddHours(1), restored.UseBy, life);
+		Assert.AreEqual(now.AddHours(3), packed + life);
+		Assert.AreEqual(now, MudSharp.Work.Crafts.Products.SimpleProduct.PackedAt(now, now.AddDays(2), life));
+		Assert.ThrowsExactly<InvalidOperationException>(() =>
+			MudSharp.Work.Crafts.Products.SimpleProduct.PackedAt(now, null, life));
+	}
+
+	[TestMethod]
+	public void MissingReservedItem_DoesNotCrashLoadAndSourceGradeIsStillRecorded()
+	{
+		var xml = XElement.Parse("<Data><ConsumedItems><ConsumedItem>27</ConsumedItem></ConsumedItems>" +
+			"<SourceCondition>0.75</SourceCondition><SourceQuality>" + (int)ItemQuality.Poor +
+			"</SourceQuality><Quantity>1</Quantity></Data>");
+		var world = Mock.Of<IFuturemud>();
+		var data = new BaseInput.SimpleItemInputData(xml, world);
+		data.FinaliseLoadTimeTasks();
+		Assert.AreEqual(0, data.ConsumedItems.Count);
+		Assert.AreEqual(0.75, data.SourceCondition);
+		Assert.AreEqual(ItemQuality.Poor, data.InputQuality);
+		var reloaded = new BaseInput.SimpleItemInputData(data.SaveToXml(), world);
+		Assert.AreEqual(ItemQuality.Poor, reloaded.InputQuality);
+		Assert.AreEqual(0, reloaded.ConsumedItems.Count);
+		reloaded.Delete();
+	}
+	[TestMethod]
+	public void Commodity_MissingRemainderDoesNotEraseReceipt_AndOnlyMeasurableCutsAreAllowed()
+	{
+		var record = XElement.Parse("<Data><Original>17</Original><Consumed>18</Consumed>" +
+		                            "<SourceQuality>3</SourceQuality><Weight>25</Weight></Data>");
+		var data = new CommodityInput.CommodityInputData(record, Mock.Of<IFuturemud>());
+		Assert.IsNotNull(data.Perceivable);
+		Assert.AreEqual(ItemQuality.Poor, data.InputQuality);
+		Assert.AreEqual(17L, (long)data.SaveToXml().Element("Original")!);
+		Assert.AreEqual(18L, (long)data.SaveToXml().Element("Consumed")!);
+		data.FinaliseLoadTimeTasks();
+		data.Quit();
+		data.Delete();
+
+		Assert.IsTrue(GameItem.CanTransferWeight(100, 25));
+		Assert.IsTrue(GameItem.CanTransferWeight(100, 100));
+		Assert.IsFalse(GameItem.CanTransferWeight(100, 0));
+		Assert.IsFalse(GameItem.CanTransferWeight(100, double.Epsilon));
+		Assert.IsFalse(GameItem.CanTransferWeight(100, double.NaN));
+		Assert.IsFalse(GameItem.CanTransferWeight(100, double.PositiveInfinity));
+	}
+
+	[TestMethod]
+	public void Workpiece_SaveResumeAndSwapTool_PreservesTheRollAndOneTimeWeightedGradePerSlot()
+	{
+		var slot = Mock.Of<ICraftTool>(x => x.Id == 55 && x.ToolQualityWeight == 2.0);
+		var heat = Mock.Of<ICraftTool>(x => x.Id == 56 && x.ToolQualityWeight == 0.0);
+		var craft = new Mock<ICraft>();
+		craft.SetupGet(x => x.Id).Returns(42);
+		craft.SetupGet(x => x.RevisionNumber).Returns(6);
+		craft.SetupGet(x => x.Tools).Returns([slot, heat]);
+		var crafts = new Mock<IUneditableRevisableAll<ICraft>>();
+		crafts.Setup(x => x.Get(42, 6)).Returns(craft.Object);
+		var world = Mock.Of<IFuturemud>(x => x.Crafts == crafts.Object);
+		var parent = Mock.Of<IGameItem>(x => x.Gameworld == world);
+		var work = new TestActiveCraftComponent(parent) { Craft = craft.Object, QualityCheckOutcome = Outcome.MinorPass };
+		work.ToolQuality.Record(slot, 1, ItemQuality.Poor, TimeSpan.FromSeconds(10));
+		work.ToolQuality.Record(heat, 1, ItemQuality.Legendary, TimeSpan.FromSeconds(10));
+		var saved = XElement.Parse(work.SaveDefinition());
+		var resumed = new TestActiveCraftComponent(parent);
+		resumed.LoadDefinition(saved);
+		Assert.AreEqual(Outcome.MinorPass, resumed.QualityCheckOutcome);
+		Assert.AreEqual((ItemQuality.Poor, 2.0), resumed.UsedToolQualities[slot]);
+		resumed.ToolQuality.Record(slot, 1, ItemQuality.Legendary, TimeSpan.FromSeconds(20));
+		resumed.ToolQuality.Record(slot, 2, ItemQuality.Excellent, TimeSpan.FromSeconds(20));
+		Assert.AreEqual(1, resumed.UsedToolQualities.Count);
+		Assert.AreEqual((ItemQuality.VeryGood, 2.0), resumed.UsedToolQualities[slot]);
+		var copy = (ActiveCraftGameItemComponent)resumed.Copy(parent, true);
+		Assert.AreEqual(Outcome.MinorPass, copy.QualityCheckOutcome);
+		Assert.AreEqual(resumed.UsedToolQualities[slot], copy.UsedToolQualities[slot]);
+
+		saved.Element("QualityCheckOutcome")!.Remove();
+		saved.Element("ToolQuality")!.Remove();
+		var legacy = new TestActiveCraftComponent(parent);
+		legacy.LoadDefinition(saved);
+		Assert.AreEqual(Outcome.NotTested, legacy.QualityCheckOutcome);
+		Assert.AreEqual(0, legacy.UsedToolQualities.Count);
+	}
+
 	[TestMethod]
     public void ActiveCraft_RoundTripsAndCopiesStandardAndLiquidConsumedInputData()
 	{

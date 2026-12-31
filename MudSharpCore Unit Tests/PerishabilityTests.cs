@@ -12,6 +12,7 @@ using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Decorators;
 using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Prototypes;
+using MudSharp.Work.Crafts.Inputs;
 
 #nullable enable
 
@@ -144,6 +145,61 @@ public class PerishabilityTests
 		: PreparedFoodGameItemComponent(row, proto, parent)
 	{
 		internal string Definition => SaveToXml();
+	}
+
+	[TestMethod]
+	public void MeasuredFood_OnlyCleanCutsRemainEligibleAndTheRemainderCannotRegrowAfterReload()
+	{
+		var world = new Mock<IFuturemud>();
+		world.SetupGet(x => x.SaveManager).Returns(Mock.Of<MudSharp.Framework.Save.ISaveManager>());
+		world.SetupGet(x => x.StackDecorators).Returns(new All<IStackDecorator>());
+		world.SetupGet(x => x.FutureProgs).Returns(new All<MudSharp.FutureProg.IFutureProg>());
+		var item = new Mock<IGameItem>();
+		item.SetupGet(x => x.Gameworld).Returns(world.Object);
+		item.SetupGet(x => x.Prototype).Returns(Mock.Of<IGameItemProto>(x => x.Id == 2 && x.Weight == 180));
+		var proto = new FoodProto(world.Object);
+		var row = new MudSharp.Models.GameItemComponent { Id = 7,
+			Definition = "<Definition totalBites='3' bitesRemaining='3' />" };
+		var food = new SavedFood(row, proto, item.Object);
+		item.Setup(x => x.GetItemType<IPreparedFood>()).Returns(() => food);
+		item.SetupGet(x => x.Condition).Returns(1.0);
+		item.SetupGet(x => x.DamageCondition).Returns(0.9);
+		Assert.IsFalse(PreparedFoodGameItemComponent.IsWholeFood(item.Object));
+		item.SetupGet(x => x.DamageCondition).Returns(1.0);
+		Assert.IsTrue(PreparedFoodGameItemComponent.IsWholeFood(item.Object));
+		var repacked = new SavedFood(new MudSharp.Models.GameItemComponent { Id = 8, Definition = row.Definition },
+			proto, item.Object);
+		food.CreatedAt = DateTime.UtcNow.AddHours(-3);
+		repacked.Repack(food);
+		Assert.AreEqual(food.CreatedAt, repacked.CreatedAt);
+		Assert.AreEqual(food.BitesRemaining, repacked.BitesRemaining);
+		var cut = FoodPortion.MeasuredBites(180, 3, 16);
+		food.RecordCut(3 - cut);
+		Assert.ThrowsExactly<InvalidOperationException>(() => repacked.Repack(food));
+		Assert.IsFalse(PreparedFoodGameItemComponent.IsWholeFood(item.Object));
+		var created = food.CreatedAt;
+		row.Definition = food.Definition;
+		food = new SavedFood(row, proto, item.Object);
+		food.BitesRemaining = 3;
+		Assert.AreEqual(created, food.CreatedAt);
+		Assert.IsTrue(food.Unbitten);
+		Assert.AreEqual(164, 180 * food.ComponentWeightMultiplier, 1e-9);
+		food.BitesRemaining -= 0.5;
+		Assert.IsFalse(food.Unbitten);
+		row.Definition = food.Definition;
+		Assert.IsFalse(new SavedFood(row, proto, item.Object).Unbitten);
+	}
+
+	[TestMethod]
+	public void MeasuredFood_FourQuarterCutsUseTheLastBiteAndCantOverdraw()
+	{
+		double bites = 3.0;
+		for (var i = 0; i < 4; i++)
+			bites -= FoodPortion.MeasuredBites(180 * bites / 3, bites, 45);
+		Assert.AreEqual(0, bites);
+		Assert.ThrowsExactly<InvalidOperationException>(() => FoodPortion.MeasuredBites(0, 0, 45));
+		Assert.ThrowsExactly<InvalidOperationException>(() => FoodPortion.MeasuredBites(44.99, 1, 45));
+		Assert.ThrowsExactly<InvalidOperationException>(() => FoodPortion.MeasuredBites(45, 1, double.NaN));
 	}
 
 	[TestMethod]

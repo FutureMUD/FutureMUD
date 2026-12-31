@@ -9,14 +9,14 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
-		new("liquid", "honeyed grape wine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c37e2f1430ddf62c3ffe11687bb8c9081f25a301021d2e5c131c7386187e1bef"),
-		new("liquid", "honeyed pomegranate table draught", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff9bb2eae0a2308939a3bbd2f2e57ba706faff2d480a6771ff1b09631702b9d9"),
-		new("liquid", "marrow-rich broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a53f230ebfa0a068f434e011d8d69a9de2875360600d34aa28b455d32b9ebd4"),
-		new("liquid", "oat-pottage souring liquor", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e1b895a5e08a98c63d26c30808d328b15c1d64481a723159e588f7bfee569735"),
-		new("liquid", "palm fruit oil", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b51e6ab8aa3b854c16537261e3773fc63672b55a77f6d5c6314b4e93d022493e"),
-		new("liquid", "pulse cooking broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed555c912ee7a961e3ea4460356afe54f6c5f18a763173f36e1c27e81ab8dbcf"),
-		new("liquid", "roasted rice infusion", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1347753bff42ee3f5c08912ebef4aef803379231a6e73e05af155939ebc4ab9"),
-		new("liquid", "spiced beer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1758d24cd85fbb495d4f88cd66e57f0f133c5bb58e9057ef0a9e2b67cc9b4e06"),
+		new("liquid", "honeyed grape wine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d26a3441e604c251632ce713aa19aef45b2212c936b5bfd4d2d595ec49ad9e54"),
+		new("liquid", "honeyed pomegranate table draught", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9eb6c50e0819b811c4e279093cd1d6ec1547cbe1989bdeed6da9008083fe4cf"),
+		new("liquid", "marrow-rich broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9daaea2e40a5fdfd0edcf7b80af7697e46c59f15c332d1802bfaccd3f88edbd4"),
+		new("liquid", "oat-pottage souring liquor", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b0abf6129096929b975d8292f670fe53faafe6e892e8844829a6a8fbe29a8c8"),
+		new("liquid", "palm fruit oil", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "52ef4034b8d154945a13f9b09f17b7c9b692cdbfad35146625cb2d87a82b7921"),
+		new("liquid", "pulse cooking broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "498f2eb984ebe80abc662ba7e310f0e46e90ab05ab3475484acf479e8dd76293"),
+		new("liquid", "roasted rice infusion", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5262ec7edf8f36d5619273260c43430114e9098289cc389bb659180552113c97"),
+		new("liquid", "spiced beer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c83bcce21ba3a49437096f4fe5957fba7f6776f70092a07df65da40deb1610c"),
 		new("material", "coral", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4eed0bcf7c3f84875119d7317313bc66081848202ce4a3063e89f9c678aaa286"),
 		new("material", "fire clay", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3596fd53614c27da5a3ebf3268f36a76e067a1e22b09a747e107d525b3509bf"),
 		new("material", "firebrick", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "191bc47873695bfdaa72eaac26ac6a8e829d0a7bee882097d5c9266facb16835"),

@@ -578,7 +578,8 @@ public partial class ItemSeeder
 			FoodCatalogueFamily.Sauce => 1.5,
 			_ => 1.0
 		};
-		var density = entry.Family is FoodCatalogueFamily.Oil ? 0.92 : 1.02;
+		// All engine densities are kilograms per cubic metre.
+		var density = entry.Family is FoodCatalogueFamily.Oil ? 920.0 : 1020.0;
 		var tagPaths = BuildFoodLiquidTags(entry)
 			.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
 			.ToArray();
@@ -618,7 +619,7 @@ public partial class ItemSeeder
 				return;
 			}
 
-			disposition = InspectManifestAggregate(manifestEntry, liquid.Id, BuildLiveLiquidManifestDefinition(liquid));
+			disposition = InspectFoodLiquid(manifestEntry, liquid, manifestDefinition);
 			if (disposition is ManifestAggregateDisposition.Customized or ManifestAggregateDisposition.Unchanged)
 			{
 				return;

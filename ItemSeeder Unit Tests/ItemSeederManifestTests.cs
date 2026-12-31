@@ -118,6 +118,48 @@ public class ItemSeederManifestTests
 	}
 
 	[TestMethod]
+	[DataRow(1.02, 1020.0, true, false, false, 17L)]
+	[DataRow(0.92, 920.0, true, false, false, 17L)]
+	[DataRow(0.92, 1020.0, false, false, false, 17L)]
+	[DataRow(1.07, 1020.0, false, false, false, 17L)]
+	[DataRow(1.02, 1020.0, false, true, false, 17L)]
+	[DataRow(1.02, 1020.0, false, false, true, 17L)]
+	[DataRow(1.02, 1020.0, false, false, false, 0L)]
+	public void FoodLiquidCorrection_RequiresExactManagedPredecessorAndReplaysSafely(
+		double previous, double target, bool upgrade, bool edited, bool retired, long owner)
+	{
+		using var context = ItemSeederProgram.CreateItemManifestCaptureContext();
+		var seeder = new ItemSeeder();
+		const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+		typeof(ItemSeeder).GetField("_context", hidden)!.SetValue(seeder, context);
+		var item = new Liquid { Id = 17, Name = "test broth", Density = previous, VagueTasteText = "custom hint" };
+		object Live() => typeof(ItemSeeder).GetMethod("BuildLiveLiquidManifestDefinition", hidden)!
+			.Invoke(seeder, [item])!;
+		var baseline = ItemSeederManifestCatalogue.Fingerprint(Live());
+		item.Density = target;
+		var desired = Live();
+		var entry = new ItemSeederManifestEntry("liquid", item.Name, "test", [], [],
+			ItemSeederOwnershipPolicy.StockAggregate, ItemSeederManifestCatalogue.Fingerprint(desired));
+		item.Density = previous;
+		typeof(ItemSeeder).GetMethod("RecordAppliedManifestEntry", hidden)!
+			.Invoke(seeder, [entry, owner == 0 ? null : owner, null, baseline]);
+		var managed = context.SeederManagedRecords.Local.Single();
+		managed.Retired = retired;
+		if (edited) item.SmellText = "custom aroma";
+		for (var pass = 0; pass < 2; pass++)
+		{
+			var disposition = typeof(ItemSeeder).GetMethod("InspectFoodLiquid", hidden)!
+				.Invoke(seeder, [entry, item, desired]);
+			Assert.AreEqual(upgrade ? "Unchanged" : "Customized", disposition!.ToString());
+			Assert.AreEqual(upgrade ? target : previous, item.Density);
+			Assert.AreEqual(upgrade ? entry.Fingerprint : baseline, managed.AppliedFingerprint);
+			Assert.AreEqual("custom hint", item.VagueTasteText);
+			Assert.AreEqual(retired, managed.Retired);
+			if (edited) Assert.AreEqual("custom aroma", item.SmellText);
+		}
+	}
+
+	[TestMethod]
 	public void Eras_AcceptsIndustrialAliasesAndRejectsUnknownSelection()
 	{
 		var question = new DatabaseSeeder.Seeders.ItemSeeder().SeederQuestions.Single(x => x.Id == "eras");

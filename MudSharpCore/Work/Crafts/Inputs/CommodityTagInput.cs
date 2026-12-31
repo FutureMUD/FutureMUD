@@ -10,73 +10,6 @@ namespace MudSharp.Work.Crafts.Inputs;
 
 public class CommodityTagInput : BaseInput, ICraftInputConsumesGameItem, IVariableInput
 {
-    internal class CommodityInputData : ICraftInputData
-    {
-        public CommodityInputData(XElement root, IFuturemud gameworld)
-        {
-            OriginalItem = gameworld.TryGetItem(long.Parse(root.Element("Original").Value), true);
-            ConsumedInput = gameworld.TryGetItem(long.Parse(root.Element("Consumed").Value), true);
-            Weight = double.Parse(root.Element("Weight").Value);
-        }
-
-        public CommodityInputData(IGameItem item, double weight)
-        {
-            OriginalItem = item;
-            Weight = weight;
-            ConsumeInput();
-        }
-
-        public XElement SaveToXml()
-        {
-            return new XElement("Data",
-                new XElement("Original", OriginalItem.Id),
-                new XElement("Consumed", ConsumedInput.Id),
-                new XElement("Weight", Weight)
-            );
-        }
-
-        public void FinaliseLoadTimeTasks()
-        {
-            ConsumedInput.FinaliseLoadTimeTasks();
-            OriginalItem.FinaliseLoadTimeTasks();
-        }
-
-        public double Weight { get; set; }
-
-        public ItemQuality InputQuality => ConsumedInput.Quality;
-
-        public IPerceivable Perceivable => ConsumedInput;
-
-        public IGameItem ConsumedInput { get; set; }
-
-        public IGameItem OriginalItem { get; set; }
-
-        public void ConsumeInput()
-        {
-            ConsumedInput = OriginalItem.DropsWholeByWeight(Weight)
-                ? OriginalItem
-                : OriginalItem.GetByWeight(null, Weight);
-            OriginalItem.InInventoryOf?.Take(ConsumedInput);
-            OriginalItem.Location?.Extract(ConsumedInput);
-            OriginalItem.ContainedIn?.Take(ConsumedInput);
-            IConnectable originalConnectable = ConsumedInput.GetItemType<IConnectable>();
-            foreach (IGameItem attached in ConsumedInput.AttachedAndConnectedItems)
-            {
-                attached.GetItemType<IConnectable>()?.RawDisconnect(originalConnectable, true);
-            }
-        }
-
-        public void Delete()
-        {
-            ConsumedInput.Delete();
-        }
-
-        public void Quit()
-        {
-            ConsumedInput.Quit();
-        }
-    }
-
     public override string InputType => "CommodityTag";
 
     public ITag MaterialTag { get; set; }
@@ -119,7 +52,7 @@ public class CommodityTagInput : BaseInput, ICraftInputConsumesGameItem, IVariab
 
     public override bool IsValid()
     {
-        return MaterialTag != null && Weight > 0.0;
+        return MaterialTag != null && double.IsFinite(Weight) && Weight > 0.0;
     }
 
     public override string WhyNotValid()
@@ -129,7 +62,7 @@ public class CommodityTagInput : BaseInput, ICraftInputConsumesGameItem, IVariab
             return "You must first set a material tag for this input to consume.";
         }
 
-        if (Weight <= 0.0)
+        if (!double.IsFinite(Weight) || Weight <= 0.0)
         {
             return "You must set a positive weight of material for this input to consume.";
         }
@@ -170,12 +103,7 @@ public class CommodityTagInput : BaseInput, ICraftInputConsumesGameItem, IVariab
 
     public override IEnumerable<IPerceivable> ScoutInput(ICharacter character)
     {
-        return character.DeepContextualItems
-                        .Except(character.Body.WornItems)
-                        .SelectNotNull(x => x.GetItemType<ICommodity>())
-                        .Where(x => x.Material.IsA(MaterialTag) && x.Weight >= Weight && MatchesCommodityTag(x) && CharacteristicRequirements.Matches(x))
-                        .Select(x => x.Parent)
-                        .ToList();
+        return ConsumableItems(character).Where(IsInput).ToList();
     }
 
     public override bool IsInput(IPerceivable item)
@@ -185,12 +113,12 @@ public class CommodityTagInput : BaseInput, ICraftInputConsumesGameItem, IVariab
                ic.Material.IsA(MaterialTag) &&
                MatchesCommodityTag(ic) &&
                CharacteristicRequirements.Matches(ic) &&
-               ic.Weight >= Weight;
+               ic.Weight >= Weight && GameItem.CanTransferWeight(ic.Weight, Weight);
     }
 
     public override void UseInput(IPerceivable item, ICraftInputData data)
     {
-        ((CommodityInputData)data).ConsumedInput.Delete();
+        data.Delete();
     }
 
     public override double ScoreInputDesirability(IPerceivable item)
@@ -200,12 +128,12 @@ public class CommodityTagInput : BaseInput, ICraftInputConsumesGameItem, IVariab
 
     public override ICraftInputData ReserveInput(IPerceivable input)
     {
-        return new CommodityInputData((IGameItem)input, Weight);
+        return new CommodityInput.CommodityInputData((IGameItem)input, Weight);
     }
 
     public override ICraftInputData LoadDataFromXml(XElement root, IFuturemud gameworld)
     {
-        return new CommodityInputData(root, gameworld);
+        return new CommodityInput.CommodityInputData(root, gameworld);
     }
 
     protected override string BuildingHelpString =>
@@ -354,7 +282,7 @@ public class CommodityTagInput : BaseInput, ICraftInputConsumesGameItem, IVariab
 
     public ICharacteristicValue GetValueForVariable(ICharacteristicDefinition definition, ICraftInputData data)
     {
-        var commodity = ((CommodityInputData)data).ConsumedInput.GetItemType<ICommodity>();
+        var commodity = ((CommodityInput.CommodityInputData)data).ConsumedInput.GetItemType<ICommodity>();
         return commodity is null ? null : CharacteristicRequirements.GetValueForVariable(definition, commodity);
     }
 }

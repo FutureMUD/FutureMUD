@@ -771,8 +771,13 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 		selection ??= activeWork?.EmploymentSelection;
 		graveTargetId ??= activeWork?.GraveTargetId;
 		arguments ??= component?.CraftArguments;
+		var plannedTools = new Dictionary<int, IGameItem[]>();
 		IEnumerable<IPerceivable> ScoutInput(ICraftInput input) =>
 			CraftEmploymentSelection.ScoutInputs(character, input, selection, arguments)
+				.Where(x => CanReserve(character, input, x, selection?.Task.Id))
+				.Where(x => input is not (SimpleItemInput or CommodityInput or CommodityTagInput) ||
+				            !plannedTools.TryGetValue(Math.Max(fromPhase, _craftInputConsumedPhases[input.Id]), out var tools) ||
+				            !tools.Any(tool => InputsOverlap(tool, x)))
 				.Where(x => input is not GraveInput || graveTargetId is null || x.Id == graveTargetId);
 		Dictionary<int, IInventoryPlan> plans = new();
 		var spent = new Dictionary<IGameItem, TimeSpan>(ReferenceEqualityComparer.Instance);
@@ -790,6 +795,13 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         {
             return (false, Enumerable.Empty<(ICraftInput Input, IPerceivable Target)>(), plans, null);
         }
+
+		foreach (var (phase, plan) in plans)
+		{
+			plannedTools[phase] = plan.ScoutAllTargets()
+				.Where(x => x.PrimaryTarget is not null && x.OriginalReference is ICraftTool)
+				.Select(x => x.PrimaryTarget).ToArray();
+		}
 
         List<int> phasesChecked = fromPhase.GetIntRange(toPhase);
         List<(ICraftInput Input, IEnumerable<IPerceivable> Options)> scoutedTargets = new();
@@ -848,10 +860,11 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         // Use the clash solver to pick only one option for each input and make sure it is unique
         OptionSolver<ICraftInput, IPerceivable> clashSolver = new(
             from result in scoutedTargets
-            select new Choice<ICraftInput, IPerceivable>(result.Input,
-                from option in result.Options
-                select new PerceivableOption(option)
-            )
+            select new Choice<ICraftInput, IPerceivable>(result.Input, result.Options
+				.Select(option => new PerceivableOption(option)
+				{
+					ClashEvaluatorFunc = other => InputsOverlap(option, other)
+				}).ToArray())
             {
                 OptionScorer = result.Input.ScoreInputDesirability
             }
@@ -866,6 +879,37 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
         return (true, clashResults.Solution, plans, null);
     }
+
+	// An item selected as part of a group is unavailable to every other slot,
+	// including another group. IsSelf alone only checks one level in one direction.
+	internal static bool InputsOverlap(IPerceivable left, IPerceivable right)
+	{
+		if (ReferenceEquals(left, right)) return true;
+		if (left is IPerceivableGroup a) return a.Members.Any(x => InputsOverlap(x, right));
+		if (right is IPerceivableGroup b) return b.Members.Any(x => InputsOverlap(left, x));
+		if (left is IGameItem first && right is IGameItem second && first.Id > 0 && first.Id == second.Id)
+			return true;
+		return left.IsSelf(right) || right.IsSelf(left);
+	}
+
+	private static bool CanReserve(ICharacter actor, ICraftInput input, IPerceivable target, Guid? taskId)
+	{
+		if (input is not (SimpleItemInput { RequiresInspection: true } or CommodityInput { PortionItem: > 0 }))
+			return true;
+		if (target is IPerceivableGroup group) return group.Members.All(x => CanReserve(actor, input, x, taskId));
+		return target is IGameItem item && actor.CanReachItem(item).Truth &&
+		       CanTakeIngredient(item, taskId) && input.IsInput(item);
+	}
+
+	internal static bool CanTakeIngredient(IGameItem item, Guid? taskId)
+	{
+		var access = item.CanGet();
+		if (access is ItemGetResponse.CanGet or ItemGetResponse.CanGetStack) return true;
+		if (access != ItemGetResponse.NoGetEffect || !taskId.HasValue) return false;
+		var locks = item.EffectsOfType<INoGetEffect>().ToList();
+		return locks.Count > 0 && locks.All(x => x is EmploymentCraftResourceReservationEffect reservation &&
+			reservation.TaskId == taskId && reservation.ExpiresAt > DateTimeOffset.UtcNow);
+	}
 
     public (bool Success, string Error, CraftResourceReservation Reservation) CreateResourceReservation(
         ICharacter character, IActiveCraftGameItemComponent component, int fromPhase = 1, int toPhase = int.MaxValue) =>
@@ -1067,6 +1111,32 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                             _craftPhases.All(x => IsValidPhaseLength(x.PhaseLengthInSeconds)) &&
                             PhaseEchoes.Any() && AppearInCraftsListProg != null &&
                             CraftArgumentService.TryDefinitions(this, out _, out _);
+			if (_craftIsValid)
+			{
+				foreach (var input in Inputs.Where(x => x is SimpleItemInput { RequiresInspection: true } or
+				                                      CommodityInput { PortionItem: > 0 }))
+				{
+					var reserved = _craftInputConsumedPhases[input.Id];
+					_craftIsValid &= reserved <= LastPhase && Products.All(p => _craftProductProducedPhases[p.Id] == LastPhase);
+				}
+
+				foreach (var pile in Products.Concat(FailProducts).OfType<CommodityProduct>())
+				{
+					var produced = _craftProductProducedPhases.TryGetValue(pile.Id, out var phase) ? phase : FailPhase;
+					if (pile.QualitySource != CommodityProduct.GradeSource.Prototype || pile.YieldInput > 0)
+						_craftIsValid &= produced == LastPhase;
+					foreach (var number in pile.RequiredInputNumbers)
+					{
+						_craftIsValid &= _craftInputConsumedPhases[Inputs.ElementAt(number - 1).Id] <= produced;
+					}
+				}
+
+				foreach (var fill in Products.OfType<FillVesselProduct>())
+				{
+					_craftIsValid &= _craftInputConsumedPhases[fill.VesselInput.Id] == 1 &&
+					                 _craftProductProducedPhases[fill.Id] == LastPhase;
+				}
+			}
 			if (Products.OfType<GraveStateProduct>().ToList() is { Count: > 0 } graveProducts)
 			{
 				var graveInputs = Inputs.Where(x => x is GraveInput or GravePlotInput).ToList();
@@ -1254,6 +1324,11 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 		craftItem.GraveIllicitWorkerId = graveIllicit ? character.Id : null;
         if (influence.BindSite || Inputs.Any(x => x is GraveInput or GravePlotInput)) craftItem.BoundRoomId = character.Location?.Id;
         craftItem.Parent.RoomLayer = character.RoomLayer;
+		if (Inputs.Any(x => x is SimpleItemInput { RequiresInspection: true } or CommodityInput { PortionItem: > 0 }))
+		{
+			craftItem.ReservedById = character.Id;
+			if (Products.OfType<FillVesselProduct>().Any()) craftItem.BoundRoomId = character.Location?.Id;
+		}
         craftItem.Parent.InsertAtSource(character);
         craftItem.Parent.Login();
         craftItem.Parent.HandleEvent(EventType.ItemFinishedLoading, craftItem.Parent);
@@ -1293,7 +1368,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
     public void CancelCraft(ICharacter character, IActiveCraftGameItemComponent component)
     {
-		if (component is ActiveCraftGameItemComponent { BoundRoomId: not null } work)
+		if (component is ActiveCraftGameItemComponent work && (work.BoundRoomId.HasValue || work.ReservedById.HasValue))
 			work.ReturnInputs(character.Location, character.RoomLayer);
 		else
 			component.ReleaseItems(character.Location, character.RoomLayer);
@@ -1326,6 +1401,12 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
 		if (active is ActiveCraftGameItemComponent graveWork && !ValidateGraveWork(character, graveWork, out var graveReason))
 			return (false, graveReason);
+
+		if (active is ActiveCraftGameItemComponent { ReservedById: { } worker } && character.Id != worker)
+			return (false, "Only the original worker can resume this work.");
+		if (active is ActiveCraftGameItemComponent reserved && !reserved.ValidReservedInputs(out var issue))
+			return (false, issue + (reserved.EmploymentTaskId is null && reserved.ReservedById.HasValue
+				? " You can discard the batch with CRAFT DISCARD." : ""));
 
 		if (active is ActiveCraftGameItemComponent work && !work.HasRepairTargets(character))
 			return (false, "Recover the original equipment before resuming this craft.");
@@ -1480,6 +1561,12 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 			return false;
 		}
 
+		if (component is ActiveCraftGameItemComponent reserved && !reserved.ValidReservedInputs(out var issue))
+		{
+			character.Send(issue);
+			return false;
+		}
+
 		if (component is ActiveCraftGameItemComponent work && !work.HasRepairTargets(character))
 		{
 			character.Send("Recover the original equipment before continuing this craft.");
@@ -1540,6 +1627,18 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                     .Where(x => x.Tool != null)
                     .ToList();
 
+		void FinishTools()
+		{
+			if (tools.Any(x => x.Tool is TagTool { ReturnAfterUse: true }))
+			{
+				plan.FinalisePlanWithExemptions(tools.Where(x => x.Tool is not TagTool { ReturnAfterUse: true })
+					.Select(x => x.Item).ToList());
+				return;
+			}
+
+			plan.FinalisePlanNoRestore();
+		}
+
         foreach ((IGameItem item, ICraftTool tool) in tools)
         {
             phaseLengthSeconds *= tool.PhaseLengthMultiplier(item);
@@ -1547,7 +1646,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
         if (!TryGetPhaseLength(phaseLengthSeconds, out var phaseLength))
         {
-			plan.FinalisePlanNoRestore();
+			FinishTools();
             character.OutputHandler.Handle(new EmoteOutput(
                 new Emote($"@ stop|stops {ActionDescription} because this craft has an invalid phase duration.",
                     character, character)));
@@ -1558,8 +1657,18 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 		    tools.Any(x => !CraftEmploymentSelection.PermitsTool(character, x.Tool, phase, x.Item,
 			    (component as ActiveCraftGameItemComponent)?.EmploymentSelection)))
 		{
-			plan.FinalisePlanNoRestore();
+			FinishTools();
 			character.Send("A reserved tool is unavailable or cannot last through this phase.");
+			return false;
+		}
+
+		var pending = inputs.Where(x => !component.ConsumedInputs.ContainsKey(x.Input)).ToList();
+		var taskId = (component as ActiveCraftGameItemComponent)?.EmploymentTaskId;
+		if (pending.Any(x => !CanReserve(character, x.Input, x.Target, taskId) ||
+		                     x.Input is SimpleItemInput or CommodityInput or CommodityTagInput && tools.Any(t => InputsOverlap(t.Item, x.Target))))
+		{
+			FinishTools();
+			character.Send("A required ingredient is unavailable or already in use as a tool.");
 			return false;
 		}
 
@@ -1573,25 +1682,47 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 		character.SetExertionToMinimumLevel(craftPhase.ExertionLevel);
         foreach ((IGameItem item, ICraftTool tool) in tools)
         {
+			if (component is ActiveCraftGameItemComponent activeCraft)
+			{
+				activeCraft.ToolQuality.Record(tool, phase, item.Quality, phaseLength);
+				activeCraft.Changed = true;
+			}
+			else if (tool.ToolQualityWeight > 0)
+			{
+				component.UsedToolQualities[tool] = (item.Quality, tool.ToolQualityWeight);
+			}
+
             tool.UseTool(item, phaseLength, component.HasFailed);
         }
 
-        plan.FinalisePlanNoRestore();
+        FinishTools();
 
         if (!component.HasFailed)
         {
             foreach (KeyValuePair<long, ICraftInput> input in _inputs.Where(x =>
                          _craftInputConsumedPhases.ContainsKey(x.Key) && _craftInputConsumedPhases[x.Key] <= phase &&
-                         !component.ConsumedInputs.ContainsKey(x.Value)))
+                         !component.ConsumedInputs.ContainsKey(x.Value))
+			             .OrderByDescending(x => x.Value is SimpleItemInput { Fill: not null }))
             {
                 IPerceivable target = inputs.First(x => x.Input == input.Value).Target;
 				try
 				{
+					if (!CanReserve(character, input.Value, target, taskId))
+					{
+						character.Send("A required ingredient is no longer available.");
+						return false;
+					}
 					component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target, component.CraftArguments));
+					if (component is ActiveCraftGameItemComponent workpiece) workpiece.Changed = true;
 				}
-				catch (InvalidOperationException e) when (input.Value is GraveInput or GravePlotInput or BlankPaperInput)
+				catch (InvalidOperationException e) when (input.Value is GraveInput or GravePlotInput or BlankPaperInput or SimpleItemInput or CommodityInput or CommodityTagInput)
 				{
-					character.Send(input.Value is BlankPaperInput ? e.Message : "The grave reservation is no longer available.");
+					character.Send(input.Value switch
+					{
+						BlankPaperInput => e.Message,
+						GraveInput or GravePlotInput => "The grave reservation is no longer available.",
+						_ => "An ingredient changed and can no longer be reserved. Check the materials before trying again."
+					});
 					return false;
 				}
             }

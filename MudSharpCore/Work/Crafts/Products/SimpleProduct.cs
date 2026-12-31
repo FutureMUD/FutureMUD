@@ -5,12 +5,14 @@ using MudSharp.GameItems;
 using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Models;
+using MudSharp.Work.Crafts.Inputs;
 
 namespace MudSharp.Work.Crafts.Products;
 
 public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 {
 	private CounterfeitFinish _finish;
+	internal bool PreserveFood { get; private set; }
 
 	internal void ApplyFinish(ICharacter actor, IEnumerable<IGameItem> products)
 	{
@@ -21,7 +23,11 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
     protected SimpleProduct(CraftProduct product, ICraft craft, IFuturemud gameworld) : base(product, craft, gameworld)
     {
         XElement root = XElement.Parse(product.Definition);
-		if (GetType() == typeof(SimpleProduct)) _finish = CounterfeitFinish.Read(root.Element("Counterfeit"));
+		if (GetType() == typeof(SimpleProduct))
+		{
+			_finish = CounterfeitFinish.Read(root.Element("Counterfeit"));
+			PreserveFood = (bool?)root.Element("PreserveFood") ?? false;
+		}
         Quantity = int.Parse(root.Element("Quantity")?.Value ?? "1");
         ProductProducedId = long.Parse(root.Element("ProductProducedId").Value);
         Skin = gameworld.ItemSkins.Get(long.Parse(root.Element("Skin")?.Value ?? "0"));
@@ -65,6 +71,24 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
         }
 
         ISolid material = DetermineOverrideMaterial(component);
+		DateTime? packedAt = null;
+		PreparedFoodGameItemComponent serving = null;
+		if (PreserveFood)
+		{
+			var input = (SimpleItemInput)Craft.Inputs.Single();
+			var source = (BaseInput.SimpleItemInputData)component.ConsumedInputs[input].Data;
+			if (input.RequireWholeFood)
+			{
+				serving = source.ConsumedItems.Single().GetItemType<PreparedFoodGameItemComponent>() ??
+				          throw new InvalidOperationException("The serving to repack is missing.");
+			}
+			else
+			{
+				var life = proto.GetItemType<PreparedFoodGameItemComponentProto>().Profile.SpoilAfter!.Value;
+				packedAt = PackedAt(DateTime.UtcNow, source.UseBy, life);
+			}
+			referenceQuality = source.InputQuality;
+		}
 
         if (Quantity > 1 && proto.IsItemType<StackableGameItemComponentProto>())
         {
@@ -93,9 +117,17 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
             IGameItem item = proto.CreateNew();
             item.Skin = Skin;
             item.RoomLayer = component.Parent.RoomLayer;
+			if (serving is not null)
+			{
+				item.GetItemType<PreparedFoodGameItemComponent>().Repack(serving);
+			}
+			else if (packedAt.HasValue)
+			{
+				item.GetItemType<IPreparedFood>().CreatedAt = packedAt.Value;
+			}
             Gameworld.Add(item);
 
-            if (!Gameworld.GetStaticBool("DisableCraftQualityCalculation"))
+            if (PreserveFood || !Gameworld.GetStaticBool("DisableCraftQualityCalculation"))
             {
                 item.Quality = referenceQuality;
             }
@@ -118,6 +150,7 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
             new XElement("ProductProducedId", ProductProducedId),
             new XElement("Quantity", Quantity),
             new XElement("Skin", Skin?.Id ?? 0),
+			PreserveFood ? new XElement("PreserveFood", true) : null,
 			_finish?.Save()
         ).ToString();
     }
@@ -133,7 +166,8 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
     }
 
     public override string Name =>
-        $"{Quantity}x {Skin?.ShortDescription ?? Gameworld.ItemProtos.Get(ProductProducedId)?.ShortDescription ?? "an unspecified item".Colour(Telnet.Red)}";
+        $"{Quantity}x {Skin?.ShortDescription ?? Gameworld.ItemProtos.Get(ProductProducedId)?.ShortDescription ?? "an unspecified item".Colour(Telnet.Red)}" +
+			(PreserveFood ? " (keep remaining shelf life and grade)" : "");
 
     public override string HowSeen(IPerceiver voyeur)
     {
@@ -143,11 +177,13 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
         if (Skin is not null && voyeur is ICharacter ch && ch.IsAdministrator())
         {
             return
-                $"{Quantity}x {(Skin?.ShortDescription ?? Gameworld.ItemProtos.Get(ProductProducedId)?.ShortDescription).ConcatIfNotEmpty($" [re-skinned: #{Skin.Id.ToString("N0", voyeur)}]") ?? "an unspecified item".Colour(Telnet.Red)}";
+                $"{Quantity}x {(Skin?.ShortDescription ?? Gameworld.ItemProtos.Get(ProductProducedId)?.ShortDescription).ConcatIfNotEmpty($" [re-skinned: #{Skin.Id.ToString("N0", voyeur)}]") ?? "an unspecified item".Colour(Telnet.Red)}" +
+			(PreserveFood ? " (keep remaining shelf life and grade)" : "");
         }
 
         return
-            $"{Quantity}x {Gameworld.ItemProtos.Get(ProductProducedId)?.ShortDescription ?? "an unspecified item".Colour(Telnet.Red)}";
+            $"{Quantity}x {Gameworld.ItemProtos.Get(ProductProducedId)?.ShortDescription ?? "an unspecified item".Colour(Telnet.Red)}" +
+			(PreserveFood ? " (keep remaining shelf life and grade)" : "");
     }
 
     protected override string BuildingHelpText => $@"{base.BuildingHelpText}
@@ -156,12 +192,20 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 	#3skin clear#0 - clears the skin
 	#3counterfeit <quality> <difficulty> [<outward skin id> [<revealed skin id>]]#0 - dresses a simple product
 	#3counterfeit clear#0 - clears the finish
+	#3preservefood#0 - keep grade and shelf life when unpacking a timed item or rewrapping whole prepared food
 	#3quantity <amount>#0 - sets the quantity of that item to be loaded";
 
     public override bool BuildingCommand(ICharacter actor, StringStack command)
     {
         switch (command.PopSpeech().ToLowerInvariant())
         {
+			case "preservefood" when GetType() == typeof(SimpleProduct):
+				PreserveFood = !PreserveFood;
+				ProductChanged = true;
+				actor.Send(PreserveFood
+					? "This product will keep the grade and remaining shelf life of the original food."
+					: "This product will start with its normal shelf life and grade.");
+				return true;
 			case "counterfeit" when GetType() == typeof(SimpleProduct):
 				if (command.PeekSpeech().EqualTo("clear"))
 				{
@@ -289,11 +333,60 @@ public class SimpleProduct : BaseProduct, ICountedItemCraftProduct
 
     public override bool IsValid()
     {
-        return ProductProducedId != 0 && (_finish?.Valid(Gameworld, ProductProducedId) ?? true);
+        return ProductProducedId != 0 && (_finish?.Valid(Gameworld, ProductProducedId) ?? true) &&
+		       (!PreserveFood || CanPreserveFood());
     }
+
+	internal static DateTime PackedAt(DateTime now, DateTime? useBy, TimeSpan shelfLife)
+	{
+		// A missing deadline on an old reservation is no evidence of freshness.
+		if (shelfLife <= TimeSpan.Zero || !useBy.HasValue) throw new InvalidOperationException("Missing shelf life.");
+		var remaining = useBy.Value - now;
+		if (remaining >= shelfLife) return now;
+		return useBy.Value.Ticks < shelfLife.Ticks ? DateTime.MinValue : useBy.Value - shelfLife;
+	}
+
+	internal bool CanPreserve(IGameItem item)
+	{
+		// Older live items can keep a different revision of the same prototype.
+		if (item.Prototype != Gameworld.ItemProtos.Get(item.Prototype.Id) || !CanPreserveFood()) return false;
+		if (item.GetItemType<IPreparedFood>() is { } serving)
+		{
+			return serving is PreparedFoodGameItemComponent && item.Components.All(x =>
+				       x is IHoldable or IDestroyable or IPreparedFood) &&
+			       serving.Prototype == Gameworld.ItemProtos.Get(ProductProducedId)
+				       ?.GetItemType<PreparedFoodGameItemComponentProto>();
+		}
+
+		return item.Components.All(x => x is IHoldable or IDestroyable or IStackable) &&
+		       (item.CachedMorphTime ?? item.MorphTime - DateTime.UtcNow) > TimeSpan.Zero;
+	}
+
+	private bool CanPreserveFood()
+	{
+		if (_failproduct || _finish is not null || Skin is not null || MaterialDefiningInputIndex.HasValue ||
+		    Quantity != 1 || Craft.Products.Count() != 1 || Craft.FailProducts.Any() ||
+		    Craft.Inputs.ToList() is not [SimpleItemInput { Quantity: 1 } source])
+			return false;
+
+		var packed = Gameworld.ItemProtos.Get(source.TargetItemId);
+		var loose = Gameworld.ItemProtos.Get(ProductProducedId);
+		if (packed is not { Weight: > 0 } || !FoodPortion.Suitable(loose, packed.Weight) ||
+		    loose.Weight != packed.Weight || loose.Morphs) return false;
+		var food = loose.GetItemType<PreparedFoodGameItemComponentProto>();
+		if (source.RequireWholeFood)
+			return !packed.Morphs && FoodPortion.Suitable(packed, packed.Weight) &&
+			       packed.GetItemType<PreparedFoodGameItemComponentProto>() == food;
+
+		return source.MinimumCondition == 1 && packed.Morphs && packed.MorphTimeSpan > TimeSpan.Zero &&
+		       packed.Components.All(x => x is IHoldablePrototype or IDestroyablePrototype or IStackablePrototype) &&
+		       food.Profile.SpoilAfter > TimeSpan.Zero;
+	}
 
     public override string WhyNotValid()
     {
+		if (PreserveFood && !CanPreserveFood())
+			return "Use one undamaged timed package or one whole serving with the same prepared food profile. Leave a single, plain, equal-weight food product.";
 		return ProductProducedId == 0 ? "You must first set an item prototype for this product to load." :
 			"Select current counterfeit skins compatible with the product.";
     }

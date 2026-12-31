@@ -748,12 +748,12 @@ public partial class ItemSeeder
 			.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
 			.ToArray();
 		var manifestDefinition = new LiquidManifestDefinition(
-			name, description, longDescription, taste, smell, 500, 200, alcohol, water, 0.2, water, 1.0, 1.02,
+			name, description, longDescription, taste, smell, 500, 200, alcohol, water, 0.2, water, 1.0, 1020.0,
 			true, 0.6, 0.0001, 4184.0, colour, 1.0, 0, 0.01, 1.0, false, string.Empty, tagPaths);
 		var manifestEntry = RegisterManifestAggregate("liquid", name, manifestDefinition);
 		if (_liquids.TryGetValue(name, out var existing))
 		{
-			var disposition = InspectManifestAggregate(manifestEntry, existing.Id, BuildLiveLiquidManifestDefinition(existing));
+			var disposition = InspectFoodLiquid(manifestEntry, existing, manifestDefinition);
 			if (disposition == ManifestAggregateDisposition.Customized)
 			{
 				return;
@@ -788,7 +788,7 @@ public partial class ItemSeeder
 			FoodSatiatedHoursPerLitre = 0.2,
 			DrinkSatiatedHoursPerLitre = water,
 			Viscosity = 1.0,
-			Density = 1.02,
+			Density = manifestDefinition.Density,
 			Organic = true,
 			ThermalConductivity = 0.6,
 			ElectricalConductivity = 0.0001,

@@ -1,6 +1,7 @@
 ﻿using MudSharp.Body.Needs;
 using MudSharp.Body.PartProtos;
 using MudSharp.Events;
+using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Concrete.SpellEffects;
 using MudSharp.Form.Material;
 using MudSharp.GameItems;
@@ -181,6 +182,20 @@ public partial class Body : IHaveNeeds, IEat
 
     #region IEat Members
 
+    private void FulfilFoodPortion(IEdible edible, double fraction)
+    {
+        var before = NeedsModel.FoodSatiatedHours;
+        var serving = new NeedFulfiller
+        {
+            SatiationPoints = edible.SatiationPoints * fraction,
+            ThirstPoints = edible.ThirstPoints * fraction,
+            WaterLitres = edible.WaterLitres * fraction,
+            AlcoholLitres = edible.AlcoholLitres * fraction
+        };
+        FulfilNeeds(serving);
+        WellFed.Record(Actor, edible, Math.Min(serving.SatiationPoints, NeedsModel.FoodSatiatedHours - before));
+    }
+
     private string BiteDescriber(double bites, double remaining)
     {
         if (bites >= remaining && bites == 1)
@@ -240,13 +255,7 @@ public partial class Body : IHaveNeeds, IEat
             Actor.Send(edible.TasteString.Fullstop().Colour(Telnet.Yellow)); // TODO - poison/magic taste modifiers
         }
 
-        FulfilNeeds(new NeedFulfiller
-        {
-            SatiationPoints = edible.SatiationPoints * bites / edible.TotalBites,
-            ThirstPoints = edible.ThirstPoints * bites / edible.TotalBites,
-            WaterLitres = edible.WaterLitres * bites / edible.TotalBites,
-            AlcoholLitres = edible.AlcoholLitres * bites / edible.TotalBites
-        });
+        FulfilFoodPortion(edible, bites / edible.TotalBites);
 
         #region Event Handling
 
@@ -286,13 +295,7 @@ public partial class Body : IHaveNeeds, IEat
 
         bites = Math.Min(bites, edible.BitesRemaining);
 		if (!ValidFoodPortion(edible, bites)) return false;
-        FulfilNeeds(new NeedFulfiller
-        {
-            SatiationPoints = edible.SatiationPoints * bites / edible.TotalBites,
-            ThirstPoints = edible.ThirstPoints * bites / edible.TotalBites,
-            WaterLitres = edible.WaterLitres * bites / edible.TotalBites,
-            AlcoholLitres = edible.AlcoholLitres * bites / edible.TotalBites
-        });
+        FulfilFoodPortion(edible, bites / edible.TotalBites);
 
         #region Event Handling
 
@@ -792,13 +795,7 @@ public partial class Body : IHaveNeeds, IEat
         IEdible edible = swallowable.Parent.GetItemType<IEdible>();
         if (edible != null)
         {
-            FulfilNeeds(new NeedFulfiller
-            {
-                SatiationPoints = edible.SatiationPoints,
-                ThirstPoints = edible.ThirstPoints,
-                WaterLitres = edible.WaterLitres,
-                AlcoholLitres = edible.AlcoholLitres
-            });
+            FulfilFoodPortion(edible, edible is IPreparedFood ? edible.BitesRemaining / edible.TotalBites : 1.0);
         }
 
         #region Event Handling
@@ -843,13 +840,7 @@ public partial class Body : IHaveNeeds, IEat
         IEdible edible = swallowable.Parent.GetItemType<IEdible>();
         if (edible != null)
         {
-            FulfilNeeds(new NeedFulfiller
-            {
-                SatiationPoints = edible.SatiationPoints,
-                ThirstPoints = edible.ThirstPoints,
-                WaterLitres = edible.WaterLitres,
-                AlcoholLitres = edible.AlcoholLitres
-            });
+            FulfilFoodPortion(edible, edible is IPreparedFood ? edible.BitesRemaining / edible.TotalBites : 1.0);
         }
 
         #region Event Handling

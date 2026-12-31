@@ -83,13 +83,16 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 
 	public IEnumerable<FoodIngredientInstance> Ingredients => _ingredients;
 	public IEnumerable<FoodDrugDose> DrugDoses => _drugDoses;
+	internal IEnumerable<FoodDrugDose> ActiveDrugDoses =>
+		Freshness == FoodFreshness.Fresh ? _drugDoses : _drugDoses.Concat(_staleDrugDoses);
 	public IReadOnlySet<MajorFoodAllergen> Allergens => _ingredients.SelectMany(x => x.Allergens).ToHashSet();
 	public IReadOnlySet<DietaryContent> DietaryContents => _dietaryContents;
 	public IReadOnlySet<AnimalFeedPurpose> AnimalFeedPurposes => _animalFeedPurposes;
 
 	public double SatiationPoints => _satiationPoints * QualityMultiplier * FreshnessNutritionMultiplier;
-	public double WaterLitres => _waterLitres * QualityMultiplier * FreshnessNutritionMultiplier;
-	public double ThirstPoints => _thirstPoints * QualityMultiplier * FreshnessNutritionMultiplier;
+	// Liquid content and the thirst cost of salt depend on the serving, independently of grade.
+	public double WaterLitres => _waterLitres;
+	public double ThirstPoints => _thirstPoints;
 	public double AlcoholLitres => _alcoholLitres;
 	public string TasteString => RenderTemplate(_tasteTemplate);
 	public double TotalBites => Math.Max(1.0, _totalBites);
@@ -253,6 +256,10 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 	}
 	public void AbsorbLiquid(LiquidMixture mixture, string source, bool includeDrugDoses = true)
 	{
+		// The caller supplies the amount absorbed by the whole remaining item.
+		// Ingredient records and doses are stored per full serving, including on a cut piece.
+		var servings = RemainingServings;
+		if (!double.IsFinite(servings) || servings <= 0.0) return;
 		if (includeDrugDoses) AddMagicalIngredients(mixture);
 		foreach (var instance in mixture.Instances)
 		{
@@ -262,7 +269,7 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 				Description = instance.Liquid.MaterialDescription,
 				TasteText = instance.Liquid.TasteText,
 				LiquidId = instance.Liquid.Id,
-				Volume = instance.Amount,
+				Volume = instance.Amount / servings,
 				Quality = ItemQuality.Standard
 			});
 
@@ -271,7 +278,7 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 				continue;
 			}
 
-			var grams = instance.Amount * instance.Liquid.DrugGramsPerUnitVolume;
+			var grams = instance.Amount * instance.Liquid.DrugGramsPerUnitVolume / servings;
 			if (grams > 0.0)
 			{
 				_drugDoses.Add(new FoodDrugDose
@@ -310,7 +317,8 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 
 	public override bool ExposeToLiquid(LiquidMixture mixture)
 	{
-		if (_liquidAbsorptionLitres <= 0.0 || mixture.TotalVolume <= 0.0)
+		if (_liquidAbsorptionLitres <= 0.0 || mixture.TotalVolume <= 0.0 ||
+		    !double.IsFinite(RemainingServings) || RemainingServings <= 0.0)
 		{
 			return false;
 		}

@@ -581,7 +581,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Staple,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/porridge-noodle-dumpling.food-items.tsv:53"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/porridge-noodle-dumpling.food-items.tsv:53",
+		Serving: new(1.5, 0.328, 2.2)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodOatPorridge() => new(
@@ -785,7 +786,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EastAsian,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/porridge-noodle-dumpling.food-items.tsv:59"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/porridge-noodle-dumpling.food-items.tsv:59",
+		Serving: new(2.2, 0.289, 1.85)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodBrownRicePorridge() => new(

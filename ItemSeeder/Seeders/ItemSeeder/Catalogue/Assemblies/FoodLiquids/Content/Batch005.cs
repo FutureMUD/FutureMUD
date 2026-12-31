@@ -18,9 +18,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Wildflower honey and yeast scent the glass.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.03,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 1.06,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -36,9 +36,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Ripe fruit and honey mingle in its aroma.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0.08,
-			WaterLitresPerLitre: 0.65,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.91,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -54,9 +54,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Honey and crushed aromatics fill the nose.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.1,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.87,
+			FoodSatiatedHoursPerLitre: 2.25,
+			DrinkSatiatedHoursPerLitre: 6,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -72,9 +72,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Apple peel and fermentation scent the drink.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.05,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 1.25,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -90,9 +90,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Ripe pear gives a gentle perfumed smell.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.05,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 1.25,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -108,9 +108,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma is ripe plum and warm alcohol.",
 			Colour: "magenta",
 			AlcoholLitresPerLitre: 0.08,
-			WaterLitresPerLitre: 0.65,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.76,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -126,9 +126,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Wild berries and yeast give a vivid scent.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0.06,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.91,
+			FoodSatiatedHoursPerLitre: 1.42,
+			DrinkSatiatedHoursPerLitre: 8,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -144,9 +144,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The smell is leafy, yeasty, and sharp.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0.02,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.95,
+			FoodSatiatedHoursPerLitre: 0.74,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -162,9 +162,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Rye crust and yeast dominate the aroma.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.02,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 3,
+			WaterLitresPerLitre: 0.95,
+			FoodSatiatedHoursPerLitre: 0.74,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -180,9 +180,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Raisin, grape skin, and faint fermentation rise from the cup.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.12,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.85,
+			FoodSatiatedHoursPerLitre: 2.28,
+			DrinkSatiatedHoursPerLitre: 5.2,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -198,9 +198,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Grape skin and dried flowers shape the nose.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.12,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.85,
+			FoodSatiatedHoursPerLitre: 2.28,
+			DrinkSatiatedHoursPerLitre: 5.2,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -216,9 +216,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its aroma combines fermented grapes, pine needles, and fresh-cut wood.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.15,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 0.25,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.79,
+			DrinkSatiatedHoursPerLitre: 4,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -234,9 +234,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Red fruit and flowers scent the wine.",
 			Colour: "pink",
 			AlcoholLitresPerLitre: 0.12,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.85,
+			FoodSatiatedHoursPerLitre: 2.28,
+			DrinkSatiatedHoursPerLitre: 5.2,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -252,9 +252,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Ripe grapes and dried fruit perfume it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.15,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 0.25,
+			WaterLitresPerLitre: 0.78,
+			FoodSatiatedHoursPerLitre: 3.2,
+			DrinkSatiatedHoursPerLitre: 3.25,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -270,9 +270,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Dried fruit and warm alcohol fill the nose.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.18,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 0.25,
+			WaterLitresPerLitre: 0.79,
+			FoodSatiatedHoursPerLitre: 3.3,
+			DrinkSatiatedHoursPerLitre: 2.8,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -287,10 +287,10 @@ public static partial class FoodLiquidsStock
 			Taste: "It tastes fruity, warming, and pepper-fragrant.",
 			Smell: "Grape, spice, and citrus peel scent it.",
 			Colour: "red",
-			AlcoholLitresPerLitre: 0.15,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 0.25,
+			AlcoholLitresPerLitre: 0.13,
+			WaterLitresPerLitre: 0.79,
+			FoodSatiatedHoursPerLitre: 3.05,
+			DrinkSatiatedHoursPerLitre: 3.75,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -305,10 +305,10 @@ public static partial class FoodLiquidsStock
 			Taste: "It tastes floral, winey, and richly sweet.",
 			Smell: "Honey and ripe grape share the aroma.",
 			Colour: "bold yellow",
-			AlcoholLitresPerLitre: 0.15,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 0.25,
+			AlcoholLitresPerLitre: 0.12,
+			WaterLitresPerLitre: 0.75,
+			FoodSatiatedHoursPerLitre: 3.7,
+			DrinkSatiatedHoursPerLitre: 3.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -324,9 +324,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Mature apple and alcohol scent the glass.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.12,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.85,
+			FoodSatiatedHoursPerLitre: 2.28,
+			DrinkSatiatedHoursPerLitre: 5.2,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -342,9 +342,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Pear skin and white flowers mark the nose.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0.12,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.85,
+			FoodSatiatedHoursPerLitre: 2.15,
+			DrinkSatiatedHoursPerLitre: 4.75,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -360,9 +360,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Plum skin and stone fruit scent it.",
 			Colour: "magenta",
 			AlcoholLitresPerLitre: 0.15,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 0.25,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.79,
+			DrinkSatiatedHoursPerLitre: 4,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -378,9 +378,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Pomegranate rind and red fruit perfume it.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0.12,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.85,
+			FoodSatiatedHoursPerLitre: 2.28,
+			DrinkSatiatedHoursPerLitre: 5.2,
 			AdmissionProfile: FoodAdmissionProfile.Islamicate
 		);
 
@@ -396,8 +396,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Hot alcohol carries a whisper of grain.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0.4,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.59,
+			FoodSatiatedHoursPerLitre: 6.8,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -414,8 +414,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Alcohol, oak, and grain fill the nose.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.4,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.59,
+			FoodSatiatedHoursPerLitre: 6.8,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -432,8 +432,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Sharp alcohol carries ripe fruit fragrance.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0.4,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.59,
+			FoodSatiatedHoursPerLitre: 6.8,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -450,8 +450,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Grape skins and alcohol define the aroma.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.4,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.59,
+			FoodSatiatedHoursPerLitre: 6.8,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -468,8 +468,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Hot alcohol carries beeswax and flowers.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0.4,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.59,
+			FoodSatiatedHoursPerLitre: 6.8,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -486,8 +486,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Alcohol and crushed spice dominate the smell.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.5,
-			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.49,
+			FoodSatiatedHoursPerLitre: 8.5,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -504,9 +504,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Roast grain and warm biscuit scent it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 4,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -522,9 +522,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma recalls rice and warm straw.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 4,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.EastAsian
 		);
 
@@ -540,9 +540,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Crushed green leaves shape its fragrance.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 4,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -558,9 +558,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Dried foliage and warm hay scent it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 4,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -576,9 +576,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Fresh blossoms provide a perfumed aroma.",
 			Colour: "pink",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 4,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -594,9 +594,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Root, bark, and spice rise in steam.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 4,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -612,9 +612,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Fresh rind gives a vivid citrus-like scent.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 4,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.MaritimeTrade
 		);
 
@@ -631,8 +631,8 @@ public static partial class FoodLiquidsStock
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 3,
+			FoodSatiatedHoursPerLitre: 0.6,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 }

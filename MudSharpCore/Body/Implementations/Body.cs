@@ -667,7 +667,7 @@ public partial class Body : PerceiverItem, IBody
         // TODO - things that would affect bonus
         return
             HealthStrategy.WoundPenaltyFor(Actor) +
-            NeedsModel.Status.GeneralBonusLevel()
+            NeedsModel.Status.GeneralBonusLevel(Gameworld)
             ;
     }
 

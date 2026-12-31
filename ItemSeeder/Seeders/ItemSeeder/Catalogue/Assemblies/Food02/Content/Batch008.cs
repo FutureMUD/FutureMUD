@@ -581,7 +581,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:138"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:138",
+		Serving: new(1.8, 0.105, -0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodBoiledChestnutBowl() => new(
@@ -1057,7 +1058,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Staple,
 		Freshness: FoodFreshnessBand.Bread,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:2"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:2",
+		Serving: new(4.3, 0.238, 0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodBrownBarleyLoaf() => new(
@@ -1091,7 +1093,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Staple,
 		Freshness: FoodFreshnessBand.Bread,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:3"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:3",
+		Serving: new(5, 0.22, 0.05)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodRusticRyeLoaf() => new(

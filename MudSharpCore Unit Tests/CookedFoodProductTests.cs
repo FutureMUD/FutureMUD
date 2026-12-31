@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Construction;
+using MudSharp.Effects.Interfaces;
 using MudSharp.Form.Characteristics;
 using MudSharp.Form.Material;
 using MudSharp.Framework;
@@ -23,7 +24,9 @@ namespace MudSharp_Unit_Tests;
 public class CookedFoodProductTests
 {
 	[TestMethod]
-	public void CookedFoodProduct_ProduceProduct_UsesCommodityWeightAndMaterialForIngredients()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void CookedFoodProduct_ProduceProduct_UsesCommodityWeightAndMaterialForIngredients(bool repeatedRole)
 	{
 		var material = Material(10, "wheat", "ground wheat").Object;
 		var tag = Tag(20, "flour").Object;
@@ -39,10 +42,15 @@ public class CookedFoodProductTests
 		sourceItem.Setup(x => x.GetItemType<ICommodity>()).Returns(commodity.Object);
 		sourceItem.SetupGet(x => x.Quality).Returns(ItemQuality.Good);
 
-		FoodIngredientInstance captured = null;
+		var transferred = 0.0;
+		var effect = new Mock<IIngredientTransferEffect>();
+		effect.Setup(x => x.TransferToFood(It.IsAny<IPreparedFood>(), It.IsAny<double>()))
+		      .Callback<IPreparedFood, double>((_, fraction) => transferred += fraction);
+		sourceItem.Setup(x => x.EffectsOfType<IIngredientTransferEffect>(null)).Returns(new[] { effect.Object });
+		var captured = new List<FoodIngredientInstance>();
 		var prepared = new Mock<IPreparedFood>();
 		prepared.Setup(x => x.AddIngredient(It.IsAny<FoodIngredientInstance>()))
-		        .Callback<FoodIngredientInstance>(x => captured = x.Clone());
+		        .Callback<FoodIngredientInstance>(x => captured.Add(x.Clone()));
 
 		var productProto = Proto(200, "a flatbread").Object;
 		var productItem = Item(productProto);
@@ -64,19 +72,24 @@ public class CookedFoodProductTests
 		component.SetupGet(x => x.Parent).Returns(parent.Object);
 		component.SetupGet(x => x.ConsumedInputs).Returns(consumedInputs);
 
-		var product = Product(productProto);
+		var product = Product(productProto, repeatedRole);
 
 		product.ProduceProduct(component.Object, ItemQuality.Good);
 
-		Assert.IsNotNull(captured);
-		Assert.AreEqual("ingredient", captured.Role);
-		Assert.AreEqual(material.Id, captured.MaterialId);
-		Assert.AreEqual(500.0, captured.Weight);
-		Assert.AreEqual(ItemQuality.Good, captured.Quality);
-		StringAssert.Contains(captured.Description, "ground wheat");
+		CollectionAssert.AreEqual(repeatedRole ? new[] { "crust", "filling" } : new[] { "ingredient" },
+			captured.Select(x => x.Role).ToArray());
+		Assert.AreEqual(1.0, transferred);
+		Assert.AreEqual(500.0, captured.Sum(x => x.Weight));
+		foreach (var ingredient in captured)
+		{
+			Assert.AreEqual(material.Id, ingredient.MaterialId);
+			Assert.AreEqual(repeatedRole ? 250.0 : 500.0, ingredient.Weight);
+			Assert.AreEqual(ItemQuality.Good, ingredient.Quality);
+			StringAssert.Contains(ingredient.Description, "ground wheat");
+		}
 	}
 
-	private static CookedFoodProduct Product(IGameItemProto proto)
+	private static CookedFoodProduct Product(IGameItemProto proto, bool repeatedRole)
 	{
 		var gameworld = Gameworld(proto).Object;
 		var craftProduct = new CraftProduct
@@ -88,7 +101,10 @@ public class CookedFoodProductTests
 				new XElement("Quantity", 1),
 				new XElement("Skin", 0),
 				new XElement("RemoveDrugsAndFoodEffects", false),
-				new XElement("IngredientSlots")
+				new XElement("IngredientSlots", repeatedRole
+					? new[] { "crust", "filling" }.Select(role => new XElement("Slot",
+						new XAttribute("input", 1), new XAttribute("role", role)))
+					: null)
 			).ToString(),
 			OriginalAdditionTime = DateTime.UtcNow
 		};

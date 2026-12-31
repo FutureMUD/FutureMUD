@@ -264,7 +264,9 @@ public partial class Body
 
     public override bool CanSmell(IPerceivable thing)
     {
-        throw new NotImplementedException();
+        return !Actor.State.HasFlag(CharacterState.Unconscious) &&
+               (Actor.GetPerception(Actor.NaturalPerceptionTypes) & PerceptionTypes.Smell) != 0 &&
+               (thing is not IGameItem item || Actor.CanReachItem(item).Truth);
     }
 
     public override Gendering ApparentGender(IPerceiver voyeur)

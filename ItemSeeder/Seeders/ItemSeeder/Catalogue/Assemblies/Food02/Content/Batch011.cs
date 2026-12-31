@@ -615,7 +615,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:94"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:94",
+		Serving: new(2.1, 0.03, -0.12)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodBrownedCrumbCake() => new(
@@ -1023,7 +1024,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Staple,
 		Freshness: FoodFreshnessBand.Bread,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:106"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:106",
+		Serving: new(2.1, 0.016, -0.15)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodSoftMilletFlatbread() => new(

@@ -275,7 +275,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:84"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:84",
+		Serving: new(0.75, 0.298, 2.2)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodMustardGreensPot() => new(

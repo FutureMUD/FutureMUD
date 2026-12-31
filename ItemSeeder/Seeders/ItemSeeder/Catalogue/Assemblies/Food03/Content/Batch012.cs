@@ -71,7 +71,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:113"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:113",
+		Serving: new(1, 0.264, 1.6)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodCarrotAndOnionMash() => new(

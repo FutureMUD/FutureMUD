@@ -1094,6 +1094,8 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
                 return Location;
             case "owner":
                 return CharacterOwner;
+            case "agriculture":
+                return new BooleanVariable(CurrentPhase?.CompletionActions.Any(x => x is AgricultureOperationAction) == true);
             case "workers":
                 return new CollectionVariable(ActiveLabour.Select(x => x.Character).ToList(),
                     ProgVariableTypes.Character);
@@ -1111,6 +1113,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
             { "name", ProgVariableTypes.Text },
             { "location", ProgVariableTypes.Location },
             { "owner", ProgVariableTypes.Character },
+            { "agriculture", ProgVariableTypes.Boolean },
             { "workers", ProgVariableTypes.Character | ProgVariableTypes.Collection }
         };
     }
@@ -1123,6 +1126,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
             { "name", "" },
             { "location", "" },
             { "owner", "" },
+            { "agriculture", "True when this phase completes an agriculture operation." },
             { "workers", "" }
         };
     }

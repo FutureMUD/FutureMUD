@@ -411,7 +411,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Hearty,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:33"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:33",
+		Serving: new(1.5, 0.196, 0.35)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodFriedFishFillet() => new(
@@ -445,7 +446,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:34"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:34",
+		Serving: new(2.1, 0.166, 0.05)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodSteamedFishFillet() => new(

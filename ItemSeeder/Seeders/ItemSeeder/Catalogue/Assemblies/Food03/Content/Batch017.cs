@@ -1057,7 +1057,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Hearty,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:67"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:67",
+		Serving: new(1.7, 0.38, 2.8)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodLentilCabbageSoup() => new(

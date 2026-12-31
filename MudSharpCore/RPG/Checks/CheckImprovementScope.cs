@@ -4,14 +4,26 @@ using MudSharp.Body.Traits;
 #nullable enable
 namespace MudSharp.RPG.Checks;
 
-/// <summary>Suppress native branching/improvement only while this actor's configured cast check is evaluated.</summary>
+/// <summary>Suppress native branching and improvement for one actor and check type within this scope.</summary>
 internal sealed class CheckImprovementScope : IDisposable
 {
 	private static readonly AsyncLocal<CheckImprovementScope?> Current = new();
 	private readonly CheckImprovementScope? _previous;
 	private readonly ICharacter _actor;
-	public CheckImprovementScope(ICharacter actor) { _actor = actor; _previous = Current.Value; Current.Value = this; }
-	public static bool Suppresses(IPerceivableHaveTraits actor, CheckType type) =>
-		type == CheckType.CastSpellCheck && ReferenceEquals(Current.Value?._actor, actor);
+	private readonly CheckType _type;
+	public CheckImprovementScope(ICharacter actor, CheckType type = CheckType.CastSpellCheck)
+	{
+		_actor = actor;
+		_type = type;
+		_previous = Current.Value;
+		Current.Value = this;
+	}
+
+	public static bool Suppresses(IPerceivableHaveTraits actor, CheckType type)
+	{
+		for (var scope = Current.Value; scope is not null; scope = scope._previous)
+			if (scope._type == type && ReferenceEquals(scope._actor, actor)) return true;
+		return false;
+	}
 	public void Dispose() => Current.Value = _previous;
 }

@@ -173,7 +173,8 @@ public class ResidueContamination : Effect, ICleanableEffect, ISDescAdditionEffe
 
     public void TransferToFood(IPreparedFood food, double proportion)
     {
-        if (Material is null || Weight <= 0.0 || proportion <= 0.0)
+        var servings = food.RemainingServings;
+        if (Material is null || Weight <= 0.0 || proportion <= 0.0 || !double.IsFinite(servings) || servings <= 0.0)
         {
             return;
         }
@@ -184,7 +185,7 @@ public class ResidueContamination : Effect, ICleanableEffect, ISDescAdditionEffe
             Description = Material.MaterialDescription,
             TasteText = Material.MaterialDescription,
             MaterialId = Material.Id,
-            Weight = Weight * proportion,
+            Weight = Weight * proportion / servings,
             Quality = ItemQuality.Standard
         });
     }

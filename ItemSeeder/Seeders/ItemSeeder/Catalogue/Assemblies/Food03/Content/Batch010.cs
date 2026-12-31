@@ -1057,7 +1057,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:72"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:72",
+		Serving: new(0.28, 0.306, 2.15)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodButteredCabbageRibbons() => new(

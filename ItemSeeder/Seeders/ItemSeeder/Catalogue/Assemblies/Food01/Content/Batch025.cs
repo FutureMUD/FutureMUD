@@ -139,7 +139,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Light,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:70"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:70",
+		Serving: new(0.3, 0.046, 0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodHardBoiledEgg() => new(
@@ -173,7 +174,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Light,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:71"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:71",
+		Serving: new(0.3, 0.046, 0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodHerbedBoiledEggs() => new(
@@ -751,7 +753,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:88"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:88",
+		Serving: new(0.78, 0.286, 2.55)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodYoghurtPoachedEggs() => new(
@@ -1057,7 +1060,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:97"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:97",
+		Serving: new(1.4, 0.17, 0.45)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodCheeseOmelette() => new(
@@ -1091,7 +1095,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:98"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:98",
+		Serving: new(1.95, 0.151, 0.16)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodGreensOmelette() => new(

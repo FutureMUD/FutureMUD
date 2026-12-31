@@ -294,5 +294,6 @@ public interface IPreparedFood : IEdible
 	void AddMagicalIngredients(LiquidMixture mixture, double multiplier = 1.0);
 	void AddDrugDose(FoodDrugDose dose);
 	void AddStaleDrugDose(FoodDrugDose dose);
+	/// <summary>Absorb a total quantity into this item, spread across all remaining servings.</summary>
 	void AbsorbLiquid(LiquidMixture mixture, string source, bool includeDrugDoses = true);
 }

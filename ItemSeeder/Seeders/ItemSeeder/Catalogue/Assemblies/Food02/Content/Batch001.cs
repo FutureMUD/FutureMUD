@@ -275,7 +275,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Hearty,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:84"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:84",
+		Serving: new(2.7, 0.303, 1.25, 0.005)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodGrilledEelLength() => new(

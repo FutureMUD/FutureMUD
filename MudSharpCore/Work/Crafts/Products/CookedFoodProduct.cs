@@ -87,14 +87,15 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 	}
 
 	protected ICraftProductData ProduceProductForPrototype(IActiveCraftGameItemComponent component,
-		ItemQuality referenceQuality, IGameItemProto proto)
+		ItemQuality referenceQuality, IGameItemProto proto, int selections = 1)
 	{
+		var batch = checked(Quantity * selections);
 		var material = DetermineOverrideMaterial(component);
 		if (Quantity > 1 && proto.IsItemType<StackableGameItemComponentProto>())
 		{
 			var item = CreateOneItem(component, proto, referenceQuality, material);
 			item.GetItemType<IStackable>().Quantity = Quantity;
-			InitialisePreparedFood(component, item);
+			InitialisePreparedFood(component, item, batch);
 			return new SimpleProductData(new[] { item });
 		}
 
@@ -102,7 +103,7 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 		for (var i = 0; i < Quantity; i++)
 		{
 			var item = CreateOneItem(component, proto, referenceQuality, material);
-			InitialisePreparedFood(component, item);
+			InitialisePreparedFood(component, item, batch);
 			items.Add(item);
 		}
 
@@ -129,7 +130,16 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 		return item;
 	}
 
-	protected void InitialisePreparedFood(IActiveCraftGameItemComponent component, IGameItem item)
+	internal bool HasStaleInput(IActiveCraftGameItemComponent work) => SelectedInputData(work)
+		.SelectMany(x => ExtractItems(x.Input, x.Data))
+		.Any(x => x.GetItemType<IPreparedFood>()?.Freshness == FoodFreshness.Stale);
+
+	// Absorbed doses and ingredient records are per serving. Magical and surface
+	// carriers store the whole item's share and apportion it on absorption.
+	internal static double ServingShare(int batch, int quantity, FoodServingScope scope) =>
+		(scope == FoodServingScope.PerStackUnit ? 1.0 : Math.Max(1, quantity)) / Math.Max(1, batch);
+
+	private void InitialisePreparedFood(IActiveCraftGameItemComponent component, IGameItem item, int batch)
 	{
 		var prepared = item.GetItemType<IPreparedFood>();
 		if (prepared is null)
@@ -137,22 +147,29 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 			return;
 		}
 
+		var perServing = ServingShare(batch, item.Quantity, prepared.ServingScope);
+		var perItem = Math.Max(1, item.Quantity) / (double)Math.Max(1, batch);
 		foreach (var entry in SelectedInputData(component))
 		{
+			// Old builder data can list a physical input in more than one role. Keep the
+			// role labels, dividing its single contribution between those ledger entries.
+			var roles = Math.Max(1, _ingredientSlots.Count(x => x.InputId == entry.Input.Id));
+			var share = perServing / roles;
+			var itemShare = perItem / roles;
 			if (entry.Data is ICraftInputConsumeLiquidData liquidData)
 			{
-				prepared.AbsorbLiquid(liquidData.ConsumedMixture.Clone(), entry.Role, false);
+				prepared.AbsorbLiquid(liquidData.ConsumedMixture.Clone(liquidData.ConsumedMixture.TotalVolume * itemShare), entry.Role, false);
 				if (!RemoveDrugsAndFoodEffects)
 				{
-					prepared.AddMagicalIngredients(liquidData.ConsumedMixture, item.Quantity / (double)Math.Max(1, Quantity));
+					prepared.AddMagicalIngredients(liquidData.ConsumedMixture, itemShare);
 					foreach (var liquid in liquidData.ConsumedMixture.Instances.Where(x => x.Liquid.Drug is not null))
-						prepared.AddDrugDose(new FoodDrugDose { Drug = liquid.Liquid.Drug, Grams = liquid.Amount * liquid.Liquid.DrugGramsPerUnitVolume, Source = entry.Role });
+						prepared.AddDrugDose(new FoodDrugDose { Drug = liquid.Liquid.Drug, Grams = liquid.Amount * liquid.Liquid.DrugGramsPerUnitVolume * share, Source = entry.Role });
 				}
 			}
 
 			foreach (var inputItem in ExtractItems(entry.Input, entry.Data))
 			{
-				TransferItemToFood(inputItem, prepared, entry.Role);
+				TransferItemToFood(inputItem, prepared, entry.Role, share, itemShare);
 			}
 		}
 	}
@@ -189,14 +206,13 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 		};
 	}
 
-	protected void TransferItemToFood(IGameItem inputItem, IPreparedFood prepared, string role)
+	private void TransferItemToFood(IGameItem inputItem, IPreparedFood prepared, string role, double share, double itemShare)
 	{
-		var servingMultiplier = inputItem.GetItemType<IPreparedFood>() is { ServingScope: FoodServingScope.PerStackUnit } ? inputItem.Quantity : 1;
 		if (inputItem.GetItemType<IPreparedFood>() is { } preparedInput)
 		{
 			// Profiles and doses are per serving. Surface effects have already been divided
 			// when the item was cut, and remaining magical ingredients already reflect its size.
-			var servings = preparedInput.RemainingServings;
+			var servings = preparedInput.RemainingServings * share;
 			foreach (var ingredient in preparedInput.Ingredients)
 			{
 				var clone = ingredient.Clone();
@@ -209,8 +225,11 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 			if (!RemoveDrugsAndFoodEffects)
 			{
 				if (preparedInput.RemainingMagicalIngredients is { } magic)
-					prepared.AddMagicalIngredients(magic, prepared.Parent.Quantity / (double)Math.Max(1, Quantity));
-				foreach (var dose in preparedInput.DrugDoses)
+					prepared.AddMagicalIngredients(magic, itemShare);
+				// A stale ingredient must not shed its active contaminants when cooked.
+				var doses = preparedInput is PreparedFoodGameItemComponent source
+					? source.ActiveDrugDoses : preparedInput.DrugDoses;
+				foreach (var dose in doses)
 				{
 					prepared.AddDrugDose(dose.Clone(servings));
 				}
@@ -226,7 +245,7 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 				TasteText = description,
 				SourceItemProtoId = inputItem.Prototype.Id,
 				MaterialId = commodity.Material.Id,
-				Weight = commodity.Weight,
+				Weight = commodity.Weight * share,
 				Quality = inputItem.Quality
 			});
 		}
@@ -239,7 +258,7 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 				TasteText = inputItem.Prototype.ShortDescription,
 				SourceItemProtoId = inputItem.Prototype.Id,
 				MaterialId = inputItem.Material?.Id ?? 0,
-				Weight = inputItem.Prototype.Weight * inputItem.Quantity,
+				Weight = inputItem.Prototype.Weight * inputItem.Quantity * share,
 				Quality = inputItem.Quality
 			});
 		}
@@ -251,7 +270,7 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 
 		foreach (var effect in inputItem.EffectsOfType<IIngredientTransferEffect>())
 		{
-			effect.TransferToFood(prepared, servingMultiplier);
+			effect.TransferToFood(prepared, itemShare);
 		}
 	}
 
@@ -492,6 +511,12 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 				if (command.IsFinished)
 				{
 					actor.OutputHandler.Send("What role should this input have in the food ledger?");
+					return false;
+				}
+
+				if (_ingredientSlots.Any(x => x.InputId == input.Id))
+				{
+					actor.OutputHandler.Send("That input already has a role. Use INGREDIENT CLEAR to rebuild the mappings.");
 					return false;
 				}
 

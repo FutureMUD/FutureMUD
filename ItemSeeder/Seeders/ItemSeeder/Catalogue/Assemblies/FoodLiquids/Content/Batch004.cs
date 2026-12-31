@@ -19,8 +19,8 @@ public static partial class FoodLiquidsStock
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			FoodSatiatedHoursPerLitre: 1.4,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -36,9 +36,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Ripe pear and fresh-cut flesh shape the aroma.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.55,
+			DrinkSatiatedHoursPerLitre: 8.75,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -54,9 +54,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Crushed grapes give it a lush fruity fragrance.",
 			Colour: "magenta",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.84,
+			FoodSatiatedHoursPerLitre: 2.1,
+			DrinkSatiatedHoursPerLitre: 8,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -72,9 +72,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The smell is vivid berries and crushed leaves.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.4,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -90,9 +90,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Ripe plum skins lend a dark fruity aroma.",
 			Colour: "magenta",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.4,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -108,9 +108,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma is dried fig and warm sweetness.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.83,
+			FoodSatiatedHoursPerLitre: 2,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -126,9 +126,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of ripe dates and dark syrup.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.83,
+			FoodSatiatedHoursPerLitre: 2,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.Islamicate
 		);
 
@@ -145,8 +145,8 @@ public static partial class FoodLiquidsStock
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 3,
+			FoodSatiatedHoursPerLitre: 0.7,
+			DrinkSatiatedHoursPerLitre: 10.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -162,9 +162,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The scent is vivid peel and fresh-cut citrus.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.4,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.MaritimeTrade
 		);
 
@@ -180,9 +180,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma is tart fruit with an earthy sweetness.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.95,
+			FoodSatiatedHoursPerLitre: 0.7,
+			DrinkSatiatedHoursPerLitre: 10.5,
 			AdmissionProfile: FoodAdmissionProfile.SouthAsian
 		);
 
@@ -198,9 +198,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The scent is powerful pineapple and fresh rind.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.4,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.IndigenousAmerican
 		);
 
@@ -216,9 +216,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Ripe guava gives an intense perfumed aroma.",
 			Colour: "pink",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.4,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.IndigenousAmerican
 		);
 
@@ -234,9 +234,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The smell is warm grain and faint toast.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -252,9 +252,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma suggests malt, biscuit, and roast grain.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.65,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -270,9 +270,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm bread grain shapes its gentle aroma.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -288,9 +288,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The scent is dark bread and damp grain.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.European
 		);
 
@@ -306,9 +306,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Steamed rice gives it a quiet sweet aroma.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.EastAsian
 		);
 
@@ -324,9 +324,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The fragrance recalls roasted rice and warm straw.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.65,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.EastAsian
 		);
 
@@ -342,9 +342,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm millet gives a dry cereal fragrance.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -360,9 +360,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The smell is warm sorghum and dry grass.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.SubSaharanAfrican
 		);
 
@@ -378,9 +378,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Fresh meal gives it a warm maize aroma.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.IndigenousAmerican
 		);
 
@@ -396,9 +396,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma is young grain and damp straw.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.65,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -414,9 +414,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Honey and warm meal mingle in the scent.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.35,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -432,9 +432,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The fragrance combines grain with crushed spice.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 11,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -450,9 +450,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Fresh yeast mingles with juniper wood and cool malt.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.03,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.91,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -468,9 +468,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The foam smells of browned malt, hearth smoke, and active yeast.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.08,
-			WaterLitresPerLitre: 0.65,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.91,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -486,9 +486,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Fresh dough and fermentation shape its smell.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.05,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 1.3,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -504,9 +504,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Dark bread and warm yeast rise together.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.05,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 1.25,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.European
 		);
 
@@ -522,9 +522,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The scent is sour grain and dry straw.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.03,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.91,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.SubSaharanAfrican
 		);
 
@@ -540,9 +540,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Fermented sorghum lends a robust aroma.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.04,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.93,
+			FoodSatiatedHoursPerLitre: 1.08,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.SubSaharanAfrican
 		);
 
@@ -558,9 +558,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Sour maize and yeast scent the liquid.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.03,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.91,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.IndigenousAmerican
 		);
 
@@ -576,9 +576,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Rice mash and light alcohol shape its aroma.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0.04,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.93,
+			FoodSatiatedHoursPerLitre: 1.08,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.EastAsian
 		);
 
@@ -594,9 +594,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Sprouts, toast, and yeast fill the nose.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.05,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 1.25,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -612,9 +612,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The smell is mild malt and active yeast.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.02,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 3,
+			WaterLitresPerLitre: 0.95,
+			FoodSatiatedHoursPerLitre: 0.74,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -630,9 +630,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Honey, wax, and yeast perfume the drink.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0.08,
-			WaterLitresPerLitre: 0.65,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.91,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 }

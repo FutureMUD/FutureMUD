@@ -896,6 +896,8 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 	{
 		if (input is not (SimpleItemInput { RequiresInspection: true } or CommodityInput { PortionItem: > 0 }))
 			return true;
+		if (target is FoodRemnants remnants)
+			return input is CommodityInput measured && remnants.CanReserve(actor, measured, taskId);
 		if (target is IPerceivableGroup group) return group.Members.All(x => CanReserve(actor, input, x, taskId));
 		return target is IGameItem item && actor.CanReachItem(item).Truth &&
 		       CanTakeIngredient(item, taskId) && input.IsInput(item);
@@ -1712,7 +1714,15 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 						character.Send("A required ingredient is no longer available.");
 						return false;
 					}
-					component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target, component.CraftArguments));
+					if (target is FoodRemnants remnants && input.Value is CommodityInput measured)
+					{
+						var portions = remnants.Reserve(character, measured, taskId);
+						component.ConsumedInputs[input.Value] = (portions.Perceivable, portions);
+					}
+					else
+					{
+						component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target, component.CraftArguments));
+					}
 					if (component is ActiveCraftGameItemComponent workpiece) workpiece.Changed = true;
 				}
 				catch (InvalidOperationException e) when (input.Value is GraveInput or GravePlotInput or BlankPaperInput or SimpleItemInput or CommodityInput or CommodityTagInput)
@@ -1757,7 +1767,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                          _craftProductProducedPhases[x.Key] <= phase &&
                          !component.ProducedProducts.ContainsKey(x.Value)))
             {
-                var produced = product.Value.ProduceProduct(component, referenceQuality);
+                var produced = CraftSpecialisation.Produce(character, component, product.Value, referenceQuality);
                 component.ProducedProducts[product.Value] = produced;
                 if (produced is ICraftProductDataWithItems items)
                 {

@@ -105,7 +105,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Staple,
 		Freshness: FoodFreshnessBand.Bread,
 		AdmissionProfile: FoodAdmissionProfile.European,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:9"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:9",
+		Serving: new(5.25, 0.248, 0.05)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodWhiteSievedLoaf() => new(
@@ -309,7 +310,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Bread,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:15"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:15",
+		Serving: new(5.1, 0.246, 0.15)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodHoneyedCelebrationLoaf() => new(

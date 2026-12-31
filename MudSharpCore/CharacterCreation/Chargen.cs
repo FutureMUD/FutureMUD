@@ -373,8 +373,21 @@ public partial class Chargen : FrameworkItem, IChargen
     /// <param name="gameworld"></param>
     public static void SetupChargen(IFuturemud gameworld)
     {
+        // A character approved before the first minute tick would otherwise persist NoNeeds.
+        // Refresh before processing the queue so external approvals use the current selection too.
+        void RefreshNeedsModelProg()
+        {
+            const string setting = "ChargenNeedsModelProg";
+            var key = gameworld.StaticConfigurationNames.FirstOrDefault(x => x.EqualTo(setting));
+            NeedsModelProg = key is not null && long.TryParse(gameworld.GetStaticConfiguration(key), out var id)
+                ? gameworld.FutureProgs.Get(id)
+                : null;
+        }
+
+        RefreshNeedsModelProg();
         gameworld.HeartbeatManager.MinuteHeartbeat += () =>
         {
+            RefreshNeedsModelProg();
             using (new FMDB())
             {
                 List<Models.Chargen> applications =
@@ -383,10 +396,6 @@ public partial class Chargen : FrameworkItem, IChargen
                 {
                     new Chargen(application, gameworld, application.Account).ApproveApplicationExternal();
                 }
-
-                string needsModel = gameworld.GetStaticConfiguration("ChargenNeedsModelProg");
-                NeedsModelProg =
-                    gameworld.FutureProgs.Get(long.Parse(needsModel ?? "0"));
             }
         };
     }

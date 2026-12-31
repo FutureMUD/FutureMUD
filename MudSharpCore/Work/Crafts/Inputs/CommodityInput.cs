@@ -201,8 +201,15 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
     public override IEnumerable<IPerceivable> ScoutInput(ICharacter character)
     {
-		return ConsumableItems(character).Where(IsInput)
-			.Where(x => PortionItem == 0 || character.CanReachItem(x).Truth).ToList();
+		return ScoutInput(character, null);
+	}
+
+	internal IEnumerable<IPerceivable> ScoutInput(ICharacter worker, CraftEmploymentSelection? selection)
+	{
+		var items = ConsumableItems(worker).ToList();
+		var ordinary = items.Where(IsInput).Where(x => PortionItem == 0 || worker.CanReachItem(x).Truth);
+		if (PortionItem == 0) return ordinary;
+		return ordinary.Cast<IPerceivable>().Concat(FoodRemnants.Scout(this, Craft, worker, items, selection));
     }
 
     public override bool IsInput(IPerceivable item)
@@ -225,7 +232,7 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
     public override double ScoreInputDesirability(IPerceivable item)
     {
-        return 1.0;
+        return item is FoodRemnants ? 0.9 : 1.0;
     }
 
     public override ICraftInputData ReserveInput(IPerceivable input)

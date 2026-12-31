@@ -649,7 +649,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Hearty,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:180"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:180",
+		Serving: new(1.65, 0.245, 0.55)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodLiverStew() => new(

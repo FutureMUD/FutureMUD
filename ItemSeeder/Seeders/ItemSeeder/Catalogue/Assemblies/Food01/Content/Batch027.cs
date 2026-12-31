@@ -1159,7 +1159,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:20"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:20",
+		Serving: new(2.1, 0.342, 0.55)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodFlourDustedFriedFish() => new(

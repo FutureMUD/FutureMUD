@@ -93,7 +93,7 @@ Each row gives the exact type name accepted by `merit edit new`, a reason to cho
 | `Multi Trait Bonus` | Give several named traits the same adjustment. Toggle each `trait`, set `bonus` and choose the permitted `context` values. Use this for a coherent group such as Strength and Constitution. |
 | `Skill Learning` | Change how readily skills improve or branch. Set `learning` and `branching` percentages, `min` and `max` difficulties, and use `group` to select skill groups. This changes future learning opportunities rather than granting points immediately. |
 | `Role Skill Progression` | Compose skill progression from a primary role and secondary role associations. Supply validated XML with `rules` and use the role/skill IDs from your own world. Suitable for a background that changes which branches a profession can pursue. [Role skill progression rules](../Characters/Role_Skill_Progression.md) |
-| `Project Labour Contribution` | Let the same worker contribute differently to different projects. Set `prog` to a Number(Character, Project) returning a multiplier, e.g. 1.25 for recognised guild work and 1.0 otherwise. [Project labour](Projects_System_Builder_Workflows.md) |
+| `Project Labour Contribution` | Let the same worker contribute differently to different projects. Set `prog` to a Number(Character, Project) returning a multiplier, e.g. 1.25 for recognised guild work and 1.0 otherwise. The Boolean property `@project.agriculture` identifies a phase with an agriculture operation. A contribution bonus does not grant land access or multiply paid attendance hours. [Project labour](Projects_System_Builder_Workflows.md) |
 
 ### Movement, exertion and rest
 
@@ -139,6 +139,8 @@ Each row gives the exact type name accepted by `merit edit new`, a reason to cho
 | --- | --- |
 | `Ambidextrous` | Remove the ordinary off-hand penalty. Grant the merit for equal hand use. The body still supplies the usable hands. |
 | `Blind Fighting` | Change the difficulty of fighting without sight. Set signed `stages` from −10 to +10. Negative values make the affected check easier. |
+| `Craft Specialisation` | Bind a technique to a current recipe. Use `finish <craft id> <product number> <ceiling>`, `recovery <craft id> <product number> <mass>`, or `kitchen <craft id>`. Use `substitute <craft id> <original proto> <alternate proto>` to toggle an allowed kitchen remnant and `forget <craft id>` to clear that recipe. See [kitchen techniques](Food_Cooking_and_Preservation_Builder_Guide.md#kitchen-techniques). |
+| `Liquid Sense` | Make `smell`, `assess` and `taste` checks easier with `stages <1-3>`. One step is the default. Only the strongest applicable benefit counts. A successful check still depends on the drink's perceptible qualities. |
 | `Combat Recklessness` | Use for a character who refuses a truce. The current combat handler checks this merit when attempting to truce. Give it player-facing text describing that restriction. |
 | `Natural Attack Quality` | Adjust effective quality for natural attacks using `boosts` in quality steps. The editor accepts a `verb`, but the current quality calculation applies the boost across natural attacks without filtering by that verb. |
 | `Scatter Chance` | Set `multiplier` on the chance for a game ranged attack to scatter where its ammunition or power pack uses scatter. It changes scatter separately from the attack roll. |

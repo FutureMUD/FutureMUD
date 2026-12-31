@@ -93,6 +93,32 @@ public class LiquidProductTests
 		public void Load(XElement root) => LoadFromXml(root);
 	}
 
+	private sealed class MustInput(IFuturemud world) : LiquidUseInput(
+		new CraftInput { Definition = "<Definition><Liquid>1</Liquid><Amount>1.5</Amount></Definition>" },
+		Mock.Of<ICraft>(), world);
+
+	[TestMethod]
+	[DataRow(1.499, true, false)]
+	[DataRow(1.5, false, false)]
+	[DataRow(1.5, true, true)]
+	[DataRow(1.6, true, true)]
+	public void LiquidInput_FindAndScoutAgreeForOneVessel(double amount, bool open, bool matches)
+	{
+		var liquid = Liquid(1, "must");
+		liquid.Setup(x => x.LiquidCountsAs(liquid.Object)).Returns(true);
+		var vessel = LiquidContainer(2, amount);
+		var item = Item(vessel.Object);
+		var world = Gameworld(Proto(10, "ewer", item.Object, true).Object, liquid.Object).Object;
+		vessel.SetupGet(x => x.IsOpen).Returns(open);
+		vessel.SetupGet(x => x.Parent).Returns(item.Object);
+		vessel.SetupGet(x => x.LiquidMixture).Returns(new LiquidMixture(liquid.Object, amount, world));
+		var actor = new Mock<MudSharp.Character.ICharacter>();
+		actor.SetupGet(x => x.ContextualItems).Returns(new[] { item.Object });
+		var input = new MustInput(world);
+		Assert.AreEqual(matches, input.ScoutInput(actor.Object).Any());
+		Assert.AreEqual(matches, input.IsInput(item.Object));
+	}
+
 	private sealed class EmptyVessel(ICraft craft, IFuturemud world) : SimpleItemInput(
 		new CraftInput { Id = 11, Definition = "<Definition><TargetItemId>10</TargetItemId><Quantity>1</Quantity>" +
 			"<RequireEmptyLiquidContainer>true</RequireEmptyLiquidContainer><MinimumCondition>0.5</MinimumCondition></Definition>" }, craft, world);

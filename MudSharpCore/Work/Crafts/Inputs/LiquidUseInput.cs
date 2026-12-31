@@ -186,7 +186,7 @@ public class LiquidUseInput : BaseInput, ICraftInputConsumeLiquid
     public override bool IsInput(IPerceivable item)
     {
         return item is IGameItem gi && gi.GetItemType<ILiquidContainer>() is ILiquidContainer ilc && ilc.IsOpen &&
-               ilc.LiquidMixture?.CountsAs(TargetLiquid).Truth == true && ilc.LiquidVolume > TargetLiquidAmount;
+               ilc.LiquidMixture?.CountsAs(TargetLiquid).Truth == true && ilc.LiquidVolume >= TargetLiquidAmount;
     }
 
     public override void UseInput(IPerceivable item, ICraftInputData data)

@@ -40,6 +40,11 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 	public bool RemoveDrugsAndFoodEffects { get; set; }
 	protected IReadOnlyCollection<(long InputId, string Role)> IngredientSlots => _ingredientSlots;
 
+	// A measured portion can contribute its ingredients and effects only once.
+	internal bool CanUsePortion(long inputId) =>
+		GetType() == typeof(CookedFoodProduct) && Quantity == 1 &&
+		(_ingredientSlots.Count == 0 || _ingredientSlots.Count(slot => slot.InputId == inputId) == 1);
+
 	public override string ProductType => "CookedFoodProduct";
 
 	public override string Name =>
@@ -189,12 +194,15 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 		var servingMultiplier = inputItem.GetItemType<IPreparedFood>() is { ServingScope: FoodServingScope.PerStackUnit } ? inputItem.Quantity : 1;
 		if (inputItem.GetItemType<IPreparedFood>() is { } preparedInput)
 		{
+			// Profiles and doses are per serving. Surface effects have already been divided
+			// when the item was cut, and remaining magical ingredients already reflect its size.
+			var servings = preparedInput.RemainingServings;
 			foreach (var ingredient in preparedInput.Ingredients)
 			{
 				var clone = ingredient.Clone();
 				clone.Role = string.IsNullOrWhiteSpace(clone.Role) ? role : clone.Role;
-				clone.Weight *= servingMultiplier;
-				clone.Volume *= servingMultiplier;
+				clone.Weight *= servings;
+				clone.Volume *= servings;
 				prepared.AddIngredient(clone);
 			}
 
@@ -204,7 +212,7 @@ public class CookedFoodProduct : BaseProduct, ICountedItemCraftProduct
 					prepared.AddMagicalIngredients(magic, prepared.Parent.Quantity / (double)Math.Max(1, Quantity));
 				foreach (var dose in preparedInput.DrugDoses)
 				{
-					prepared.AddDrugDose(dose.Clone(servingMultiplier));
+					prepared.AddDrugDose(dose.Clone(servings));
 				}
 			}
 		}

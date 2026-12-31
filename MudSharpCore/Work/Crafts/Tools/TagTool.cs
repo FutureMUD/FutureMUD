@@ -8,6 +8,7 @@ public class TagTool : BaseTool
     {
         XElement root = XElement.Parse(tool.Definition);
         TargetItemTag = gameworld.Tags.Get(long.Parse(root.Element("TargetItemTag").Value));
+		ReturnAfterUse = (bool?)root.Element("ReturnAfterUse") ?? false;
     }
 
     protected TagTool(ICraft craft, IFuturemud gameworld) : base(craft, gameworld)
@@ -15,6 +16,7 @@ public class TagTool : BaseTool
     }
 
     public ITag TargetItemTag { get; set; }
+	internal bool ReturnAfterUse { get; private set; }
 
     /// <inheritdoc />
     public override bool RefersToTag(ITag tag)
@@ -64,7 +66,8 @@ public class TagTool : BaseTool
 
     protected override string SaveDefinition()
     {
-        return new XElement("Definition", new XElement("TargetItemTag", TargetItemTag?.Id ?? 0)).ToString();
+        return new XElement("Definition", new XElement("TargetItemTag", TargetItemTag?.Id ?? 0),
+			ReturnAfterUse ? new XElement("ReturnAfterUse", true) : null).ToString();
     }
 
     #endregion
@@ -84,7 +87,7 @@ public class TagTool : BaseTool
                 return "an item with an unspecified tag".Colour(Telnet.Red);
             }
 
-            return $"an item with the {TargetItemTag?.Name.Colour(Telnet.Cyan)} tag";
+            return HowSeen(null);
         }
     }
 
@@ -95,7 +98,8 @@ public class TagTool : BaseTool
             return "an item with an unspecified tag".Colour(Telnet.Red);
         }
 
-        return $"an item with the {TargetItemTag?.Name.Colour(Telnet.Cyan)} tag";
+        return $"an item with the {TargetItemTag?.Name.Colour(Telnet.Cyan)} tag" +
+		       (ReturnAfterUse ? " (put back after use)" : "");
     }
 
     public override bool IsValid()
@@ -109,12 +113,19 @@ public class TagTool : BaseTool
     }
 
     public override string BuilderHelpString =>
-        $"{base.BuilderHelpString}\n\t#3tag <id|name>#0 - sets the target tag required for this tool";
+        $"{base.BuilderHelpString}\n\t#3tag <id|name>#0 - sets the target tag required for this tool" +
+		"\n\t#3return#0 - toggles putting the tool back after each phase";
 
     public override bool BuildingCommand(ICharacter actor, StringStack command)
     {
         switch (command.PopSpeech().ToLowerInvariant())
         {
+			case "return":
+				ReturnAfterUse = !ReturnAfterUse;
+				ToolChanged = true;
+				actor.Send(ReturnAfterUse ? "The worker will try to put the tool back after each phase."
+					: "The tool will stay where the phase leaves it.");
+				return true;
             case "tag":
             case "item":
                 return BuildingCommandTag(actor, command);

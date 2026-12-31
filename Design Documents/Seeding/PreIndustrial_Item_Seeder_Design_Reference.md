@@ -21,6 +21,14 @@ All rows use the normal stable-reference `CreateItem(...)` path. Existing protot
 
 Established installs may choose the Items seeder's `blackpowder` repair scope to reconcile the shared firearm and artillery support rows, the selected Renaissance or Early Modern weapon rows, and the physical gunpowder craft without walking the unrelated catalogue. This focused mode retains the same manifest ownership checks and transaction boundary as a full run, and does not retire records outside its selected slice. It may add the new functional tags to customized legacy stock, but does not overwrite any other customized field or relationship.
 
+### Food liquids and cereal intermediates
+
+The pre-industrial food catalogue stores density in kg/m³. Its broad defaults are 920 for oil and 1020 for other food liquids. The separate antiquity food recipes also use 1020. These are stock approximations. Check the loaded weight and capacity as well as the volume when building a vessel.
+
+The Item Seeder recognises a density-only change from 0.92 to 920 or 1.02 to 1020 on the corresponding managed liquid. It requires the same record identity, a current ownership fingerprint and the expected target fingerprint after replacing density alone. Only the density and the managed record are updated on this path. Unmanaged, retired, ambiguous or builder-edited rows do not qualify. Inspect the replay report before applying a correction. Recheck full containers, carried loads and shop stock on an isolated restore. An existing liquid quantity requires no rescaling.
+
+The medieval grain processing chain uses `Grain Crop` for the source material and a separate pile tag for each stage. Cleaning stock, bran, cleaned grain, flour, meal, malt, dough and wort inherit the actual cereal from the first input. For example, a barley meal pile must stay barley after milling. A recipe asking for meal still rejects cleaned grain even when both piles contain barley. The compatible authoring specs and the compiled catalogue must agree on the source input, material tag and pile tag.
+
 ## Alias catalogue
 
 The baseline installs 342 compatibility aliases:

@@ -696,6 +696,33 @@ public partial class ItemSeeder
 		return persistedReference ?? _itemStableReferencesById.GetValueOrDefault(logicalId.Value);
 	}
 
+	// A density-only upgrade must not rewrite non-manifest properties (e.g. vague
+	// descriptions). Never infer provenance from the magnitude of a density.
+	private ManifestAggregateDisposition InspectFoodLiquid(ItemSeederManifestEntry entry, Liquid liquid,
+		LiquidManifestDefinition desired)
+	{
+		var live = BuildLiveLiquidManifestDefinition(liquid);
+		var disposition = InspectManifestAggregate(entry, liquid.Id, live);
+		if (disposition != ManifestAggregateDisposition.Update || live.Density == desired.Density)
+			return disposition;
+
+		var record = FindManagedRecord(entry.EntityType, entry.StableKey);
+		var corrected = live with { Density = desired.Density };
+		if (record?.LogicalId != liquid.Id || record.Retired ||
+		    (live.Density, desired.Density) is not ((1.02, 1020.0) or (0.92, 920.0)) ||
+		    !ItemSeederManifestCatalogue.Fingerprint(corrected).Equals(entry.Fingerprint, StringComparison.OrdinalIgnoreCase))
+		{
+			MarkManifestAggregateCustomized(entry.EntityType, entry.StableKey);
+			IncrementManifestResult(entry.Module, x => x with { Customized = x.Customized + 1 });
+			return ManifestAggregateDisposition.Customized;
+		}
+
+		liquid.Density = desired.Density;
+		CompleteManifestAggregate(entry, liquid.Id, corrected, disposition);
+		// The dedicated correction has finished. Skip the general update.
+		return ManifestAggregateDisposition.Unchanged;
+	}
+
 	private LiquidManifestDefinition BuildLiveLiquidManifestDefinition(Liquid liquid)
 	{
 		var pathsByTagId = _tagsByFullPath

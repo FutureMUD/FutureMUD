@@ -157,8 +157,13 @@ The syntax is:
 		craft.BeginCraft(actor);
     }
 
-    private static void CraftResume(ICharacter actor, StringStack ss)
+    private static void CraftResume(ICharacter actor, StringStack ss, bool discard = false)
     {
+		if (discard && (!ss.PopSpeech().EqualTo("confirm") || ss.IsFinished))
+		{
+			actor.Send("Use CRAFT DISCARD CONFIRM <workpiece> to abandon your paused batch. You lose the ingredients. Any reserved vessel is returned.");
+			return;
+		}
         if (ss.IsFinished)
         {
             actor.Send("Which in-progress craft did you want to resume? Target the craft-progress item itself.");
@@ -197,6 +202,20 @@ The syntax is:
             actor.OutputHandler.Send(error);
             return;
         }
+
+		if (discard)
+		{
+			if (active.ReservedById != actor.Id || active.EmploymentTaskId.HasValue || active.HasFinished ||
+			    active.BoundRoomId is { } room && room != actor.Location?.Id || !actor.CanReachItem(target).Truth)
+			{
+				actor.Send("You can only discard your own paused batch at an accessible work site. Resolve employment work through the original task.");
+				return;
+			}
+
+			active.Craft.CancelCraft(actor, active);
+			actor.Send("You discard the unfinished batch and recover any reserved vessel.");
+			return;
+		}
 
         (success, error) = active.Craft.CanResumeCraft(actor, active);
         if (!success)
@@ -262,6 +281,7 @@ The syntax to use crafts is a follows:
 
 	#3craft begin <craft name> [arguments]#0 - begins a new craft. Some crafts require named arguments, such as #3for <market>#0.
 	#3craft resume <targetitem>#0 - resumes an in-progress craft by targeting the item.
+	#3craft discard confirm <targetitem>#0 - abandons your paused batch with a reserved vessel or inspected ingredients. Ingredients are lost and the vessel is returned.
 	#3craft view <craft name>#0 - shows you information about a craft.
 	#3craft preview <craft name> [arguments]#0 - shows the tools and materials you would consume.
 	#3craft categories#0 - shows you the categories of crafts that you know
@@ -320,6 +340,9 @@ The full list of filters for craft list is below:
             case "restart":
                 CraftResume(actor, ss);
                 return;
+			case "discard":
+				CraftResume(actor, ss, discard: true);
+				return;
             case "view":
                 CraftShow(actor, ss);
                 return;

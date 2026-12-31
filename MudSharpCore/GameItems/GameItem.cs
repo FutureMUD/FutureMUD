@@ -1224,6 +1224,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 			throw new InvalidOperationException("A playing card, fan or item in play cannot be copied.");
 		if (rhs.GetItemType<ICorpse>() is not null && rhs.Gameworld.SpellOwnedCorpseAnimations?.IsBorrowedCorpse(rhs.Id) == true)
 			throw new InvalidOperationException("A borrowed animated corpse cannot be copied.");
+		if (rhs.GetItemType<ActiveCraftGameItemComponent>() is { HoldsVessel: true })
+			throw new InvalidOperationException("Work containing a reserved vessel cannot be copied.");
 		SpellCreationOrigin = rhs.SpellCreationOrigin;
         if (temporary)
         {
@@ -3192,6 +3194,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         ICommodity commodity = GetItemType<ICommodity>();
         if (commodity != null)
         {
+            var before = PrepareCommoditySplit(commodity, weight);
             IGameItem newItem = CommodityGameItemComponentProto.CreateNewCommodity(commodity.Material, weight, commodity.Tag,
                 commodity.UseIndirectQuantityDescription, commodity.CommodityCharacteristics.Select(x => (x.Key, x.Value)));
             newItem.RoomLayer = RoomLayer;
@@ -3206,7 +3209,10 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 				newItem.AddEffect(new FalseQuality(claim, newItem));
 			}
             newItem.GetItemType<ICommodity>().CopySpoilageFrom(commodity);
-            commodity.Weight -= weight;
+            var split = (GameItem)newItem;
+            var transferred = TransferStackSurfaceTo(split, weight / before);
+            commodity.Weight = before - weight;
+            if (transferred) PublishStackSurfaceTransfer(split);
             newItem.Drop(location);
             newItem.Login();
             newItem.HandleEvent(EventType.ItemFinishedLoading, newItem);
@@ -3230,11 +3236,16 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         ICommodity commodity = GetItemType<ICommodity>();
         if (commodity != null)
         {
-            IGameItem newItem = new GameItem(this, temporary: false, preserveMorphTime: true);
+            var before = PrepareCommoditySplit(commodity, weight);
+            IGameItem newItem = new GameItem(this, false, true, copy =>
+            {
+                if (commodity.Weight != before) throw new InvalidOperationException("The lot changed before splitting.");
+                copy.GetItemType<ICommodity>().Weight = weight;
+                TransferStackSurfaceTo(copy, weight / before);
+                commodity.Weight = before - weight;
+            }, preparedSplit: true);
             newItem.RoomLayer = RoomLayer;
-            newItem.GetItemType<ICommodity>().Weight = weight;
             CopyStockDisplayToSplit(newItem);
-            commodity.Weight -= weight;
             newItem.Get(getter);
             newItem.Login();
             newItem.HandleEvent(EventType.ItemFinishedLoading, newItem);
@@ -3242,6 +3253,20 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         }
 
         return Get(getter, (int)Math.Ceiling(weight / (Weight / Quantity)));
+    }
+
+    // A tiny transfer can round back to the original quantity, creating mass.
+    internal static bool CanTransferWeight(double available, double weight) =>
+        double.IsFinite(available) && available > 0.0 && double.IsFinite(weight) && weight > 0.0 &&
+        available - weight < available;
+
+    private double PrepareCommoditySplit(ICommodity commodity, double weight)
+    {
+        SettleStackSurface();
+        var before = commodity.Weight;
+        if (weight >= before || !CanTransferWeight(before, weight))
+            throw new InvalidOperationException("The lot cannot be split by that weight.");
+        return before;
     }
 
     internal void CopyStockDisplayToSplit(IGameItem split)
@@ -3269,9 +3294,12 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
             return PeekSplit((int)Math.Ceiling(weight / (Weight / Quantity)));
         }
 
-        IGameItem newItem = new GameItem(this, temporary: true, preserveMorphTime: true);
+        IGameItem newItem = new GameItem(this, true, true, copy =>
+        {
+            copy.GetItemType<ICommodity>().Weight = weight;
+            if (weight > 0) TransferStackSurfaceTo(copy, weight / commodity.Weight, preview: true);
+        });
         newItem.RoomLayer = RoomLayer;
-        newItem.GetItemType<ICommodity>().Weight = weight;
         return newItem;
     }
 

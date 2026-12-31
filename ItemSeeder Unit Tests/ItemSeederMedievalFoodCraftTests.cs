@@ -56,6 +56,43 @@ public class ItemSeederMedievalFoodCraftTests
 
 	}
 
+	[TestMethod]
+	public void MedievalGrain_IntermediatesInheritCerealAndConsumersRequireTheRightForm()
+	{
+		using var context = BuildContext();
+		SeedPrerequisites(context);
+		new ItemSeeder().SeedMedievalFoodBeverageCraftsForTesting(context);
+		var recipes = context.Crafts.AsEnumerable().ToDictionary(x => x.Name, x => x.Id, StringComparer.OrdinalIgnoreCase);
+		var tags = context.Tags.ToDictionary(x => x.Id, x => x.Name);
+		var products = context.CraftProducts.AsEnumerable().ToLookup(x => x.CraftId);
+		foreach (var (name, count) in new (string Name, int Count)[]
+		         {
+			         ("thresh grain into cleaning stock", 2), ("winnow threshed grain", 1),
+			         ("mill cleaned grain into flour", 2), ("grind cleaned grain into meal", 1),
+			         ("malt cleaned grain", 1), ("mix bread dough", 1), ("mash and lauter grain wort", 1)
+		         })
+		{
+			var outputs = products[recipes["medieval food - " + name]].ToList();
+			Assert.AreEqual(count, outputs.Count, name);
+			foreach (var output in outputs)
+				Assert.AreEqual(0, output.MaterialDefiningInputIndex, name);
+		}
+
+		var inputs = context.CraftInputs.AsEnumerable().ToLookup(x => x.CraftId);
+		foreach (var (name, form) in new (string Name, string Form)[]
+		         {
+			         ("bake coarse bread loaf", "Dough"), ("bake broad flatbread", "Dough"),
+			         ("bake hard travel bread", "Dough"), ("cook thick grain pottage", "Meal"),
+			         ("cook meat and grain pottage", "Meal"), ("ferment cask of amber ale", "Wort")
+		         })
+		{
+			var input = inputs[recipes["medieval food - " + name]].Single(x => x.InputType.Equals("CommodityTag", StringComparison.OrdinalIgnoreCase));
+			var definition = XElement.Parse(input.Definition);
+			Assert.AreEqual("Grain Crop", tags[(long)definition.Element("MaterialTag")!], name);
+			Assert.AreEqual(form + " Commodity", tags[(long)definition.Element("CommodityPileTag")!], name);
+		}
+	}
+
 	private static string? ProductStableReference(string product)
 	{
 		if (product.StartsWith("medieval_", StringComparison.Ordinal))

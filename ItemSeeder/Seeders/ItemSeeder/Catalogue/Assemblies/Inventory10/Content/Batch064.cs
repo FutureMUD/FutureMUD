@@ -9,9 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
-		new("liquid", "rosewater verjuice emulsion", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "74ee1a48c5cd54c91ac01848373901f68a1f74df9152ca1badbd2c1fa3b8583a"),
-		new("liquid", "sprouted grain ale", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3cbcfa15b5a874696f581a58619e42fa985b6e91e5f137ec0cde6d7269550188"),
-		new("liquid", "tamarind water drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d4e1fab3a13190a3d7508f16502fdc8a9a6be42758dc06ffa418dcbe933e5f27"),
+		new("liquid", "rosewater verjuice emulsion", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9dd26b663dca88bb8b40110031d270574f76516f58f9b34420298cd92101550"),
+		new("liquid", "sprouted grain ale", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3eb82422c8d63090497ebeb253f056c1c9d55ec25ffd23130e1e94718ee1c784"),
+		new("liquid", "tamarind water drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "66a84b48b6e150a333d03cb0ddaaf48edfcfe5aeb233b92a779ac5302b54355a"),
 		new("material", "azurite", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "565571c1ad7320be6a59c4bd60d40fba314a29f6ad98345c85d46bd0a85c1ba9"),
 		new("material", "magnetite sand", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f304d252c3dd5152c0b7e0017ee6c1659c9cb62609c3bf95d8ae2708a1d74d16"),
 		new("material", "salt", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffe990ef509fee7f2153b65b942e26285ef644493bf45a4a6bde27bf946fcc05"),

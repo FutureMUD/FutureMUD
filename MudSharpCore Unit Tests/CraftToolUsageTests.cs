@@ -7,6 +7,7 @@ using MudSharp.Body.Traits;
 using MudSharp.Character;
 using MudSharp.Construction;
 using MudSharp.Effects;
+using MudSharp.Effects.Concrete;
 using MudSharp.Effects.Interfaces;
 using MudSharp.Framework;
 using MudSharp.Framework.Revision;
@@ -16,6 +17,7 @@ using MudSharp.GameItems.Interfaces;
 using MudSharp.GameItems.Inventory;
 using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.PerceptionEngine;
+using MudSharp.PerceptionEngine.Lists;
 using MudSharp.RPG.Checks;
 using MudSharp.Work.Crafts;
 using System;
@@ -27,6 +29,38 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class CraftToolUsageTests
 {
+	[TestMethod]
+	public void Reservations_DetectOverlappingGroupsAndSingleItemsInEitherOrder()
+	{
+		var jug = Mock.Of<IGameItem>(x => x.Id == 14);
+		var fruit = Mock.Of<IGameItem>(x => x.Id == 15);
+		var flour = Mock.Of<IGameItem>(x => x.Id == 16);
+		var pair = new PerceivableGroup([fruit, jug]);
+		var another = new PerceivableGroup([flour, jug]);
+		Assert.IsTrue(Craft.InputsOverlap(pair, jug));
+		Assert.IsTrue(Craft.InputsOverlap(jug, pair));
+		Assert.IsTrue(Craft.InputsOverlap(pair, another));
+		Assert.IsTrue(Craft.InputsOverlap(pair, Mock.Of<IGameItem>(x => x.Id == 14)));
+		Assert.IsFalse(Craft.InputsOverlap(pair, new PerceivableGroup([flour])));
+	}
+
+	[TestMethod]
+	public void IngredientPickup_OnlyHonoursTheCurrentJobsOwnReservation()
+	{
+		var task = Guid.NewGuid();
+		var ingredient = new Mock<IGameItem>();
+		ingredient.Setup(x => x.CanGet(ItemCanGetIgnore.None)).Returns(ItemGetResponse.NoGetEffect);
+		var effects = new List<INoGetEffect>();
+		ingredient.Setup(x => x.EffectsOfType<INoGetEffect>(null)).Returns(effects);
+		Assert.IsFalse(Craft.CanTakeIngredient(ingredient.Object, task));
+		effects.Add(new EmploymentCraftResourceReservationEffect(ingredient.Object, task, Guid.NewGuid(),
+			"Press fruit", "jug", DateTimeOffset.UtcNow.AddMinutes(5)));
+		Assert.IsTrue(Craft.CanTakeIngredient(ingredient.Object, task));
+		Assert.IsFalse(Craft.CanTakeIngredient(ingredient.Object, null));
+		Assert.IsFalse(Craft.CanTakeIngredient(ingredient.Object, Guid.NewGuid()));
+		effects.Add(Mock.Of<INoGetEffect>());
+		Assert.IsFalse(Craft.CanTakeIngredient(ingredient.Object, task));
+	}
     [TestMethod]
     public void PhaseLengths_InvalidPersistedDuration_ReturnsZeroInsteadOfThrowing()
     {
@@ -61,6 +95,7 @@ public class CraftToolUsageTests
 
         Mock<IGameItem> toolItem = new();
         toolItem.SetupProperty(x => x.Condition, 1.0);
+		toolItem.SetupGet(x => x.Quality).Returns(ItemQuality.Excellent);
         toolItem.SetupGet(x => x.Prototype).Returns(proto.Object);
         toolItem.SetupGet(x => x.ContainedIn).Returns((IGameItem)null!);
         toolItem.SetupGet(x => x.InInventoryOf).Returns((IBody)null!);
@@ -179,6 +214,7 @@ public class CraftToolUsageTests
         Assert.IsTrue(craft.HandleCraftPhase(character.Object, effect.Object, craftComponent.Object, 2));
 
         toolItemComponent.Verify(x => x.UseTool(null!, It.IsAny<TimeSpan>()), Times.Exactly(2));
+		Assert.AreEqual((ItemQuality.Excellent, 1.0), craftComponent.Object.UsedToolQualities.Values.Single());
     }
 
     private static Craft BuildCraftWithPhase(double phaseLengthInSeconds)
@@ -272,6 +308,7 @@ public class CraftToolUsageTests
 
         Mock<IGameItem> toolItem = new();
         toolItem.SetupProperty(x => x.Condition, 1.0);
+		toolItem.SetupGet(x => x.Quality).Returns(ItemQuality.Excellent);
         toolItem.SetupGet(x => x.Prototype).Returns(proto.Object);
         toolItem.SetupGet(x => x.ContainedIn).Returns((IGameItem)null!);
         toolItem.SetupGet(x => x.InInventoryOf).Returns((IBody)null!);

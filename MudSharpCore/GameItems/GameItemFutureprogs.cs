@@ -76,6 +76,7 @@ public partial class GameItem
             { "grid", ProgVariableTypes.Number },
             { "layer", ProgVariableTypes.Text },
             { "isfood", ProgVariableTypes.Boolean },
+            { "iswholefood", ProgVariableTypes.Boolean },
             { "isliquidcontainer", ProgVariableTypes.Boolean },
             { "issealstamp", ProgVariableTypes.Boolean },
             { "issealable", ProgVariableTypes.Boolean },
@@ -173,6 +174,7 @@ public partial class GameItem
             { "grid", "The grid that this item is connected to, if any" },
             { "layer", "A text description of the layer this item is currently in" },
             { "isfood", "True if the item is food" },
+            { "iswholefood", "True for an intact, uneaten serving of fresh or stale prepared food" },
             { "isliquidcontainer", "True if the item is a liquid container" },
             { "issealstamp", "True if the item is a seal stamp" },
             { "issealable", "True if the item can hold a seal impression" },
@@ -413,6 +415,8 @@ public partial class GameItem
                 return new NumberVariable(GetItemType<ICanConnectToGrid>()?.Grid?.Id ?? 0);
             case "layer":
                 return new TextVariable(RoomLayer.DescribeEnum());
+            case "iswholefood":
+                return new BooleanVariable(MudSharp.GameItems.Components.PreparedFoodGameItemComponent.IsWholeFood(this));
             case "isfood":
                 return new BooleanVariable(IsItemType<IEdible>());
             case "isliquidcontainer":

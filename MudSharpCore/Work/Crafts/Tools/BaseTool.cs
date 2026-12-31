@@ -251,6 +251,7 @@ public abstract class BaseTool : LateInitialisingItem, ICraftTool
         CraftTool dbtool = new();
         dbcraft.CraftTools.Add(dbtool);
         dbtool.ToolQualityWeight = ToolQualityWeight;
+		dbtool.UseToolDuration = UseToolDuration;
         dbtool.ToolType = ToolType;
         dbtool.DesiredState = (int)DesiredState;
         dbtool.OriginalAdditionTime = OriginalAdditionTime;

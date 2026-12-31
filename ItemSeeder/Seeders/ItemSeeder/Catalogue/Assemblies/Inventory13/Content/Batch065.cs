@@ -9,8 +9,8 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch065() =>
 	[
-		new("liquid", "spiced monastic oxymel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c834ae2d7781dae9f0cb651cc8139f370f42ff9792b54de3db19df96251812d6"),
-		new("liquid", "spiced must reduction", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f64a92387be233f6e81f51641747100fa6dfb0ac9f09286d2d6c739f3e16b27"),
+		new("liquid", "spiced monastic oxymel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "005797a8acc5186a80740bb50a978a24ea2ee316870857862309e871573d4f50"),
+		new("liquid", "spiced must reduction", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e5aee13c687c4a8c760f06be60cbf6a52d34979767da6dcfbc44c6203df4973"),
 		new("material", "ochre pigment", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "02c0ec67f35a5d93f4bd7e27d846bd3618608ea6969730e2263c5c0d959d0de4"),
 		new("material", "steel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ea58063309a33f3296aac4d3802e60892d9d9cbca9dc2284872ac4f4b4d3df1"),
 		new("outfit", "antiquity_outfit_0026", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:antiquity_linen_loincloth", "item:antiquity_papyrus_sandals", "item:antiquity_simple_linen_shendyt", "item:antiquity_wrapped_linen_headcloth"], ItemSeederOwnershipPolicy.StockAggregate, "33bda70d3dc6bc6ab0be7ab67f289ac61e227e473399a57acee3ddf07d642bbf"),

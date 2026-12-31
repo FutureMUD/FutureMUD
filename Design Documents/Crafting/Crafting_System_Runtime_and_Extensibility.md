@@ -301,7 +301,11 @@ Reference product quality is determined by combining:
 Current verified notes:
 
 - the quality formula receives the `outcome` variable, and craft checks may also consult the trait context
-- if `DisableCraftQualityCalculation` is set globally, item products skip applying the computed reference quality
+- `DisableCraftQualityCalculation` suppresses a new calculated item grade. Preserving a source grade or the original vessel does not depend on this setting.
+
+`CraftToolQuality` samples the actual tool after phase validation and before wear. Each positive-weight requirement contributes once. Within a slot, sum grade times scheduled duration and divide by total duration, truncating to a grade. A repeated phase cannot credit the same slot twice. Zero-duration uses do not add time. Missing or zero-weight groups fall back to Standard. Only positive finite weights count. A zero-weight liquid still has to match and be consumed.
+
+Active work stores the quality outcome, phase, elapsed contributions and the duration still owed for a pending phase. A resumed timed phase must run its saved interval before the next phase advances. Inputs and wear already committed are not charged again. Older saves have no samples, so later uses contribute from the point of resumption. A missing quality outcome follows the existing first-use roll path. `craft discard confirm <workpiece>` abandons the worker's paused personal reservation. Employer work must be resolved through its task.
 
 Some older craft clones stored the literal `ExpressionEngine.Expression` in place of their formula. Loading that value uses the established default, `5 + (outcome/3) + (variable/20)`, where `variable` is the crafter's value for the check trait. Loading leaves the stored revision alone. A normal save writes the effective formula, and a clone or new revision writes it to the new row. Authored formulas carry their original text, including trait bindings, through the same operations.
 
@@ -355,11 +359,11 @@ The `simple`, `simplematerial`, `tag` and `tagvariable` item inputs filter shop 
 
 | Builder alias | Runtime type | Purpose | Key builder options | Important notes |
 | --- | --- | --- | --- | --- |
-| `simple` | `SimpleItemInput` | Consume an exact item prototype | `item`, `quantity`, `quality`, `emptyliquid` | Valid only after a target item is set. Optional `emptyliquid` requires a liquid-container component with no remaining liquid during scouting and explicit input validation. Saved as `RequireEmptyLiquidContainer`; absent/false preserves legacy selection. |
+| `simple` | `SimpleItemInput` | Consume an exact item prototype | `item`, `quantity`, `quality`, `emptyliquid`, `wholefood`, `condition` | Valid only after a target item is set. Optional `emptyliquid` requires a liquid-container component with no remaining liquid during scouting and explicit input validation. Saved as `RequireEmptyLiquidContainer`; absent/false preserves legacy selection. |
 | `simplematerial` | `SimpleMaterialInput` | Consume items made of a specific solid or a material tag | `material`, `tag`, `quantity`, `quality` | Accepts either an exact material or a material tag |
 | `tag` | `TagInput` | Consume items with a specified tag | `tag`, `quantity`, `quality` | Basic tag-driven input |
 | `tagvariable` | `TagVariableInput` | Consume tagged items that also supply characteristic definitions | `tag`, `quantity`, `variable`, `quality` | Implements `IVariableInput`; item must expose each declared definition |
-| `commodity` | `CommodityInput` | Consume a commodity pile of a specific solid and mass | `material`, `weight`, optional `tag`, `characteristic`, `quality` | Characteristic matching defaults to wildcard; `none` rejects characteristic-bearing piles; definition filters allow any value or one exact value |
+| `commodity` | `CommodityInput` | Consume a commodity pile of a specific solid and mass | `material`, `weight`, optional `tag`, `characteristic`, `quality`, `portion` | Characteristic matching defaults to wildcard; `none` rejects characteristic-bearing piles; definition filters allow any value or one exact value |
 | `commoditytag` | `CommodityTagInput` | Consume a commodity pile whose material matches a tag | `material`, `weight`, optional `tag`, `characteristic`, `quality` | Uses a material tag instead of one exact solid; characteristic filters work like `commodity` inputs |
 | `liquid` | `LiquidUseInput` | Consume a specific liquid amount | `liquid`, `amount`, `quality` | Valid only with a target liquid and positive amount |
 | `tagliquid` | `LiquidTagUseInput` | Consume liquid from a tagged source item | `tag`, `amount`, `quality` | Useful for containers or apparatus tagged for the craft |
@@ -376,7 +380,7 @@ All tool types inherit shared builder options from `BaseTool`:
 | Builder alias | Runtime type | Purpose | Type-specific options | Important notes |
 | --- | --- | --- | --- | --- |
 | `simple` | `SimpleTool` | Require one exact item prototype | `item` | Best when the specific prototype matters |
-| `tag` | `TagTool` | Require any tool item matching a tag | `tag` | Works well with tool families such as hammers, anvils, or sewing needles |
+| `tag` | `TagTool` | Require any tool item matching a tag | `tag`, `return` | Works well with tool families such as hammers, anvils, or sewing needles |
 
 For a duration-consuming tool, the planner uses the phase duration after speed modifiers and the actual usage adjustment. It sums repeated use of the same item across the phases it plans. If the selected tool cannot last, the planner tries a spare. It checks the actual selection again before spending durability. A tag alone does not add wear to an item. The item's tool component supplies the available time.
 
@@ -385,13 +389,14 @@ Employment reservations bind the exact tool ID by phase. Registered equipment is
 ### Products
 | Builder alias | Runtime type | Purpose | Key builder options | Important notes |
 | --- | --- | --- | --- | --- |
-| `simple` | `SimpleProduct` | Load one or more ordinary item prototypes | `item`, `skin`, `quantity`, `material` | Optional craft-aware skin support through `IGameItemSkin.CanUseSkin(..., craft)` |
+| `simple` | `SimpleProduct` | Load one or more ordinary item prototypes | `item`, `skin`, `quantity`, `material`, `preservefood` | Optional craft-aware skin support through `IGameItemSkin.CanUseSkin(..., craft)` |
 | `cookedfood` | `CookedFoodProduct` | Load a prepared-food item prototype and initialise its ingredient ledger from consumed inputs | `item`, `skin`, `quantity`, `purify`, `ingredient` | Uses the same `PreparedFood` runtime component as direct-load food; `purify` removes input drugs and transferable food effects; the `cook` command filters to crafts with this product type |
 | `progcookedfood` | `ProgCookedFoodProduct` | Let a FutureProg select one prepared-food prototype (or a collection for custom workflows), then initialise its ingredient ledger | `prog`, `purify`, `ingredient` | Uses `ProgProduct`'s item/liquid input dictionaries but creates selected prototypes through `CookedFoodProduct`; catalogue selectors return one shuffled group member per craft |
 | `liquid` | `LiquidProduct` | Load one or more liquid-container item prototypes and fill each with a concrete liquid | `item`, `skin`, `quantity`, `liquid`, `volume` | Fails validation if the prototype is not a liquid container, if the liquid is missing, or if the configured volume cannot fit |
+| `fillvessel` | `FillVesselProduct` | Fill one existing empty vessel | `item`, `liquid`, `volume` | Reserve a matching simple input in phase one. Supply a single product in the final phase and no failure products. |
 | `variable` | `SimpleVariableProduct` | Load items with characteristics inherited from `IVariableInput` sources and/or selected exact values | `item`, `skin`, `quantity`, `variable <definition> <input#>`, `variable <definition> value <value>` | One rule per definition; selected values must belong to it and mapped inputs must supply it |
 | `inputvariable` | `InputVariableProduct` | Load items whose variable values depend on which item proto was used for an input | `item`, `skin`, `quantity`, `variable ...` | Supports per-input-index and per-item-to-value mappings |
-| `commodity` | `CommodityProduct` | Produce a commodity pile of a material, mass, optional tag, and optional characteristics | `commodity`, `weight`, `tag`, `material`, `characteristic` | Characteristic outputs can be fixed values or copied from a variable-capable input |
+| `commodity` | `CommodityProduct` | Produce a commodity pile of a material, mass, optional tag, and optional characteristics | `commodity`, `weight`, `tag`, `material`, `characteristic`, `grade`, `yield` | Characteristic outputs can be fixed values or copied from a variable-capable input |
 | `money` | `MoneyProduct` | Produce money in a chosen currency | `currency`, `amount` | Valid only with currency plus positive amount |
 | `npc` | `NPCProduct` | Spawn one or more NPCs from an approved NPC template | `template`, `quantity`, optional `prog` | Template accepts an id or unique name. Optional on-load prog must be `void(Character)` |
 | `prog` | `ProgProduct` | Let a FutureProg decide which item or items are produced | `prog` | Prog must return item or collection of items and accept item/liquid input collections |
@@ -412,6 +417,13 @@ Commodity input characteristic syntax is:
 When a commodity input requires a definition with `any` or an exact value, it implements `IVariableInput` for that definition. Commodity products can then use `characteristic <definition> from <input#>` to copy the consumed pile's value, or `characteristic <definition> <value>` to set a fixed output. `characteristic <definition> remove` clears the product rule. Commodity products with no characteristic rules produce uncharacterised commodity piles.
 
 `SimpleVariableProduct` retains the existing zero-based `<Variable inputindex="0">definitionId</Variable>` XML and adds optional `<FixedVariable value="valueId">definitionId</FixedVariable>` siblings for selected values. Existing input-only products need no migration. Mixed rules preserve exact skin selection, quantity and ordinary craft-quality calculation for success and failure products. Duplicate definitions, missing definitions/values and incapable inputs invalidate the product; unresolved consumed values fail before any output is created. Invalid configured references remain invalid across save/reload instead of being silently discarded. Item characteristic-channel and palette compatibility remains a content/preflight obligation, not an implicit consequence of a valid value ID.
+
+### Reservation and yield rules
+
+- `ReservedVessel` owns the actual detached item. The product stores a receipt linking its ID and fill state. Closing, filling or losing the original blocks completion. Only successful completion commits liquid. Failure, cancellation or deleting the work returns the empty vessel. Release hands the original to the site or the employer's collection path. Quantity hooks run after the vessel has been returned. The item retains its owner and grade.
+- `SimpleItemInput` can require whole prepared food or a minimum usable condition. Usable condition is the lower of the item's ordinary and damage conditions. A commodity product with `YieldInput` scales its maximum mass using that saved fraction from a single inspected unit. `QualitySource` defaults to `Prototype`. `Craft` opts into the calculated grade, and `Input` copies the one-based `QualityInput` slot. Keep these products in the last phase. The recipe author remains responsible for the combined mass budget across all products.
+- A `CommodityInput` with `PortionItem` accepts a matching pile or a clean measured cut from one configured whole-item prepared food. Use an exact material with no required pile tag or characteristic filter. The portion is a detached serving, with its own remaining bites. No tradeable second pile is manufactured. A cut cannot supply an input requiring a whole serving. See [food and cooking](Food_and_Cooking_System.md).
+- Reservations for an inspected item or a measured food alternative are tied to the original worker. A refill also binds the work site. `ValidReservedInputs` runs at resume, before the next phase and at release. A reservation that can no longer be completed must not produce a fresh replacement.
 
 ## Extension Workflow
 The following extension guidance is inferred from the current implementation style and is the safest pattern to follow when adding a new craft subtype.

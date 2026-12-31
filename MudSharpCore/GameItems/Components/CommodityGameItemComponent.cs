@@ -408,6 +408,7 @@ public class CommodityGameItemComponent : GameItemComponent, ICommodity
     {
         return component is CommodityGameItemComponent cc &&
                (cc.Material != Material ||
+		        cc.Parent.RawQuality != Parent.RawQuality ||
                 cc.Tag != Tag ||
                 cc.UseIndirectQuantityDescription != UseIndirectQuantityDescription ||
                 !CommodityCharacteristicRequirement.CommodityCharacteristicsEqual(this, cc) ||

@@ -12,7 +12,8 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
 {
     public sealed override string FrameworkItemType => "CraftInput";
 
-    private ICraft _craft;
+    private readonly ICraft _craft;
+	protected ICraft Craft => _craft;
 
     protected BaseInput(CraftInput input, ICraft craft, IFuturemud gameworld)
     {
@@ -172,24 +173,36 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
             {
                 // Legacy item
                 IGameItem item = gameworld.TryGetItem(long.Parse(root.Element("Consumed").Value));
-                ConsumedItems.Add(item);
+                if (item is not null) ConsumedItems.Add(item);
             }
             else
             {
                 foreach (XElement element in root.Element("ConsumedItems").Elements())
                 {
                     IGameItem item = gameworld.TryGetItem(long.Parse(element.Value));
-                    ConsumedItems.Add(item);
+                    if (item is not null) ConsumedItems.Add(item);
                 }
             }
 
             ConsumedGroup = new PerceivableGroup(ConsumedItems);
             Quantity = int.Parse(root.Element("Quantity")?.Value ?? "1");
+			SourceCondition = (double?)root.Element("SourceCondition");
+			UseBy = (DateTime?)root.Element("UseBy");
+			_sourceQuality = (ItemQuality?)(int?)root.Element("SourceQuality");
         }
 
-        public SimpleItemInputData(IEnumerable<IGameItem> items, int quantity)
+		// Splitting off one unit of a damaged stack may not copy the stack's wounds.
+		// Save the actual pre-split condition for recipes with a measured yield.
+		internal double? SourceCondition { get; }
+		internal DateTime? UseBy { get; private set; }
+
+		private ItemQuality? _sourceQuality;
+
+        public SimpleItemInputData(IEnumerable<IGameItem> items, int quantity, double? condition = null, ItemQuality? quality = null)
         {
             Quantity = quantity;
+			SourceCondition = condition;
+			_sourceQuality = quality;
             ConsumeInput(items);
         }
 
@@ -200,6 +213,9 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
                     from item in ConsumedItems
                     select new XElement("ConsumedItem", item.Id)
                 ),
+				SourceCondition.HasValue ? new XElement("SourceCondition", SourceCondition.Value) : null,
+				UseBy.HasValue ? new XElement("UseBy", UseBy.Value) : null,
+				_sourceQuality.HasValue ? new XElement("SourceQuality", (int)_sourceQuality.Value) : null,
                 new XElement("Quantity", Quantity)
             );
         }
@@ -212,7 +228,7 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
             }
         }
 
-        public ItemQuality InputQuality =>
+        public ItemQuality InputQuality => _sourceQuality ??
             ConsumedItems.Select(x => (x.Quality, (double)x.Quantity)).GetNetQuality();
 
         public IPerceivable Perceivable => ConsumedGroup;
@@ -232,9 +248,16 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
             int cumulativeQuantity = 0;
             foreach (IGameItem item in candidates)
             {
-                IGameItem target = item.DropsWhole(Quantity - cumulativeQuantity)
-                    ? item
-                    : item.Get(null, Quantity - cumulativeQuantity);
+                var remaining = Quantity - cumulativeQuantity;
+                if (remaining <= 0) break;
+                var whole = item.DropsWhole(remaining);
+                if (!whole)
+                {
+                    _sourceQuality ??= ConsumedItems.Select(x => (x.Quality, (double)x.Quantity))
+                        .Append((item.Quality, (double)remaining)).GetNetQuality();
+                }
+
+                IGameItem target = whole ? item : item.Get(null, remaining);
                 ShopIngredientStock.WithdrawForCraft(target);
                 item.InInventoryOf?.Take(target);
                 item.Location?.Extract(target);
@@ -248,6 +271,13 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
                 cumulativeQuantity += target.Quantity;
                 ConsumedItems.Add(target);
                 target.Quit();
+				// Detached items stop their morph timer. An inspected raw portion in
+				// unfinished work must not gain a new shelf life when it is unpacked.
+				if (SourceCondition.HasValue && Quantity == 1 && target.CachedMorphTime is { } left)
+				{
+					var now = DateTime.UtcNow;
+					UseBy = left > DateTime.MaxValue - now ? DateTime.MaxValue : now + left;
+				}
             }
 
             ConsumedGroup = new PerceivableGroup(ConsumedItems);

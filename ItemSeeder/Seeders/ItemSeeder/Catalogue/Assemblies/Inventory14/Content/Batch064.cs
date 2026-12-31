@@ -47,7 +47,7 @@ public static partial class Inventory14Stock
 		new("knowledge", "Renaissance and Early Modern Locksmithing", "crafts", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c5baee8ff4c8053ce956ffacf221e75e876da8833b7e31dfa8d06c3ab5f0256"),
 		new("knowledge", "Sahelian Cookery", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2b1159dbabcb5ce4e05ffed1fa8b83d8fc32a06d717d6ef84630c4653e096ba"),
 		new("knowledge", "Swahili Cookery", "crafts", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "48fdf890b0bd22e532d9cf01b1ebea6a7856029409fce6e241fba6fc661a1776"),
-		new("liquid", "French court vanilla milk chocolate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3869718f0a7af04e0d23220340954c7ec0917ccec61217fc8ac858a05dd1630d"),
-		new("liquid", "Ming smoked-plum tea liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d7f7b637e9d9ccf6b750aaf2a296ed1a1166448cd2663c0f0f52be6695ec4e70"),
+		new("liquid", "French court vanilla milk chocolate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4f9328af75d5d54277e4b61fbe3caea606844fc4bd4b0a0620715a7626a13fab"),
+		new("liquid", "Ming smoked-plum tea liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "16d3a92ef6e5770e1fc189a90d73e928d5f9abb5db92000be35a16b33174624c"),
 	];
 }

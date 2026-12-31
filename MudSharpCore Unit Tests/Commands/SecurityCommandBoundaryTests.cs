@@ -27,10 +27,12 @@ namespace MudSharp_Unit_Tests.Commands;
 public class SecurityCommandBoundaryTests
 {
 	[TestMethod]
-	[DataRow(1.0, true)]
-	[DataRow(1.0, false)]
-	[DataRow(0.0, false)]
-	public void WeightedDrop_RejectsZeroAndChecksLawBeforeSplitting(double amount, bool unlawful)
+	[DataRow(2.0, 1.0, true, false)]
+	[DataRow(2.0, 1.0, false, true)]
+	[DataRow(2.0, 0.0, false, false)]
+	[DataRow(0.0, 1.0, false, false)]
+	[DataRow(2.0, double.Epsilon, false, false)]
+	public void WeightedDrop_RejectsZeroAndChecksLawBeforeSplitting(double available, double amount, bool unlawful, bool allowed)
 	{
 		var actor = new Mock<ICharacter>(); var world = new Mock<IFuturemud>();
 		var body = new Mock<IBody>(); var item = new Mock<IGameItem>(); var units = new Mock<IUnitManager>();
@@ -46,11 +48,12 @@ public class SecurityCommandBoundaryTests
 		world.SetupGet(x => x.LegalAuthorities).Returns(authorities);
 		var success = true;
 		units.Setup(x => x.GetBaseUnits(It.IsAny<string>(), UnitType.Mass, out success)).Returns(amount);
-		item.Setup(x => x.GetItemType<ICommodity>()).Returns(Mock.Of<ICommodity>());
+		item.Setup(x => x.GetItemType<ICommodity>()).Returns(Mock.Of<ICommodity>(x => x.Weight == available));
 		item.Setup(x => x.DropByWeight(actor.Object.Location, amount)).Returns(Mock.Of<IGameItem>());
 		authority.Setup(x => x.WouldBeACrime(actor.Object, CrimeTypes.Littering, null, item.Object, "")).Returns(unlawful);
 		Invoke(typeof(InventoryModule), "Drop", actor.Object, "drop 1kg commodity");
-		var allowed = amount > 0 && !unlawful;
+		if (unlawful || allowed)
+			authority.Verify(x => x.WouldBeACrime(actor.Object, CrimeTypes.Littering, null, item.Object, ""), Times.AtLeastOnce());
 		item.Verify(x => x.DropByWeight(It.IsAny<IRoom>(), It.IsAny<double>()), allowed ? Times.Once() : Times.Never());
 		Assert.AreEqual(allowed ? 1 : 0, body.Invocations.Count(x => x.Method.Name == "Drop"));
 	}

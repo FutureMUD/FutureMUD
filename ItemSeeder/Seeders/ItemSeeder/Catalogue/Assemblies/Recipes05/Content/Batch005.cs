@@ -1278,8 +1278,8 @@ public static partial class Recipes05Stock
 			new CatalogueTagRecipeTool(Tag: "Threshing Flail", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Threshing Flail tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueCommodityRecipeProduct(Grams: 1700.0, Material: "wheat", Tag: "Grain Cleaning Stock", Characteristics: []) { Compatibility = new("1 kilogram 700 grams of wheat commodity", ["tag Grain Cleaning Stock"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
-			new CatalogueCommodityRecipeProduct(Grams: 250.0, Material: "wheat", Tag: "Bran Commodity", Characteristics: []) { Compatibility = new("250 grams of wheat commodity", ["tag Bran Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueCommodityRecipeProduct(Grams: 1700.0, Material: "wheat", Tag: "Grain Cleaning Stock", Characteristics: []) { Compatibility = new("1 kilogram 700 grams of wheat commodity", ["tag Grain Cleaning Stock"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
+			new CatalogueCommodityRecipeProduct(Grams: 250.0, Material: "wheat", Tag: "Bran Commodity", Characteristics: []) { Compatibility = new("250 grams of wheat commodity", ["tag Bran Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
 		],
 		FailProducts = [
 		],
@@ -1323,7 +1323,7 @@ public static partial class Recipes05Stock
 			new CatalogueTagRecipeTool(Tag: "Winnowing Basket", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Winnowing Basket tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueCommodityRecipeProduct(Grams: 1500.0, Material: "wheat", Tag: "Cleaned Grain Commodity", Characteristics: []) { Compatibility = new("1 kilogram 500 grams of wheat commodity", ["tag Cleaned Grain Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueCommodityRecipeProduct(Grams: 1500.0, Material: "wheat", Tag: "Cleaned Grain Commodity", Characteristics: []) { Compatibility = new("1 kilogram 500 grams of wheat commodity", ["tag Cleaned Grain Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
 		],
 		FailProducts = [
 		],
@@ -1368,8 +1368,8 @@ public static partial class Recipes05Stock
 			new CatalogueTagRecipeTool(Tag: "Grain Sieve", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Grain Sieve tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueCommodityRecipeProduct(Grams: 1100.0, Material: "wheat", Tag: "Flour Commodity", Characteristics: []) { Compatibility = new("1 kilogram 100 grams of wheat commodity", ["tag Flour Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
-			new CatalogueCommodityRecipeProduct(Grams: 150.0, Material: "wheat", Tag: "Bran Commodity", Characteristics: []) { Compatibility = new("150 grams of wheat commodity", ["tag Bran Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueCommodityRecipeProduct(Grams: 1100.0, Material: "wheat", Tag: "Flour Commodity", Characteristics: []) { Compatibility = new("1 kilogram 100 grams of wheat commodity", ["tag Flour Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
+			new CatalogueCommodityRecipeProduct(Grams: 150.0, Material: "wheat", Tag: "Bran Commodity", Characteristics: []) { Compatibility = new("150 grams of wheat commodity", ["tag Bran Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
 		],
 		FailProducts = [
 		],
@@ -1413,7 +1413,7 @@ public static partial class Recipes05Stock
 			new CatalogueTagRecipeTool(Tag: "Hand Quern", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Hand Quern tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueCommodityRecipeProduct(Grams: 900.0, Material: "wheat", Tag: "Meal Commodity", Characteristics: []) { Compatibility = new("900 grams of wheat commodity", ["tag Meal Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueCommodityRecipeProduct(Grams: 900.0, Material: "wheat", Tag: "Meal Commodity", Characteristics: []) { Compatibility = new("900 grams of wheat commodity", ["tag Meal Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
 		],
 		FailProducts = [
 		],
@@ -1458,7 +1458,7 @@ public static partial class Recipes05Stock
 			new CatalogueTagRecipeTool(Tag: "Drying Rack", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Drying Rack tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueCommodityRecipeProduct(Grams: 1050.0, Material: "wheat", Tag: "Malted Grain Commodity", Characteristics: []) { Compatibility = new("1 kilogram 50 grams of wheat commodity", ["tag Malted Grain Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueCommodityRecipeProduct(Grams: 1050.0, Material: "wheat", Tag: "Malted Grain Commodity", Characteristics: []) { Compatibility = new("1 kilogram 50 grams of wheat commodity", ["tag Malted Grain Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
 		],
 		FailProducts = [
 		],
@@ -1504,7 +1504,7 @@ public static partial class Recipes05Stock
 			new CatalogueTagRecipeTool(Tag: "Kneading Trough", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Kneading Trough tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueCommodityRecipeProduct(Grams: 1300.0, Material: "wheat", Tag: "Dough Commodity", Characteristics: []) { Compatibility = new("1 kilogram 300 grams of wheat commodity", ["tag Dough Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueCommodityRecipeProduct(Grams: 1300.0, Material: "wheat", Tag: "Dough Commodity", Characteristics: []) { Compatibility = new("1 kilogram 300 grams of wheat commodity", ["tag Dough Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
 		],
 		FailProducts = [
 		],
@@ -1685,7 +1685,7 @@ public static partial class Recipes05Stock
 			new CatalogueTagRecipeTool(Tag: "Lauter Tun", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Lauter Tun tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
-			new CatalogueCommodityRecipeProduct(Grams: 3500.0, Material: "wheat", Tag: "Wort Commodity", Characteristics: []) { Compatibility = new("3 kilograms 500 grams of wheat commodity", ["tag Wort Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = null },
+			new CatalogueCommodityRecipeProduct(Grams: 3500.0, Material: "wheat", Tag: "Wort Commodity", Characteristics: []) { Compatibility = new("3 kilograms 500 grams of wheat commodity", ["tag Wort Commodity"]), IsFailProduct = false, MaterialDefiningInputIndex = 0 },
 		],
 		FailProducts = [
 		],
@@ -2079,7 +2079,7 @@ public static partial class Recipes05Stock
 			new(45, "$0 finish|finishes the preparation and set|sets aside $p1.", "$0 spoil|spoils the final preparation and have|has nothing useful to show for it.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 700.0, Material: "wheat", PileTag: "Dough Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("700 grams of wheat", ["piletag Dough Commodity"]), QualityWeight = 1 },
+			new CatalogueCommodityTagRecipeInput(Grams: 700.0, MaterialTag: "Grain Crop", PileTag: "Dough Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("700 grams of a material tagged as Grain Crop", ["piletag Dough Commodity"]), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Bake Oven", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Bake Oven tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2124,7 +2124,7 @@ public static partial class Recipes05Stock
 			new(45, "$0 finish|finishes the preparation and set|sets aside $p1.", "$0 spoil|spoils the final preparation and have|has nothing useful to show for it.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 320.0, Material: "wheat", PileTag: "Dough Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("320 grams of wheat", ["piletag Dough Commodity"]), QualityWeight = 1 },
+			new CatalogueCommodityTagRecipeInput(Grams: 320.0, MaterialTag: "Grain Crop", PileTag: "Dough Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("320 grams of a material tagged as Grain Crop", ["piletag Dough Commodity"]), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Bake Oven", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Bake Oven tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2169,7 +2169,7 @@ public static partial class Recipes05Stock
 			new(45, "$0 finish|finishes the preparation and set|sets aside $p1.", "$0 spoil|spoils the final preparation and have|has nothing useful to show for it.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 450.0, Material: "wheat", PileTag: "Dough Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("450 grams of wheat", ["piletag Dough Commodity"]), QualityWeight = 1 },
+			new CatalogueCommodityTagRecipeInput(Grams: 450.0, MaterialTag: "Grain Crop", PileTag: "Dough Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("450 grams of a material tagged as Grain Crop", ["piletag Dough Commodity"]), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Bake Oven", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Bake Oven tag", []), QualityWeight = 1, UseToolDuration = true },
@@ -2214,7 +2214,7 @@ public static partial class Recipes05Stock
 			new(45, "$0 finish|finishes the preparation and set|sets aside $p1.", "$0 spoil|spoils the final preparation and have|has nothing useful to show for it.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 400.0, Material: "wheat", PileTag: "Meal Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("400 grams of wheat", ["piletag Meal Commodity"]), QualityWeight = 1 },
+			new CatalogueCommodityTagRecipeInput(Grams: 400.0, MaterialTag: "Grain Crop", PileTag: "Meal Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("400 grams of a material tagged as Grain Crop", ["piletag Meal Commodity"]), QualityWeight = 1 },
 			new CatalogueLiquidRecipeInput(Liquid: "Water", Litres: 2.0) { Compatibility = new("2 litres of Water", []), QualityWeight = 1 },
 		],
 		Tools = [
@@ -2260,7 +2260,7 @@ public static partial class Recipes05Stock
 			new(45, "$0 finish|finishes the preparation and set|sets aside $p1.", "$0 spoil|spoils the final preparation and have|has nothing useful to show for it.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 250.0, Material: "wheat", PileTag: "Meal Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("250 grams of wheat", ["piletag Meal Commodity"]), QualityWeight = 1 },
+			new CatalogueCommodityTagRecipeInput(Grams: 250.0, MaterialTag: "Grain Crop", PileTag: "Meal Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("250 grams of a material tagged as Grain Crop", ["piletag Meal Commodity"]), QualityWeight = 1 },
 			new CatalogueCommodityRecipeInput(Grams: 400.0, Material: "meat", PileTag: "Raw Meat Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("400 grams of meat", ["piletag Raw Meat Commodity"]), QualityWeight = 1 },
 			new CatalogueLiquidRecipeInput(Liquid: "Water", Litres: 2.0) { Compatibility = new("2 litres of Water", []), QualityWeight = 1 },
 		],
@@ -2571,7 +2571,7 @@ public static partial class Recipes05Stock
 			new(45, "$0 finish|finishes the preparation and set|sets aside $p1.", "$0 spoil|spoils the final preparation and have|has nothing useful to show for it.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
-			new CatalogueCommodityRecipeInput(Grams: 3500.0, Material: "wheat", PileTag: "Wort Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("3 kilograms 500 grams of wheat", ["piletag Wort Commodity"]), QualityWeight = 1 },
+			new CatalogueCommodityTagRecipeInput(Grams: 3500.0, MaterialTag: "Grain Crop", PileTag: "Wort Commodity", CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("3 kilograms 500 grams of a material tagged as Grain Crop", ["piletag Wort Commodity"]), QualityWeight = 1 },
 		],
 		Tools = [
 			new CatalogueTagRecipeTool(Tag: "Fermenting Gyle Tun", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Fermenting Gyle Tun tag", []), QualityWeight = 1, UseToolDuration = true },

@@ -14,6 +14,17 @@ namespace MudSharp.Commands.Modules;
 
 internal partial class InventoryModule : Module<ICharacter>
 {
+    private static bool CanTransferWeight(ICharacter actor, IGameItem item, double weight)
+    {
+        if (item.GetItemType<ICommodity>() is { } pile
+                ? GameItem.CanTransferWeight(pile.Weight, weight)
+                : double.IsFinite(weight) && weight > 0)
+            return true;
+
+        actor.OutputHandler.Send("Choose a positive weight large enough to measure.");
+        return false;
+    }
+
     protected static Regex PutCommandRegex =
         new(
             @"^(?:(?<quantity>\d{0,})\s+){0,1}(?<item>[\w]{0,}[a-zA-Z.-]{1,})(?:\s+(?<owner>[\w]{0,}[a-zA-Z.-]{1,}))?(?:\s+(?<container>[\w]{0,}[a-zA-Z.-@]{1,}))\s*?(?<emote>\(.*\)){0,1}$");
@@ -720,7 +731,8 @@ The syntax is:
                 return;
             }
 
-            if (!(targetItem.GetItemType<ICommodity>() is ICommodity ic))
+            if (!CanTransferWeight(actor, targetItem, amount)) return;
+            if (targetItem.GetItemType<ICommodity>() is null)
             {
                 int quantity = (int)(targetItem.Weight > 0.0 && targetItem.Quantity > 0
                     ? Math.Min(targetItem.Quantity, Math.Ceiling(amount / (targetItem.Weight / targetItem.Quantity)))
@@ -1039,7 +1051,8 @@ On worlds enabling hostile guard challenges, #3get sword !!#0 or #3get gem chest
                     return;
                 }
 
-                if (!(targetItem.GetItemType<ICommodity>() is ICommodity ic))
+                if (!CanTransferWeight(actor, targetItem, amount)) return;
+                if (targetItem.GetItemType<ICommodity>() is null)
                 {
                     quantity = (int)(targetItem.Weight > 0.0 && targetItem.Quantity > 0
                         ? Math.Min(targetItem.Quantity,
@@ -1096,7 +1109,8 @@ On worlds enabling hostile guard challenges, #3get sword !!#0 or #3get gem chest
                     return;
                 }
 
-                if (!(targetItem.GetItemType<ICommodity>() is ICommodity ic))
+                if (!CanTransferWeight(actor, targetItem, amount)) return;
+                if (targetItem.GetItemType<ICommodity>() is null)
                 {
                     quantity = (int)(targetItem.Weight > 0.0 && targetItem.Quantity > 0
                         ? Math.Min(targetItem.Quantity,
@@ -1249,7 +1263,8 @@ On worlds enabling hostile guard challenges, #3get sword !!#0 or #3get gem chest
                 return;
             }
 
-            if (!(targetItem.GetItemType<ICommodity>() is ICommodity ic))
+            if (!CanTransferWeight(actor, targetItem, amount)) return;
+            if (targetItem.GetItemType<ICommodity>() is null)
             {
                 int quantity = (int)(targetItem.Weight > 0.0 && targetItem.Quantity > 0
                     ? Math.Min(targetItem.Quantity, Math.Ceiling(amount / (targetItem.Weight / targetItem.Quantity)))
@@ -1423,7 +1438,8 @@ On worlds enabling hostile guard challenges, #3get sword !!#0 or #3get gem chest
                 return;
             }
 
-            if (!(targetItem.GetItemType<ICommodity>() is ICommodity ic))
+            if (!CanTransferWeight(actor, targetItem, amount)) return;
+            if (targetItem.GetItemType<ICommodity>() is null)
             {
                 int quantity = (int)(targetItem.Weight > 0.0 && targetItem.Quantity > 0
                     ? Math.Min(targetItem.Quantity, Math.Ceiling(amount / (targetItem.Weight / targetItem.Quantity)))

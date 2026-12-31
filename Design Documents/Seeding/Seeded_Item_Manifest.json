@@ -1,7 +1,7 @@
 {
   "manifestVersion": "2",
-  "sourceFingerprint": "19fa43aa3ea5190a9f325808ad6f79fe973b816f2b3a38de394acf78d06ec96b",
-  "generatedAtUtc": "2026-12-29T11:48:00.6872647Z",
+  "sourceFingerprint": "df55dbcbe203e15d38675813d77c5dcf1b2fdeab5864f289aed78bba2090f4d9",
+  "generatedAtUtc": "2026-12-31T11:30:55.3774306Z",
   "entries": [
     {
       "entityType": "commodity-spoilage",
@@ -16430,7 +16430,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "abd7124948557976cc9ecf528bf166a5fe5a3dedae49c4df2f17f138102f7820"
+      "fingerprint": "d11afd372ae28351289ad43b20eb61b8688066fc545a54156474600be5b3a7a4"
     },
     {
       "entityType": "liquid",
@@ -16441,7 +16441,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "28f946a79cb3f3a3cd9b680dcc13cd7c09d37db567081c519997fa3176e72a54"
+      "fingerprint": "5f31d9026deb75b27a44694ee85916be7571d4280f1e17af6d55f354d6a202c2"
     },
     {
       "entityType": "liquid",
@@ -16452,7 +16452,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "35a02be5c87524d3581b9916d5d322715278732d2e01ad227869076fc1031c96"
+      "fingerprint": "7da5ae1b053e457e09a1089ff4de37b199b7bf4ebf9c13b42b0c204ba1583dbf"
     },
     {
       "entityType": "liquid",
@@ -16463,7 +16463,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "96f214c5c34f98cdf76623b15cee4a866989fb9fc20c39ce5695e483bcf401c2"
+      "fingerprint": "3b1f9e33c42cfa2ff5e16f2a2961a70a71c2f6efd0f281bd332f2e98115d4cce"
     },
     {
       "entityType": "liquid",
@@ -16474,7 +16474,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ab869afe84707a6f516aa283035f3c8b5ab15ab9949e17d334d1dc9852a5e96a"
+      "fingerprint": "4bce2d4ece146421d3df3cc574624fd62927e0557b3e636c4104ba09a12216c4"
     },
     {
       "entityType": "liquid",
@@ -16485,7 +16485,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1758d24cd85fbb495d4f88cd66e57f0f133c5bb58e9057ef0a9e2b67cc9b4e06"
+      "fingerprint": "0c83bcce21ba3a49437096f4fe5957fba7f6776f70092a07df65da40deb1610c"
     },
     {
       "entityType": "liquid",
@@ -16496,7 +16496,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b430b0dc88290763c1efceaba5bdb61c15f7eadcb475e8fb321b2feed675a5fd"
+      "fingerprint": "3f0bb75ba5e7e3a75e1df20a84e21b1f0ba84f075d0cb32fc4d768729b644b03"
     },
     {
       "entityType": "liquid",
@@ -16507,7 +16507,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8c839e86746c8d4cd9f06cddf83721ab19611cc637d04f26ffc9fa534539a2b0"
+      "fingerprint": "fb450f4971804892e3344f4a0f3f3dd761f308d705776dce691258fd75af8ad0"
     },
     {
       "entityType": "material",
@@ -133788,7 +133788,7 @@
         "item:medieval_tableware_table_beer_cask"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "308bb460af7575e143c6a4946931dad5345041854e88b3333011d40c51bdbcfb"
+      "fingerprint": "27efeccd66e165b11e20bc98aaf44738d19e72f6e641545928cfe60844475ef8"
     },
     {
       "entityType": "craft",
@@ -133818,7 +133818,7 @@
         "item:medieval_food_flatbread"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a36b6a350b92512338a3b3b827ef31abd91a71804ea190afad7b17c8059fa524"
+      "fingerprint": "3980f5e7de80799cd60758d803cc2c310232b621a64b7d6721c08fd19e93fc23"
     },
     {
       "entityType": "craft",
@@ -133833,7 +133833,7 @@
         "item:medieval_food_coarse_bread_loaf"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "03945219498ef18e14bbf757e908f8632f990861c8b1e06638b638e7650bd369"
+      "fingerprint": "74e7bc8e27eb033aad5aa8e00e430578d106f1fdc150a6d65f12332a6b6c265d"
     },
     {
       "entityType": "craft",
@@ -133848,7 +133848,7 @@
         "item:medieval_food_hard_bread"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6997937fee0fd62a4e78eb5fd615dce98c627ddce641d888c287c6a3e8475bfe"
+      "fingerprint": "74aab02cac87e85291796d3948a4f3092c47fcc2f636b41d09bcc2f2b8913e62"
     },
     {
       "entityType": "craft",
@@ -133863,7 +133863,7 @@
         "item:medieval_food_meat_pottage"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "573c4998f76fba2898049de28b7cfcaaf44705738e0715121e5fc80aad1cd84f"
+      "fingerprint": "2366f3edc41b1f0c79cd04d6d5b77d941bbbf74fc43676e769c243b3a198151d"
     },
     {
       "entityType": "craft",
@@ -133878,7 +133878,7 @@
         "item:medieval_food_grain_pottage"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e5583b684ecb9b16b555daf0028ea93fc74ddb7ad906bdf335a7b86a8f7786ee"
+      "fingerprint": "9f91af7b2f2a9fe357b13b240cc2e75db97a4ee04ab07e03e16ea97fae2cc396"
     },
     {
       "entityType": "craft",
@@ -134046,7 +134046,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "cad9351d42f797304054a90406016f1c50a4c6458d0bb055393d70a7745bb781"
+      "fingerprint": "3381f34c9d3b251f0cba26492aa1c20f109f3ab96abad61bdfbedf56f9d9c3f8"
     },
     {
       "entityType": "craft",
@@ -134059,7 +134059,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "82db9ded3235cc526276181586883d6b99bb7171e9989ed696200bddb3abef48"
+      "fingerprint": "b5ee0918a576d32b68609214d881ef8674b57a8c245eba7702df4bb7ba63442e"
     },
     {
       "entityType": "craft",
@@ -134072,7 +134072,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "443aadfe152de9229b25fe11a14284c723d190e4779e161acc2ad57685c43224"
+      "fingerprint": "86fa9bede2cc702f00da8e057c039ba55560e5534d26e3431fe87ace0d40d3be"
     },
     {
       "entityType": "craft",
@@ -134085,7 +134085,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a460125fc8b56708bf81dfee73cc41bd7ab926c9acf8d859543c67a0e0874aab"
+      "fingerprint": "ee5370c54636a48b6e191c3721bfdec53e9651e47f3a4ef5f4cee924922f8fb0"
     },
     {
       "entityType": "craft",
@@ -134098,7 +134098,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d241b858c4b5726a91e5b86a7407b922aa2efb143066b8901971e2a101f8dbaa"
+      "fingerprint": "a9f659b1837f29c08cd8bb63a32f001b464a05890a733b84b088cd8e2be71e51"
     },
     {
       "entityType": "craft",
@@ -134191,7 +134191,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d91975a5e2d2b8c164284200cdfdf2ec2e86806a1443dd91dae07eebe20535e1"
+      "fingerprint": "3460d227b0b652638566e04436134a6ef6adf9685a2cd93d5d416911c87b7959"
     },
     {
       "entityType": "craft",
@@ -134204,7 +134204,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a73e0090f7c1ef4ef03d29296cc23e5d4146f2e556d771eea17e67f8d49da134"
+      "fingerprint": "98a5b1b09bc1c1420bdc2f140ac5b9263d405cba45026e497a4526b4710e6717"
     },
     {
       "entityType": "craft",
@@ -294016,7 +294016,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6387ec4044c31f686ce392ef25c9caca7b4cb0836319cef329a5af77aca04d85"
+      "fingerprint": "284c12d9ab4370379567df6ea371dddfebd88cc8b11e99a44ac3d3dc91a34529"
     },
     {
       "entityType": "liquid",
@@ -294027,7 +294027,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "124b3b5859ca041c381c4d4c18db3614c92ce1fe2bf5b75c507d3d848da17de3"
+      "fingerprint": "368c2504765510f4e863e66571b07c613c4d222a80421297dc1935bf81dc8352"
     },
     {
       "entityType": "liquid",
@@ -294038,7 +294038,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "53aad98ded6e213bf68740d83bcfc1a9750fab973a66b14f6b794a7af9fd60ab"
+      "fingerprint": "5fb5763d3e5ad175c95b196cb7513a721b301ef01bff536a4f4524326bc8b3c9"
     },
     {
       "entityType": "liquid",
@@ -294049,7 +294049,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3869718f0a7af04e0d23220340954c7ec0917ccec61217fc8ac858a05dd1630d"
+      "fingerprint": "4f9328af75d5d54277e4b61fbe3caea606844fc4bd4b0a0620715a7626a13fab"
     },
     {
       "entityType": "liquid",
@@ -294060,7 +294060,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4159aa0a16a1700be3dac1821a340636ab9fd78eb1b223c5ab421ffe7f140d81"
+      "fingerprint": "429bfd4f786c8476437cdc42c41f30eea64aa33ec73bce8ee73c954ce87a86d6"
     },
     {
       "entityType": "liquid",
@@ -294071,7 +294071,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f20ff30f018f90bbc1e15d2567e6cb8127745d588965fd66b17f104ba059d866"
+      "fingerprint": "f2bca8f269cc3909e27f5518e9ddce8e2981b7d57b1a18cbaddf602fcdaaf98e"
     },
     {
       "entityType": "liquid",
@@ -294082,7 +294082,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a010379913486c8192d9badcc425cba8201188d4043bda2e70a7047cd98e181f"
+      "fingerprint": "13e48222f906f95db914cc89ddae719dd5b308d8a56276bb51a6bfd392d88cbc"
     },
     {
       "entityType": "liquid",
@@ -294093,7 +294093,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3dbe9af47cadb5c9b00ceb7c69cecbe4be4bc34e0df34449c0a8d46f5b83d7e8"
+      "fingerprint": "7ee132eafbe8947323750b4d6de1a9aae3fdf51d131948d80f78d6ebc1f08ad5"
     },
     {
       "entityType": "liquid",
@@ -294104,7 +294104,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c16ed3f6173aa43c3dc43f1c191ac55c88d0e5260c9820e6666ebdb06b03d2fd"
+      "fingerprint": "b45dbc0702f2632622949b47945619455b48af345a874e56ed5cd5b2663b5877"
     },
     {
       "entityType": "liquid",
@@ -294115,7 +294115,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b7e957eac2deac54cf000f154ec4d8db1020c9e914fd714233e3279ed33fca8d"
+      "fingerprint": "8c98f94af20807955afc047894293f0a04502aad565d2639a30ec1778dd64162"
     },
     {
       "entityType": "liquid",
@@ -294126,7 +294126,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "de3b851ee47a7a6ee7c187363858bf94d9918f5a66aea0e43ce3a17b848694f6"
+      "fingerprint": "625e68ed7d9da3c2f52255e1976a3bb74d3b97e8ae34a43576c0f73646d853c9"
     },
     {
       "entityType": "liquid",
@@ -294137,7 +294137,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "15a92b8537dc4fc5fe66c9d2860abd943b83d20ad7de2afc8f2dfd6fdaf3be07"
+      "fingerprint": "fc55f55d5c1d518e9e4cb2ed0277e7a3a13aefa615b98a17f883924e40de110f"
     },
     {
       "entityType": "liquid",
@@ -294148,7 +294148,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "50ce48f38117acc44690b3c9cb2d7f5a280ec7de0b736c95b16cf8b1adccdb9d"
+      "fingerprint": "3de311da77c2c00d5828e5ade39e97fe8222c0585567cb4634f87b722067ec88"
     },
     {
       "entityType": "liquid",
@@ -294159,7 +294159,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6fa0b09eea5c332ab30b253bcddd0822ef97c1e4bdba9f83082be8ceec318bd7"
+      "fingerprint": "08c43a42e871a5c7454ebeb6567650b57ed506be34910a1f881dfb6f0839cf3f"
     },
     {
       "entityType": "liquid",
@@ -294170,7 +294170,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "abae4c60110c2cd9c41572a38462111f4987cb74b5acad3d5e6b69ebea20223d"
+      "fingerprint": "7f8400a82a9ec06e802d7b4120b24216e896b895298d3e69b74f1ef8ee225531"
     },
     {
       "entityType": "liquid",
@@ -294181,7 +294181,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e927c7503356459d5a70899241ddad4c5a5a507ca38cadb277e5efb593068835"
+      "fingerprint": "d245a8134226d5784d7268772b5f672869783a57605504a0fd5130fdc19fd2f8"
     },
     {
       "entityType": "liquid",
@@ -294192,7 +294192,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "45319616d2debdf4d57e86f27bca267344c052ede38d2ed7d4bb4c75f01a466b"
+      "fingerprint": "cc1a10a465f9591f00542d673e45b46779b1c0ef848bdee26fa13e358545a341"
     },
     {
       "entityType": "liquid",
@@ -294203,7 +294203,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ddfc87afbc2b57e480ce472b9bf6e0120f6413026bcdd521939e08ba1e11632a"
+      "fingerprint": "a8f3f05c7f360ed0861769f3aa680d50a5f0a19b8013a590871c2bad163edbd5"
     },
     {
       "entityType": "liquid",
@@ -294214,7 +294214,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5836c7f99cfa7fd1618d027f18cf9261fbd9d3f440307a79d19a043d59818062"
+      "fingerprint": "8ba3cdd478ebacde5ed4cdc72097b0c8e02c5776fcf7f6986e59f15297fae87f"
     },
     {
       "entityType": "liquid",
@@ -294225,7 +294225,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "595922fbcdc367b2cd78d6167cdfedc2dc016d6acefb97d275e0f0578751367a"
+      "fingerprint": "caa1618c793c6105a1f3b1087ad8c9e13a4d83715602bcee69eadad9bf470332"
     },
     {
       "entityType": "liquid",
@@ -294236,7 +294236,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "79d24e4c46c4fce0f657092f3f0895e5713257294e3d36b360775c6d7eb58194"
+      "fingerprint": "2f6e574bd5b3de21f38da51a50e030a6ad31a3ec661ccbcfb359bd1d21acd8c6"
     },
     {
       "entityType": "liquid",
@@ -294247,7 +294247,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5d733e9492a21fe00e3c9d958ee9a93a69d3a43e204239163b78cde85ea90521"
+      "fingerprint": "8d709d6688e240e902bc55f349cf09ed3cdc3c9810594c65bbf59e0af72898bf"
     },
     {
       "entityType": "liquid",
@@ -294258,7 +294258,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "03f058ccfe2c52b42e2f18888e837e9a7f19d6939bb83341536b2cfab26dccec"
+      "fingerprint": "451cd83048e0344a9349236aa2367e1c136856bfa00f454d7af496f87ebd6d8a"
     },
     {
       "entityType": "liquid",
@@ -294269,7 +294269,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5fd76377b9785d46ad7fd0bb962d14df84b966ecfabcee8d85ab83522bd9e700"
+      "fingerprint": "b39d779d41d89c562ee717706f6a0d3c0f10d7e559f2c72a8fbf777fc87f89f4"
     },
     {
       "entityType": "liquid",
@@ -294280,7 +294280,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b68b0a5731edb4c120022e4c9eeb8461b6ccd5b7b47d4aaca973259b88e0f32d"
+      "fingerprint": "c3d3f8a46f6b41c1d752951290df6e2be31a178ee441797498c11c54ad19abe9"
     },
     {
       "entityType": "prog",
@@ -344683,7 +344683,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4d2e416ac9eac35e63811880d5e1d82c2af91e9f30d7b609917cff677909876b"
+      "fingerprint": "ef7f06ac2ad1a0bfcb283959ef6e99f63e38ce64a196464530ea0d93482f1ada"
     },
     {
       "entityType": "liquid",
@@ -344694,7 +344694,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f2a91090bc020fd9739d364c6aea52fe3153d0f39ac0a12320472118b8d22be0"
+      "fingerprint": "83a13f3f6bd13c64806c93236bbaebd36808d94929ac941ec7c68fdf431c6440"
     },
     {
       "entityType": "liquid",
@@ -344705,7 +344705,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "53a04749a2cf92c06dbfadda10683b34a1175bc7a368611df29b4cfea68750b7"
+      "fingerprint": "75334827f8bc76eb60836eb6620afa963ba16c18b4737b8191ed88c93a7eb840"
     },
     {
       "entityType": "liquid",
@@ -344716,7 +344716,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "db58d07a5a2098aab2a00346a3b8cd9e76826e99997eeac4fe4755bcb790cda6"
+      "fingerprint": "a0956d76d1146589d1535a28b6e0fbaa29f35eef803a9efbe6bac5511eb17f2e"
     },
     {
       "entityType": "liquid",
@@ -344727,7 +344727,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c44887b3a2dc75e6c53e7b262179b6b04cd04e99bcec92b1923335bfb5be8529"
+      "fingerprint": "4e03a51633a47ff97a21a8e3afee8cfeb655545da4691c90d8a1fee11db3c184"
     },
     {
       "entityType": "liquid",
@@ -344738,7 +344738,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2bf701ec53850cb7ad955c70d2f844b807c27b6df8385649c3be53a5651f194f"
+      "fingerprint": "2253786eeb35da381b414464fb6fa625166d1e306e6ffc61b89b2c0f3731ff70"
     },
     {
       "entityType": "liquid",
@@ -344749,7 +344749,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c11a3f278a98eb295ff73d1caf940a7f9e5691b95137479863a9c31b8cae02e7"
+      "fingerprint": "92388e8b0215edd7a755ccadabc27dc798a518b858e281001ea2ab7ec1643d2b"
     },
     {
       "entityType": "liquid",
@@ -344760,7 +344760,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dd143b517032d873d5e6b09b37ab89840e893be41f212a7c1173f1f1d1de88e4"
+      "fingerprint": "e42b5267b129dcbc74281291d086cac7ed2d5e17c87dbf36b328451c46cb188f"
     },
     {
       "entityType": "liquid",
@@ -344771,7 +344771,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f780764b061f1fb78dde93a7307cc30d6500570ee16d06a6040d3cd49c10d130"
+      "fingerprint": "4c1925ae3d8f88363b6f4000de957190e6c01582c067c62469007972d0107f70"
     },
     {
       "entityType": "liquid",
@@ -344782,7 +344782,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c47949e0196b3778fd2d032543c11d2b3d98ac355e63c818e23a41777baf85a5"
+      "fingerprint": "9949078e783c3cfd9b6ed51e593e0a2c16829d6a9465dc7370b48969ba8b4cac"
     },
     {
       "entityType": "liquid",
@@ -344793,7 +344793,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "430891847773c5a6d827aa78dd9877220d1a75c1146f10e148bf8812886ae01f"
+      "fingerprint": "1dceb80a62cf692305fd49b094077a4bd7fe610811cdd9083937fb2bd3e25286"
     },
     {
       "entityType": "liquid",
@@ -344804,7 +344804,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ff9bb2eae0a2308939a3bbd2f2e57ba706faff2d480a6771ff1b09631702b9d9"
+      "fingerprint": "f9eb6c50e0819b811c4e279093cd1d6ec1547cbe1989bdeed6da9008083fe4cf"
     },
     {
       "entityType": "liquid",
@@ -344815,7 +344815,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d75a48a5a258b3134c461791f97d91143d8db42624076b719c8e80ceafb25878"
+      "fingerprint": "c9b9126e18bdcf575d9836c5dd6742d0b370f4224fde43bb1f2820e61cea5918"
     },
     {
       "entityType": "liquid",
@@ -344826,7 +344826,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "aff94c8983c4e17db387500c617fbf4186e694c5e2bea163c34865b3ed16343d"
+      "fingerprint": "38ac5b42f408958d6c59d4322b8fdfeddf7d8955e09bff9ac6f5a54c687c24e2"
     },
     {
       "entityType": "liquid",
@@ -344837,7 +344837,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9c414cad6d1ccd93e80b44317d185ae6e8bc45edb6aa11a72e09d4204b0f512b"
+      "fingerprint": "c1fb4ba0d01cad27a11a398737186b235c5b5649ae082c25dc64b6fa1e9e13ab"
     },
     {
       "entityType": "liquid",
@@ -344848,7 +344848,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7e952381d0026c2fb8d243bf257fb2c55549c15518c70015118ac66a3e22b177"
+      "fingerprint": "17f8f3ad68d08a2a917df6bb0d6491e20c7d2d06b69e01c2cf3de061fb7df492"
     },
     {
       "entityType": "liquid",
@@ -344859,7 +344859,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6ff8621349121aba35b7ca00dd1762f8036794878b1f86245aeacc7b84252a07"
+      "fingerprint": "5e04c7fbe54c90da40d081013481e5a567a49bd0896b97c5e41ef5fc1feba335"
     },
     {
       "entityType": "liquid",
@@ -344870,7 +344870,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e1b895a5e08a98c63d26c30808d328b15c1d64481a723159e588f7bfee569735"
+      "fingerprint": "5b0abf6129096929b975d8292f670fe53faafe6e892e8844829a6a8fbe29a8c8"
     },
     {
       "entityType": "liquid",
@@ -344881,7 +344881,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "528451d0a641d582370c600a4f7d3d2cc086514572abbd83095fb350f5245790"
+      "fingerprint": "99ed84da3cbc9990a923dc4f2822abdcf97342a7da5cc48c5dbd362c8a6a0ce8"
     },
     {
       "entityType": "liquid",
@@ -344892,7 +344892,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "027d15ff5c1e04028616c6afe81d2023144eeaa28e4b6c4df24d32146e3f4371"
+      "fingerprint": "ba9532eafd5b4f3d5c9a0a2cc26746f0592f9ff8c62a3797fc4803dcc417a9b1"
     },
     {
       "entityType": "liquid",
@@ -344903,7 +344903,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f2e983c355a205d425a4c20bdc950f758b999863be61c875228bea2931f10c53"
+      "fingerprint": "164fa76081c8be51d977c6812553671feda4b0248c734ae561eb135a52b0bb55"
     },
     {
       "entityType": "liquid",
@@ -344914,7 +344914,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9edf37ed91f7c650bdf8c289848f97df447be3ca057147885706c9f57232a98a"
+      "fingerprint": "c78bb94dc0fe85fbb900604363572723a048aaee6b9b1f0bd613defa8f48cd2b"
     },
     {
       "entityType": "liquid",
@@ -344925,7 +344925,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c834ae2d7781dae9f0cb651cc8139f370f42ff9792b54de3db19df96251812d6"
+      "fingerprint": "005797a8acc5186a80740bb50a978a24ea2ee316870857862309e871573d4f50"
     },
     {
       "entityType": "liquid",
@@ -344936,7 +344936,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3f64a92387be233f6e81f51641747100fa6dfb0ac9f09286d2d6c739f3e16b27"
+      "fingerprint": "5e5aee13c687c4a8c760f06be60cbf6a52d34979767da6dcfbc44c6203df4973"
     },
     {
       "entityType": "liquid",
@@ -344947,7 +344947,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f5ef9d0d718b3c71a4422e3c91d0f87991e9bc17927cb876654d6efc4e84b1a9"
+      "fingerprint": "0fe35813a94007c79bdbb9dbb0f348de8ebe2007802739f641124425e08dca3e"
     },
     {
       "entityType": "tag",
@@ -430498,7 +430498,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "86057210ef6abc9cbf9c27e6bfeb8563afa4408b9760d27e8e9ec375b3e38a91"
+      "fingerprint": "1bba2434879367b6ae1fc6951aa0b38b12898463e1e4517a892a80bf5c9dc516"
     },
     {
       "entityType": "liquid",
@@ -430509,7 +430509,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1b8522bbdafdd30c0f3629c38d13bc51a2d9519fc271badf3219d86b5e14579e"
+      "fingerprint": "b978682fcd177ba4ab07cf9c87a9c8fed469332927822497637f6f51b324ad77"
     },
     {
       "entityType": "liquid",
@@ -430520,7 +430520,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6f37208acc7c8d61f3497724596d8a63bea6eba3f64169ce7b0c3d19f13d0cd4"
+      "fingerprint": "1f1d6074ee84f7a11b8f7407b7485558eb0ea3e8907f67ad55f718b917ee22e6"
     },
     {
       "entityType": "liquid",
@@ -430531,7 +430531,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f36b4ed11bd6cffba88ed414330685228e59515617538c21325fbab3efd78af4"
+      "fingerprint": "884c6a37842f8e24a1f3f9cd17628712690d8c1d76db82b96c7b30442d90a8a1"
     },
     {
       "entityType": "liquid",
@@ -430542,7 +430542,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "be13a48e1a5cf4d4a3c15c3e82b262f7e7963b1e78b997fa9f9ce33cc7f4cc37"
+      "fingerprint": "f16060dd51d06dcd9b8434fe5a4bb4357009ad2eac19cd505b34f9cf660fb5d5"
     },
     {
       "entityType": "liquid",
@@ -430553,7 +430553,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7fb57e33d06891988bf20ca7568dc5433aa61899e2b959310d766befec66d1a9"
+      "fingerprint": "eadf818b2aaa62caeea2656d5def68f3de8e05ac9e9224549c7b499efcef1784"
     },
     {
       "entityType": "liquid",
@@ -430564,7 +430564,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "52ba38afe77efd267f78180dd3d0074645950559c817ac952b9608bd07239a4d"
+      "fingerprint": "85b2d52b6135f01a5d6659d460e3fa814360f30b2c578c9471150c80e89c0a89"
     },
     {
       "entityType": "liquid",
@@ -430575,7 +430575,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d7f7b637e9d9ccf6b750aaf2a296ed1a1166448cd2663c0f0f52be6695ec4e70"
+      "fingerprint": "16d3a92ef6e5770e1fc189a90d73e928d5f9abb5db92000be35a16b33174624c"
     },
     {
       "entityType": "liquid",
@@ -430586,7 +430586,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3f0e041cf097dd1138c62cfdde71e1bbd83857d3c412731ba119b69fd1882888"
+      "fingerprint": "142a5674671590bac55a05572e84cc6e9b48117d95d05c01826ba4f5f5442d53"
     },
     {
       "entityType": "liquid",
@@ -430597,7 +430597,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b2cd3041b1b4f4e0f6afd24df22b2794cb92106ba48d9f925f2f3432f3325019"
+      "fingerprint": "4dc8f21be515c5454030c6899737efa56958811f1b16a6a5ce3f6d45344fbc50"
     },
     {
       "entityType": "liquid",
@@ -430608,7 +430608,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "fb62e2ace9a5092d5d124309b8493628f5d61f9c29b0001254ad1d73d7e94039"
+      "fingerprint": "bbd982e6a3bf1370ed488726d0ebe75bf55cc9706dfd4210dca3d02db975b367"
     },
     {
       "entityType": "liquid",
@@ -430619,7 +430619,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "50f1bd7965c848331caf7fdf789a0ca02588f8bf3193ac16ef1236944eba24a0"
+      "fingerprint": "ee828e8501a709fe4404f35d74fcf396ade2813d6bb82c89fe0b8ad19ddf9196"
     },
     {
       "entityType": "liquid",
@@ -430630,7 +430630,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "66a76da8c657c871bb974535bd4e0ae982a0084f5fee3b5b68800c66eee05f98"
+      "fingerprint": "5f700e24d786252b259fd944ae7d4f0b0366fb49fe86c41b1c22c62ec1dca9ca"
     },
     {
       "entityType": "liquid",
@@ -430641,7 +430641,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "01876ea8fba826ae967ae376e69a30e585e302227522e815fa39178837d94b32"
+      "fingerprint": "94d779191a62a66daf6ea369b06f3f54e74808df11299d673dda1d2d8f19d15d"
     },
     {
       "entityType": "liquid",
@@ -430652,7 +430652,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0a33bd2900ab35bb93feb021813198b12d2c9d4cbce5f4fb08f34f73e9bb8941"
+      "fingerprint": "6bc2860eaa0511027a5543690fa4f8b0e887c91ee97f24b901de308e727df17c"
     },
     {
       "entityType": "liquid",
@@ -430663,7 +430663,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "be60ff9409374fb0cd3f27a31f58ec8eeb55086f0aa5b14416523cee05692682"
+      "fingerprint": "7a3f14b80b09b0447158c32f1ab75d9c331371181ac5618cd6110fe87868783e"
     },
     {
       "entityType": "liquid",
@@ -430674,7 +430674,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b1939aed407a92050b2c512e5c85ebfed033fa7babb28795a702dc026ce743f3"
+      "fingerprint": "ee221f00863d0dd39354d2cc60016f738cf45673e6e3f0b8965b70d49f174de6"
     },
     {
       "entityType": "liquid",
@@ -430685,7 +430685,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "18aa4ad4ca1c2269db77bcf3b198a620fd211c16c246dc5917cf5dd3ac514102"
+      "fingerprint": "616713635234b3823955ef64464d5e8b46582d431565bb2d0391ef8e8883b037"
     },
     {
       "entityType": "liquid",
@@ -430696,7 +430696,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b1644907132b2069aa909caa68c57cbf5353573e42e0e2604dd2cbfadacaef1a"
+      "fingerprint": "9be737db3a64348690ac9b15b22752c8b4a88e33a2af6f8a5945a96d41473948"
     },
     {
       "entityType": "liquid",
@@ -430707,7 +430707,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "61a0847a2a90de6d2c3e6e757c96eb39272d420ddbd58739fd822d6faa133fc8"
+      "fingerprint": "60a9123a2df383201692b109ff359972a8f967d37f1ef1d785a2999ac9d43d2d"
     },
     {
       "entityType": "liquid",
@@ -430718,7 +430718,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "928ac00f0636af9c5d698871f8edc003d021b3c4727cd5b070a795880fe6221b"
+      "fingerprint": "04639159ebc250d13641b925ed8157c153bc6b4a8570eb7587e23d4945bd5dcf"
     },
     {
       "entityType": "liquid",
@@ -430729,7 +430729,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "df7e2900db415af39913def412b5dd3eda72feb2529ee33c1623ae6370193813"
+      "fingerprint": "fe98447465a61d792419a73a5f31e8ea2ee616b709507cd2b4129ec5bc0cd2c1"
     },
     {
       "entityType": "liquid",
@@ -430740,7 +430740,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "74ee1a48c5cd54c91ac01848373901f68a1f74df9152ca1badbd2c1fa3b8583a"
+      "fingerprint": "b9dd26b663dca88bb8b40110031d270574f76516f58f9b34420298cd92101550"
     },
     {
       "entityType": "liquid",
@@ -430751,7 +430751,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d3db025ebc3107369353af0aaf1912ae0977934e7da6cfec01ef724a84e1435b"
+      "fingerprint": "6f71cbb3ec63536d1505ec8d5a93053ff0fe5da6260bcf6fcdd728f6d33eb19d"
     },
     {
       "entityType": "liquid",
@@ -430762,7 +430762,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "01a396c1042407d524dc8f866f66b812096f888db99187e89207f3a5dfe16ad5"
+      "fingerprint": "a396b186b9b3a9609f05e547f6780f3da60a8a6d07b79c28c28e0dca08810391"
     },
     {
       "entityType": "outfit",
@@ -580438,7 +580438,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f1a94128c5dbc5eb6a69e260ac900b5544328c7fcfb4269d7e920b62cbf7cc89"
+      "fingerprint": "e7dd204d5288d937a95503d5ec343e7d57e99f499ef95a7a44aa7c54f778179b"
     },
     {
       "entityType": "liquid",
@@ -580451,7 +580451,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "29f9dbd327276f2946d4d7ff85597765cb84decef6f67dc85ebc030fd48d8f7f"
+      "fingerprint": "40b33a1e835005303744ad211ef9efa97aa4ae4f400cfbb59a871a148a121126"
     },
     {
       "entityType": "liquid",
@@ -580464,7 +580464,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "445a92e8918755aa07d0303ca83ac251549ec6b6fe1a23577d6a8dea3af76f6e"
+      "fingerprint": "b32fe89cb9d043fa7029259191dc430c2f929bf46b526cf550b75003f0588f65"
     },
     {
       "entityType": "liquid",
@@ -580477,7 +580477,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1046f1701002ae17a182229255f2b52b835203b6323aede7a7b2219703a1ddb8"
+      "fingerprint": "d1121429f6ce4315a870731ff1da3cc8b76030b37f0c9dde2fe20b1a1c015949"
     },
     {
       "entityType": "liquid",
@@ -580490,7 +580490,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e9ea3fc4dc0966dba8d1ef0419868b4bd7908802fd46a78c15783171e4606648"
+      "fingerprint": "0f1036520a419ddacee414feee2792bb94efd04062790204dd8b615a89d7b4ff"
     },
     {
       "entityType": "liquid",
@@ -580503,7 +580503,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d6bbebb9c83f65c2bd5d7935b0792c4d5768a5022e47d128c729821b33d728aa"
+      "fingerprint": "afed8978b508de8031617bc1e1d42c6a6c5753f71174a8f702bc7c09155d432b"
     },
     {
       "entityType": "liquid",
@@ -580516,7 +580516,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9faa0004f2eb29eb18525b051ea328bf64ab8f272d46302fe1a0a1b300d47d4d"
+      "fingerprint": "ee07eadf9d8f9276d0b847f33efbb7672aa33f51de619a0c684688060345e109"
     },
     {
       "entityType": "liquid",
@@ -580529,7 +580529,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "61f12c1ed2be2b0c906d048a27d8f22417d0d42720385e37bbe1f1a07c980101"
+      "fingerprint": "45915a96962663678ca7869f3f7ba329ed29bc8d0c5ad410a7c420332ca5ed72"
     },
     {
       "entityType": "liquid",
@@ -580542,7 +580542,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "fb70f030d7c786a9c18db81f0ae8b1f2833b4967dd8f6216f70c801a5f365ab2"
+      "fingerprint": "42e569de5b30b277212233fa3d785c94ea69274b7b0e1665f9db4f5f4dc65671"
     },
     {
       "entityType": "liquid",
@@ -580555,7 +580555,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5fecd084754772712f67f5131543f08a973d318f8614d0527ca680564aba41a5"
+      "fingerprint": "f1a594ca1e098f1cd000ef1bd902580948a79294447973b43eae64b312596d4a"
     },
     {
       "entityType": "liquid",
@@ -580568,7 +580568,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e687c47758523544bb8b95b42cbf09982c8ae4896bcae7b99b296d94b887b60a"
+      "fingerprint": "5560b10b5dab39f6967feab15b227b27846e4d48535f02e992c1d8dea7bc2ae3"
     },
     {
       "entityType": "liquid",
@@ -580581,7 +580581,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9f7db15dc188f4300bb974609369ddf2bbf2fa60156e93074fce02fe24ecc54f"
+      "fingerprint": "dec1e1fc104657f0fe329ad46232295ec9523758a793c692bc3cb129dd23f61e"
     },
     {
       "entityType": "liquid",
@@ -580594,7 +580594,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "96fedbb5642d802e3f56a23e9c3bd49ede6a8af330a3ae708ea6b3b75887b2ac"
+      "fingerprint": "2acb24f6748b72ac9a4f6771974b223f4c45d0e6deaf5bf5f92ca07ae5245081"
     },
     {
       "entityType": "liquid",
@@ -580607,7 +580607,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7990a60495c12c8c9cc76e8d67355523db92d347a70afbb7cfcee4c0657d6df5"
+      "fingerprint": "fb208032c59b3735f2a51005d3f4a7309e50c054824e70d95ba0899bc357aa09"
     },
     {
       "entityType": "liquid",
@@ -580620,7 +580620,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "627ace9e28001edefcba0be5d40aa5844ecdc38ca140e74bec3c940432cc9ccd"
+      "fingerprint": "d149289f78bd3fba12b9989d1eaa4d8652cc88cb18db95647dc426c541121ee2"
     },
     {
       "entityType": "liquid",
@@ -580633,7 +580633,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a2ffeabd3492b9483a877e84bd94a89381f79f54273ad7fdde50349bdea12a2c"
+      "fingerprint": "d1a73dffc60f9233121ddf7c75b4191ae3302e525d4d38304ef18f3da49377d1"
     },
     {
       "entityType": "liquid",
@@ -580646,7 +580646,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "45d8ed1a8eeae64840f8e274691ef37fc0ca8c9601f1e269722edb09c7db3f6c"
+      "fingerprint": "1992eb0d113bfd7fa49831d57129b7bc1bb44de799585c2584d1c69f22f5ecd8"
     },
     {
       "entityType": "liquid",
@@ -580659,7 +580659,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6092e50d25fc32d1488ac6205269d96ff41e0e5795fc5cb8a5b554f03b3640e7"
+      "fingerprint": "0b3f6e55368f24da8061672698dc7f3c6a9ad8197847acab8e622fd853208a35"
     },
     {
       "entityType": "liquid",
@@ -580672,7 +580672,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3c2f347386834460e9b49a2ee3e4c9188b995ee5d74e58ff70a58bfe41beca80"
+      "fingerprint": "e52637af73155631f7941b9fab247baa9d3eb0a7b851a0594c07c101c01fe84f"
     },
     {
       "entityType": "liquid",
@@ -580685,7 +580685,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "55b669d27cbf204bdf69443dc91bb2bc26777ec042c72129f0762e119774fd1f"
+      "fingerprint": "df65f00b0def014aa27e3a905d5d0f525d79f4b9ccd855ccc90dd7109abd701d"
     },
     {
       "entityType": "liquid",
@@ -580698,7 +580698,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d6d85217f0b49283e3d7605c60ac8a60b5b15cf1c2074c43fc9c1eddc757e34c"
+      "fingerprint": "383d493afadf150203943d5a80338ec23ea527dbc82c87c30bd3eb30a473ac14"
     },
     {
       "entityType": "liquid",
@@ -580711,7 +580711,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "457f3e98e5f9693286dd27bf19e8606fb3fde33ebc2b3d69457aaacdbae01768"
+      "fingerprint": "49dc63238058389c79c2d09c340868622669c4dea99cfcb067aa017c1426dd9f"
     },
     {
       "entityType": "liquid",
@@ -580724,7 +580724,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bc1f7e42cb304c69dee451f258e832a40a74562c606c0d48dfe06a55f3ea8930"
+      "fingerprint": "44e1393d1cd0f107064b1ff50a70bd731f88e0603f4e3b5df03856c3c28804a0"
     },
     {
       "entityType": "liquid",
@@ -580737,7 +580737,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4fd0930f64a0e3f4972f5099f5cf9a45af43160ac4726d4b7cc78770a237bede"
+      "fingerprint": "0cc15f2417df96de8ad8db6225ea95d4a92518a06c930e2f3fa4c2ff9bf1a992"
     },
     {
       "entityType": "liquid",
@@ -580750,7 +580750,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "969222802664f17662612a7e5b2d6d6ad409d084ffd50bb19beb2952c25d3f47"
+      "fingerprint": "0ed59ed2d56bce625475d0c8ad5e89c74936d02592a0e56824404961e1c6e23a"
     },
     {
       "entityType": "liquid",
@@ -580763,7 +580763,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b57c0a226ec776f1c99806c8ac0bc7913c2dc8b5e3d24304e24f617b846ba5f2"
+      "fingerprint": "62bc92893b61aa77256652efcd3f87ad3096fadd73e29c21f8d4dec9ee4c6b23"
     },
     {
       "entityType": "liquid",
@@ -580776,7 +580776,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8a8d0ad5705189f63f56602313f651e95b0e7fadfb900bcdaf4a6a4009a71c50"
+      "fingerprint": "9dd6546c9bc4b24d53acf44cbde5f7ded4ed7e21895fbd1349caa7112c4d65d5"
     },
     {
       "entityType": "liquid",
@@ -580789,7 +580789,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1c306882b1c9eb8c52f6df37f1fe73b839dfb961862cb135e33c85aac884f458"
+      "fingerprint": "8563440234f0af44eb99df5927c4ce01f66850c6f0684d8ed730ebca9a9b0b8f"
     },
     {
       "entityType": "liquid",
@@ -580802,7 +580802,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f8904665221970f7636b5586645b870eab5eb67e6e7bf078be8725ac7cbb88da"
+      "fingerprint": "902dcbc4c22e8bcde514514141aa5777b808c0f1068a1c79dd761d66652eec8f"
     },
     {
       "entityType": "liquid",
@@ -580815,7 +580815,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "18af4507e4242e94cb4bec5ebb22e5af862c70130a9e0501084139e5777f5cd3"
+      "fingerprint": "696b3aea27f176c6a64689ce11eb0db570b7277050695a676bad596c833f5695"
     },
     {
       "entityType": "liquid",
@@ -580828,7 +580828,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "049c74721e6cde9391f5c31b8b29d3612080ae9e778ad08d74d92a84861916fa"
+      "fingerprint": "92df4507f1b40cd70166b78d4d00c36475fd708c099e30c418d1e372ba3d79f3"
     },
     {
       "entityType": "liquid",
@@ -580841,7 +580841,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3b2ff6ae921dcf05784390cd2a48fda0fb7c624c7dd597779a506f9fe8976e5b"
+      "fingerprint": "e093890f1ed06625c848e5ce3bc75e7e9a4b5a2e39246c6e77879cee01148838"
     },
     {
       "entityType": "liquid",
@@ -580854,7 +580854,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b6e39d40b2a0f17868294d3da15482d2494c8811b3d98f6782f8e90fc313e81c"
+      "fingerprint": "106db7ca06f173fff4711860bb8e767464d47989da3236da47c6332d33882c3a"
     },
     {
       "entityType": "liquid",
@@ -580867,7 +580867,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "28d599ddea03495a007d404fc537ac5a9017433b60daa6f553b35b1fca832b2b"
+      "fingerprint": "faa1e8d30e85142da26623f4f0326814fa2cebebebadbb1e94be03cd8b2322d9"
     },
     {
       "entityType": "liquid",
@@ -580880,7 +580880,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0e2b8224d6c776cec421eacc14e346082d6e032c8e4f7b8a0e4d83cadc91695f"
+      "fingerprint": "64744e67dea08780bef3e69a30570d2d5e8cef204c31b5eebee17117c467ea75"
     },
     {
       "entityType": "liquid",
@@ -580893,7 +580893,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ea316e13b83dee9a19ca4c309ddaa604a94fcf9730d70e79e6dc80c6541f4e3f"
+      "fingerprint": "c73099969070ca10735f975d168b6494d2d00bfc1acae79a9a0b35ae48da9511"
     },
     {
       "entityType": "liquid",
@@ -580906,7 +580906,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9a642b9d68e7c248eebcae858dabc8946b4118fc280c19490878e37e85da58a1"
+      "fingerprint": "d11248244282d4e54acee663cfd41b0a2d2e73d5ad432a250da9431583e179e1"
     },
     {
       "entityType": "liquid",
@@ -580919,7 +580919,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "616771afff7d19311c294e876a53601a798467976433b49cb85a7cf9e9a65f9f"
+      "fingerprint": "783ea8d98537006b21d5b43fe2ee67070e0c69350fb799b5cbf0cfe9d5026acc"
     },
     {
       "entityType": "liquid",
@@ -580932,7 +580932,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a7459ebc2906b7af1782409e8c2a10b1323e998fae84121552a0487be4996e84"
+      "fingerprint": "2b3c578f25d9c5b0567d9933b211b92fd17d3bf7839682537678f78823d9cca3"
     },
     {
       "entityType": "liquid",
@@ -580945,7 +580945,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b57d2968b29e7fbfbcb42f9c4a4abbe53826b17b2ecd49fc1a449b19777c05d3"
+      "fingerprint": "40a9d934713afa3058e2d6235f0de4941769c799c2fe45ebfde16c01b3853a4d"
     },
     {
       "entityType": "liquid",
@@ -580958,7 +580958,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ef1729865aa9e9a040141f1e55336c88186e62e75cc0669aef848b0f5478d5ef"
+      "fingerprint": "f8512b8f20a2aa51b98d2a3b8c35f923316adf1446e467f7450b724c77002cc8"
     },
     {
       "entityType": "liquid",
@@ -580971,7 +580971,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "362a381f2b70a8e367789501906a4162c7a2a02360863b9a030448676aae3f74"
+      "fingerprint": "0967c07163164457485fa1eb3dbc6a80525462cf82d334d997f757f7091f97e7"
     },
     {
       "entityType": "liquid",
@@ -580984,7 +580984,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6412fa48bbbb0a7e8926d56ac92d6cceb91314f41fd27c0e02751034070c8d50"
+      "fingerprint": "edaa8c8d9089163aac53b300c37efd6dbf36ec65e78f5a81bf3e1d9763421e07"
     },
     {
       "entityType": "liquid",
@@ -580997,7 +580997,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a2a2c0b66f34e541b7817c7182e069a1d90594832a817d36c67470c10e2a241b"
+      "fingerprint": "04da310df9551a543a8651688fd978486d3821e25192f0e18681321a42250627"
     },
     {
       "entityType": "liquid",
@@ -581010,7 +581010,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "21605b000e7090c6abe33aa86a53ab6a8f1620470661121f7bca44e4dafb37e6"
+      "fingerprint": "7503897c25fe2115baea5bffb8a3c2ff970e6fb23ea371c18d09e732552c35bd"
     },
     {
       "entityType": "liquid",
@@ -581023,7 +581023,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "116d288c178988e68341073a56107cfef49b747c2db1dccdceadef3bbc6d9a47"
+      "fingerprint": "a9f1a48d8731a02e8225f4a9acb732771363f1c316413946e52a62cdd307e776"
     },
     {
       "entityType": "liquid",
@@ -581036,7 +581036,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "990b0c0f65741792d5f23d0326d773f55c839a51c616b9ad29973954a79e962a"
+      "fingerprint": "c6e4a6ca874ad307f3814ccf0f67cd7ce67b1c8fbaec25c0c1a45093d0a0f964"
     },
     {
       "entityType": "liquid",
@@ -581049,7 +581049,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0e56ee101c5878f82193fd00ba30131639f6202d7b0e8471f8d0cbf85e4be3a9"
+      "fingerprint": "5891909b33d27f7736ab860c5b5cb5c039fc7cb0d54939f678cc18f0e3bda10b"
     },
     {
       "entityType": "liquid",
@@ -581062,7 +581062,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5b2733de8b395dc87129f2d465e11af2b5cea83aadac90596cf7e511af7d06ce"
+      "fingerprint": "3057eccc6486f291422452c50bf9a3d78e335a2daf0436a21437fd862f959400"
     },
     {
       "entityType": "liquid",
@@ -581075,7 +581075,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "058c537bf69c10a0b469730d5158c7588c862605021ea5de4da6bd1b74f417ce"
+      "fingerprint": "7f64975441ddb811fec5e3ff37ff800c309c61a5217ac5f1ddfe622638765874"
     },
     {
       "entityType": "liquid",
@@ -581088,7 +581088,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8b6fc99fd53a7a73b4b8ec4209e19c223c376ed86173ca44557504646fd91836"
+      "fingerprint": "196cf9a6d6c10e99cba00189361bd7935fa363becf39adb47941cd713f5de067"
     },
     {
       "entityType": "liquid",
@@ -581101,7 +581101,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c40a73b2440d9df7da460d0033c48ea1c3155eaea9e25f51a2296559d84499cd"
+      "fingerprint": "3d504216aaada1827df22ca956a958ec052cac2d3d193a1d86d24c13233b8dce"
     },
     {
       "entityType": "liquid",
@@ -581114,7 +581114,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1204f2cebbe249fc3a69dc2a57891f302a1dd786dae492bc7063fb226bf40909"
+      "fingerprint": "c1f31939cb521079612acd459850683a1779367af1ed25e1383e39c1d611fa96"
     },
     {
       "entityType": "liquid",
@@ -581127,7 +581127,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a0be1f561e4f5b79060890f4a3924908aa17523cdbd59182ad14f0ab410c80b6"
+      "fingerprint": "c91cc620efe083e0b827c05d60128ae738002af154070e3459aa0dd455741c00"
     },
     {
       "entityType": "liquid",
@@ -581140,7 +581140,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6754c9747ca990d5e5d82408cfa5f74f051acf6c1a0490c4ca8f5714b968e1b0"
+      "fingerprint": "1208e5ec0f1b3aeda54bbf2dbb55aa66da6f2fcc25a3c746e7a6ba59c96ba100"
     },
     {
       "entityType": "liquid",
@@ -581153,7 +581153,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b6e24216c88c37c197d0545937c1e8e32d0d2d5b4fcb315a3e4d017c918c8824"
+      "fingerprint": "91f57dd6c8c5e2fa50ecf1574f0db5b5a568a90ca627bbc6a8700aef86e923a3"
     },
     {
       "entityType": "liquid",
@@ -581166,7 +581166,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9435f85c0787841d3ffbb4920edf36572b7f73cbc57d87469a0df38b4ce745be"
+      "fingerprint": "fb1bfda61d2d047ba74a7015c53365dd08b5fae8a6f56cd6fcd8f5225c46c109"
     },
     {
       "entityType": "liquid",
@@ -581179,7 +581179,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "91016a9fec34857fefa43874f2c232bf01ebbc7ac321be6258513da202fe5157"
+      "fingerprint": "7f731fc2316a0fd46704000d494da73d6ab151b519f149e8cfc24d8ff861b033"
     },
     {
       "entityType": "liquid",
@@ -581192,7 +581192,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a3277a226eaa8c7fd539708389683fbca740c36a8d720c83b907f142b56b94ea"
+      "fingerprint": "2320aa425057b0482d494da25e7abaa0e7567b5ce583c11cc6d0368373b8e7ef"
     },
     {
       "entityType": "liquid",
@@ -581205,7 +581205,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "338ed0d2fd8f413ba664492ea8adcc21cfffdc8b72d8361d4936ee04fb538476"
+      "fingerprint": "51590960a9ad529cb18dddc3d1e18e9e6662cb025d8674bc7f841f8ef5cb651d"
     },
     {
       "entityType": "liquid",
@@ -581218,7 +581218,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1268883b5b55b14d0ab1208347624bd061c2525e07f1b4f313fa6889a29bf282"
+      "fingerprint": "2d90abe581167839ff97d915eb6a7b3bba5926cf9b87908ff0264e81413687f4"
     },
     {
       "entityType": "liquid",
@@ -581231,7 +581231,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dc8f2f220c425c0eb26fc7e13cd21182c550686f82fecffe887aece54784591b"
+      "fingerprint": "65ebf9dfef80073b3f30fed65a3892af9a8ddd873d084697a01d357585ecbcea"
     },
     {
       "entityType": "liquid",
@@ -581244,7 +581244,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "12d5ca7663ac75ad1e3558e12de8615caa02ba218582037f2d603c90d4c51cf2"
+      "fingerprint": "f60a1a2c4852d5d8b758eee19d28beac5a37ed8f610cf9c71a325b7f732edf41"
     },
     {
       "entityType": "liquid",
@@ -581257,7 +581257,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0068ba42e22a67272d46a444bba51f7dab042a5a91a06982224bf8c7f56a27aa"
+      "fingerprint": "3f7a0a596588171d6bbadb654cad31247adcd2f4f15381cc9bc7b355dea34e01"
     },
     {
       "entityType": "liquid",
@@ -581270,7 +581270,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1ce100668103201ce42531f123bf77510e448743055d0bb390850c5a52f45f7f"
+      "fingerprint": "62e76445edf545c04ee442f33984e2069822ccca011ee3c7533d94084c4d44e7"
     },
     {
       "entityType": "liquid",
@@ -581283,7 +581283,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c37e2f1430ddf62c3ffe11687bb8c9081f25a301021d2e5c131c7386187e1bef"
+      "fingerprint": "d26a3441e604c251632ce713aa19aef45b2212c936b5bfd4d2d595ec49ad9e54"
     },
     {
       "entityType": "liquid",
@@ -581296,7 +581296,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "57a638c88b257fb4318e54ff290713e9a394b0366d6d0d3a2bd91ecc022be9a2"
+      "fingerprint": "6c958869b7edf54e7e67f36d7d6b4254e6663935eec2f02a52e37690e8e7004c"
     },
     {
       "entityType": "liquid",
@@ -581309,7 +581309,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b53b2a0aa8d1c746992f6c5485baba5b218875dd2413460ee9bc797f1b4aa090"
+      "fingerprint": "359828b2bcec2e146a38379d31f6a8e8972a3ee9fd3fcd46f31029ae459a9116"
     },
     {
       "entityType": "liquid",
@@ -581322,7 +581322,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bfdb9df0e30f2d32d0cdd5054b0610c88daa6e35977e664abefc9f65e30a3a1a"
+      "fingerprint": "863ad110f0fe846ae5e3fa42f23f5fac539c80ab82a165da980ebdf8213145c4"
     },
     {
       "entityType": "liquid",
@@ -581335,7 +581335,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a3058fc88a167f6ec08ce78634b621b7b2677dd1a1f9ccbdd2e777c5cc8b6ad3"
+      "fingerprint": "2c698e681138987e412d48cc473e25f0481f44c011e9175f475f75df4fc1c663"
     },
     {
       "entityType": "liquid",
@@ -581348,7 +581348,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c5b10661153d5d801581a83f0352a221c38d81321ae32bf4159ddb5174c4ed22"
+      "fingerprint": "982dfc10e39a4e05c401f899864b766ff8c025ad377c498a0fad027bf2cb901d"
     },
     {
       "entityType": "liquid",
@@ -581361,7 +581361,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "54ddd05a07a6a9b94f5b011fe6c3d80997a89981de78493e64dc15843614b18d"
+      "fingerprint": "f51fcbcefac13119bb20cce98eb5e859d4d68570ee53bd55ea666d879ed17518"
     },
     {
       "entityType": "liquid",
@@ -581374,7 +581374,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4f5f5c6b94cbe43806976979e6a9f17c022f2d514597b6b60f08e80c9c850ad2"
+      "fingerprint": "3cb506f08f6ba86c117f2582e4467fe65d6375f12d37c8ecfb8acd463f15fafd"
     },
     {
       "entityType": "liquid",
@@ -581387,7 +581387,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5b9922e0048d94ae595a3798a0f73b761ddffcb38c6ddbd82fe4cdac5bf75e88"
+      "fingerprint": "3ad1d0d650f3d89ebc38f852d6c5ecb1cb21d2edc9d442556cf3439ec3b2a4c9"
     },
     {
       "entityType": "liquid",
@@ -581400,7 +581400,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "cde010fad565fb5dfee4e9e0761300f4a8c3f7a38537862ab01c8b222edfab3f"
+      "fingerprint": "9699ff1d67fa7bead8dcceee288d7c1bb2bb5497b64881f595d11deeca64fdac"
     },
     {
       "entityType": "liquid",
@@ -581413,7 +581413,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4a53f230ebfa0a068f434e011d8d69a9de2875360600d34aa28b455d32b9ebd4"
+      "fingerprint": "9daaea2e40a5fdfd0edcf7b80af7697e46c59f15c332d1802bfaccd3f88edbd4"
     },
     {
       "entityType": "liquid",
@@ -581426,7 +581426,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "832e7829777d586f5e0cb91a60fdfc1cd7553fbb105d2ade6997dcd91d7362c1"
+      "fingerprint": "7181e128161ef3b16d856bc9af2fd4fd64c0f3ca53299cdf78354ce432d2bcaa"
     },
     {
       "entityType": "liquid",
@@ -581439,7 +581439,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "57aa4600bebf0521d07137f9dd8954bc9eec69799aff1827b8e7e2184db746eb"
+      "fingerprint": "04dda82f2ffa4f43b7c6a87d530ad3b64a4e7976b81a1cc1c88abfab1a4f6b15"
     },
     {
       "entityType": "liquid",
@@ -581452,7 +581452,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "53d9ef63fca9df434520d620baa7c3b77bb8b74388c7c614884edc9f06c47ada"
+      "fingerprint": "892eee91fd6d39c53c8dd7fe8893a47a6e20510675e2ef18fa19055ab71bbed2"
     },
     {
       "entityType": "liquid",
@@ -581465,7 +581465,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "50ab199b7a05a60282f0ad4ea1f1f05648a77f5e6ca3cfe3de2eaffe56911caf"
+      "fingerprint": "4a9a598dec43424c610915875582ae4bedb3ffc82f4c6cb1078d56b90928d01d"
     },
     {
       "entityType": "liquid",
@@ -581478,7 +581478,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "faa04398278044f178bc35190f63a4091c4ecdabbfff24ee75ee1a6e0895a631"
+      "fingerprint": "8977136ef9c26583a876582ed03b0e49cf1da6b6c8cfa17402e31fa9534ce490"
     },
     {
       "entityType": "liquid",
@@ -581491,7 +581491,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "49eb21e94ffe2ab1af46db7b15de46280ec6615259612e9679b0d07127cf1a54"
+      "fingerprint": "6027e54f1a63728b929c38077ccd6072420d54adba4c93a376c14ed628405137"
     },
     {
       "entityType": "liquid",
@@ -581504,7 +581504,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "584ecb50a6910625d9844117ba6e85da3301e95a87bcb3ad84b7954ac2ed5230"
+      "fingerprint": "8f78f4ecfb7433fb50a31729b634aba33566bc01ccceb57b995c9186c5895485"
     },
     {
       "entityType": "liquid",
@@ -581517,7 +581517,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "58a8ab83b9e68305703a5b9361f138794d8d711563ee7e9ef0430cdc84dcf087"
+      "fingerprint": "46c38995132be0c1d16128b8603e961df7a6dafb10cdc891a1d0dec5811b862a"
     },
     {
       "entityType": "liquid",
@@ -581530,7 +581530,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "32ad8ffbbd1f6e52c47252a3b74456400192913552b1eb52ac03b1cea3c8c829"
+      "fingerprint": "4715d4e3b834fe3991383c263dfbda7d018016a543fe37a15a96c9b26ae4a464"
     },
     {
       "entityType": "liquid",
@@ -581543,7 +581543,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "da4cb0ae24becebfcc9a7e462562d54929fd539de6accda3f2c6dff9c89d5257"
+      "fingerprint": "4e99537214e47c0315646601e98627bb95d1f71f2e212ec39134c2d13308043f"
     },
     {
       "entityType": "liquid",
@@ -581556,7 +581556,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1f9127d99fba700faba986520b03c476cc91ba5e9a0d12cbe2f5b836ee4dfdc6"
+      "fingerprint": "3c642ee10aaa9484e32732c0eb092cd06bca2619cd790ef7ecd7cf4587a5c315"
     },
     {
       "entityType": "liquid",
@@ -581569,7 +581569,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "62a74959e3947d2eb4b056b59ef59f1a689f458a39c381384866717e8f23a80a"
+      "fingerprint": "a13a77a4f32766326869138d8fed9248cd9f8c3d7b4a9eb53f16d262530c7108"
     },
     {
       "entityType": "liquid",
@@ -581582,7 +581582,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b51e6ab8aa3b854c16537261e3773fc63672b55a77f6d5c6314b4e93d022493e"
+      "fingerprint": "52ef4034b8d154945a13f9b09f17b7c9b692cdbfad35146625cb2d87a82b7921"
     },
     {
       "entityType": "liquid",
@@ -581595,7 +581595,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9d8bd34e18612bf6e84fcc60997dab8d1411109222f0229989b2e1b32bb112d3"
+      "fingerprint": "d4304ca8648f034195b11fc3c46084c8c9f51ba91d8ff9eda9f0b2fc5f94623f"
     },
     {
       "entityType": "liquid",
@@ -581608,7 +581608,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8f73021a6ef35e14f891c63978b2a141ebb2b1bbd9f663c15dd1050ef3f3ed72"
+      "fingerprint": "bd4312b39c34024bfa80611dc59c705b19826e8156c5cc8e372e6ab16399f74a"
     },
     {
       "entityType": "liquid",
@@ -581621,7 +581621,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "639af7a9c153ef56d03aa993d07348071aa8df1d6f3d1ff25fe1fe9022bb5f5c"
+      "fingerprint": "1eeeca43d384a4ca69c51ef31b6f41acc2b3a46b9ae7084568d4008cc87f9a02"
     },
     {
       "entityType": "liquid",
@@ -581634,7 +581634,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4bb0f3431075eae03dd713c0b2400cfb5044658d1e8658965f4491951ddc25c0"
+      "fingerprint": "e392b1d8e1ff2655413d6416ba57e06417554197c9963bed50e17ecc7140442b"
     },
     {
       "entityType": "liquid",
@@ -581647,7 +581647,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "30c39348da0731621511d810c5912780aaf2e0dfac456ef965268be7041123f2"
+      "fingerprint": "685eddd806451986f7ce196bcc2f1d327e3060c6e4baf26cce9fac1f3ababeb1"
     },
     {
       "entityType": "liquid",
@@ -581660,7 +581660,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2595bb1fd225f4878e658e9fd23bbbd252d49d79ae5fbb658960f3058184f1a7"
+      "fingerprint": "6fef1e66bcf402d7c522508700c8902e38b6f3a8e3bb9b7e3aea398d2ba7f71e"
     },
     {
       "entityType": "liquid",
@@ -581673,7 +581673,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "77f7dd9bbd6c554e35ef8f0961ac1c4969c9d56f4da82b1cc5e5a9a988c85166"
+      "fingerprint": "f53a0057208e8a42b1a65b14318e2619022a2540c804cbc88dc9037d21b5cec0"
     },
     {
       "entityType": "liquid",
@@ -581686,7 +581686,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "69f34dd492d89dab539c946c583b91fdc0864a3b3126540f3b554f2ea51df13f"
+      "fingerprint": "3903a898d9342a25a7414a1986621fd33e29e417f5d9a7ce95acc5bc504d6539"
     },
     {
       "entityType": "liquid",
@@ -581699,7 +581699,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0bc50502bb77f47b3dcff85ce4eed61c367b4cdcc0ddd19a1c34968a11f84bb3"
+      "fingerprint": "6d36b749adf31443f31cfa23d920547af889ee6d96d3c7b325ba008f4bca4867"
     },
     {
       "entityType": "liquid",
@@ -581712,7 +581712,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6ad0c565adbcbb0363ec691a962765cdffaa62bdbc7fbe5422c9c4e07e56bdb9"
+      "fingerprint": "662faab9e4a890091407454818c5973fa0527621f32fc1333cbb7cdd200c198c"
     },
     {
       "entityType": "liquid",
@@ -581725,7 +581725,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b3f33c44cfa3b0f9879f724fa80b96de603e3c906f7209fcc742564dea7039f3"
+      "fingerprint": "8ac9fee99124a3fa3442339a0cc290d4f10ba5c6e5b9124d838005fb8eedd329"
     },
     {
       "entityType": "liquid",
@@ -581738,7 +581738,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4372a9581c402e900fb785b69accaa1d0d3c492b97c38bbc1045341fd674919d"
+      "fingerprint": "b47d4369983198100599229cff3fc8e647dd0ecc807299fa6b50dfeafa8d79b4"
     },
     {
       "entityType": "liquid",
@@ -581751,7 +581751,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a7169946f870850ed3446d334e6b48ab7aa8fb81dda59aaf4d9aba90b432b80f"
+      "fingerprint": "f6d0b23de2b3ff47239d7326a61f183e43094976040d8bd882eae10f580c670e"
     },
     {
       "entityType": "liquid",
@@ -581764,7 +581764,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0d47843f6c2d8450c9752c097a35111a64c6645ce467e7bf65a9d79325921c82"
+      "fingerprint": "fca760399be4275cc1830e65c77427b667acc8e036eef665129c962644533560"
     },
     {
       "entityType": "liquid",
@@ -581777,7 +581777,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ed555c912ee7a961e3ea4460356afe54f6c5f18a763173f36e1c27e81ab8dbcf"
+      "fingerprint": "498f2eb984ebe80abc662ba7e310f0e46e90ab05ab3475484acf479e8dd76293"
     },
     {
       "entityType": "liquid",
@@ -581790,7 +581790,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f9af59eae706f2e1ab4a527e4693750fa9c38ffa6781cb7e8fe7f12f18c9eede"
+      "fingerprint": "b61a54c3445ce749ebba8a59768e2992813572a0cb599612baee6c87f4596d52"
     },
     {
       "entityType": "liquid",
@@ -581803,7 +581803,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d06ec4394e72904bfc9b06e920ec03eb4ced262351c7b5513b0ddac2a60f217a"
+      "fingerprint": "a9e192cb5a57350c178ad96a67cb1f4e687833c8ed27b9dcdf8076724a6eb3bd"
     },
     {
       "entityType": "liquid",
@@ -581816,7 +581816,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "fafebdb2955c641ffdc7fe511119a7da8e99621a64f5c72ce7381fe31a005af0"
+      "fingerprint": "bc62cdf95046c7104eec39c3a9d00ab7355907b7db08f352cda2b4db533e00b7"
     },
     {
       "entityType": "liquid",
@@ -581829,7 +581829,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4c76aa138e58569f3ac8726a7d281b344c6fef467b448fbc2bed2e9923aa0666"
+      "fingerprint": "bc30148808c564d76405dff6320c08be8d007c38b5314479e69912aeadd5e558"
     },
     {
       "entityType": "liquid",
@@ -581842,7 +581842,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e5b5fffec5750e26c9d6723e0b040a557e47fab32b3a333d0dbe84aec57aabcc"
+      "fingerprint": "2869c8ef7afa50fe3d1cca3b0074fbab9d541da00d78eea82ee09b503c621925"
     },
     {
       "entityType": "liquid",
@@ -581855,7 +581855,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c12449cfe9fd85b275f5ae766f5bfc78a2c3a2aea723b95500b34c37cb320adf"
+      "fingerprint": "1ce76eea49d4399b74999679447be3ce29d361361e625697d3c5417d5a48acb8"
     },
     {
       "entityType": "liquid",
@@ -581868,7 +581868,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6cd0780a88f0fd38440235cc4c321487cd7633ad554e80767dbdb0bc38205de3"
+      "fingerprint": "b59274c8bffba9f3dc5772f2e272320b8dc8c4e0e5f837c6f9dfb7a46d5886b1"
     },
     {
       "entityType": "liquid",
@@ -581881,7 +581881,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c1347753bff42ee3f5c08912ebef4aef803379231a6e73e05af155939ebc4ab9"
+      "fingerprint": "5262ec7edf8f36d5619273260c43430114e9098289cc389bb659180552113c97"
     },
     {
       "entityType": "liquid",
@@ -581894,7 +581894,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e1544c1c5d95ebbc814831a9f3aad56d389995eeae2c84995199a4b7f2d14969"
+      "fingerprint": "d4d6cb0fa10cf8682d8cb09e634dbefb7c62308050ac7ab14f4de75264e6ec5b"
     },
     {
       "entityType": "liquid",
@@ -581907,7 +581907,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "deaf37d591a02b36ca4681c34149be434134b208d95af508a8bfce7b9b87c996"
+      "fingerprint": "2e8661d3a4a7b69262722cef4e66a50c0782476747dc035629d50ecfb1254055"
     },
     {
       "entityType": "liquid",
@@ -581920,7 +581920,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5091510b4a8004b61e085f19c22b4caf1f7bede51b7ad1f8e348c43c25b7491e"
+      "fingerprint": "95dec28ee7907bef10cfaf5334b888e08de318aa77410a26f6b247564a2cc966"
     },
     {
       "entityType": "liquid",
@@ -581933,7 +581933,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ce364f1f565451e4fbbddb2b390d01bf488b7c89194483a68ec881b39f770997"
+      "fingerprint": "37a531098e9cd23f73617da3ae612ec49c7d3711aedec319402f4d55fd5ace85"
     },
     {
       "entityType": "liquid",
@@ -581946,7 +581946,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "22c81ecef0bfdc88bbf90b3832f5d4f1f51b41c282027c1db1b5fdaaa0c5d923"
+      "fingerprint": "cf5f063efb1fc3616be9bf81b2daf9c2df271bb358068cd35d7bfc1e29f38fd0"
     },
     {
       "entityType": "liquid",
@@ -581959,7 +581959,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "33e27bb7432d077aa7f192c68477c0fccfe7191ae4dfe7f4dc59735ed19b8df6"
+      "fingerprint": "58c8f4d296d415339050126533e1a64fb3b1539a73ec7e2f773627de5d563f4f"
     },
     {
       "entityType": "liquid",
@@ -581972,7 +581972,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dfd7e1608b3c4da21d75b98a6dec9836dd6b1f874c7608c79424d41a9df02c8c"
+      "fingerprint": "5f1dfabbf55cee6af08fecfd96aca57b89b01dc4470ea138bc544ae463cc8759"
     },
     {
       "entityType": "liquid",
@@ -581985,7 +581985,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7db7f9a834ced57935a3a8dacd92a21b77ab01439938052f07a9ff6f9e75490d"
+      "fingerprint": "eef4d11588633322f35d7a7987606fe73b7993a89b80e6c201c728a66d766400"
     },
     {
       "entityType": "liquid",
@@ -581998,7 +581998,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e9fa70b2ac48725a79b140f8d17c8ba73587cf962782659d9df18c9f448c6bca"
+      "fingerprint": "ca8d67e77e6457c296c6485033fb556b10c7265fe958d049e9e257ac1b2c7231"
     },
     {
       "entityType": "liquid",
@@ -582011,7 +582011,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4e2ce675833415e7ee1865c45ec71aa685b0b115084f5c2ef718b820585c472a"
+      "fingerprint": "cc9314fb6d88cfa7b256b559f38740de118a3eccce395fc09136a11b951ca507"
     },
     {
       "entityType": "liquid",
@@ -582024,7 +582024,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "29e1d2c892aa0b9ae4006bc266a7be1038014b61d04b8db88312cf632426d82b"
+      "fingerprint": "1aa426acc48dcd1377fc96d33161f029dc096fbe72018dc87ffd4303d0bdba44"
     },
     {
       "entityType": "liquid",
@@ -582037,7 +582037,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5bd3ad7f65555f8ada0ce9c0870c4da222d15346583c60214cdf8e91e96e4a39"
+      "fingerprint": "8815a0d4e3569b126d61dc11ff429d87d2a092b9405e0bd8bb48b5a809a7c8de"
     },
     {
       "entityType": "liquid",
@@ -582050,7 +582050,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6a489b3159d03f2e986b68cdf81042ff0073091bbc694d69ad9a17f1776cf1e9"
+      "fingerprint": "c2703087b251b2c06eb2be362e5f1bd83725a04700e472bd4cc014c6bbf1d90f"
     },
     {
       "entityType": "liquid",
@@ -582063,7 +582063,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b1a0df6a8dc009ab131574830e875c09e395a4008e1030b54425dbfcac729edf"
+      "fingerprint": "e0b85d6b39fecd1dca27bc5a521d965efe016852967d54ccc5c33ba0853206e3"
     },
     {
       "entityType": "liquid",
@@ -582076,7 +582076,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "aec5ecbc877e37f12cb667bda7efdd5396f104dadeacbe605fbfb64737bcee5a"
+      "fingerprint": "3d7abe25d94764936a22f0364f4133c45f9f0d691ee14de01e456ffd178c499c"
     },
     {
       "entityType": "liquid",
@@ -582089,7 +582089,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c4034a3c1024afefb968325e1e71ef49a7255f99d530f817c1e4d49533687995"
+      "fingerprint": "bfe69c23c69e51a36bfe79f6c1d52bbf7a7f881004d4b670b12dc81504342a30"
     },
     {
       "entityType": "liquid",
@@ -582102,7 +582102,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5a9a48c1448fd032a5ea8804b965f22cacfc7df0df74d072a548f30847a4eded"
+      "fingerprint": "b155aaa49a1ad6d57eb1c99d69a429f17476bbc3d48619356407103d0ad98991"
     },
     {
       "entityType": "liquid",
@@ -582115,7 +582115,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7f300c1ae2d74f2ea198f1be30585ac0099315c24d3fef854b846b39c194e110"
+      "fingerprint": "b079e4671fef017590e84b5fe515e3e5e10bc377964d510964c461f23d9b1bbf"
     },
     {
       "entityType": "liquid",
@@ -582128,7 +582128,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b0a90108aab2297d5a74313b06e339fdf91ee2a22aacacdf94463bf03639f7a2"
+      "fingerprint": "4aaa4642b1605b6e541ca3b2155baf94ac35495703541e3e27481c0ee9eb5cc9"
     },
     {
       "entityType": "liquid",
@@ -582141,7 +582141,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "449ae04cacebeefbc58821cd0411da250c75779e293b0c12b6b6a4adf9ee7192"
+      "fingerprint": "b4f35199b8491066c8f11a6262eaf8840279078893b7538ef9c8cef90653e58f"
     },
     {
       "entityType": "liquid",
@@ -582154,7 +582154,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7b32f3b78ba2345e047092219e1da8e484bd35bfbd117400ca83ced0723f16a8"
+      "fingerprint": "220d10611afce8f9caf757912e519dfc44df7703e2e4d0f38992975d14ca1526"
     },
     {
       "entityType": "liquid",
@@ -582167,7 +582167,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6ee0f9d7f56cbe8cadd525a2c1c9a61df0a8ab05d52ec7a47ed13481284c0170"
+      "fingerprint": "f8b095537fdeb43f0c4782859eb76a44f7def2ec69a68bd86567af178bdc1d7c"
     },
     {
       "entityType": "liquid",
@@ -582180,7 +582180,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5d7ba8c5d9e847f0dc939c39ab2a8f72bb2708963b4c1c35a5251b8788b7a24d"
+      "fingerprint": "d944349e260368f27cef246692b41d33f1bd1f42dae0ee482ff755d99a91c734"
     },
     {
       "entityType": "liquid",
@@ -582193,7 +582193,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ce440b7e39151811a612ba77598eb333e2653e84e4ce6bc6df7cd044536ac857"
+      "fingerprint": "bb05bc7e909e131980f5fca372450fde1b1a795f6ea22c799c94dbb6666cdad7"
     },
     {
       "entityType": "liquid",
@@ -582206,7 +582206,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3cbcfa15b5a874696f581a58619e42fa985b6e91e5f137ec0cde6d7269550188"
+      "fingerprint": "3eb82422c8d63090497ebeb253f056c1c9d55ec25ffd23130e1e94718ee1c784"
     },
     {
       "entityType": "liquid",
@@ -582219,7 +582219,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "03a0bbbb6c3d72b1f03e9f497de68746cc7a5100ab44a060a40e3cec557efe45"
+      "fingerprint": "166bb08d339929fe4cfa86615581541114ab0cb9b8619366ab3ada90f039b2e0"
     },
     {
       "entityType": "liquid",
@@ -582232,7 +582232,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a1f4b4e237f357175b1a5f9b5cfaa2a43b4f7baee30d6140fb29be6cfd885d34"
+      "fingerprint": "397feb1a41ea4e44b1d45eb0ad77e5fb7f99d125330eddf2a524cd079f368372"
     },
     {
       "entityType": "liquid",
@@ -582245,7 +582245,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d270624883576ee79de12d070032ab05102b80621a2e142be60ccd974ca19c7b"
+      "fingerprint": "331d42131a0167eb88b50b7184eed5a1913fd8b6a1eded7d42dc2d38f5473999"
     },
     {
       "entityType": "liquid",
@@ -582258,7 +582258,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d4e1fab3a13190a3d7508f16502fdc8a9a6be42758dc06ffa418dcbe933e5f27"
+      "fingerprint": "66a84b48b6e150a333d03cb0ddaaf48edfcfe5aeb233b92a779ac5302b54355a"
     },
     {
       "entityType": "liquid",
@@ -582271,7 +582271,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4bf949d96075a50717379c2f5052fff9892d71aa410057eef11e9e5cf12b6863"
+      "fingerprint": "4a5958d01d19a6174894fe5c6b099a6acd1fa331b39bfa8d615aa6c3d636583c"
     },
     {
       "entityType": "liquid",
@@ -582284,7 +582284,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "991e7879b4d1c62016338d66554bbbc246aef9b4c5539f241cd991884abece86"
+      "fingerprint": "fb79ef3e265b773f3a1e456cc5f729c8e572b39501f364b06ff14347c767dfc3"
     },
     {
       "entityType": "liquid",
@@ -582297,7 +582297,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b04140f8bdec92ad635b6f3319fc7d64505aec4b0bbc87e1373779b257c3e2c8"
+      "fingerprint": "5f91e6172e31aede7609d61b9b2d05566d0493851b1a7d3b0a75d9ef42a31ae9"
     },
     {
       "entityType": "liquid",
@@ -582310,7 +582310,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2bb9074e5950cbe60ded8bc842a01c4d3417199bf12274271d6764a5c063c447"
+      "fingerprint": "73c3a1e1d75115b6b17477931a04fd01b98bb39637135e8d8381933dce3ff311"
     },
     {
       "entityType": "liquid",
@@ -582323,7 +582323,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b83059a7613f437cf958aed009fdb5975b08d81eac1c05bcd6fd4720a1653d03"
+      "fingerprint": "020da9e3a39e5ba8b56adfe941089cd8450597f4b31756b373fa47b6376abdbd"
     },
     {
       "entityType": "liquid",
@@ -582336,7 +582336,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2011072498e06d833d61bd908d375036f6cd0cecec47e4a633a5c65ffd81acef"
+      "fingerprint": "ba0eec83ec5bdeba0383a78918a99f9de67ca9a0ce8506ea50df4c98911bce37"
     },
     {
       "entityType": "liquid",
@@ -582349,7 +582349,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a7d18ea379760500a99a5f3643bdcf415a8cabe3d85004da0fbe6dd9b3679aae"
+      "fingerprint": "fe8b0a8b849c5b90359e47f846d3e032cda821182468a30018527d97d6f9b757"
     },
     {
       "entityType": "liquid",
@@ -582362,7 +582362,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6b1a3d9f711a53dc0a89e7333ff90422dca0b8c3dc087984d03df223b9b35972"
+      "fingerprint": "bae2f371118812a44b82e3c24a00fb3c8f7ce6cd49dac24cbffd0eb16b3590cc"
     },
     {
       "entityType": "liquid",
@@ -582375,7 +582375,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8f7418a341cee1b5bcaef3d52e41758f35db21cccfa2abc2458642565fd70820"
+      "fingerprint": "ee28279e2fd28264cabf87c2ffb4f9e24edc32ff465d7dfffc069daa7c34b96d"
     },
     {
       "entityType": "material",

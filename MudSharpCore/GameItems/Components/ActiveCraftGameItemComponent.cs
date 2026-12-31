@@ -6,6 +6,7 @@ using MudSharp.RPG.Checks;
 using MudSharp.Work;
 using MudSharp.Work.Crafts;
 using MudSharp.Work.Crafts.Inputs;
+using MudSharp.Work.Crafts.Products;
 
 namespace MudSharp.GameItems.Components;
 
@@ -16,9 +17,20 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 
     public Dictionary<ICraftInput, (IPerceivable Input, ICraftInputData Data)> ConsumedInputs { get; } = new();
     public Dictionary<ICraftProduct, ICraftProductData> ProducedProducts { get; } = new();
-    public Dictionary<ICraftTool, (ItemQuality Quality, double Weight)> UsedToolQualities { get; } = new();
+	internal CraftToolQuality ToolQuality { get; } = new();
+	public Dictionary<ICraftTool, (ItemQuality Quality, double Weight)> UsedToolQualities => ToolQuality.Grades;
 
-    public Outcome QualityCheckOutcome { get; set; } = Outcome.NotTested;
+	private Outcome _qualityCheckOutcome = Outcome.NotTested;
+
+	public Outcome QualityCheckOutcome
+	{
+		get => _qualityCheckOutcome;
+		set
+		{
+			_qualityCheckOutcome = value;
+			Changed = true;
+		}
+	}
 
     public ICraft Craft { get; set; }
 	public long? CraftArgumentAuthorId { get; private set; }
@@ -33,6 +45,8 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 	}
 
     public long? BoundRoomId { get; set; }
+	internal long? ReservedById { get; set; }
+	internal bool HoldsVessel => ConsumedInputs.Values.Any(x => x.Data is ReservedVessel);
 	internal Guid? EmploymentTaskId { get; set; }
 	internal CraftEmploymentSelection EmploymentSelection { get; set; }
 	internal long? GraveTargetId { get; set; }
@@ -154,6 +168,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 		CraftArgumentAuthorId = rhs.CraftArgumentAuthorId;
 		HasInvalidCraftArguments = rhs.HasInvalidCraftArguments;
         BoundRoomId = rhs.BoundRoomId;
+		ReservedById = rhs.ReservedById;
 		EmploymentTaskId = rhs.EmploymentTaskId;
 		GraveTargetId = rhs.GraveTargetId;
 		GraveIllicit = rhs.GraveIllicit;
@@ -167,9 +182,14 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 		_completedInputs.UnionWith(rhs._completedInputs);
         _phase = rhs.Phase;
         _checkOutcome = rhs._checkOutcome;
+		_qualityCheckOutcome = rhs._qualityCheckOutcome;
+		ToolQuality.Load(rhs.ToolQuality.Save(), Craft.Tools);
         _hasFailed = rhs._hasFailed;
         foreach (KeyValuePair<ICraftInput, (IPerceivable Input, ICraftInputData Data)> input in rhs.ConsumedInputs)
         {
+			// A copy cannot acquire custody of an original vessel.
+			if (input.Value.Data is ReservedVessel)
+				throw new InvalidOperationException("Work containing a reserved vessel cannot be copied.");
             ICraftInputData data = input.Key.LoadDataFromXml(input.Value.Data.SaveToXml(), Gameworld);
             ConsumedInputs[input.Key] = (data.Perceivable, data);
         }
@@ -188,6 +208,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         }
 
         BoundRoomId = long.TryParse(root.Element("BoundRoomId")?.Value, out var roomId) ? roomId : null;
+		ReservedById = (long?)root.Element("ReservedById");
 		HasInvalidCraftArguments = !CraftArgumentService.TryLoad(root.Element("CraftArguments"), out var arguments, out var authorId);
 		CraftArguments = arguments;
 		CraftArgumentAuthorId = authorId;
@@ -221,6 +242,14 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             }
         }
 
+		foreach (var receipt in ProducedProducts.Values.OfType<FillVesselProduct.FillData>())
+		{
+			receipt.Vessel = ConsumedInputs.Values.Select(x => x.Data).OfType<ReservedVessel>()
+				.Select(x => x.Vessel).SingleOrDefault(x => x?.Id == receipt.Id);
+		}
+
+		_qualityCheckOutcome = (Outcome)((int?)root.Element("QualityCheckOutcome") ?? (int)Outcome.NotTested);
+		ToolQuality.Load(root.Elements("ToolQuality"), Craft.Tools);
         XElement element = root.Element("CheckOutcome");
         if (element != null)
         {
@@ -249,6 +278,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             new XElement("CraftRevision", Craft.RevisionNumber),
             new XElement("Phase", Phase),
             BoundRoomId.HasValue ? new XElement("BoundRoomId", BoundRoomId.Value) : null,
+			ReservedById.HasValue ? new XElement("ReservedById", ReservedById.Value) : null,
 			EmploymentTaskId.HasValue ? new XElement("EmploymentTask", EmploymentTaskId.Value) : null,
 			GraveTargetId.HasValue ? new XElement("GraveTargetId", GraveTargetId.Value) : null,
 			GraveIllicit ? new XElement("GraveIllicit", true) : null,
@@ -263,10 +293,12 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 			PhaseInProgress ? new XElement("PendingPhaseTicks", PendingPhaseDuration.Ticks) : null,
 			_graveTools.Select(x => new XElement("GraveTool", new XAttribute("tool", x.ToolId), new XAttribute("item", x.ItemId), new XAttribute("phase", x.Phase))),
 			_completedInputs.Select(x => new XElement("CompletedInput", x)),
-			BoundRoomId.HasValue || AwaitingRelease || CraftArguments.Count > 0
+			BoundRoomId.HasValue || AwaitingRelease || FinalPhasePending || CraftArguments.Count > 0
 				? ProducedProducts.Select(x => new XElement("Produced", new XAttribute("id", x.Key.Id), x.Value.SaveToXml()))
 				: null,
             new XElement("CheckOutcome", (int)CheckOutcome),
+			new XElement("QualityCheckOutcome", (int)QualityCheckOutcome),
+			ToolQuality.Save(),
             new XElement("HasFailed", HasFailed),
             new XElement("Consumed",
                 from item in ConsumedInputs
@@ -331,6 +363,12 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         }
 
 		ReturnInputs(location, layer);
+		// The original empty vessel also needs to be collected on a failed employment run.
+		if (HasFailed && EmploymentTaskId.HasValue && released is not null)
+		{
+			released.AddRange(ConsumedInputs.Values.Select(x => x.Data).OfType<ReservedVessel>()
+				.Select(x => x.Returned).OfType<IGameItem>());
+		}
 		ProducedProducts.Clear();
 	}
 
@@ -341,6 +379,10 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
             if (item.Value.Data is ICraftInputDataWithItems icidwi)
             {
                   icidwi.ReleaseItemsAtCraftCompletion(Parent, location, layer);
+				  if (EmploymentTaskId is { } task && icidwi is ReservedVessel { Returned: { } itemReturned })
+				  {
+					  itemReturned.RemoveAllEffects<EmploymentCraftResourceReservationEffect>(x => x.TaskId == task, true);
+				  }
             }
         }
 
@@ -377,6 +419,58 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         return false;
     }
 
+	internal bool ValidReservedInputs(out string reason)
+	{
+		foreach (var (input, entry) in ConsumedInputs)
+		{
+			if (entry.Data is CommodityInput.CommodityInputData { ConsumedInput: null })
+			{
+				reason = "A reserved commodity is missing.";
+				return false;
+			}
+
+			if (input is CommodityInput { PortionItem: > 0 } measured && !(entry.Data switch
+			    {
+				    FoodPortion portion => portion.Usable(measured),
+				    CommodityInput.CommodityInputData pile => measured.IsInput(pile.ConsumedInput),
+				    _ => false
+			    }))
+			{
+				reason = "A reserved food portion is no longer usable.";
+				return false;
+			}
+
+			if (input is SimpleItemInput { MinimumCondition: > 0, Fill: null } inspected &&
+			    (entry.Data is not BaseInput.SimpleItemInputData raw ||
+			     raw.ConsumedItems.Sum(x => x.Quantity) != inspected.Quantity ||
+			     raw.ConsumedItems.Any(x => !inspected.IsInput(x)) ||
+			     raw.UseBy is { } deadline && deadline <= DateTime.UtcNow ||
+			     raw.UseBy is null && inspected.NeedsPackageTimer))
+			{
+				reason = "A reserved ingredient is missing, damaged or past its usable life.";
+				return false;
+			}
+			if (input is SimpleItemInput { RequireWholeFood: true } whole &&
+			    (entry.Data is not ICraftInputDataWithItems items ||
+			     items.ConsumedItems.Any(x => x is null || !whole.IsInput(x)) ||
+			     items.ConsumedItems.Sum(x => x.Quantity) != whole.Quantity))
+			{
+				reason = "A reserved ingredient is no longer whole and unspoiled.";
+				return false;
+			}
+			if (input is SimpleItemInput { Fill: { } fill } filling && !_completedProducts.Contains(fill.Id) &&
+			    (entry.Data is not ReservedVessel { Vessel: { } vessel } || !filling.IsInput(vessel)) &&
+			    (!ProducedProducts.TryGetValue(fill, out var data) || data is not FillVesselProduct.FillData { Filled: true }))
+			{
+				reason = "This craft needs its original open, empty vessel.";
+				return false;
+			}
+		}
+
+		reason = string.Empty;
+		return true;
+	}
+
 	internal bool HasRepairTargets(ICharacter actor) => ConsumedInputs.All(x =>
 		x.Value.Data is not ConditionRepairInput.EquipmentRepairData repair ||
 		repair.Available(actor, x.Key, EmploymentSelection));
@@ -406,7 +500,10 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 				return (false, false);
 			}
 			var deferred = !HasFailed && Craft.Products.Any(x => x is ICraftProductOnSuccessfulCompletion);
-			if (deferred)
+			// A resumed timed phase must run before its recorded tool time can
+			// contribute to the next phase. Do not take inputs or wear tools twice.
+			if (deferred || Phase < Craft.LastPhase && Craft.Interruptable &&
+			    (ReservedById.HasValue || UsedToolQualities.Count > 0) && effect.NextPhaseDuration > TimeSpan.Zero)
 			{
 				PhaseInProgress = true;
 				PendingPhaseDuration = effect.NextPhaseDuration;
@@ -430,6 +527,13 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 		// A product or input can execute game code. A hold here must never replay paid work.
 		bool CanRelease()
 		{
+			if (!ValidReservedInputs(out var problem))
+			{
+				actor.Send(problem);
+				effect.CancelEffect();
+				return false;
+			}
+
 			if (!HasRepairTargets(actor))
 			{
 				actor.Send("The original equipment must still be in your custody or at its installed work site.");
@@ -488,12 +592,15 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 			}
 		}
 		var notify = effect.OnProductsReleased;
+		var filled = ProducedProducts.Values.OfType<FillVesselProduct.FillData>().SingleOrDefault();
 		var registered = !HasFailed && !EmploymentTaskId.HasValue && Gameworld.Influences?.TracesProducts(Craft.Id) == true;
 		var released = notify is null && !registered ? null : new List<IGameItem>();
 		ReleaseItems(actor.Location, actor.RoomLayer, released);
 		HasFinished = true;
 		try
 		{
+			// A quantity hook can move the vessel. Run it only after physical return.
+			filled?.NotifyReturned(actor);
 			if (registered) Gameworld.Influences.RecordProducts(Craft.Id, actor, released);
 			Craft.OnUseProgComplete?.Execute(actor);
 		}

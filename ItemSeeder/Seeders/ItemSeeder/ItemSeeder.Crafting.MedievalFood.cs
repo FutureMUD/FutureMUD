@@ -58,7 +58,8 @@ public partial class ItemSeeder
 		string? PileTag,
 		double Amount,
 		string? Liquid,
-		IReadOnlyList<MedievalFoodIngredient> Ingredients);
+		IReadOnlyList<MedievalFoodIngredient> Ingredients,
+		int? MaterialInput = null);
 
 	private sealed record MedievalFoodCraftSpec(
 		int Phase,
@@ -122,6 +123,8 @@ public partial class ItemSeeder
 			spec.Tools.Select(FoodToolImport),
 			spec.Products.Select(ProductImport),
 			[],
+			productMaterialInputIndexes: spec.Products.Select((p, index) => (Product: index + 1, p.MaterialInput))
+				.Where(x => x.MaterialInput.HasValue).Select(x => (x.Product, x.MaterialInput!.Value)).ToList(),
 			knowledgeSubtype: spec.KnowledgeSubtype,
 			knowledgeDescription: "Practical medieval food production, preservation, brewing, and workshop equipment.",
 			knowledgeLongDescription: "This knowledge covers the shared medieval production chain from grain, fruit, oilseed, meat, fish, salt, water, and fuel through staple food, preserved provisions, ale, wine, and the apparatus needed to make them.");
@@ -221,32 +224,32 @@ public partial class ItemSeeder
 				"thresh grain into cleaning stock", "Grain Processing", "Threshing", 10, Difficulty.Easy,
 				[ExternalTaggedCommodity(2000.0, "Grain Crop", null, "Agriculture")],
 				[FoodCraftedTool("Threshing Flail")],
-				[CommodityProduct(1700.0, "wheat", "Grain Cleaning Stock"), CommodityProduct(250.0, "wheat", "Bran Commodity")]),
+				[GrainProduct(1700.0, "Grain Cleaning Stock"), GrainProduct(250.0, "Bran Commodity")]),
 			FoodProcess(
 				"winnow threshed grain", "Grain Processing", "Threshing", 10, Difficulty.Easy,
 				[FoodTaggedCommodity(1700.0, "Grain Crop", "Grain Cleaning Stock")],
 				[FoodCraftedTool("Winnowing Basket")],
-				[CommodityProduct(1500.0, "wheat", "Cleaned Grain Commodity")]),
+				[GrainProduct(1500.0, "Cleaned Grain Commodity")]),
 			FoodProcess(
 				"mill cleaned grain into flour", "Grain Processing", "Milling", 15, Difficulty.Normal,
 				[FoodTaggedCommodity(1350.0, "Grain Crop", "Cleaned Grain Commodity")],
 				[ExternalRoomTool("Hand Quern", HistoricFoundationSource, "Historic Foundation"), FoodCraftedTool("Grain Sieve")],
-				[CommodityProduct(1100.0, "wheat", "Flour Commodity"), CommodityProduct(150.0, "wheat", "Bran Commodity")]),
+				[GrainProduct(1100.0, "Flour Commodity"), GrainProduct(150.0, "Bran Commodity")]),
 			FoodProcess(
 				"grind cleaned grain into meal", "Grain Processing", "Milling", 10, Difficulty.Easy,
 				[FoodTaggedCommodity(1000.0, "Grain Crop", "Cleaned Grain Commodity")],
 				[ExternalRoomTool("Hand Quern", HistoricFoundationSource, "Historic Foundation")],
-				[CommodityProduct(900.0, "wheat", "Meal Commodity")]),
+				[GrainProduct(900.0, "Meal Commodity")]),
 			FoodProcess(
 				"malt cleaned grain", "Grain Processing", "Brewing", 15, Difficulty.Normal,
 				[FoodTaggedCommodity(1200.0, "Grain Crop", "Cleaned Grain Commodity"), ExternalLiquid(1.0, "Water")],
 				[FoodCraftedTool("Drying Rack")],
-				[CommodityProduct(1050.0, "wheat", "Malted Grain Commodity")]),
+				[GrainProduct(1050.0, "Malted Grain Commodity")]),
 			FoodProcess(
 				"mix bread dough", "Baking and Pottage", "Cooking", 10, Difficulty.Easy,
 				[FoodTaggedCommodity(800.0, "Grain Crop", "Flour Commodity"), ExternalLiquid(0.6, "Water"), ExternalCommodity(15.0, "salt", null, "Primary Production saltworking")],
 				[FoodCraftedTool("Kneading Trough")],
-				[CommodityProduct(1300.0, "wheat", "Dough Commodity")]),
+				[GrainProduct(1300.0, "Dough Commodity")]),
 			FoodProcess(
 				"crush oilseed into mash", "Oil and Fruit Pressing", "Milling", 10, Difficulty.Easy,
 				[ExternalTaggedCommodity(2000.0, "Oilseed Crop", null, "Agriculture")],
@@ -266,7 +269,7 @@ public partial class ItemSeeder
 				"mash and lauter grain wort", "Brewing and Winemaking", "Brewing", 20, Difficulty.Normal,
 				[FoodTaggedCommodity(1000.0, "Grain Crop", "Malted Grain Commodity"), ExternalLiquid(3.0, "Water")],
 				[FoodCraftedTool("Mash Tun"), FoodCraftedTool("Brew Copper"), FoodCraftedTool("Mashing Paddle"), FoodCraftedTool("Lauter Tun")],
-				[CommodityProduct(3500.0, "wheat", "Wort Commodity")]),
+				[GrainProduct(3500.0, "Wort Commodity")]),
 			FoodProcess(
 				"break down raw meat cuts", "Meat Preservation", "Butchering", 10, Difficulty.Easy,
 				[ExternalTaggedItem("Raw Non-Fish Meat Cut", "Animal Butchery")],
@@ -310,27 +313,27 @@ public partial class ItemSeeder
 
 			FinishedFood(
 				"bake coarse bread loaf", "Baking and Pottage", "Cooking", 15, Difficulty.Normal,
-				[FoodCommodity(700.0, "wheat", "Dough Commodity")],
+				[FoodTaggedCommodity(700.0, "Grain Crop", "Dough Commodity")],
 				[FoodCraftedTool("Bake Oven"), ExternalRoomTool("Fire", HistoricFoundationSource, "Historic Foundation")],
 				FoodItemProduct("medieval_food_coarse_bread_loaf", new MedievalFoodIngredient(1, "grain"))),
 			FinishedFood(
 				"bake broad flatbread", "Baking and Pottage", "Cooking", 15, Difficulty.Normal,
-				[FoodCommodity(320.0, "wheat", "Dough Commodity")],
+				[FoodTaggedCommodity(320.0, "Grain Crop", "Dough Commodity")],
 				[FoodCraftedTool("Bake Oven"), ExternalRoomTool("Fire", HistoricFoundationSource, "Historic Foundation")],
 				FoodItemProduct("medieval_food_flatbread", new MedievalFoodIngredient(1, "grain"))),
 			FinishedFood(
 				"bake hard travel bread", "Baking and Pottage", "Cooking", 15, Difficulty.Normal,
-				[FoodCommodity(450.0, "wheat", "Dough Commodity")],
+				[FoodTaggedCommodity(450.0, "Grain Crop", "Dough Commodity")],
 				[FoodCraftedTool("Bake Oven"), ExternalRoomTool("Fire", HistoricFoundationSource, "Historic Foundation")],
 				FoodItemProduct("medieval_food_hard_bread", new MedievalFoodIngredient(1, "grain"))),
 			FinishedFood(
 				"cook thick grain pottage", "Baking and Pottage", "Cooking", 15, Difficulty.Normal,
-				[FoodCommodity(400.0, "wheat", "Meal Commodity"), ExternalLiquid(2.0, "Water")],
+				[FoodTaggedCommodity(400.0, "Grain Crop", "Meal Commodity"), ExternalLiquid(2.0, "Water")],
 				[FoodCraftedTool("Cooking Pot"), ExternalRoomTool("Fire", HistoricFoundationSource, "Historic Foundation")],
 				FoodItemProduct("medieval_food_grain_pottage", new MedievalFoodIngredient(1, "grain"))),
 			FinishedFood(
 				"cook meat and grain pottage", "Baking and Pottage", "Cooking", 15, Difficulty.Normal,
-				[FoodCommodity(250.0, "wheat", "Meal Commodity"), FoodCommodity(400.0, "meat", "Raw Meat Commodity"), ExternalLiquid(2.0, "Water")],
+				[FoodTaggedCommodity(250.0, "Grain Crop", "Meal Commodity"), FoodCommodity(400.0, "meat", "Raw Meat Commodity"), ExternalLiquid(2.0, "Water")],
 				[FoodCraftedTool("Cooking Pot"), ExternalRoomTool("Fire", HistoricFoundationSource, "Historic Foundation")],
 				FoodItemProduct("medieval_food_meat_pottage", new MedievalFoodIngredient(1, "grain"), new MedievalFoodIngredient(2, "meat"))),
 			FinishedFood(
@@ -365,7 +368,7 @@ public partial class ItemSeeder
 				FoodItemProduct("medieval_food_smoked_fish_ration", new MedievalFoodIngredient(1, "provision"))),
 			FinishedDrink(
 				"ferment cask of amber ale", "Brewing", 20, Difficulty.Hard,
-				[FoodCommodity(3500.0, "wheat", "Wort Commodity")],
+				[FoodTaggedCommodity(3500.0, "Grain Crop", "Wort Commodity")],
 				[FoodCraftedTool("Fermenting Gyle Tun")],
 				LiquidProduct("medieval_tableware_table_beer_cask", 3.5, "amber ale")),
 			FinishedDrink(
@@ -553,6 +556,10 @@ public partial class ItemSeeder
 	{
 		return new MedievalFoodProduct("simple", stableReference, null, null, 1.0, null, []);
 	}
+
+	// Wheat is the import fallback. Every grain intermediate inherits the actual cereal from input one.
+	private static MedievalFoodProduct GrainProduct(double grams, string pileTag) =>
+		CommodityProduct(grams, "wheat", pileTag) with { MaterialInput = 1 };
 
 	private static MedievalFoodProduct CommodityProduct(double grams, string material, string pileTag)
 	{

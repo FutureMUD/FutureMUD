@@ -100,6 +100,12 @@ internal class SplitCommodity : BuiltInFunction
             }
         }
 
+        if (!MudSharp.GameItems.GameItem.CanTransferWeight(commodity.Weight, weight))
+        {
+            ErrorMessage = "Invalid weight for this commodity lot.";
+            return StatementResult.Error;
+        }
+
         if (weight >= commodity.Weight)
         {
             Result = item;

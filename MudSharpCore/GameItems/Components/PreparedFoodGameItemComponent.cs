@@ -20,6 +20,10 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 	private double _alcoholLitres;
 	private double _totalBites;
 	private double _bitesRemaining;
+	// A measured cut is still usable. A mouthful taken from either piece is not.
+	private double? _cutBites;
+	private double PortionLimit => Math.Min(_cutBites ?? TotalBites, TotalBites);
+	internal bool Unbitten => BitesRemaining > 0 && BitesRemaining == PortionLimit;
 	private double _qualityNutritionMultiplierPerStep;
 	private double _staleNutritionMultiplier;
 	private double _spoiledNutritionMultiplier;
@@ -92,10 +96,10 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 
 	public double BitesRemaining
 	{
-		get => Math.Min(_bitesRemaining, TotalBites);
+		get => Math.Min(_bitesRemaining, PortionLimit);
 		set
 		{
-			_bitesRemaining = Math.Max(0.0, Math.Min(value, TotalBites));
+			_bitesRemaining = Math.Max(0.0, Math.Min(value, PortionLimit));
 			if (_bitesRemaining > 0.0)
 			{
 				Changed = true;
@@ -105,6 +109,15 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 
 			CompleteCurrentServing();
 		}
+	}
+
+	internal void RecordCut(double bites)
+	{
+		if (!double.IsFinite(bites) || bites <= 0 || bites >= BitesRemaining)
+			throw new ArgumentOutOfRangeException(nameof(bites));
+		_cutBites = _bitesRemaining = bites;
+		Changed = true;
+		HandleDescriptionUpdate();
 	}
 
 	private double QualityMultiplier
@@ -355,7 +368,7 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		var age = AgeAt(Clock?.Now(now) ?? now.Ticks, Rate);
 		var otherAge = other.AgeAt(other.Clock?.Now(now) ?? now.Ticks, other.Rate);
 		return (_magicalIngredients?.IsEmpty == false || other._magicalIngredients?.IsEmpty == false) ||
-		       BitesRemaining != other.BitesRemaining ||
+		       BitesRemaining != other.BitesRemaining || _cutBites != other._cutBites ||
 		       _staleAfter != other._staleAfter || _spoilAfter != other._spoilAfter ||
 		       !EffectiveAgesAreMergeCompatible(age, otherAge) ||
 		       FreshnessAssessment.FromAge(age, _staleAfter, _spoilAfter, 1.0).State !=
@@ -470,6 +483,32 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		: base(rhs, newParent, temporary)
 	{
 		_prototype = rhs._prototype;
+		CopyServing(rhs);
+	}
+
+	internal static bool IsWholeFood(IGameItem item) =>
+		!item.Deleted && !item.Destroyed && item.Condition >= 1.0 && item.DamageCondition >= 1.0 &&
+		item.GetItemType<IPreparedFood>() is { Freshness: not FoodFreshness.Spoiled, TotalBites: > 0 } food &&
+		food.BitesRemaining == food.TotalBites;
+
+	// Repack the same serving. Keep its effective age, provenance and contents,
+	// including recipe-specific values that differ from the prototype.
+	internal void Repack(PreparedFoodGameItemComponent source)
+	{
+		if (source == this || source.Prototype != Prototype || !IsWholeFood(source.Parent))
+			throw new InvalidOperationException("Only intact food with the same profile can be repacked.");
+
+		_ingredients.Clear();
+		_drugDoses.Clear();
+		_staleDrugDoses.Clear();
+		_dietaryContents.Clear();
+		_animalFeedPurposes.Clear();
+		CopyServing(source);
+		Changed = true;
+	}
+
+	private void CopyServing(PreparedFoodGameItemComponent rhs)
+	{
 		rhs.ResolveTimeRate(DateTime.UtcNow);
 		_createdAt = rhs._createdAt;
 		_effectiveAge = rhs._effectiveAge;
@@ -482,6 +521,7 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		_alcoholLitres = rhs._alcoholLitres;
 		_totalBites = rhs._totalBites;
 		_bitesRemaining = rhs._bitesRemaining;
+		_cutBites = rhs._cutBites;
 		_qualityNutritionMultiplierPerStep = rhs._qualityNutritionMultiplierPerStep;
 		_staleNutritionMultiplier = rhs._staleNutritionMultiplier;
 		_spoiledNutritionMultiplier = rhs._spoiledNutritionMultiplier;
@@ -540,7 +580,8 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		_thirstPoints = LoadDouble(root, "thirst", _thirstPoints);
 		_alcoholLitres = LoadDouble(root, "alcohol", _alcoholLitres);
 		_totalBites = Math.Max(1.0, LoadDouble(root, "totalBites", _totalBites));
-		_bitesRemaining = Math.Min(_totalBites, LoadDouble(root, "bitesRemaining", _totalBites));
+		_cutBites = (double?)root.Attribute("cutBites");
+		_bitesRemaining = Math.Min(PortionLimit, LoadDouble(root, "bitesRemaining", _totalBites));
 		_qualityNutritionMultiplierPerStep = LoadDouble(root, "qualityScale", _qualityNutritionMultiplierPerStep);
 		_staleNutritionMultiplier = LoadDouble(root, "staleMultiplier", _staleNutritionMultiplier);
 		_spoiledNutritionMultiplier = LoadDouble(root, "spoiledMultiplier", _spoiledNutritionMultiplier);
@@ -606,6 +647,7 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 			new XAttribute("alcohol", DoubleString(_alcoholLitres)),
 			new XAttribute("totalBites", DoubleString(_totalBites)),
 			new XAttribute("bitesRemaining", DoubleString(_bitesRemaining)),
+			_cutBites.HasValue ? new XAttribute("cutBites", DoubleString(_cutBites.Value)) : null,
 			new XAttribute("qualityScale", DoubleString(_qualityNutritionMultiplierPerStep)),
 			new XAttribute("staleMultiplier", DoubleString(_staleNutritionMultiplier)),
 			new XAttribute("spoiledMultiplier", DoubleString(_spoiledNutritionMultiplier)),

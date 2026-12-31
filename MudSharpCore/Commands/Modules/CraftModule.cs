@@ -117,7 +117,8 @@ The syntax is:
 
         List<ICraft> crafts = actor.Gameworld.Crafts.Where(x => x.AppearInCraftsList(actor)).ToList();
         string craftName = ss.SafeRemainingArgument.Trim();
-        ICraft craft = crafts.GetByNameOrAbbreviation(craftName);
+		ICraft craft = CraftArgumentService.Resolve(actor, crafts, ss.RemainingArgument, out var arguments, out var argumentError);
+		if (!string.IsNullOrEmpty(argumentError)) { actor.Send(argumentError); return; }
 		if (craft is null && craftName.LastIndexOf(" at ", StringComparison.OrdinalIgnoreCase) is var at && at >= 0)
 		{
 			var targetedCraft = crafts.GetByNameOrAbbreviation(craftName[..at].Trim());
@@ -147,14 +148,13 @@ The syntax is:
             return;
         }
 
-        (bool success, string error) = craft.CanDoCraft(actor, null, true, false);
-        if (!success)
-        {
-            actor.Send(error);
-            return;
-        }
-
-        craft.BeginCraft(actor);
+		if (craft is MudSharp.Work.Crafts.Craft concreteCraft)
+		{
+			concreteCraft.BeginCraft(actor, null, arguments: arguments);
+			return;
+		}
+		if (arguments.Count != 0) { actor.Send("That craft cannot accept arguments."); return; }
+		craft.BeginCraft(actor);
     }
 
     private static void CraftResume(ICharacter actor, StringStack ss)
@@ -239,25 +239,31 @@ The syntax is:
         }
 
         List<ICraft> crafts = actor.Gameworld.Crafts.Where(x => x.AppearInCraftsList(actor)).ToList();
-        string craftName = ss.SafeRemainingArgument;
-        ICraft craft = crafts.GetByNameOrAbbreviation(craftName);
+		ICraft craft = CraftArgumentService.Resolve(actor, crafts, ss.RemainingArgument, out var arguments, out var error);
+		if (!string.IsNullOrEmpty(error)) { actor.Send(error); return; }
 		if (craft == null)
         {
             actor.Send("You don't know any such craft. See CRAFTS for a list of crafts that you can do.");
             return;
         }
 
-        actor.OutputHandler.Send(craft.GetMaterialPreview(actor));
+		if (!CraftArgumentService.Prepare(craft, actor, arguments, true, out var prepared, out error))
+		{
+			actor.Send(error);
+			return;
+		}
+		actor.OutputHandler.Send(craft is MudSharp.Work.Crafts.Craft concrete
+			? concrete.GetMaterialPreview(actor, prepared) : craft.GetMaterialPreview(actor));
     }
 
     private const string CraftHelpPlayer = @"The craft command can be used to start, resume, view or preview a craft.
 
 The syntax to use crafts is a follows:
 
-	#3craft begin <craft name>#0 - begins a new craft as specified.
+	#3craft begin <craft name> [arguments]#0 - begins a new craft. Some crafts require named arguments, such as #3for <market>#0.
 	#3craft resume <targetitem>#0 - resumes an in-progress craft by targeting the item.
 	#3craft view <craft name>#0 - shows you information about a craft.
-	#3craft preview <craft name>#0 - shows you what tools and materials you would consume if you executed that craft.
+	#3craft preview <craft name> [arguments]#0 - shows the tools and materials you would consume.
 	#3craft categories#0 - shows you the categories of crafts that you know
 	#3craft find <item>#0 - shows you what crafts you can do that use or produce the specified item
 

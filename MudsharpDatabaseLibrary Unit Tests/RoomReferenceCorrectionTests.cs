@@ -262,6 +262,18 @@ public class RoomReferenceCorrectionTests
 	}
 
 	[TestMethod]
+	public void MarketKnowledge_PreservesSurveyAndScoutingIdsThatShareALegacyRoomId()
+	{
+		const string xml = """
+			<Effects><Effect><Type>MarketKnowledge</Type><Knowledge version="1">
+				<Market source="Assigned"><Survey version="1" market="9000" calendar="9000" clock="1" ticks="9000" stage="2"/></Market>
+				<Scouting market="9000" project="9000" worker="9000" ticks="1"/>
+			</Knowledge></Effect></Effects>
+			""";
+		Assert.AreSame(xml, RoomReferenceXml.Rewrite(xml, false, Map(), "Characters #1.EffectData"));
+	}
+
+	[TestMethod]
 	public void EffectFactories_CustomSerializer_RefusesAndBuiltInInventoryMatchesSource()
 	{
 		Assert.ThrowsExactly<InvalidOperationException>(() => RoomReferenceXml.Rewrite("<Effects><Effect><Type>CustomEffect</Type><Effect/></Effect></Effects>", false, Map(), "Bodies #8.EffectData"));

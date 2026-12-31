@@ -26,6 +26,7 @@ Database Seeder installs world foundations. The separate Item Seeder product own
 | [EconomySeeder](EconomySeeder.md) | Enabled | Additive / RepairExisting |
 | [EnvironmentalExposureSeeder](EnvironmentalExposureSeeder.md) | Enabled | Idempotent / RepairExisting |
 | [HealthSeeder](HealthSeeder.md) | Enabled | Idempotent / RepairExisting |
+| [MarketKnowledgeSeeder](MarketKnowledgeSeeder.md) | Enabled | Idempotent / InstallMissing |
 | [HumanSeeder](HumanSeeder.md) | Enabled | Idempotent / FullReconcile |
 | [ItemSeeder](ItemSeeder.md) | Enabled | Idempotent / FullReconcile |
 | [LawSeeder](LawSeeder.md) | Enabled | Idempotent / RepairExisting |

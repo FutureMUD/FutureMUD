@@ -31,14 +31,23 @@ public readonly record struct FreshnessAssessment(FoodFreshness State, TimeSpan?
 public interface IPerishable : IGameItemComponent
 {
 	FreshnessAssessment AssessFreshness(DateTime utcNow);
+	/// <summary>Evaluate the same deadlines without advancing or dirtying the stored clock.</summary>
+	FreshnessAssessment PreviewFreshness(DateTime utcNow);
 }
 
 public static class Perishability
 {
 	/// <summary>Read the existing mechanisms. No new transformation or expiry rules are created.</summary>
-	public static FreshnessAssessment? AssessFreshness(this IGameItem item, DateTime utcNow)
+	public static FreshnessAssessment? AssessFreshness(this IGameItem item, DateTime utcNow) =>
+		FreshnessAt(item, utcNow, false);
+
+	public static FreshnessAssessment? PreviewFreshness(this IGameItem item, DateTime utcNow) =>
+		FreshnessAt(item, utcNow, true);
+
+	private static FreshnessAssessment? FreshnessAt(IGameItem item, DateTime utcNow, bool preview)
 	{
-		FreshnessAssessment? result = item.GetItemType<IPerishable>()?.AssessFreshness(utcNow);
+		var perishable = item.GetItemType<IPerishable>();
+		var result = preview ? perishable?.PreviewFreshness(utcNow) : perishable?.AssessFreshness(utcNow);
 		void Include(FreshnessAssessment part) => result = result?.Combine(part) ?? part;
 
 		if (item.GetItemType<ICommodity>() is { ActiveSpoilageRule: not null, SpoilageTime: { } expires })
@@ -49,7 +58,7 @@ public static class Perishability
 
 		foreach (var container in item.GetItemTypes<ILiquidContainer>().Where(x => x.OwnsLiquidMixture))
 		{
-			container.ResolveLiquidFreshness(utcNow);
+			if (!preview) container.ResolveLiquidFreshness(utcNow);
 			if (container.LiquidMixture is not { } mixture) continue;
 			foreach (var part in mixture.Instances)
 			{
@@ -60,8 +69,9 @@ public static class Perishability
 					LiquidFreshnessStage.Stale => FoodFreshness.Stale,
 					_ => FoodFreshness.Fresh
 				};
-				Include(FreshnessAssessment.FromAge(part.EffectiveAge, config.StaleAfter, config.SpoilAfter,
-					item.TimeRateMultiplier(ItemTimeRateType.LiquidFreshness), stage));
+				var rate = item.TimeRateMultiplier(ItemTimeRateType.LiquidFreshness);
+				var age = preview ? part.FreshnessAgeAt(utcNow, rate) : part.EffectiveAge;
+				Include(FreshnessAssessment.FromAge(age, config.StaleAfter, config.SpoilAfter, rate, stage));
 			}
 		}
 

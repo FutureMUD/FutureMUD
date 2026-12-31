@@ -10,7 +10,7 @@ using System.Xml.Linq;
 
 namespace MudSharp.Work.Crafts
 {
-    public interface ICraftProduct : IFrameworkItem, ISaveable
+    public interface ICraftProduct : IFrameworkItem, ISaveable, ICraftArgumentConsumer
     {
         ICraftProductData ProduceProduct(IActiveCraftGameItemComponent component, ItemQuality referenceQuality);
         ICraftProductData LoadDataFromXml(XElement data, IFuturemud gameworld);

@@ -141,6 +141,11 @@ namespace MudSharp.Database
                       .HasConstraintName("FK_ShopDeals_FutureProgs");
             });
 
+            modelBuilder.Entity<Market>()
+                .Property(e => e.MarketScoutingTicksPerProgress)
+                .IsRequired()
+                .HasDefaultValue(1);
+
             modelBuilder.Entity<MarketPopulation>(entity =>
             {
                 entity.Property(e => e.IncomeFactor)

@@ -18,6 +18,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 ## System contracts and guides
 
 - [Commercial appraisal and false quality](../Builder%20Guides/Commercial_Appraisal_Builder_Guide.md)
+- [Market knowledge and trading journeys](../Builder%20Guides/Market_Knowledge_Builder_Guide.md) · [Design rationale and acceptance cases](Market_Knowledge_Proposal.md)
 - [Property, leasing and conveyancing builder guide](../Builder%20Guides/Property_and_Conveyancing_Builder_Guide.md)
 - [Markets, impacts and shoppers builder guide](../Builder%20Guides/Markets_and_Shoppers_Builder_Guide.md)
 - [Building the justice system](../Builder%20Guides/Justice_System_Builder_Guide.md)

@@ -10,6 +10,8 @@ Commercial appraisal lets people judge ordinary worth and sometimes see through 
 
 ## Quick start
 
+For dated surveys, public price trends, supply work and trade routes, install [Market Knowledge](Market_Knowledge_Builder_Guide.md) after this package. It uses the same configured skill with separate checks. Ordinary item appraisal still works without it.
+
 Install Core and either skill package. Select **Commercial Appraisal** in DatabaseSeeder once. This binds a skill, enables the feature and preserves the existing skill requirement, any custom check and any custom rules. It grants no character skills. If the world has several plausible traits, set `AppraiseCommandSkill` to the intended skill ID before installing.
 
 Where the stock paper prototype can be identified, the installer creates two non-public paper skins and a disabled **Dress a sheet of paper** example. Inspect the recipe and set its visibility and use progs deliberately. No shop changes its policy automatically.

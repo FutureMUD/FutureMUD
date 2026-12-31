@@ -240,6 +240,12 @@ Why they are seed-friendly now:
 - persistence is complete
 - account-type policy is already data-driven
 
+### Player market knowledge
+
+The `MarketScoutingTicks` migration gives existing and new markets a default `MarketScoutingTicksPerProgress` of 1. Clones copy the requirement. Existing markets acquire no automatic publication permissions. The game-wide decay setting defaults to one stage per market day.
+
+Both skill installers supply the Standard `MarketAppraisalCheck` (248) and `MarketOutlookCheck` (249). The optional [Market Knowledge package](../Seeding/Seeders/MarketKnowledgeSeeder.md) can supply missing definitions on upgrades. It reuses the configured Appraisal trait, binds the personal project, seeds the report craft when its material dependencies are available and enables the game feature on first installation. Builders retain control over publication and can supply local materials or recipes. See [first market setup](../Builder%20Guides/Market_Knowledge_Builder_Guide.md#set-up-a-first-market).
+
 ### Stock market categories, influence templates, populations, and shoppers
 The market and shopper subsystems are also good seeder targets because they are already designed as configurable data plus progs.
 

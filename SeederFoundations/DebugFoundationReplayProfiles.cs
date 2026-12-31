@@ -184,6 +184,7 @@ internal static class DebugSeederReplayProfiles
 				("model", "full"),
 				("random", "static"),
 				("messagestyle", "sparse")),
+			Step<MarketKnowledgeSeeder>(),
 			Step<MythicalAnimalSeeder>(
 				("model", "full"),
 				("random", "static"),

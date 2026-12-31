@@ -8,13 +8,15 @@ using System.Xml.Linq;
 
 namespace MudSharp.Work.Crafts
 {
-    public interface ICraftInput : IFrameworkItem, ISaveable
+    public interface ICraftInput : IFrameworkItem, ISaveable, ICraftArgumentConsumer
     {
         double ScoreInputDesirability(IPerceivable item);
         IEnumerable<IPerceivable> ScoutInput(ICharacter character);
+		IEnumerable<IPerceivable> ScoutInput(ICharacter character, IReadOnlyDictionary<string, CraftArgumentValue> arguments) => ScoutInput(character);
         bool IsInput(IPerceivable item);
         void UseInput(IPerceivable item, ICraftInputData data);
         ICraftInputData ReserveInput(IPerceivable input);
+		ICraftInputData ReserveInput(IPerceivable input, IReadOnlyDictionary<string, CraftArgumentValue> arguments) => ReserveInput(input);
         ICraftInputData LoadDataFromXml(XElement root, IFuturemud gameworld);
         double InputQualityWeight { get; }
         DateTime OriginalAdditionTime { get; }

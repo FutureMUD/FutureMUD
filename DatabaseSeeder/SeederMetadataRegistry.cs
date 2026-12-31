@@ -229,6 +229,20 @@ public static class SeederMetadataRegistry
 				DependencySeederTypes: [typeof(CoreDataSeeder)],
 				OrderAfterSeederTypes: [typeof(SkillPackageSeeder), typeof(SkillSeeder), typeof(UsefulSeeder)]
 			),
+			nameof(MarketKnowledgeSeeder) => new SeederMetadata(
+				SeederRepeatabilityMode.Idempotent,
+				SeederUpdateCapability.InstallMissing,
+				[
+					Requirement("Install Commercial Appraisal and bind its character skill first.", MarketKnowledgeSeeder.HasAppraisalSkill),
+					Requirement("Install Core accounts and the AlwaysTrue and AlwaysFalse progs.", context =>
+						context.Accounts.Any() && context.FutureProgs.Any(x => x.FunctionName == "AlwaysTrue") &&
+						context.FutureProgs.Any(x => x.FunctionName == "AlwaysFalse"))
+				],
+				RerunSummary: "Installs the feature once and can add the report recipe after stock writing supplies become available. Existing settings and content are preserved.",
+				OwnershipSummary: "Adds missing market checks, one private scouting project and optional writing supplies. Market publication and skill grants remain builder-owned.",
+				DependencySeederTypes: [typeof(CoreDataSeeder)],
+				OrderAfterSeederTypes: [typeof(SkillPackageSeeder), typeof(SkillSeeder), typeof(AppraisalSeeder), typeof(UsefulSeeder)]
+			),
             nameof(UsefulSeeder) => new SeederMetadata(
                 SeederRepeatabilityMode.Idempotent,
                 SeederUpdateCapability.InstallMissing,

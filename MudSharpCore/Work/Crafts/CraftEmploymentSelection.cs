@@ -24,12 +24,13 @@ internal sealed record CraftEmploymentSelection(IEmploymentActiveTask Task, int 
 	// Filter the vessels before pooling liquids. A customer's jug must not obscure an
 	// available workshop supply, even if the customer vessel sorts first.
 	internal static IEnumerable<IPerceivable> ScoutInputs(ICharacter actor, ICraftInput input,
-		CraftEmploymentSelection? selection) => input switch
+		CraftEmploymentSelection? selection, IReadOnlyDictionary<string, CraftArgumentValue>? arguments = null) => input switch
 	{
 		ConditionRepairInput repair when selection is null => ManualRepairTargets(actor, repair),
 		LiquidUseInput liquid => liquid.ScoutInput(actor, item => PermitsInput(actor, input, item, selection)),
 		LiquidTagUseInput liquid => liquid.ScoutInput(actor, item => PermitsInput(actor, input, item, selection)),
-		_ => input.ScoutInput(actor).Where(x => PermitsInput(actor, input, x, selection))
+		_ => input.ScoutInput(actor, arguments ?? new Dictionary<string, CraftArgumentValue>())
+			.Where(x => PermitsInput(actor, input, x, selection))
 	};
 
 	private static IEnumerable<IPerceivable> ManualRepairTargets(ICharacter actor, ConditionRepairInput input)

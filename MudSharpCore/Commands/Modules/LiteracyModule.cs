@@ -118,6 +118,8 @@ For graffiti, see the #3look#0 command instead.", AutoHelp.HelpArgOrNoArg)]
                     {
                         sb.AppendLine(new string(actor.Account.UseUnicode ? '═' : '=', actor.InnerLineFormatLength));
                         sb.AppendLine(writingItem.ParseFor(actor));
+						if (target.GetItemType<MarketReportGameItemComponent>()?.ReadReport(actor, writingItem) == true)
+							sb.AppendLine("You update your knowledge of the market from the report.");
                     }
                     else
                     {
@@ -162,6 +164,8 @@ For graffiti, see the #3look#0 command instead.", AutoHelp.HelpArgOrNoArg)]
             {
                 sb.AppendLine(new string(actor.Account.UseUnicode ? '═' : '=', actor.InnerLineFormatLength));
                 sb.AppendLine(readable.ParseFor(actor));
+				if (target.GetItemType<MarketReportGameItemComponent>()?.ReadReport(actor, writing) == true)
+					sb.AppendLine("You update your knowledge of the market from the report.");
             }
             else
             {

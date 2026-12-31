@@ -49,6 +49,11 @@ namespace MudSharp.Form.Material
         public DateTime LastFreshnessResolution { get; private set; } = DateTime.UtcNow;
         public LiquidFreshnessStage FreshnessStage { get; private set; }
 
+        internal TimeSpan FreshnessAgeAt(DateTime utcNow, double rateMultiplier) =>
+            utcNow <= LastFreshnessResolution || OriginLiquid?.FreshnessConfiguration is null
+                ? EffectiveAge
+                : EffectiveAge + TimeSpan.FromTicks((long)((utcNow - LastFreshnessResolution).Ticks * Math.Max(0.0, rateMultiplier)));
+
         public bool ResolveFreshness(DateTime utcNow, double rateMultiplier)
         {
             var configuration = OriginLiquid?.FreshnessConfiguration;
@@ -57,7 +62,7 @@ namespace MudSharp.Form.Material
                 return false;
             }
 
-            EffectiveAge += TimeSpan.FromTicks((long)((utcNow - LastFreshnessResolution).Ticks * Math.Max(0.0, rateMultiplier)));
+            EffectiveAge = FreshnessAgeAt(utcNow, rateMultiplier);
             LastFreshnessResolution = utcNow;
             var impliedStage = EffectiveAge >= configuration.SpoilAfter
                 ? LiquidFreshnessStage.Spoiled

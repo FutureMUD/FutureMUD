@@ -39,6 +39,12 @@ The focus is on:
 
 `install`, `remove`, `knock`, `open`, `close`, `lock`, and `unlock` resolve exit arguments through `IRoom.GetExitKeyword`. Cardinal names and aliases select their exact direction: `install door n` targets north, while `install door nw`, `install door northwest`, and `install door north-west` target north-west. A missing north exit does not fall through to north-west. Named exits retain their authored keyword matching, and physical item targets retain ordinary item-keyword lookup. The shared cell resolver applies the viewer's overlay, visibility, viable layer transition, and spatial access checks. Installation timing, door compatibility, and persistence are unchanged.
 
+## Reports and market enquiries
+
+A [market report](../Builder%20Guides/Market_Knowledge_Builder_Guide.md#read-or-write-a-report) pairs an ordinary writing with a dated market survey in a non-stackable readable component. Its cover can describe the market and survey time. Both forms of `read` apply the survey only after the reader understands the component's own writing. A copied passage has no survey. Copies of the whole component retain the source date. An invalid payload cannot update the reader.
+
+Market discovery uses `PreviewFreshness` when evaluating stock rotation, stale discounts and receipt restrictions. It projects prepared-food age and liquid stages at the current storage rate without resolving the stored age, changing the liquid or marking the item for saving. The ordinary checkout still verifies the actual lot.
+
 ## Description Model
 
 ## Media presentation and integration

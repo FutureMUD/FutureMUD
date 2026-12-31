@@ -66,7 +66,7 @@ internal static class IndustrialisedPrerequisiteAuditExporter
 	private static readonly HashSet<string> DependencyBound = new(StringComparer.OrdinalIgnoreCase)
 	{
 		"Climbing Aid", "Equipment Bonuses", "Item Permissions", "Transient Item",
-		"BiometricScanner", "BreathingFilter", "FaxMachine", "Photocopier", "Salvageable", "SignalDetonator",
+		"BiometricScanner", "BreathingFilter", "FaxMachine", "MarketReport", "Photocopier", "Salvageable", "SignalDetonator",
 		"Spellbook", "SpellScroll", "ChargedMagicDevice", "FoldedPocket", "ArmageddonEmberSeed", "VehicleAccessPoint", "VehicleCargoSpace", "VehicleExterior"
 	};
 
@@ -432,12 +432,18 @@ internal static class IndustrialisedPrerequisiteAuditExporter
 			"chargedmagicdevice" => "Requires the world's authored magic capabilities, carrier payloads, production costs and activation eligibility; configure its empty wand/staff bank with that magic system.",
 			"foldedpocket" => "Requires authored magic capabilities and exact native spell lifecycle binding for capacity, access and conserved retirement; unbound ordinary copies cannot accept contents.",
 			"armageddonemberseed" => "Requires authored magic capabilities and an exact active spell lifecycle, creator and grade binding; unbound ordinary copies cannot detonate.",
+			"marketreport" => "The optional market report craft binds a dated survey to the author's writing. An empty report conveys no market knowledge.",
 			_ => "Requires finished-item or world-specific references; do not seed placeholder IDs."
 		};
 	}
 
 	private static string DefaultOwner(string canonicalType)
 	{
+		if (canonicalType.Equals("MarketReport", StringComparison.OrdinalIgnoreCase))
+		{
+			return "MarketKnowledgeSeeder";
+		}
+
 		if (NormaliseType(canonicalType) is "climbingaid" or "equipmentbonuses" or "itempermissions" or "transientitem") return "ArmageddonWorldfileSeeder";
 		if (canonicalType is "ConditionalBinding" or "SpellSelectionShrine" or "ResourceRestorer" or "ItemIssuer") return "ArmageddonSettingSeeder";
 		if (canonicalType.Equals("ArmageddonEmberSeed", StringComparison.OrdinalIgnoreCase))

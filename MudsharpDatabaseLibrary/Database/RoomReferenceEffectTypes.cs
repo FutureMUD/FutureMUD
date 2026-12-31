@@ -125,6 +125,7 @@ MagicSpellLockout
 MagicSpellParent
 MagicTelepathy
 MaintainedPsychic
+MarketKnowledge
 MundaneNausea
 MundaneParalysis
 MundaneSilence

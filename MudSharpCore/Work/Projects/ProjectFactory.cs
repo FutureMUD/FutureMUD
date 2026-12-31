@@ -162,6 +162,8 @@ public static class ProjectFactory
                 return new HealingImpact(requirement, name);
             case "job":
                 return new JobEffortImpact(requirement, name);
+            case "marketscouting":
+                return new MarketScoutingImpact(requirement, name);
             case "cap":
                 return new TraitCapImpact(requirement, name);
         }
@@ -169,7 +171,7 @@ public static class ProjectFactory
         return null;
     }
 
-    public static IEnumerable<string> ValidImpactTypes => new[] { "trait", "healing", "job", "cap" };
+    public static IEnumerable<string> ValidImpactTypes => new[] { "trait", "healing", "job", "cap", "marketscouting" };
 
     public static ILabourImpact LoadImpact(Models.ProjectLabourImpact impact, IFuturemud gameworld)
     {
@@ -181,6 +183,8 @@ public static class ProjectFactory
                 return new HealingImpact(impact, gameworld);
             case "jobeffort":
                 return new JobEffortImpact(impact, gameworld);
+            case "marketscouting":
+                return new MarketScoutingImpact(impact, gameworld);
             case "cap":
             case "trait cap":
                 return new TraitCapImpact(impact, gameworld);

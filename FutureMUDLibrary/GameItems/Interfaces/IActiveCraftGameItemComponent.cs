@@ -19,6 +19,9 @@ namespace MudSharp.GameItems.Interfaces
         Dictionary<ICraftTool, (ItemQuality Quality, double Weight)> UsedToolQualities { get; }
         Outcome QualityCheckOutcome { get; set; }
         ICraft Craft { get; set; }
+		IReadOnlyDictionary<string, CraftArgumentValue> CraftArguments => new Dictionary<string, CraftArgumentValue>();
+		long? CraftArgumentAuthorId => null;
+		bool HasInvalidCraftArguments => false;
         int Phase { get; set; }
         bool HasFailed { get; set; }
         Outcome CheckOutcome { get; set; }

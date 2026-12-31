@@ -11,7 +11,7 @@ using System.Collections.Generic;
 
 namespace MudSharp.Work.Crafts;
 
-public interface ICraft : IEditableRevisableItem
+public interface ICraft : IEditableRevisableItem, ICraftArgumentConsumer
 {
     string Blurb { get; }
     /// <summary>

@@ -10,6 +10,13 @@ namespace MudSharp.Communication.Language;
 public class SimpleWriting : LateInitialisingItem, IWriting, ILazyLoadDuringIdleTime
 {
     public SimpleWriting(IFuturemud gameworld, ICharacter author, string text, ICharacter trueAuthor = null)
+		: this(gameworld, author, text, author.CurrentWritingLanguage, author.CurrentScript, author.WritingStyle, trueAuthor)
+	{
+	}
+
+	/// <summary>Create writing using the language and script chosen when a long-running craft began.</summary>
+	public SimpleWriting(IFuturemud gameworld, ICharacter author, string text, ILanguage language, IScript script,
+		WritingStyleDescriptors style, ICharacter trueAuthor = null)
     {
         Gameworld = gameworld;
         _authorId = author.Id;
@@ -17,9 +24,9 @@ public class SimpleWriting : LateInitialisingItem, IWriting, ILazyLoadDuringIdle
         _trueAuthorId = trueAuthor?.Id;
         _trueAuthor = trueAuthor is null ? null : new WeakReference<ICharacter>(trueAuthor);
         Text = text;
-        Language = author.CurrentWritingLanguage;
-        Script = author.CurrentScript;
-        Style = author.WritingStyle;
+        Language = language;
+        Script = script;
+        Style = style;
 		LiteracySkill = WritingFactory.AuthorSkill(gameworld, author, "LiteracySkillId");
 		HandwritingSkill = WritingFactory.AuthorSkill(gameworld, author, "HandwritingSkillId");
 		ForgerySkill = WritingFactory.AuthorSkill(gameworld, author, "ForgerySkillId");

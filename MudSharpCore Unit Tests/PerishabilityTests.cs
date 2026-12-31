@@ -34,8 +34,9 @@ public partial class ShopTests
 			item.SetupGet(x => x.DamageCondition).Returns(damageCondition);
 			item.SetupGet(x => x.DeepItems).Returns([item.Object]);
 			var component = new Mock<IPerishable>();
-			component.Setup(x => x.AssessFreshness(It.IsAny<DateTime>())).Returns(
-				FreshnessAssessment.FromAge(TimeSpan.FromHours(hours), TimeSpan.FromDays(3), TimeSpan.FromDays(7), 1));
+			var age = FreshnessAssessment.FromAge(TimeSpan.FromHours(hours), TimeSpan.FromDays(3), TimeSpan.FromDays(7), 1);
+			component.Setup(x => x.AssessFreshness(It.IsAny<DateTime>())).Returns(age);
+			component.Setup(x => x.PreviewFreshness(It.IsAny<DateTime>())).Returns(age);
 			item.Setup(x => x.GetItemType<IPerishable>()).Returns(component.Object);
 			if (bitten) item.Setup(x => x.GetItemType<IEdible>()).Returns(Mock.Of<IEdible>(x => x.TotalBites == 4 && x.BitesRemaining == 3));
 			_shop.AddToStock(null!, item.Object, line);
@@ -51,6 +52,14 @@ public partial class ShopTests
 		Assert.AreEqual(6, _shop.ForPurchase(line).Count(), "Unconfigured shops still use the existing physical stock.");
 		Assert.IsTrue(line.BuildingCommand(bank.Actor.Object, new StringStack("freshness sell usable")));
 		Assert.IsTrue(line.BuildingCommand(bank.Actor.Object, new StringStack("freshness staleprice 50%")));
+		var advertised = _shop.ForPurchase(line, preview: true).ToList();
+		CollectionAssert.AreEqual(new[] { stale, older, newest }, advertised);
+		var market = _shop.PreviewMarketLot(bank.Actor.Object, line, 3, ShopDealApplicability.Sell, advertised);
+		Assert.AreEqual(25M, market.TotalPrice);
+		foreach (var lot in advertised)
+		{
+			Mock.Get(lot.GetItemType<IPerishable>()).Verify(x => x.AssessFreshness(It.IsAny<DateTime>()), Times.Never);
+		}
 		var preview = _shop.PreviewBuy(bank.Actor.Object, line, 3, bank.Payment);
 		CollectionAssert.AreEqual(new[] { stale, older, newest }, preview.Items.ToArray());
 		Assert.AreEqual(25M, preview.Price);
@@ -157,7 +166,13 @@ public class PerishabilityTests
 		var row = new MudSharp.Models.GameItemComponent { Id = 7, Definition =
 			$"<Definition created=\"{start:o}\" lastAgeResolvedUtc=\"{start:o}\" staleSeconds=\"10800\" spoilSeconds=\"14400\" />" };
 		var food = new SavedFood(row, proto, item.Object);
-		Assert.AreEqual(TimeSpan.FromHours(2), food.AssessFreshness(start.AddHours(2)).FreshLife);
+		food.Changed = false;
+		var projected = food.PreviewFreshness(start.AddHours(2));
+		Assert.AreEqual(TimeSpan.FromHours(2), projected.FreshLife);
+		Assert.AreEqual(FoodFreshness.Spoiled, food.PreviewFreshness(start.AddHours(8)).State);
+		Assert.IsFalse(food.Changed);
+		Assert.AreEqual(projected, food.AssessFreshness(start.AddHours(2)));
+		Assert.IsTrue(food.Changed);
 		item.SetupGet(x => x.ContainedIn).Returns((IGameItem)null!);
 		row.Definition = food.Definition;
 		var reloaded = new SavedFood(row, proto, item.Object);

@@ -83,6 +83,7 @@ Each row gives the exact type name accepted by `merit edit new`, a reason to cho
 | Type | When to choose it and how to configure it |
 | --- | --- |
 | `All Check Bonus` | A broad tendency such as steadiness. Set `bonus` to a signed number added to rolls that use check bonuses. Affects more activities than changing one skill. |
+| `Market Memory` | Changes how quickly [market surveys and reports](Market_Knowledge_Builder_Guide.md#age-and-difficulty) age for the reader. Set `multiplier 0.5` for half speed or `multiplier 2` for double speed. Use one applicable modifier per character. |
 | `Specific Check Bonus` | Change one activity, such as hiding. Set `check <CheckType>` and `bonus <number>`. Find the engine's check names with `show checks`. |
 | `Multi Check Bonus` | One adjustment shared by a hand-picked list of activities. Toggle each `check` and set the common `bonus`. Two checks using the same skill can thereby receive different treatment. |
 | `Check Category Bonus` | Affect an engine-defined family. Set `bonus` and toggle the desired `healing`, `friendly`, `hostile`, `active`, `language` or `perception` categories. “Hostile” classifies the check itself. For a condition on the actor's location or state, use `applies`. |

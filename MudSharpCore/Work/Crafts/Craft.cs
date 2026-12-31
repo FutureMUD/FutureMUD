@@ -758,7 +758,8 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
     private (bool Success, IEnumerable<(ICraftInput Input, IPerceivable Target)> Inputs, Dictionary<int, IInventoryPlan>
         InventoryPlan, IEnumerable<ICraftInput> missingInputs) ScoutToolsAndInputs(ICharacter character,
             IActiveCraftGameItemComponent component, int fromPhase = 1, int toPhase = int.MaxValue,
-			CraftEmploymentSelection selection = null, Action<string> toolFailure = null, long? graveTargetId = null)
+			CraftEmploymentSelection selection = null, Action<string> toolFailure = null, long? graveTargetId = null,
+			IReadOnlyDictionary<string, CraftArgumentValue> arguments = null)
     {
         // Sanity Check Max Phase
         if (toPhase > PhaseEchoes.Count())
@@ -769,8 +770,9 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 		var activeWork = component as ActiveCraftGameItemComponent;
 		selection ??= activeWork?.EmploymentSelection;
 		graveTargetId ??= activeWork?.GraveTargetId;
+		arguments ??= component?.CraftArguments;
 		IEnumerable<IPerceivable> ScoutInput(ICraftInput input) =>
-			CraftEmploymentSelection.ScoutInputs(character, input, selection)
+			CraftEmploymentSelection.ScoutInputs(character, input, selection, arguments)
 				.Where(x => input is not GraveInput || graveTargetId is null || x.Id == graveTargetId);
 		Dictionary<int, IInventoryPlan> plans = new();
 		var spent = new Dictionary<IGameItem, TimeSpan>(ReferenceEqualityComparer.Instance);
@@ -873,6 +875,8 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 		ICharacter character, IActiveCraftGameItemComponent component, int fromPhase, int toPhase,
 		CraftEmploymentSelection selection)
     {
+		if (!CraftArgumentService.ValidateWorkpiece(this, character, component, out var argumentError))
+			return (false, argumentError, null);
         var actualToPhase = Math.Min(toPhase, PhaseEchoes.Count());
 		string toolFailure = null;
         (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> inputs, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) =
@@ -965,8 +969,11 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 		CanDoCraft(character, component, allowStartOnly, ignoreToolAndMaterialFailure, null);
 
 	internal (bool Success, string Error) CanDoCraft(ICharacter character, IActiveCraftGameItemComponent component,
-		bool allowStartOnly, bool ignoreToolAndMaterialFailure, CraftEmploymentSelection selection, long? graveTargetId = null)
+		bool allowStartOnly, bool ignoreToolAndMaterialFailure, CraftEmploymentSelection selection, long? graveTargetId = null,
+		IReadOnlyDictionary<string, CraftArgumentValue> arguments = null)
     {
+		if (!CraftArgumentService.Validate(this, arguments ?? component?.CraftArguments ?? new Dictionary<string, CraftArgumentValue>(), out var argumentError))
+			return (false, argumentError);
         if (!CharacterState.Able.HasFlag(character.State))
         {
             return (false, $"You can't perform any crafts while you are {character.State.Describe()}.");
@@ -992,7 +999,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
         }
 
 		string toolFailure = null;
-        (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, component, selection: selection, toolFailure: error => toolFailure = error, graveTargetId: graveTargetId);
+        (bool success, IEnumerable<(ICraftInput Input, IPerceivable Target)> _, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missingInput) = ScoutToolsAndInputs(character, component, selection: selection, toolFailure: error => toolFailure = error, graveTargetId: graveTargetId, arguments: arguments);
 		if (toolFailure is not null && !ignoreToolAndMaterialFailure) return (false, toolFailure);
         if (success)
         {
@@ -1001,7 +1008,7 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
         if (allowStartOnly && Interruptable)
         {
-            (success, _, plans, missingInput) = ScoutToolsAndInputs(character, component, 1, 1, selection);
+            (success, _, plans, missingInput) = ScoutToolsAndInputs(character, component, 1, 1, selection, arguments: arguments);
             if (success)
             {
                 return (true, string.Empty);
@@ -1058,7 +1065,8 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
             _craftIsValid = Inputs.All(x => x.IsValid()) && Tools.All(x => x.IsValid()) &&
                             Products.All(x => x.IsValid()) && FailProducts.All(x => x.IsValid()) &&
                             _craftPhases.All(x => IsValidPhaseLength(x.PhaseLengthInSeconds)) &&
-                            PhaseEchoes.Any() && AppearInCraftsListProg != null;
+                            PhaseEchoes.Any() && AppearInCraftsListProg != null &&
+                            CraftArgumentService.TryDefinitions(this, out _, out _);
 			if (Products.OfType<GraveStateProduct>().ToList() is { Count: > 0 } graveProducts)
 			{
 				var graveInputs = Inputs.Where(x => x is GraveInput or GravePlotInput).ToList();
@@ -1124,11 +1132,13 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
             ;
     }
 
-    public string GetMaterialPreview(ICharacter character)
-    {
-        (bool success, string error) = CanDoCraft(character, null, false, true);
+    public string GetMaterialPreview(ICharacter character) => GetMaterialPreview(character, null);
 
-        (bool _, IEnumerable<(ICraftInput Input, IPerceivable Target)> inputs, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missing) = ScoutToolsAndInputs(character, null);
+	internal string GetMaterialPreview(ICharacter character, IReadOnlyDictionary<string, CraftArgumentValue> arguments)
+    {
+        (bool success, string error) = CanDoCraft(character, null, false, true, null, arguments: arguments);
+
+        (bool _, IEnumerable<(ICraftInput Input, IPerceivable Target)> inputs, Dictionary<int, IInventoryPlan> plans, IEnumerable<ICraftInput> missing) = ScoutToolsAndInputs(character, null, arguments: arguments);
         StringBuilder sb = new();
 
         sb.AppendLine($"Materials preview for craft {Name.Colour(Telnet.Cyan)}:");
@@ -1189,7 +1199,8 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 	public void BeginGraveCraft(ICharacter character, long graveItemId, bool illicit = false) =>
 		BeginCraft(character, null, graveItemId, illicit);
 
-	internal void BeginCraft(ICharacter character, CraftEmploymentSelection selection, long? graveTargetId = null, bool graveIllicit = false)
+	internal void BeginCraft(ICharacter character, CraftEmploymentSelection selection, long? graveTargetId = null, bool graveIllicit = false,
+		IReadOnlyDictionary<string, CraftArgumentValue> arguments = null)
     {
 		if (graveIllicit && !Products.OfType<GraveStateProduct>().Any(x => x.Operation == GraveWorkOperation.Reopen))
 		{
@@ -1214,7 +1225,13 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 				return;
 			}
 		}
-        var feasibility = CanDoCraft(character, null, true, false, selection, graveTargetId);
+		arguments ??= new Dictionary<string, CraftArgumentValue>(StringComparer.OrdinalIgnoreCase);
+		if (!CraftArgumentService.Validate(this, arguments, out var argumentError))
+		{
+			character.Send(argumentError);
+			return;
+		}
+        var feasibility = CanDoCraft(character, null, true, false, selection, graveTargetId, arguments);
         if (!feasibility.Success)
         {
             character.Send(feasibility.Error);
@@ -1223,7 +1240,13 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
         var influence = InfluenceWorkChecks.Craft(this, character, true, null);
         if (!influence.Allowed) { character.Send(influence.Reason); return; }
+		if (!CraftArgumentService.Prepare(this, character, arguments, false, out var preparedArguments, out argumentError))
+		{
+			character.Send(argumentError);
+			return;
+		}
         ActiveCraftGameItemComponent craftItem = ActiveCraftGameItemComponentProto.LoadActiveCraft(this);
+		craftItem.SetCraftArguments(preparedArguments, CraftArgumentService.RequiresAuthor(this) ? character.Id : null);
 		craftItem.EmploymentSelection = selection;
 		craftItem.EmploymentTaskId = selection?.Task.Id;
 		craftItem.GraveTargetId = graveTargetId;
@@ -1291,6 +1314,10 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
     public (bool Success, string Error) CanResumeCraft(ICharacter character, IActiveCraftGameItemComponent active)
     {
+		if (!CraftArgumentService.ValidateWorkpiece(this, character, active, out var argumentError))
+		{
+			return (false, argumentError);
+		}
 		if (active is ActiveCraftGameItemComponent { EmploymentTaskId: { } id } job &&
 		    job.EmploymentSelection?.Current(character, id) != true)
 		{
@@ -1434,6 +1461,12 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
     public bool HandleCraftPhase(ICharacter character, IActiveCraftEffect effect,
         IActiveCraftGameItemComponent component, int phase)
     {
+		if (!CraftArgumentService.ValidateWorkpiece(this, character, component, out var argumentError))
+		{
+			character.Send(argumentError);
+			return false;
+		}
+
 		if (component is ActiveCraftGameItemComponent { EmploymentTaskId: { } id } job &&
 		    job.EmploymentSelection?.Current(character, id) != true)
 		{
@@ -1554,11 +1587,11 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
                 IPerceivable target = inputs.First(x => x.Input == input.Value).Target;
 				try
 				{
-					component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target));
+					component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target, component.CraftArguments));
 				}
-				catch (InvalidOperationException) when (input.Value is GraveInput or GravePlotInput)
+				catch (InvalidOperationException e) when (input.Value is GraveInput or GravePlotInput or BlankPaperInput)
 				{
-					character.Send("The grave reservation is no longer available.");
+					character.Send(input.Value is BlankPaperInput ? e.Message : "The grave reservation is no longer available.");
 					return false;
 				}
             }
@@ -3057,10 +3090,23 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
             Telnet.Yellow
         ));
 
+		if (CraftArgumentService.TryDefinitions(this, out var arguments, out var definitionError) && arguments.Count > 0)
+		{
+			sb.AppendLine(CraftArgumentService.Usage(this, arguments).ColourCommand());
+			foreach (var argument in arguments)
+			{
+				sb.AppendLine($"  {argument.Keyword.ColourCommand()} {argument.Help}");
+			}
+		}
+
         if (!_craftIsValid)
         {
             sb.AppendLine();
             sb.AppendLine("Errors".GetLineWithTitle(actor, Telnet.Red, Telnet.BoldWhite));
+			if (!string.IsNullOrEmpty(definitionError))
+			{
+				sb.AppendLine(definitionError.ColourError());
+			}
             sb.AppendLine();
             if (FailPhase <= 0 || FailPhase > LastPhase)
             {

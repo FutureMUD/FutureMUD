@@ -1,5 +1,6 @@
 ﻿using MoreLinq.Extensions;
 using MudSharp.Database;
+using MudSharp.Economy.Appraisal;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg.Variables;
 using MudSharp.GameItems;
@@ -27,6 +28,7 @@ internal class Market : SaveableItem, IMarket
 		_name = dbitem.Name;
 		Description = dbitem.Description;
 		EconomicZone = Gameworld.EconomicZones.Get(dbitem.EconomicZoneId);
+		MarketScoutingTicksPerProgress = Math.Max(1, dbitem.MarketScoutingTicksPerProgress);
 		MarketPriceFormula = new Expression(dbitem.MarketPriceFormula);
 		foreach (Models.MarketCategory item in dbitem.MarketCategories)
 		{
@@ -52,6 +54,7 @@ internal class Market : SaveableItem, IMarket
 		_name = name;
 		Description = rhs.Description;
 		EconomicZone = rhs.EconomicZone;
+		MarketScoutingTicksPerProgress = rhs.MarketScoutingTicksPerProgress;
 		MarketPriceFormula = new Expression(rhs.MarketPriceFormula.OriginalExpression);
 		_marketCategories.AddRange(rhs.MarketCategories);
 		using (new FMDB())
@@ -61,6 +64,7 @@ internal class Market : SaveableItem, IMarket
 				Name = Name,
 				Description = Description,
 				EconomicZoneId = EconomicZone.Id,
+				MarketScoutingTicksPerProgress = MarketScoutingTicksPerProgress,
 				MarketPriceFormula = MarketPriceFormula.OriginalExpression
 			};
 			dbitem.MarketCategories = new HashSet<Models.MarketCategory>(
@@ -111,6 +115,7 @@ internal class Market : SaveableItem, IMarket
 			{
 				Name = name,
 				EconomicZoneId = zone.Id,
+				MarketScoutingTicksPerProgress = MarketScoutingTicksPerProgress,
 				Description = Description,
 				MarketPriceFormula = MarketPriceFormula.OriginalExpression
 			};
@@ -128,6 +133,7 @@ internal class Market : SaveableItem, IMarket
 		dbitem.EconomicZoneId = EconomicZone.Id;
 		dbitem.Description = Description;
 		dbitem.MarketPriceFormula = MarketPriceFormula.OriginalExpression;
+		dbitem.MarketScoutingTicksPerProgress = MarketScoutingTicksPerProgress;
 		dbitem.MarketCategories.Clear();
 		foreach (IMarketCategory item in MarketCategories)
 		{
@@ -142,6 +148,11 @@ internal class Market : SaveableItem, IMarket
 	#3name <name>#0 - changes the name
 	#3ez <zone>#0 - changes the economic zone
 	#3category <which>#0 - toggles a category as being part of the market
+	#3scoutingticks <count>#0 - sets the number of project ticks per scouting improvement
+	#3scoutingzone <zone|default>#0 - sets the physical zone for scouting
+	#3knowledge on|off#0 - toggles market surveys
+	#3publish shop|room <id> remote|local|off#0 - publishes a commercial site
+	#3publish influence|population <id> <public label>|off#0 - publishes news
 	#3desc#0 - drops you into an editor for the market's description
 	#3formula <formula>#0 - edits the market's price formula
 
@@ -154,8 +165,24 @@ In the market price formula, you can use the following variables:
 	/// <inheritdoc />
 	public bool BuildingCommand(ICharacter actor, StringStack command)
 	{
-		switch (command.PopForSwitch())
+		var option = command.PopForSwitch();
+		switch (option)
 		{
+			case "knowledge":
+			case "scoutingzone":
+			case "publish":
+				return MarketKnowledge.Configure(actor, this, option, command);
+			case "scoutingticks":
+				if (!int.TryParse(command.SafeRemainingArgument, out var ticks) || ticks < 1)
+				{
+					actor.Send("You must supply a positive whole number of project ticks.");
+					return false;
+				}
+
+				MarketScoutingTicksPerProgress = ticks;
+				Changed = true;
+				actor.Send($"Scouting {Name.ColourName()} now takes {ticks.ToString("N0", actor).ColourValue()} project ticks per step.");
+				return true;
 			case "name":
 				return BuildingCommandName(actor, command);
 			case "ez":
@@ -297,7 +324,11 @@ In the market price formula, you can use the following variables:
 		sb.AppendLine(
 			$"Market #{Id.ToString("N0", actor)} - {Name}".GetLineWithTitle(actor, Telnet.Yellow, Telnet.BoldWhite));
 		sb.AppendLine($"Economic Zone: {EconomicZone.Name.ColourValue()}");
+		var minutes = Gameworld.GetStaticDouble("ProjectTickMinutes");
+		sb.AppendLine($"Market Scouting Ticks Per Progress: {MarketScoutingTicksPerProgress.ToString("N0", actor).ColourValue()} " +
+		              $"({minutes.ToString("0.##", actor)} min per tick, {(10.0 * MarketScoutingTicksPerProgress * minutes).ToString("#,0.##", actor)} min from Impossible to Automatic)");
 		sb.AppendLine();
+		sb.AppendLine(MarketKnowledge.BuilderSummary(actor, this));
 		sb.AppendLine("Description:");
 		sb.AppendLine();
 		sb.AppendLine(Description.Wrap(actor.InnerLineFormatLength, "\t").ColourCommand());
@@ -384,6 +415,7 @@ In the market price formula, you can use the following variables:
 	private readonly List<IMarketCategory> _marketCategories = [];
 
 	public IEnumerable<IMarketCategory> MarketCategories => _marketCategories;
+	public int MarketScoutingTicksPerProgress { get; private set; } = 1;
 
 	public Expression MarketPriceFormula { get; private set; }
 

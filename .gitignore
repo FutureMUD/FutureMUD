@@ -61,3 +61,4 @@ codedump.c
 # Local build diagnostics and restored NuGet packages
 /*.log
 /packages/
+/.agents/skills/futuremud-mud-tester/scripts/__pycache__/mud_session.cpython-314.pyc

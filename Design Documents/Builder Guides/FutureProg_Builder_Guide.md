@@ -95,6 +95,10 @@ A Job eligibility prog taking a character called `candidate` can use `return gam
 
 Use `game venue hook 1 MyHostingDialogue` for a void prog taking `(character host, character guest, text action)`. The events are `introduce`, `check`, `vouch`, `object` and `close`. A participating regular can witness a completed hand automatically. A closing hook needs a guest still present. Use these events for public teaching and reactions. The [booking](../Items/Playing_Cards_Proposal.md#teach-a-hand-and-earn-a-fee) already owns payment and completion. A hook receives no hidden card, call or purse information.
 
+## Give a character a market tip
+
+For a Boolean action with a Character parameter named `who`, use `return setmarketknowledge(@who, tomarket("Hillford"), "Very Easy")` to give a current assessment. Use `return setmarketknowledge(@who, @market, @surveyed, 0)` for an Automatic survey dated to a MudDateTime in that market. This can replace better knowledge, so call it only in an action intended to update the character. The [market knowledge guide](Market_Knowledge_Builder_Guide.md#set-knowledge-for-a-character) covers all four overloads, invalid input and the equivalent staff command.
+
 ## Admit a visitor at the east gate
 
 Mara stands inside the gatehouse. Her only clan is the town watch. A visitor on the road knocks on the closed door, and Mara admits people who share her watch membership. Start with one accessible, unlocked door on the **east** exit from her post. This gives the rule a visible consequence whatever answer it returns.

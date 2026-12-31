@@ -1,6 +1,9 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using MudSharp.Form.Material;
+using MudSharp.Framework;
+using MudSharp.GameItems;
+using MudSharp.GameItems.Interfaces;
 using System;
 
 namespace FutureMUDLibrary_Unit_Tests;
@@ -8,6 +11,33 @@ namespace FutureMUDLibrary_Unit_Tests;
 [TestClass]
 public class LiquidFreshnessTests
 {
+	[TestMethod]
+	public void PreviewFreshness_GivesTheSameResultAsResolutionWithoutAgeingTheMixture()
+	{
+		var fresh = Liquid(1, "milk");
+		fresh.SetupGet(x => x.FreshnessConfiguration).Returns(new LiquidFreshnessConfiguration(
+			TimeSpan.FromHours(1), TimeSpan.FromHours(2), Liquid(2, "stale").Object, Liquid(3, "spoiled").Object));
+		var instance = new LiquidInstance { Liquid = fresh.Object, Amount = 1.0 };
+		var mixture = new LiquidMixture(instance, Mock.Of<IFuturemud>());
+		var origin = instance.LastFreshnessResolution;
+		var bottle = new Mock<IGameItem>();
+		var container = new Mock<ILiquidContainer>();
+		container.SetupGet(x => x.Parent).Returns(bottle.Object);
+		container.SetupGet(x => x.LiquidMixture).Returns(mixture);
+		container.SetupGet(x => x.OwnsLiquidMixture).Returns(true);
+		bottle.Setup(x => x.GetItemTypes<ILiquidContainer>()).Returns([container.Object]);
+
+		var now = origin.AddMinutes(90);
+		var projected = bottle.Object.PreviewFreshness(now);
+		Assert.AreEqual(FoodFreshness.Stale, projected?.State);
+		Assert.AreEqual(TimeSpan.FromMinutes(30), projected?.UsableLife);
+		Assert.AreEqual(origin, instance.LastFreshnessResolution);
+		Assert.AreSame(fresh.Object, instance.Liquid);
+		container.VerifySet(x => x.Changed = true, Times.Never);
+		Assert.AreEqual(projected, bottle.Object.AssessFreshness(now));
+		container.VerifySet(x => x.Changed = true, Times.Once);
+	}
+
 	[TestMethod]
 	public void ResolveFreshness_UsesEffectiveResultAndNeverReversesStage()
 	{

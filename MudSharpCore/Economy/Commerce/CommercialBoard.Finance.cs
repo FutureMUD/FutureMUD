@@ -30,10 +30,13 @@ internal sealed partial class CommercialBoard
 		_ => false
 	};
 
-	internal void RequireEligible(ICharacter actor, CommercialTerms terms, bool newWork = true)
+	internal void RequireEligible(ICharacter actor, CommercialTerms terms, bool newWork = true,
+		MarketEnquiry? enquiry = null)
 	{
 		var id = Identity(actor);
-		if (id <= 0 || actor is NPC.INPC || Represents(actor, terms) ||
+		var representsShop = terms.PrincipalType == CommercialPrincipal.Shop
+			? enquiry?.Represents(_world.Shops.Get(terms.PrincipalId)) : null;
+		if (id <= 0 || actor is NPC.INPC || (representsShop ?? Represents(actor, terms)) ||
 		    terms.RecipientId == id || terms.EligibleProgId is { } prog && _world.FutureProgs.Get(prog)?.ExecuteBool(actor) != true)
 			throw new CommercialRefusal("You cannot represent both parties or undertake work outside the agreed authority.");
 		if (terms.PrincipalType == CommercialPrincipal.Shop &&
@@ -44,7 +47,7 @@ internal sealed partial class CommercialBoard
 			throw new CommercialRefusal("The buyer cannot authorise that work here.");
 		if (!newWork) return;
 
-		var standing = Relationship(terms, id);
+		var standing = enquiry?.Standing(terms) ?? Relationship(terms, id);
 		if (!standing.Clear || standing.Completed < terms.MinimumCompleted)
 			throw new CommercialRefusal("You need a stronger or settled commercial record with this principal.");
 		if (Live.Count(x => x.Accepted && x.AgentId == id && SamePrincipal(x.Terms, terms)) >= terms.MaxOutstanding)

@@ -16,6 +16,7 @@ namespace MudSharp.Economy;
 public interface IMarket : ISaveable, IEditableItem, IProgVariable
 {
     IEconomicZone EconomicZone { get; }
+    int MarketScoutingTicksPerProgress { get; }
     string Description { get; }
     IEnumerable<IMarketInfluence> MarketInfluences { get; }
     IEnumerable<IMarketCategory> MarketCategories { get; }

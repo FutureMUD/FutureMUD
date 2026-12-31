@@ -15,24 +15,29 @@ public abstract partial class Shop
 	{
 		long? limit = line.MaximumStockLevelsToBuy > 0 ? line.MaximumStockLevelsToBuy : null;
 		long incoming = 0;
+		// A new task must go through the live employment state. Do not create an empty board for a price enquiry.
+		var mayHaveOrders = buyer is not Shop { HasUnloadedEmployment: true, HadUnfinishedTasksAtStartup: false };
 		IEnumerable<IGameItem> goods = buyer.StockedItems(line);
 		if (buyer is IPermanentShop { StockroomRoom: not null } shop &&
 		    line is { MerchandiseType: MerchandiseType.Item, WillSell: false })
 		{
 			// A supplier and a walk-in seller must not fill the same space twice.
 			// An unpaid order must still match its shortfall when the worker arrives.
-			foreach (var order in ShopIngredientStock.Orders(shop, line))
+			if (mayHaveOrders)
 			{
-				incoming += order.Quantity;
-				if (!order.Paid)
+				foreach (var order in ShopIngredientStock.Orders(shop, line))
 				{
-					limit = Math.Min(limit ?? long.MaxValue, order.Target);
+					incoming += order.Quantity;
+					if (!order.Paid)
+					{
+						limit = Math.Min(limit ?? long.MaxValue, order.Target);
+					}
 				}
 			}
 
 			goods = goods.Concat(ShopIngredientStock.InStore(shop, line));
 		}
-		else if (limit.HasValue && buyer is IPermanentShop workshop &&
+		else if (mayHaveOrders && limit.HasValue && buyer is IPermanentShop workshop &&
 		         line is { MerchandiseType: MerchandiseType.Item, WillSell: true })
 		{
 			incoming = EmploymentCraftService.IncomingRetailUnits(workshop, line) + PerishableStock.IncomingPurchases(workshop, line);

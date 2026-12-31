@@ -28,12 +28,15 @@ internal sealed partial class CommercialBoard
 	internal static bool Selected(Guid id, int percent) =>
 		percent >= 100 || percent > 0 && BitConverter.ToUInt32(id.ToByteArray(), 0) % 100 < percent;
 
-	private IEnumerable<CommercialBook> Candidates(EmploymentActiveTask task, PublicSupplyOffer offer, long now)
+	private IEnumerable<CommercialBook> Candidates(EmploymentActiveTask task, PublicSupplyOffer offer, long now,
+		ICharacter? reader = null, MarketEnquiry? enquiry = null)
 	{
 		var shop = (IPermanentShop)task.Employer;
+		var readerId = reader is null ? (long?)null : Identity(reader);
 		var purchase = (PurchaseActionStep)task.ActionPlan.Steps[2];
 		var amount = purchase.CommodityWeight ?? purchase.Quantity ?? 0;
 		foreach (var b in Live.Where(x => x.Standing && x.Status == CommercialStatus.Active &&
+			         (!readerId.HasValue || x.AgentId == readerId) &&
 			         x.Terms.PrincipalType == CommercialPrincipal.Shop && x.Terms.PrincipalId == shop.Id &&
 			         x.Terms.IntervalDays == 0 && x.Terms.SupplierId == offer.SupplierShopId &&
 			         x.Terms.MerchandiseId == offer.MerchandiseId && x.Terms.CurrencyId == offer.CurrencyId &&
@@ -56,9 +59,9 @@ internal sealed partial class CommercialBoard
 				if (lot.TotalLimit > purchase.MaximumAmount!.Amount || lot.Reserve > t.PeriodBudget - current.Spent ||
 				    !shop.ShopfrontRooms.Any(x => x.Id == lot.Destination) ||
 				    !EmploymentFinanceService.CanFundSupply(shop, task.Id, lot.Reserve)) continue;
-				var person = _world.TryGetCharacter(b.AgentId!.Value, true);
+				var person = reader ?? _world.TryGetCharacter(b.AgentId!.Value, true);
 				if (person == null || lot.Work == CommercialWork.Supply && Employed(shop, person)) continue;
-				RequireEligible(person, lot);
+				RequireEligible(person, lot, enquiry: enquiry);
 			}
 			catch (CommercialRefusal)
 			{
@@ -150,22 +153,22 @@ internal sealed partial class CommercialBoard
 		};
 	}
 
-	internal static bool Visible(ICharacter actor, EmploymentActiveTask task)
+	internal static bool Visible(ICharacter actor, EmploymentActiveTask task, MarketEnquiry? enquiry = null)
 	{
 		var offer = task.Provenance.PublicSupply!;
 		if (offer.ClaimantId.HasValue) return offer.ClaimantId == Identity(actor);
 		if (!offer.PreferredUntil.HasValue || !Enabled(actor.Gameworld)) return true;
 		var board = For(actor.Gameworld);
 		var now = CommercialTime.From(((IShop)task.Employer).EconomicZone).Now;
-		return now >= offer.PreferredUntil || board.Candidates(task, offer, now)
-			.Any(x => x.AgentId == Identity(actor) && offer.PriorityIds?.Contains(x.Id) == true);
+		return now >= offer.PreferredUntil || board.Candidates(task, offer, now, actor, enquiry)
+			.Any(x => offer.PriorityIds?.Contains(x.Id) == true);
 	}
 
-	private IEnumerable<CommercialBook> Applicable(ICharacter actor, EmploymentActiveTask task, PublicSupplyOffer offer, long now)
+	private IEnumerable<CommercialBook> Applicable(ICharacter actor, EmploymentActiveTask task, PublicSupplyOffer offer,
+		long now, MarketEnquiry? enquiry = null)
 	{
-		var id = Identity(actor);
-		return Candidates(task, offer, now).Where(x => x.AgentId == id &&
-			(offer.PreferredUntil == null || now >= offer.PreferredUntil || offer.PriorityIds?.Contains(x.Id) == true));
+		return Candidates(task, offer, now, actor, enquiry).Where(x =>
+			offer.PreferredUntil == null || now >= offer.PreferredUntil || offer.PriorityIds?.Contains(x.Id) == true);
 	}
 
 	internal string DescribeOrder(ICharacter actor, EmploymentActiveTask task, string description)
@@ -205,19 +208,20 @@ internal sealed partial class CommercialBoard
 		return result.ToString();
 	}
 
-	internal string TakeOrder(ICharacter actor, EmploymentActiveTask task, bool agency)
+	// Discovery may inspect the terms from a published site. Only TakeOrder may accept them, at the buyer.
+	private (CommercialTerms Terms, CommercialBook? Selected, decimal Price, CommercialTime Time)
+		QuoteOrder(ICharacter actor, EmploymentActiveTask task, bool agency, MarketEnquiry? enquiry = null)
 	{
 		var offer = task.Provenance.PublicSupply!;
 		var shop = (IPermanentShop)task.Employer;
-		var id = Identity(actor);
-		if (!PublicSupply.Held(task) || offer.ClaimantId.HasValue || offer.CommissionId.HasValue || !Visible(actor, task) ||
+		if (!PublicSupply.Held(task) || offer.ClaimantId.HasValue || offer.CommissionId.HasValue || !Visible(actor, task, enquiry) ||
 		    !shop.IsTrading || shop.Currency.Id != offer.CurrencyId || !EmploymentApprovalPolicy.CanExecute(task, out _) ||
 		    !PublicSupply.Needed(task) || PublicSupply.Line(task) is not { } line ||
-		    !shop.ShopfrontRooms.Any(x => x.Zone == actor.Location.Zone))
+		    !shop.ShopfrontRooms.Any())
 			throw new CommercialRefusal("The buyer can no longer offer that work.");
 		var time = CommercialTime.From(shop.EconomicZone);
 		var kind = agency ? CommercialWork.Purchase : CommercialWork.Supply;
-		var selected = Applicable(actor, task, offer, time.Now).FirstOrDefault(x => x.Work == kind);
+		var selected = Applicable(actor, task, offer, time.Now, enquiry).FirstOrDefault(x => x.Work == kind);
 		if (offer.PreferredUntil > time.Now && selected == null)
 			throw new CommercialRefusal("This is a first-refusal offer. Use the method in your agreement.");
 		if (!agency && Employed(shop, actor))
@@ -254,7 +258,18 @@ internal sealed partial class CommercialBoard
 		if (terms.Reserve > cap || terms.TotalLimit > cap || terms.Funding == CommercialFunding.Advance ||
 		    !shop.ShopfrontRooms.Any(x => x.Id == terms.Destination) || terms.RecipientId.HasValue)
 			throw new CommercialRefusal("The agreement exceeds the buyer's current purchase authority.");
-		RequireEligible(actor, terms);
+		RequireEligible(actor, terms, enquiry: enquiry);
+		return (terms, selected, price, time);
+	}
+
+	internal string TakeOrder(ICharacter actor, EmploymentActiveTask task, bool agency)
+	{
+		var offer = task.Provenance.PublicSupply!;
+		var shop = (IPermanentShop)task.Employer;
+		if (!shop.ShopfrontRooms.Any(x => x.Zone == actor.Location.Zone))
+			throw new CommercialRefusal("The buyer can no longer offer that work.");
+		var id = Identity(actor);
+		var (terms, selected, price, time) = QuoteOrder(actor, task, agency);
 		var book = new CommercialBook
 		{
 			Terms = terms, AcceptedTerms = terms, AgentId = id, AgreementId = selected?.Id,

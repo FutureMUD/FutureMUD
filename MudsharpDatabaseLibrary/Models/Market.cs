@@ -21,6 +21,7 @@ public class Market
     public string Description { get; set; }
     public long EconomicZoneId { get; set; }
     public string MarketPriceFormula { get; set; }
+    public int MarketScoutingTicksPerProgress { get; set; } = 1;
 
     public virtual EconomicZone EconomicZone { get; set; }
     public virtual ICollection<MarketInfluence> Influences { get; set; }

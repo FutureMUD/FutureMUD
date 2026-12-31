@@ -1227,7 +1227,8 @@ public partial class ShopTests
         public IEnumerable<IRoom> CurrentLocationsOverride { get; set; } = Enumerable.Empty<IRoom>();
         public TestShop(MudSharp.Models.Shop model, IFuturemud gameworld) : base(model, gameworld) { }
         protected override void Save(MudSharp.Models.Shop dbitem) { }
-        public override bool IsReadyToDoBusiness => true;
+        public bool CashCheckoutReady { get; set; } = true;
+        public override bool IsReadyToDoBusiness => CashCheckoutReady;
         public override IEnumerable<IRoom> CurrentLocations => CurrentLocationsOverride;
         public override IEnumerable<IGameItem> DoAutoRestockForMerchandise(IMerchandise merchandise, List<(IGameItem Item, IGameItem Container)> purchasedItems = null)
         {

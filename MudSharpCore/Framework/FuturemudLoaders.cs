@@ -5082,6 +5082,10 @@ For information on the syntax to use in emotes (such as those included in bracke
                         checkType switch
                         {
 							CheckType.PeekCheck or CheckType.PeekRevealCheck => CreatePeekCheckTemplate(FMDB.Context, checkType),
+							CheckType.MarketAppraisalCheck or CheckType.MarketOutlookCheck =>
+								FMDB.Context.CheckTemplates.Include(x => x.CheckTemplateDifficulties)
+									.SingleOrDefault(x => x.Name == MarketCheckDefaults.TemplateName(checkType)) ??
+								MarketCheckDefaults.CreateTemplate(checkType),
                             CheckType.DualWieldCoordinationCheck => CreateDualWieldCheckTemplate(),
                             CheckType.AnalyzeEligibilityCheck => analysisTemplate,
 							CheckType.GuardingExitChallengeCheck or CheckType.GuardingItemChallengeCheck => GuardingCheckDefaults.EnsureTemplate(FMDB.Context),
@@ -5104,6 +5108,7 @@ For information on the syntax to use in emotes (such as those included in bracke
                             CheckType.AnalyzeEligibilityCheck or CheckType.PeekCheck or CheckType.PeekRevealCheck => "0",
                             CheckType.WritingComprehendCheck or CheckType.HaggleCheck => "variable",
 							CheckType.CommercialAppraisalCheck => CommercialAppraisalDefaults.Formula,
+							CheckType.MarketAppraisalCheck or CheckType.MarketOutlookCheck => MarketCheckDefaults.Formula(checkType),
                             CheckType.WeatherForecastCapability or CheckType.WeatherForecast or CheckType.DualWieldCoordinationCheck => "0",
 							CheckType.GuardingExitChallengeCheck or CheckType.GuardingItemChallengeCheck => "15",
                             CheckType.ClimbTreetoTreeCheck => _checks.FirstOrDefault(x => x.Type == CheckType.ClimbCheck)?.TargetNumberExpression.OriginalFormulaText ?? "50",

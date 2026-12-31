@@ -41,6 +41,28 @@ Important contract consequences:
 - `IVariableInput` is the bridge for inputs that can supply characteristic values to variable-aware products, including commodity inputs configured with a characteristic definition requirement.
 - `IActiveCraftGameItemComponent` is the persisted runtime state holder for a live craft in progress.
 
+## Named craft arguments
+
+Crafts, inputs and products can opt in to named arguments through `ICraftArgumentConsumer`.
+Each declaration has a stable key, a command keyword, a registered resolver, a required flag and help text.
+Identical declarations share one value. Conflicting keys or keywords make the craft unavailable until a builder corrects it.
+Resolvers return stable values rather than names that could later resolve to another object.
+Consumers may validate and attach frozen XML data during preparation. Preview runs the same validation without changing the world.
+
+For example, `craft preview "market report" for "Upper Hillford"` checks the report's requirements.
+`craft begin "market report" for Hillford` prepares the selected survey and starts the craft.
+The parser preserves complete craft-name matches and quoted argument values.
+Existing crafts need no arguments. The established grave-target syntax remains available.
+Automated callers without required arguments cannot start the craft.
+
+The active workpiece stores the resolved values and prepared data. Resuming validates the saved bindings against the recipe.
+Consumers can require the original author, as market reports do.
+Input implementations can use the bound values when scouting and reserving inputs.
+Products can read the bindings from the active workpiece. A completed report receives its original survey only after the last phase elapses.
+The `BlankPaper` input accepts one unwritten, untitled paper sheet and uses ordinary craft consumption.
+The `WritingTool` requires a primed, paper-compatible implement and charges its configured writing uses per phase.
+The report's readable component grants knowledge only after the associated writing is successfully read.
+
 ## Boot and Load Order
 Crafts are loaded as part of the normal game boot sequence.
 

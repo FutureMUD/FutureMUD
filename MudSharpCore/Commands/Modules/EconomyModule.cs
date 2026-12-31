@@ -589,6 +589,7 @@ With commercial appraisal enabled, you can also use
 	#3appraise merchandise [<quantity>|<weight>] <thing>#0 - inspect goods available for purchase
 	#3appraise lot <number>#0 - examine an item at the local auction house
 	#3appraise stock <thing>#0 - inspect your employer's stock on duty
+	#3appraise market#0 - show market knowledge, scouting and report commands when enabled
 
 Only examining one item closely can train your skill or uncover disguised workmanship. A buyer may offer different terms.";
 
@@ -600,6 +601,14 @@ Only examining one item closely can train your skill or uncover disguised workma
     protected static void Appraise(ICharacter actor, string command)
     {
 		StringStack ss = new(command.RemoveFirstWord());
+		// Leave quoted "market" available as an ordinary item keyword, even in enabled games.
+		if (ss.Peek().EqualTo("market") && MarketKnowledge.Enabled(actor.Gameworld))
+		{
+			ss.PopSpeech();
+			AppraiseMarket(actor, ss);
+			return;
+		}
+
 		if (actor.IsAdministrator() && ss.SafeRemainingArgument.EqualTo("settings"))
 		{
 			actor.OutputHandler.Send(AppraisalRules.For(actor.Gameworld).Describe(actor));
@@ -11869,7 +11878,14 @@ The syntax for this command is as follows:
 	#3market set ez <zone>#0 - changes the economic zone
 	#3market set category <which>#0 - toggles a category as being part of the market
 	#3market set desc#0 - drops you into an editor for the market's description
-	#3market set formula <formula>#0 - edits the market's price formula";
+	#3market set formula <formula>#0 - edits the market's price formula
+	#3market set knowledge on|off#0 - toggles market knowledge for this market
+	#3market set scoutingticks <number>#0 - project ticks per step towards Automatic
+	#3market set scoutingzone <zone|default>#0 - selects the physical scouting zone
+	#3market set publish shop|room <id> remote|local|off#0 - lists a shop or receiving site
+	#3market set publish population|influence <id> <public wording>|off#0 - publishes news
+	#3market preview <character>#0 - previews what the character could discover on a pass
+	#3market knowledge <character> now|""date and time"" <difficulty>#0 - sets a dated survey in the edited market";
 
     [PlayerCommand("Market", "market")]
     [CommandPermission(PermissionLevel.Admin)]
@@ -11891,6 +11907,12 @@ The syntax for this command is as follows:
                 return;
             case "set":
                 MarketSet(actor, ss);
+                return;
+            case "knowledge":
+                MarketKnowledgeAdmin(actor, ss, false);
+                return;
+            case "preview":
+                MarketKnowledgeAdmin(actor, ss, true);
                 return;
             case "edit":
                 MarketEdit(actor, ss);

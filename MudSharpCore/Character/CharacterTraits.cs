@@ -139,7 +139,8 @@ public partial class Character
     public bool AddMerit(IMerit merit)
     {
 		PhysiologyMeritEffects.SettleBeforeMeritChange(Gameworld, merit);
-        if (merit == null || Merits.Contains(merit) || merit.MeritScope != MeritScope.Character)
+        if (merit == null || Merits.Contains(merit) || merit.MeritScope != MeritScope.Character ||
+            merit is IMarketMemoryMerit && Merits.OfType<IMarketMemoryMerit>().Any())
         {
             return false;
         }

@@ -3107,7 +3107,7 @@
   },
   {
     "Component Type Name": "GameRules",
-    "Component Type Description": "Publish rules for a practice game of cards or dice.",
+    "Component Type Description": "Publish rules for a game of cards or dice.",
     "Technology": "General",
     "Builder Primary Type": "gamerules",
     "Builder Aliases": [
@@ -5157,6 +5157,36 @@
     "Has Help": true
   },
   {
+    "Component Type Name": "MarketReport",
+    "Component Type Description": "A readable, dated market survey produced by a craft.",
+    "Technology": "General",
+    "Builder Primary Type": "marketreport",
+    "Builder Aliases": [
+      "marketreport"
+    ],
+    "Prototype Class": "MudSharp.GameItems.Prototypes.MarketReportGameItemComponentProto",
+    "Component Capabilities": [
+      "IReadable"
+    ],
+    "Exclusive Types": [
+      "IReadable"
+    ],
+    "Required Sibling Types": [],
+    "Runtime Component Class": "MudSharp.GameItems.Components.MarketReportGameItemComponent",
+    "Has Prototype XML Load": true,
+    "Has Prototype XML Save": true,
+    "Has Create Path": true,
+    "Has Component Load Path": true,
+    "Has Revision Copy Path": true,
+    "Has Builder Command Path": true,
+    "Has Runtime Copy Path": true,
+    "Has Context-Dependent Requirements": false,
+    "Prevents Manual Load": false,
+    "Has Builder Loader": true,
+    "Has Database Loader": true,
+    "Has Help": true
+  },
+  {
     "Component Type Name": "MeasuringInstrument",
     "Component Type Description": "Lets an item \u001B[33m[measure weight or liquid volume]\u001B[0;39m with calibration drift",
     "Technology": "General",
@@ -6117,7 +6147,9 @@
     "Builder Aliases": [],
     "Prototype Class": "MudSharp.GameItems.Prototypes.PlayingCardGameItemComponentProto",
     "Component Capabilities": [
-      "IPlayingCard"
+      "IItemInteractionPermissions",
+      "IPlayingCard",
+      "ITransientItemPolicy"
     ],
     "Exclusive Types": [
       "IPlayingCard"
@@ -6361,10 +6393,12 @@
     "Component Capabilities": [
       "IEdible",
       "IItemTimeRateSensitive",
+      "IPerishable",
       "IPreparedFood"
     ],
     "Exclusive Types": [
       "IEdible",
+      "IPerishable",
       "IPreparedFood"
     ],
     "Required Sibling Types": [],

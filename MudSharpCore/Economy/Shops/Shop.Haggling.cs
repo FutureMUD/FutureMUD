@@ -69,11 +69,14 @@ public abstract partial class Shop
 
 	/// <summary>Deals apply first. The safe buyback ceiling considers even other customers' and volume discounts.</summary>
 	private decimal ApplyHagglePrice(ICharacter? customer, IMerchandise merchandise,
-		ShopDealApplicability direction, decimal dealAdjustedPrice, bool guardQualityPremium)
+		ShopDealApplicability direction, decimal dealAdjustedPrice, bool guardQualityPremium, bool previewOnly = false)
 	{
 		if (!HaggleService.Enabled(this) || Haggling.ExcludedMerchandise.Contains(merchandise.Id))
 			return guardQualityPremium ? LimitBuybackPrice(merchandise, dealAdjustedPrice, false) : dealAdjustedPrice;
-		var price = Math.Max(1M, dealAdjustedPrice * (1M + HaggleService.Adjustment(customer, this, merchandise, direction)));
+		var adjustment = previewOnly
+			? HaggleService.PreviewAdjustment(customer, this, merchandise, direction)
+			: HaggleService.Adjustment(customer, this, merchandise, direction);
+		var price = Math.Max(1M, dealAdjustedPrice * (1M + adjustment));
 		return direction == ShopDealApplicability.Buy ? LimitBuybackPrice(merchandise, price, true) : price;
 	}
 

@@ -99,12 +99,13 @@ internal static class PerishableStock
 	internal static bool Saleable(IMerchandise line, IGameItem item) =>
 		line.FreshnessPolicy?.Sale?.Accepts(item, DateTime.UtcNow) ?? true;
 
-	internal static IEnumerable<IGameItem> Rotate(this IEnumerable<IGameItem> stock, FreshnessRequirement? rule)
+	internal static IEnumerable<IGameItem> Rotate(this IEnumerable<IGameItem> stock, FreshnessRequirement? rule,
+		bool preview = false)
 	{
 		if (rule is null) return stock;
 		var now = DateTime.UtcNow;
 		return stock.Where(x => x.IsWholeForTrade())
-			.Select(x => (Item: x, Assessment: x.AssessFreshness(now)))
+			.Select(x => (Item: x, Assessment: preview ? x.PreviewFreshness(now) : x.AssessFreshness(now)))
 			.Where(x => rule.Accepts(x.Assessment))
 			.OrderBy(x => (rule.AllowStale ? x.Assessment?.UsableLife : x.Assessment?.FreshLife) ?? TimeSpan.MaxValue)
 			.ThenBy(x => x.Assessment?.UsableLife ?? TimeSpan.MaxValue)
@@ -113,11 +114,11 @@ internal static class PerishableStock
 	}
 
 	internal static IEnumerable<IGameItem> ForPurchase(this IShop shop, IMerchandise line,
-		FreshnessRequirement? buyer = null)
+		FreshnessRequirement? buyer = null, bool preview = false)
 	{
 		var rule = FreshnessRequirement.Combine(line.FreshnessPolicy?.Sale, buyer);
 		var items = shop.StockedItems(line);
-		return rule is null ? items : items.Where(x => Shop.CanReleaseStock(x)).Rotate(rule);
+		return rule is null ? items : items.Where(x => Shop.CanReleaseStock(x)).Rotate(rule, preview);
 	}
 
 	internal static long UnitsOnHand(IShop shop, IMerchandise line)
@@ -150,7 +151,7 @@ internal static class PerishableStock
 		Incoming(shop, line).SelectMany(x => x.ActionPlan.Steps.OfType<PurchaseActionStep>())
 			.Sum(x => (long)(x.Quantity ?? 0));
 
-	internal static int DiscountedUnits(IMerchandise line, IEnumerable<IGameItem> stock, int quantity)
+	internal static int DiscountedUnits(IMerchandise line, IEnumerable<IGameItem> stock, int quantity, bool preview = false)
 	{
 		if (line.FreshnessPolicy is not { Sale.AllowStale: true, StalePrice: < 1m } ||
 		    quantity <= 0 || line.MerchandiseType != MerchandiseType.Item) return 0;
@@ -160,7 +161,8 @@ internal static class PerishableStock
 		foreach (var item in stock)
 		{
 			var units = Math.Min(remaining, item.Quantity);
-			if (item.AssessFreshness(now)?.State == FoodFreshness.Stale) stale += units;
+			var assessment = preview ? item.PreviewFreshness(now) : item.AssessFreshness(now);
+			if (assessment?.State == FoodFreshness.Stale) stale += units;
 			remaining -= units;
 			if (remaining <= 0) break;
 		}

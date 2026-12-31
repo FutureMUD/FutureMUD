@@ -709,6 +709,7 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
 		TraitDefinition poisonTrait = GetSkill("Poisoning", "Chemistry", "Herbalism", "Medicine");
         TraitDefinition? lawTrait = skills.GetValueOrDefault("Law");
 
+		MarketKnowledgeCheckSeeder.EnsureChecks(context);
         foreach (CheckType check in Enum.GetValues(typeof(CheckType)).OfType<CheckType>().Distinct().ToList())
         {
             switch (check)
@@ -834,6 +835,9 @@ Choose #6simple#0, #6complex#0, #6rpi#0 or #6armageddon#0 (approved setting pack
 					if (!context.Checks.Any(x => x.Type == (int)check))
 						AddCheck(check, new TraitExpression { Expression = CommercialAppraisalDefaults.Formula },
 							templates["Skill Check"].Id, Difficulty.Impossible);
+					continue;
+				case CheckType.MarketAppraisalCheck:
+				case CheckType.MarketOutlookCheck:
 					continue;
 				case CheckType.CommercialExamination:
 				case CheckType.CommercialFalsification:

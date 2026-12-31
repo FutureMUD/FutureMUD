@@ -53,6 +53,12 @@ namespace MudSharp.RPG.Checks
         /// </summary>
         string CheckTemplateName { get; }
 
+		/// <summary>
+		/// Stable difficulty modifiers for a Standard check that shares one roll across every difficulty.
+		/// Null for other check methods and incomplete templates.
+		/// </summary>
+		string StandardRollProfile => null;
+
         double TargetNumber(IPerceivableHaveTraits checkee, Difficulty difficulty, ITraitDefinition trait,
                             IPerceivable target = null, double externalBonus = 0.0, params (string Parameter, object value)[] customParameters);
 

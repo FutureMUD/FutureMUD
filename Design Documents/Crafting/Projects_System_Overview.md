@@ -91,6 +91,7 @@ The stock iron, tin, copper and lead prospect samples have this dependency. When
 | `healing` | `HealingImpact` | Modifies healing checks, healing rate, and infection chance |
 | `job` | `JobEffortImpact` | Converts project work into ongoing-job performance effort each project tick |
 | `cap` | `TraitCapImpact` | Modifies trait caps while the impact applies |
+| `marketscouting` | `MarketScoutingImpact` | Credits one qualifying tick to the bound scout on the configured personal project |
 
 A positive cap impact on an ordinary skill lets a worker train beyond the definition's normal cap while committing a project slot to mastery. Reads and improvement writes use the applicable ceiling. Losing the impact limits the usable value without erasing the trained value, which persists across saves. For a base cap of 70 and a +10 impact, a worker trained to 78 uses 70 after leaving, gains nothing while over the ceiling, and resumes at 78 when the impact applies again. Independent magical improvement limits still apply.
 
@@ -237,6 +238,8 @@ The current flow is:
 Supply is always against the current phase only. A refused paid delivery leaves the material and reserve available for retry. Some items have effects, hooks or dependent components that require their own removal workflow. If their custody cannot be settled as part of the delivery, use an ordinary delivery item for that requirement. Clearing the material rate makes the requirement volunteer-supplied again.
 
 ### Scheduled ticking and labour progress
+
+[Market scouting](../Builder%20Guides/Market_Knowledge_Builder_Guide.md#scout-and-maintain-a-survey) uses the ordinary labour tick with a mandatory endless role. The market command binds the active project, physical worker and market. Queueing a template alone supplies no binding. Each qualifying tick counts once, independent of labour bonuses. Offline workers use their saved location. A missed tick retains the partial count and resets the working difficulty to the aged survey on return. Leaving the job discards the assignment.
 Active projects advance in the main scheduler loop.
 
 The current tick path is:

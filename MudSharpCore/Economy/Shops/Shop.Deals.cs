@@ -36,7 +36,7 @@ public abstract partial class Shop
 	private (decimal BaseUnitPrice, decimal AdjustedUnitPrice, decimal Adjustment,
 		List<IShopDeal> SelectedDeals, ReplacementPrice Protection, decimal Discounted) CalculateUnitPrice(
 			ICharacter actor, IMerchandise merchandise, int quantity, ICharacter negotiatingCustomer,
-			ShopDealApplicability applicability, MudDateTime now, ReplacementQuotePath? path = null, decimal workmanship = 1m, decimal stalePrice = 1m)
+			ShopDealApplicability applicability, MudDateTime now, ReplacementQuotePath? path = null, decimal workmanship = 1m, decimal stalePrice = 1m, bool previewOnly = false)
 	{
         decimal baseUnitPrice = applicability switch
         {
@@ -65,7 +65,7 @@ public abstract partial class Shop
         decimal adjustedUnitPrice = Math.Max(0.0M, baseUnitPrice * (1.0M + totalAdjustment));
 		adjustedUnitPrice = workmanship <= 0m ? 0m :
 			ApplyHagglePrice(negotiatingCustomer ?? actor, merchandise, applicability, adjustedUnitPrice,
-				workmanship > 1m && applicability == ShopDealApplicability.Buy);
+				workmanship > 1m && applicability == ShopDealApplicability.Buy, previewOnly);
 		var discounted = Math.Min(adjustedUnitPrice, Math.Max(1m, adjustedUnitPrice * stalePrice));
 		ReplacementPrice protection = default;
 		if (applicability == ShopDealApplicability.Sell && (HadPriceGoalsAtStartup || !HasUnloadedEmployment))
@@ -106,17 +106,35 @@ public abstract partial class Shop
 		QuoteMerchandise(actor!, merchandise, quantity, negotiatingCustomer!, ShopDealApplicability.Sell, null,
 			staleUnits: PerishableStock.DiscountedUnits(merchandise, stock, quantity));
 
+	/// <summary>Quote an advertised lot using the same tax, deal, freshness and replacement rules as checkout.</summary>
+	/// <remarks>The buyer quote assumes ordinary workmanship and is conditional on inspection.</remarks>
+	internal IShopPriceCalculation PreviewMarketLot(ICharacter actor, IMerchandise line, double amount,
+		ShopDealApplicability direction, IReadOnlyList<IGameItem>? stock = null)
+	{
+		if (!double.IsFinite(amount) || amount <= 0 || amount > int.MaxValue)
+			throw new ArgumentOutOfRangeException(nameof(amount));
+		var weighed = line.MerchandiseType == MerchandiseType.Commodity;
+		var units = weighed ? amount / PricingWeightFor(line) : amount;
+		if (!double.IsFinite(units) || units <= 0 || units > int.MaxValue || !weighed && units != Math.Truncate(units))
+			throw new ArgumentOutOfRangeException(nameof(amount));
+		var quantity = Math.Max(1, (int)Math.Ceiling(units));
+		var stale = direction == ShopDealApplicability.Sell && !weighed && stock is not null
+			? PerishableStock.DiscountedUnits(line, stock, quantity, preview: true) : 0;
+		return QuoteMerchandise(actor, line, quantity, actor, direction, null,
+			weighed ? units.ToAccountingDecimal() : null, staleUnits: stale, previewOnly: true);
+	}
+
 	internal IShopPriceCalculation GetSupplierQuote(IMerchandise merchandise, int quantity, ReplacementQuotePath path,
 		decimal? weightUnits) =>
 		QuoteMerchandise(null!, merchandise, quantity, null!, ShopDealApplicability.Sell, path, weightUnits);
 
 	private ShopPriceCalculation QuoteMerchandise(ICharacter actor, IMerchandise merchandise, int quantity,
-		ICharacter negotiatingCustomer, ShopDealApplicability applicability, ReplacementQuotePath? path, decimal? weightUnits = null, decimal workmanship = 1m, int staleUnits = 0)
+		ICharacter negotiatingCustomer, ShopDealApplicability applicability, ReplacementQuotePath? path, decimal? weightUnits = null, decimal workmanship = 1m, int staleUnits = 0, bool previewOnly = false)
 	{
 		var now = EconomicZone.ZoneForTimePurposes.DateTime();
 		var (baseUnitPrice, adjustedUnitPrice, adjustment, selectedDeals, protection, discounted) =
 			CalculateUnitPrice(actor, merchandise, quantity, negotiatingCustomer, applicability, now, path, workmanship,
-				staleUnits > 0 ? merchandise.FreshnessPolicy!.StalePrice : 1m);
+				staleUnits > 0 ? merchandise.FreshnessPolicy!.StalePrice : 1m, previewOnly);
 		var weighed = weightUnits.HasValue || merchandise.MerchandiseType == MerchandiseType.Commodity;
 		var sale = applicability == ShopDealApplicability.Sell;
 		var terms = sale

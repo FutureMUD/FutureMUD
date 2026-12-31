@@ -76,6 +76,18 @@ public static class HaggleService
 			.FirstOrDefault(x => x.ShopId == shop.Id && x.Scope == scope);
 	}
 
+	/// <summary>Read the currently applicable terms without pruning or changing the customer's effects.</summary>
+	internal static decimal PreviewAdjustment(ICharacter? actor, IShop shop, IMerchandise merchandise,
+		ShopDealApplicability direction)
+	{
+		if (actor is null || !Enabled(shop) || shop.Haggling.ExcludedMerchandise.Contains(merchandise.Id)) return 0M;
+		var customer = Customer(actor);
+		var effect = customer.EffectsOfType<HaggleShopPriceEffect>()
+			.LastOrDefault(x => x.ShopId == shop.Id && x.Scope.HasFlag(direction) && x.Applies());
+		return shop.Haggling.Clamp(direction == ShopDealApplicability.Buy
+			? effect?.BuyAdjustment ?? 0M : effect?.SaleAdjustment ?? 0M, direction);
+	}
+
 	public static decimal Adjustment(ICharacter? actor, IShop shop, IMerchandise merchandise,
 		ShopDealApplicability direction)
 	{

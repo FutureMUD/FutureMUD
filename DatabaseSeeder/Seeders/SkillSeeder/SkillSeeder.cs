@@ -178,6 +178,7 @@ Again, the choices you make here can be fixed later so don't stress it too great
 
         List<CheckType> checks = Enum.GetValues(typeof(CheckType)).OfType<CheckType>().ToList();
         List<CheckType> uniquechecks = Enum.GetValues(typeof(CheckType)).OfType<CheckType>().Distinct().ToList();
+		MarketKnowledgeCheckSeeder.EnsureChecks(context);
         foreach (CheckType check in Enum.GetValues(typeof(CheckType)).OfType<CheckType>().Distinct().ToList())
         {
             switch (check)
@@ -443,6 +444,9 @@ Again, the choices you make here can be fixed later so don't stress it too great
 						AddCheck(check, new TraitExpression { Name = "Commercial Appraisal Check Formula", Expression = CommercialAppraisalDefaults.Formula }, 1,
 							Difficulty.Impossible);
 					break;
+				case CheckType.MarketAppraisalCheck:
+				case CheckType.MarketOutlookCheck:
+					continue;
                 case CheckType.MeleeWeaponCheck:
                 case CheckType.ThrownWeaponCheck:
                 case CheckType.AimRangedWeapon:

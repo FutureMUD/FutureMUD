@@ -71,6 +71,12 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		return FreshnessAssessment.FromAge(_effectiveAge, _staleAfter, _spoilAfter, rate);
 	}
 
+	public FreshnessAssessment PreviewFreshness(DateTime utcNow)
+	{
+		var rate = Rate;
+		return FreshnessAssessment.FromAge(AgeAt(Clock?.Now(utcNow) ?? utcNow.Ticks, rate), _staleAfter, _spoilAfter, rate);
+	}
+
 	public IEnumerable<FoodIngredientInstance> Ingredients => _ingredients;
 	public IEnumerable<FoodDrugDose> DrugDoses => _drugDoses;
 	public IReadOnlySet<MajorFoodAllergen> Allergens => _ingredients.SelectMany(x => x.Allergens).ToHashSet();
@@ -346,13 +352,14 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 		}
 
 		var now = DateTime.UtcNow;
-		ResolveTimeRate(now);
-		other.ResolveTimeRate(now);
+		var age = AgeAt(Clock?.Now(now) ?? now.Ticks, Rate);
+		var otherAge = other.AgeAt(other.Clock?.Now(now) ?? now.Ticks, other.Rate);
 		return (_magicalIngredients?.IsEmpty == false || other._magicalIngredients?.IsEmpty == false) ||
 		       BitesRemaining != other.BitesRemaining ||
 		       _staleAfter != other._staleAfter || _spoilAfter != other._spoilAfter ||
-		       !EffectiveAgesAreMergeCompatible(_effectiveAge, other._effectiveAge) ||
-		       Freshness != other.Freshness ||
+		       !EffectiveAgesAreMergeCompatible(age, otherAge) ||
+		       FreshnessAssessment.FromAge(age, _staleAfter, _spoilAfter, 1.0).State !=
+		       FreshnessAssessment.FromAge(otherAge, _staleAfter, _spoilAfter, 1.0).State ||
 		       !_ingredients.Select(x => x.Description).SequenceEqual(other._ingredients.Select(x => x.Description)) ||
 		       !_drugDoses.Select(x => (x.Drug?.Id ?? 0, x.Grams)).SequenceEqual(other._drugDoses.Select(x => (x.Drug?.Id ?? 0, x.Grams)));
 	}
@@ -622,12 +629,18 @@ public class PreparedFoodGameItemComponent : GameItemComponent, IPreparedFood, I
 
 	public void ResolveTimeRate(DateTime utcNow) => ResolveAge(utcNow, Rate);
 
+	private TimeSpan AgeAt(long ticks, double rate)
+	{
+		if (ticks <= _lastAgeTicks) return _effectiveAge;
+		var elapsed = ItemTimeRateMath.EffectiveElapsed(TimeSpan.FromTicks(ticks - _lastAgeTicks), rate);
+		return TimeSpan.MaxValue - _effectiveAge < elapsed ? TimeSpan.MaxValue : _effectiveAge + elapsed;
+	}
+
 	private void ResolveAge(DateTime utcNow, double rate)
 	{
 		var ticks = Clock?.Now(utcNow) ?? utcNow.Ticks;
 		if (ticks <= _lastAgeTicks) return;
-		var elapsed = ItemTimeRateMath.EffectiveElapsed(TimeSpan.FromTicks(ticks - _lastAgeTicks), rate);
-		_effectiveAge = TimeSpan.MaxValue - _effectiveAge < elapsed ? TimeSpan.MaxValue : _effectiveAge + elapsed;
+		_effectiveAge = AgeAt(ticks, rate);
 		_lastAgeTicks = ticks;
 		_lastAgeResolvedUtc = utcNow;
 		if (!_noSave)

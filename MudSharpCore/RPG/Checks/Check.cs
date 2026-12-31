@@ -36,6 +36,13 @@ public class StandardCheck : FrameworkItem, ICheck
             Modifiers.Add((Difficulty)difficulty.Difficulty, difficulty.Modifier);
         }
 
+		if (check.CheckTemplate.CheckMethod == "Standard" &&
+		    AllDifficulties.All(x => Modifiers.TryGetValue(x, out var value) && double.IsFinite(value)))
+		{
+			StandardRollProfile = string.Join(",", AllDifficulties.Select(x =>
+				Modifiers[x].ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+		}
+
         foreach (Difficulty difficulty in Enum.GetValues(typeof(Difficulty)).OfType<Difficulty>())
         {
             if (!Modifiers.ContainsKey(difficulty))
@@ -83,6 +90,8 @@ public class StandardCheck : FrameworkItem, ICheck
     ///     Name of the Check Template that this check uses
     /// </summary>
     public string CheckTemplateName { get; set; }
+
+	public string StandardRollProfile { get; }
 
     public override string FrameworkItemType => "StandardCheck";
 

@@ -172,7 +172,7 @@ public abstract class CharacterMeritBase : MeritBase, ICharacterMerit
 
     #region ICharacterMerit Members
 
-    public bool ChargenAvailable(IChargen chargen)
+    public virtual bool ChargenAvailable(IChargen chargen)
     {
         return
             _costs.Where(x => x.RequirementOnly)

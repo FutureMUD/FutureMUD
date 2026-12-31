@@ -383,6 +383,18 @@ Partial stack and commodity retrieval preserve shop display identity. Stock remo
 
 `IShop.RegisterStockItemSplit` indexes another portion of existing displayed goods without a stock transaction. Stack quantity remains conserved; commodity splitting adds one pile. `RegisterStockItemMerge` removes absorbed pile identities without recording lost goods, including repeated pickup into a held display pile. Commodity purchases reconcile the indexed pile count they remove, so a held display split does not appear as newly acquired stock.
 
+### Market knowledge
+
+The optional [market knowledge system](../Builder%20Guides/Market_Knowledge_Builder_Guide.md) keeps a single saving `MarketKnowledgeEffect` on the character identity. Each entry holds a versioned `MarketSurvey` with market ID, calendar ID, clock ID, observation ticks and difficulty at observation. The source and the two short-lived assessment results belong to the character. Reports transfer only the survey. The project binding and incomplete ticks belong to the current physical worker. A clock change invalidates incompatible surveys. Expired attempts drop out of the saved effect.
+
+The reader's effective stage is the floor of the observed stage plus elapsed market days multiplied by `MarketKnowledgeDecayStagesPerDay` and the applicable Market Memory multiplier, capped at Impossible. Compare unrounded values when importing reports. A new assessment, a better report or an administrative change regrades the existing roll. Each check uses one set of Standard check results across difficulties for one market hour. A successful result must also be non-abject. Neither check improves or branches traits. Missing or incompatible check definitions fail closed.
+
+The publication index resolves only enabled markets, explicitly linked shops and mapped receiving sites. Local entries require physical presence. A public influence must be active and visible to the reader. The current population band is the simulation's stored state. Enquiries never run a population heartbeat. A category factor, a merchandise factor and a lot's actual price can all differ.
+
+Trade discovery uses stock available for release, projected freshness, native quantity and weight pricing, tax, volume deals and buyer capacity. Public supply and board views apply the reader's own eligibility, priority, funding, expiry and specification checks. Cold shop role checks use saved active contracts without creating a staff board. Commercial standing is cached only for the current enquiry. Taking work and selling goods still use the ordinary local commands and revalidate the terms.
+
+Route comparisons group lines by prototype or commodity material before matching actual goods, including tags, characteristics, required skins and receiving specifications. The search considers requested quantities, order lots, volume breaks and feasible limits. A single purchase can require several separate sales. Only same-currency proceeds and outlay yield a numeric margin. Agency fees, conditional buybacks and cross-currency leads are identified separately. Repeating a page rebuilds the search and reports any truncation.
+
 ### Markets, Influences, Populations, and Shoppers
 
 Market category elasticity uses the oversupply setting when supply exceeds demand and the undersupply setting otherwise. The builder commands update those respective fields. Saved field values retain their existing runtime meanings.

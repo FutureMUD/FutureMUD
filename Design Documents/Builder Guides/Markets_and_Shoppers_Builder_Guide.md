@@ -12,6 +12,8 @@ A **market** sets price multipliers for categories of goods. A **market influenc
 
 ## Connect one product to a market
 
+Once pricing works, [Market knowledge and trading journeys](Market_Knowledge_Builder_Guide.md) explains how to let scouts publish reports and discover offers at selected counters. A shop's pricing market alone grants no remote access.
+
 Use an Admin character, a test economic zone, and a permanent shop that already sells a single unstacked, tagged item, such as a sack of grain. Have a customer run `list` at the shop and record its ordinary price. For an easy comparison, use one sale item, a fixed base price and no promotional deal. Record the shop, zone and existing grain tag IDs. [Shop setup and merchandising](Shop_and_Banking_Builder_Guide.md)
 
 Create a category for the grain and a market in the shop's economic zone. These are separate records. Creating a category needs an existing item tag. For ordinary goods, use `item set tag <tag-id>` on an item revision if needed, approve it, and check the actual goods you stock.

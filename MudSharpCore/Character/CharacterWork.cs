@@ -122,6 +122,11 @@ public partial class Character
 		{
 			var oldProject = _currentProject.Project;
 			var oldLabour = _currentProject.Labour;
+			if (oldProject is not null && (oldProject != value.Project || oldLabour != value.Labour) &&
+			    oldLabour?.LabourImpacts.OfType<MudSharp.Work.Projects.Impacts.MarketScoutingImpact>().Any() == true)
+			{
+				MudSharp.Economy.Appraisal.MarketKnowledge.LeaveScouting(this, oldProject);
+			}
 			_currentProject = value;
 			if (oldProject != value.Project)
 			{

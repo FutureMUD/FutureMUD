@@ -249,6 +249,10 @@ project edit submit
 Once approved, the apprentice uses `project start apprenticeship` followed by `project join <active-id> Benchwork`. They can break off for a bridge shift and resume their accumulated benchwork later. For an enrolment that should award a permanent guild qualification once only, have the finish hook record the qualification and have the start gate check it. Otherwise a completed apprenticeship can be started again.
 
 
+## Reserve a personal project for scouting
+
+The optional [Market Knowledge package](Market_Knowledge_Builder_Guide.md) provides a private personal project with a mandatory endless role and a `marketscouting` impact. Use `appraise market scout <market>` to select the market and worker. A generic project start or queue entry cannot make that selection. Use `appraise market known` to inspect progress and `project quit <id>` to leave the assignment.
+
 ## Reserve a personal project for skill mastery
 
 For the complete progression from a chargen pick to a craft that can still teach a master, see [the Wayfarer potter's mastery project](Skills_Checks_and_Progression_Builder_Guide.md#mastery-as-a-choice-the-potter-can-give-up).

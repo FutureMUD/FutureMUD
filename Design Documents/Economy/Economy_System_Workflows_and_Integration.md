@@ -440,6 +440,8 @@ Use a [finite personal project](../Builder%20Guides/Projects_System_Builder_Work
 A successful award records the debt. Collection is a separate event. If the same shift also drives a performance formula or an award from the other ledger, the character can earn two payments.
 
 ### Markets, Categories, Influences, Populations, and Shoppers
+
+Follow [Market knowledge and trading journeys](../Builder%20Guides/Market_Knowledge_Builder_Guide.md) to opt into player-facing intelligence. With a market selected, staff set `knowledge`, `scoutingticks`, `scoutingzone` and `publish`. The player entry point is `appraise market`. Surveying uses the personal project slot. Reading a crafted report grants its original assessment after comprehension. A reader without Appraisal can use the basic outlook and category prices. Work, individual wares, route comparisons, scouting and authorship require training.
 The market system becomes useful when the world wants more than fixed shop pricing.
 
 Current builder steps usually include:
@@ -915,6 +917,8 @@ Builders can resolve shops, markets, market categories, properties and economic 
 See [Reference Conversion Functions](../Core/FutureProg_Type_System.md#reference-conversion-functions) for the complete conversion audit and characteristic overload contracts.
 
 ## Manual FutureProg economy values
+
+`setmarketknowledge(character, market, [muddatetime,] difficulty)` returns a Boolean and shares the validation and persistence of `market knowledge <target> <timestamp> <difficulty>`. Use a named difficulty or an integer from 0 through 10. Omit the MudDateTime to use the market's current time. A backdated assignment ages from the supplied instant. This is an explicit state change, suitable for authored rewards or penalties. See [staff and prog examples](../Builder%20Guides/Market_Knowledge_Builder_Guide.md#set-knowledge-for-a-character).
 
 The [shared argument resolver](../Core/FutureProg_Type_System.md#shared-manual-argument-resolution) resolves bank accounts in the caller's gameworld by global account ID or bank name/code plus account number. Bank-code prefixes must be unambiguous; inactive accounts remain valid references for inspection and scripting. Explicit `null` is distinct from a failed lookup. This performs no banking transaction and changes no banking persistence.
 

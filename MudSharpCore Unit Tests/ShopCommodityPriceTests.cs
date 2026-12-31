@@ -23,6 +23,43 @@ namespace MudSharp_Unit_Tests;
 public partial class ShopTests
 {
 	[TestMethod]
+	[DataRow(500)]
+	[DataRow(1000)]
+	[DataRow(1500)]
+	public void MarketLotPreview_UsesNativePricesWithoutSellingOrCollectingTax(int weight)
+	{
+		_currency.SetupGet(x => x.Coins).Returns([Mock.Of<ICoin>(x => x.Value == 1M && x.UseForChange)]);
+		var line = CreateTaxedCommodity(12M);
+		var stock = CreateCommodityItem(683, line.Item, line.CommodityMaterial, 2000.0);
+		_shop.AddToStock(null, stock.Object, line);
+		var actor = CreateBankPaymentActor().Actor.Object;
+		var expected = _shop.PriceForMerchandiseWeight(actor, line, weight);
+		var transactions = _shop.TransactionRecords.Count();
+		var quote = _shop.PreviewMarketLot(actor, line, weight, ShopDealApplicability.Sell, [stock.Object]);
+		Assert.AreEqual(expected, quote.TotalPrice);
+		Assert.AreEqual(2000.0, stock.Object.GetItemType<ICommodity>().Weight);
+		Assert.AreEqual(transactions, _shop.TransactionRecords.Count());
+		_zone.Verify(x => x.ReportSalesTaxCollected(_shop, It.IsAny<decimal>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void MarketLotPreview_BuybackUsesBuyDirectionWithoutPosting()
+	{
+		var line = CreateTaxedCommodity(12M);
+		var actor = CreateBankPaymentActor().Actor.Object;
+		var stock = CreateCommodityItem(683, line.Item, line.CommodityMaterial, 1000.0);
+		var method = typeof(Shop).GetMethod("BuybackPriceForItem",
+			System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+		var expected = ((decimal Price, decimal Tax, decimal Pretax))method.Invoke(_shop,
+			[actor, line, stock.Object, 1M])!;
+		var transactions = _shop.TransactionRecords.Count();
+		var quote = _shop.PreviewMarketLot(actor, line, 1000, ShopDealApplicability.Buy);
+		Assert.AreEqual(expected.Price, quote.TotalPrice);
+		Assert.AreEqual(transactions, _shop.TransactionRecords.Count());
+		_zone.Verify(x => x.ReportSalesTaxCollected(_shop, It.IsAny<decimal>()), Times.Never);
+	}
+
+	[TestMethod]
 	public void Preview_WeighedSale_QuotesPayableTotalWithoutTakingStock()
 	{
 		_currency.SetupGet(x => x.Coins).Returns([Mock.Of<ICoin>(x => x.Value == 1M && x.UseForChange)]);

@@ -90,6 +90,9 @@ public sealed class DocumentationCatalogueExporterTests
 				Assert.AreEqual(registry[name].PreventsManualLoad,
 					component.GetProperty("Prevents Manual Load").GetBoolean(), name);
 			}
+			var report = rows.Single(row => row[0] == "MarketReport");
+			Assert.AreEqual("MarketKnowledgeSeeder", report[9]);
+			Assert.AreEqual("dependency-bound", report[11]);
 			foreach (var type in new[] { "Grave", "Ossuary" })
 			{
 				var fixture = rows.Single(row => row[0] == type);

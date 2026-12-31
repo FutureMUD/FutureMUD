@@ -21,6 +21,16 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
     public Outcome QualityCheckOutcome { get; set; } = Outcome.NotTested;
 
     public ICraft Craft { get; set; }
+	public long? CraftArgumentAuthorId { get; private set; }
+	public bool HasInvalidCraftArguments { get; private set; }
+	public IReadOnlyDictionary<string, CraftArgumentValue> CraftArguments { get; private set; } =
+		new Dictionary<string, CraftArgumentValue>(StringComparer.OrdinalIgnoreCase);
+	internal void SetCraftArguments(IReadOnlyDictionary<string, CraftArgumentValue> arguments, long? authorId)
+	{
+		CraftArguments = arguments;
+		CraftArgumentAuthorId = authorId;
+		Changed = true;
+	}
 
     public long? BoundRoomId { get; set; }
 	internal Guid? EmploymentTaskId { get; set; }
@@ -139,6 +149,10 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
     {
         _prototype = rhs._prototype;
         Craft = rhs.Craft;
+		CraftArguments = rhs.CraftArguments.ToDictionary(x => x.Key,
+			x => x.Value with { Data = x.Value.Data is null ? null : new XElement(x.Value.Data) }, StringComparer.OrdinalIgnoreCase);
+		CraftArgumentAuthorId = rhs.CraftArgumentAuthorId;
+		HasInvalidCraftArguments = rhs.HasInvalidCraftArguments;
         BoundRoomId = rhs.BoundRoomId;
 		EmploymentTaskId = rhs.EmploymentTaskId;
 		GraveTargetId = rhs.GraveTargetId;
@@ -174,6 +188,9 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
         }
 
         BoundRoomId = long.TryParse(root.Element("BoundRoomId")?.Value, out var roomId) ? roomId : null;
+		HasInvalidCraftArguments = !CraftArgumentService.TryLoad(root.Element("CraftArguments"), out var arguments, out var authorId);
+		CraftArguments = arguments;
+		CraftArgumentAuthorId = authorId;
 		EmploymentTaskId = Guid.TryParse(root.Element("EmploymentTask")?.Value, out var taskId) ? taskId : null;
 		GraveTargetId = (long?)root.Element("GraveTargetId");
 		GraveIllicit = (bool?)root.Element("GraveIllicit") ?? false;
@@ -236,6 +253,9 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 			GraveTargetId.HasValue ? new XElement("GraveTargetId", GraveTargetId.Value) : null,
 			GraveIllicit ? new XElement("GraveIllicit", true) : null,
 			GraveIllicitWorkerId.HasValue ? new XElement("GraveIllicitWorkerId", GraveIllicitWorkerId.Value) : null,
+			HasInvalidCraftArguments ? new XElement("CraftArguments", new XAttribute("invalid", true)) :
+				CraftArguments.Count > 0 || CraftArgumentAuthorId.HasValue
+					? CraftArgumentService.Save(CraftArguments, CraftArgumentAuthorId) : null,
 			_completedProducts.Select(x => new XElement("CompletedProduct", x)),
 			AwaitingRelease ? new XElement("AwaitingRelease", true) : null,
 			FinalPhasePending ? new XElement("FinalPhasePending", true) : null,
@@ -243,7 +263,7 @@ public class ActiveCraftGameItemComponent : GameItemComponent, IActiveCraftGameI
 			PhaseInProgress ? new XElement("PendingPhaseTicks", PendingPhaseDuration.Ticks) : null,
 			_graveTools.Select(x => new XElement("GraveTool", new XAttribute("tool", x.ToolId), new XAttribute("item", x.ItemId), new XAttribute("phase", x.Phase))),
 			_completedInputs.Select(x => new XElement("CompletedInput", x)),
-			BoundRoomId.HasValue || AwaitingRelease
+			BoundRoomId.HasValue || AwaitingRelease || CraftArguments.Count > 0
 				? ProducedProducts.Select(x => new XElement("Produced", new XAttribute("id", x.Key.Id), x.Value.SaveToXml()))
 				: null,
             new XElement("CheckOutcome", (int)CheckOutcome),

@@ -17,6 +17,8 @@ Optional [role skill progression](./Role_Skill_Progression.md) projects complete
 - It serialises the entire in-progress application to XML through `SaveToXml()` and reloads that XML through `LoadFromXml()`.
 - It recalculates application costs by asking each completed screen, plus the active screen, for `ChargenCosts`.
 
+The server resolves `ChargenNeedsModelProg` during chargen setup and refreshes it before each minute's externally approved applications. Approval immediately after startup uses the configured model. A world without the setting uses the normal `NoNeeds` fallback. This affects the creation of new characters and leaves existing characters' stored needs models alone.
+
 ### `ChargenStoryboard`
 - `ChargenStoryboard` is the global chargen graph loaded from `ChargenScreenStoryboards`.
 - It resolves exactly one active storyboard implementation for each `ChargenStage`.

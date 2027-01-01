@@ -581,7 +581,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:13"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:13",
+		Serving: new(2.6, 0.166, 0.45)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodSmokedFreshCheese() => new(
@@ -649,7 +650,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Preserved,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:15"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:15",
+		Serving: new(2.45, 0.125, -0.65)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodSoftRipenedCheese() => new(

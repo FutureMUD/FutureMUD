@@ -18,8 +18,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Apple peel rides above the vinegar scent.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -36,8 +36,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Pear fragrance tempers the sharp acid smell.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -54,8 +54,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Dark fruit mingles with bright acidity.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -72,8 +72,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Berry perfume rises through strong acid.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
@@ -90,8 +90,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Date sweetness underlies the acid aroma.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.Islamicate
 		);
@@ -108,8 +108,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Flowers and acid share the fragrance.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
@@ -126,8 +126,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Crushed herbs soften the piercing acid smell.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -144,8 +144,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm honey and beeswax scent it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 5,
+			WaterLitresPerLitre: 0.36,
+			FoodSatiatedHoursPerLitre: 8.5,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
@@ -162,8 +162,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Honey and spice fill the aroma.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 5,
+			WaterLitresPerLitre: 0.38,
+			FoodSatiatedHoursPerLitre: 8.9,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -180,8 +180,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Cooked grape and caramel scent it.",
 			Colour: "magenta",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 5,
+			WaterLitresPerLitre: 0.56,
+			FoodSatiatedHoursPerLitre: 5.25,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -198,8 +198,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Ripe date and dark sugar shape the smell.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 5,
+			WaterLitresPerLitre: 0.36,
+			FoodSatiatedHoursPerLitre: 8.5,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.Islamicate
 		);
@@ -216,8 +216,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Cooked fig gives a warm fruity aroma.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 5,
+			WaterLitresPerLitre: 0.36,
+			FoodSatiatedHoursPerLitre: 8.5,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -234,8 +234,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Cooked apple and browned sugar scent it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 5,
+			WaterLitresPerLitre: 0.68,
+			FoodSatiatedHoursPerLitre: 4.15,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -252,8 +252,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Cooked berries give a powerful fruit smell.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 5,
+			WaterLitresPerLitre: 0.36,
+			FoodSatiatedHoursPerLitre: 8.5,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
@@ -270,8 +270,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Hot sugar gives a faint caramel smell.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 6,
+			WaterLitresPerLitre: 0.46,
+			FoodSatiatedHoursPerLitre: 10,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.SugarTrade
 		);

@@ -2993,93 +2993,93 @@ public partial class CoreDataSeeder
 
         AddLiquid("lager", "an amber liquid", "a fairly translucent dark amber fluid",
             "It has a smooth, crisp and moderately bitter taste", "It has the bitter taste of beer",
-            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.06, 3.7, 340, 0.92, 12.0, 1.5, 1010,
+            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.06, 1.3, 340, 0.91, 8, 1.5, 1010,
             true, "yellow", "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)",
             "(wet)", "(soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("light lager", "an amber liquid", "a fairly translucent dark amber fluid",
             "It has a smooth and moderately bitter taste", "It has the bitter taste of beer",
-            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.035, 2.4, 205, 0.95, 12.0, 1.5, 1010,
+            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.035, 0.95, 205, 0.94, 9.5, 1.5, 1010,
             true, "yellow", "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)",
             "(wet)", "(soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("pale ale", "an amber liquid",
             "a moderately translucent dark amber fluid with a tendency to form frothy light amber foam",
             "It has a strong, rich bitter taste", "It has the bitter taste of beer", "It has a bitter, alcoholic smell",
-            "It has a bitter smell", 150, 40, 0.08, 3.7, 340, 0.92, 12.0, 1.5, 1010, true, "yellow",
+            "It has a bitter smell", 150, 40, 0.08, 1.65, 340, 0.89, 7, 1.5, 1010, true, "yellow",
             "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)", "(wet)", "(soaked)",
             5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("amber ale", "an amber liquid",
             "a moderately translucent dark amber fluid with a tendency to form frothy light amber foam",
             "It has a smooth, crisp and moderately bitter taste", "It has the bitter taste of beer",
-            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.08, 3.7, 340, 0.92, 12.0, 1.5, 1010,
+            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.08, 1.75, 340, 0.88, 7, 1.5, 1010,
             true, "yellow", "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)",
             "(wet)", "(soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("dark ale", "an amber liquid", "a fairly translucent dark amber fluid",
             "It has a rich and very bitter taste", "It has the bitter taste of beer",
-            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.08, 5.0, 500, 0.90, 10.0, 1.5, 1010,
+            "It has a bitter, alcoholic smell", "It has a bitter smell", 150, 40, 0.08, 1.85, 500, 0.87, 6.5, 1.5, 1010,
             true, "yellow", "It is damp with beer", "It is wet with beer", "It is soaking wet with beer", "(damp)",
             "(wet)", "(soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
 
         AddLiquid("red wine", "an dark burgundy liquid", "a transparent dark burgundy fluid",
             "It has a dry and sharp taste, with a distinct after note of tannin", "It has the sharp taste of wine",
-            "It has a sharp, alcoholic smell", "It has a sharp smell", 150, 40, 0.14, 2.0, 200, 0.8, 8.0, 1.0, 993,
+            "It has a sharp, alcoholic smell", "It has a sharp smell", 150, 40, 0.14, 2.45, 200, 0.83, 4, 1.0, 993,
             true, "magenta", "It is damp with wine", "It is wet with wine", "It is soaking wet with wine",
             "(wine-damp)", "(wine-wet)", "(wine-soaked)", 7.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("watered red wine", "a burgundy liquid", "a transparent burgundy fluid",
             "It has a faint sharp taste, with a slight after note of tannin", "It has the taste of watered-down wine",
-            "It has a slightly alcoholic smell", "It has a sharp smell", 150, 40, 0.035, 1.0, 100, 0.97, 12.0, 1.0, 998,
+            "It has a slightly alcoholic smell", "It has a sharp smell", 150, 40, 0.035, 0.6125, 100, 0.9575, 10, 1.0, 998,
             true, "magenta", "It is damp with wine", "It is wet with wine", "It is soaking wet with wine",
             "(wine-damp)", "(wine-wet)", "(wine-soaked)", 3.5, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("white wine", "a clear amber liquid", "a transparent amber fluid", "It has a dry and floral taste",
             "It has the dry, floral taste of white wine", "It has a floral, alcoholic smell",
-            "It has a slightly alcoholic smell", 150, 40, 0.14, 2.0, 200, 0.8, 8.0, 1.0, 990, true, "yellow",
+            "It has a slightly alcoholic smell", 150, 40, 0.14, 2.45, 200, 0.83, 4, 1.0, 990, true, "yellow",
             "It is damp with wine", "It is wet with wine", "It is soaking wet with wine", "(wine-damp)", "(wine-wet)",
             "(wine-soaked)", 7.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Alcoholic"]);
 
         AddLiquid("vodka", "a clear liquid", "a crystal clear liquid smelling strongly of alcohol",
             "It has little taste beyond that of the very strong alcohol",
             "It has little taste beyond that of the very strong alcohol", "It smells strongly of alcohol",
-            "It smells strongly of alcohol", 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
+            "It smells strongly of alcohol", 250, 150, 0.4, 6.7, 390, 0.59, 0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("bourbon whiskey", "a translucent brown liquid",
             "a translucent, dark brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by an oakey, sweet note that contrasts with it",
-            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
+            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 6.7, 390, 0.59, 0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("scotch whiskey", "a translucent brown liquid",
             "a translucent, dark brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by an oakey, dry note that contrasts with it",
-            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
+            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 6.7, 390, 0.59, 0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("whiskey", "a translucent brown liquid",
             "a translucent, dark brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by an oakey, dry note that contrasts with it",
-            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
+            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 6.7, 390, 0.59, 0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("rum", "a translucent brown liquid", "a translucent, dark brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by a very sweet, sugary aftertaste", null,
-            "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
+            "It smells strongly of alcohol", null, 250, 150, 0.4, 6.7, 390, 0.59, 0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("gin", "a clear liquid", "a clear liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, followed by the unmistakable and unique taste of juniper berry",
-            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
+            null, "It smells strongly of alcohol", null, 250, 150, 0.4, 6.7, 390, 0.59, 0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
         AddLiquid("tequila", "a transparent brown liquid", "a transparent brown liquid smelling strongly of alcohol",
             "It tastes first and foremost of alcohol, but it is supplemented by the distinctive taste of agave", null,
-            "It smells strongly of alcohol", null, 250, 150, 0.4, 5.4, 390, 0.5, 9.0, 2.6, 949, true, "yellow",
+            "It smells strongly of alcohol", null, 250, 150, 0.4, 6.7, 390, 0.59, 0, 2.6, 949, true, "yellow",
             "It is damp with alcohol", "It is wet with alcohol", "It is soaking wet with alcohol", "(damp)",
             "(liquor-wet)", "(liquor-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null,
             solvent: "water", materialTags: ["Alcoholic"]);
@@ -3101,54 +3101,54 @@ public partial class CoreDataSeeder
 
         AddLiquid("orange juice", "orange juice", "a translucent orange liquid with fruit pulp",
             "It tastes like orange juice", "It tastes like orange juice", "It smells of oranges",
-            "It smells of oranges", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.6, 1045, true, "orange", "It is damp with juice",
+            "It smells of oranges", 200, 100, 0, 1.35, 390, 0.9, 9.0, 1.6, 1045, true, "orange", "It is damp with juice",
             "It is wet with juice", "It is soaking wet with juice", "(damp)", "(wet)", "(juice-soaked)", 5.0, null,
             0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("apple juice", "apple juice", "a transparent brown liquid with fruit pulp",
             "It tastes like apple juice", "It tastes like apple juice", "It smells of apples", "It smells of apples",
-            200, 100, 0, 5.4, 390, 0.9, 9.0, 1.6, 1045, true, "yellow", "It is damp with juice", "It is wet with juice",
+            200, 100, 0, 1.4, 390, 0.9, 9.0, 1.6, 1045, true, "yellow", "It is damp with juice", "It is wet with juice",
             "It is soaking wet with juice", "(damp)", "(wet)", "(juice-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("pineapple juice", "pineapple juice", "a translucent yellow liquid with fruit pulp",
             "It tastes like pineapple juice", "It tastes like pineapple juice", "It smells of pineapples",
-            "It smells of pineapples", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.6, 1045, true, "yellow",
+            "It smells of pineapples", 200, 100, 0, 1.6, 390, 0.87, 8.5, 1.6, 1045, true, "yellow",
             "It is damp with juice", "It is wet with juice", "It is soaking wet with juice", "(damp)", "(wet)",
             "(juice-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("pomegranate juice", "pomegranate juice", "a translucent purple liquid with fruit pulp",
             "It tastes like pomegranate juice", "It tastes like pomegranate juice", "It smells of pomegranates",
-            "It smells of pomegranates", 200, 100, 0, 5.4, 390, 0.9, 9.0, 1.6, 1045, true, "magenta",
+            "It smells of pomegranates", 200, 100, 0, 1.6, 390, 0.87, 8.5, 1.6, 1045, true, "magenta",
             "It is damp with juice", "It is wet with juice", "It is soaking wet with juice", "(damp)", "(wet)",
             "(juice-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
 
         AddLiquid("white wine vinegar", "a clear liquid", "a clear, translucent liquid", "It tastes like vinegar", null,
-            "It smells of vinegar", null, 200, 100, 0, 0.2, 390, 0.9, 0.0, 1.0, 1010, true, "magenta", "It is damp",
+            "It smells of vinegar", null, 200, 100, 0, 0.06, 390, 0.94, 0.0, 1.0, 1010, true, "magenta", "It is damp",
             "It is wet", "It is soaking wet", "(damp)", "(wet)", "(soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Food", "Water Soluble"]);
         AddLiquid("balsamic vineger", "a dark brown liquid", "a translucent dark brown liquid",
-            "It tastes like balsamic vinegar", null, "It smells of pomegranates", null, 200, 100, 0, 0.2, 390, 0.9, 0,
+            "It tastes like balsamic vinegar", null, "It smells of pomegranates", null, 200, 100, 0, 0.3, 390, 0.78, 0,
             1.0, 1130, true, "magenta", "It is damp with vinegar", "It is wet with vinegar",
             "It is soaking wet with vinegar", "(damp)", "(wet)", "(vinegar-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Food", "Water Soluble"]);
 
         AddLiquid("olive oil", "a transparent yellow oil", "a transparent yellow oil", "It tastes like olive oil", null,
-            "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 90, 915, true, "yellow", "It is damp with oil",
+            "It smells of oil", null, 200, 100, 0, 24, 390, 0, 0, 90, 915, true, "yellow", "It is damp with oil",
             "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)", "(oil-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid("vegetable oil", "a transparent yellow oil", "a transparent yellow oil",
-            "It tastes like vegetable oil", null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 65, 920,
+            "It tastes like vegetable oil", null, "It smells of oil", null, 200, 100, 0, 24, 390, 0, 0, 65, 920,
             true, "yellow", "It is damp with oil", "It is covered with oil", "It is soaking with oil", "(oil-damp)",
             "(oily)", "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard),
             solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid("canola oil", "a transparent yellow oil", "a transparent yellow oil", "It tastes like canola oil",
-            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 78, 915, true, "yellow",
+            null, "It smells of oil", null, 200, 100, 0, 24, 390, 0, 0, 78, 915, true, "yellow",
             "It is damp with oil", "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)",
             "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid("peanut oil", "a transparent yellow oil", "a transparent yellow oil", "It tastes like peanut oil",
-            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 86, 916, true, "yellow",
+            null, "It smells of oil", null, 200, 100, 0, 24, 390, 0, 0, 86, 916, true, "yellow",
             "It is damp with oil", "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)",
             "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid("sesame oil", "a transparent yellow oil", "a transparent yellow oil", "It tastes like sesame oil",
-            null, "It smells of oil", null, 200, 100, 0, 5.4, 390, 0, 0, 76, 918, true, "yellow",
+            null, "It smells of oil", null, 200, 100, 0, 24, 390, 0, 0, 76, 918, true, "yellow",
             "It is damp with oil", "It is covered with oil", "It is soaking with oil", "(oil-damp)", "(oily)",
             "(oil-soaked)", 5.0, null, 0.05, LiquidInjectionConsequence.Harmful, ("fuel", ItemQuality.Substandard), solvent: "soapy water", materialTags: ["Cooking Oil", "Food"]);
         AddLiquid(name: "whale oil", description: "a transparent dark yellow oil", longDescription: "a transparent dark yellow oil", taste: "It tastes like whale oil", vagueTaste: null,
@@ -3166,43 +3166,43 @@ public partial class CoreDataSeeder
 
         AddLiquid("milk", "a creamy white liquid", "a translucent white liquid",
             "It tastes creamy and sweet, with a full bodied flavour", null, "It smells like milk", null, 200, 100, 0,
-            5.4, 390, 0.9, 9.0, 2, 1030, true, "bold white", "It is damp with milk", "It is wet with milk",
+            1.85, 390, 0.9, 8, 2, 1030, true, "bold white", "It is damp with milk", "It is wet with milk",
             "It is soaking wet with milk", "(damp)", "(wet)", "(milk-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage", "Animal Product"]);
         AddLiquid("goat's milk", "a creamy white liquid", "a translucent white liquid",
             "It tastes creamy and sweet, with a full bodied flavour", null, "It smells like milk", null, 200, 100, 0,
-            5.4, 390, 0.9, 9.0, 2, 1032, true, "bold white", "It is damp with milk", "It is wet with milk",
+            2.1, 390, 0.89, 8, 2, 1032, true, "bold white", "It is damp with milk", "It is wet with milk",
             "It is soaking wet with milk", "(damp)", "(wet)", "(milk-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage", "Animal Product"]);
         AddLiquid("sheep's milk", "a creamy white liquid", "a translucent white liquid",
             "It tastes creamy and sweet, with a full bodied flavour", null, "It smells like milk", null, 200, 100, 0,
-            5.4, 390, 0.9, 9.0, 2, 1036, true, "bold white", "It is damp with milk", "It is wet with milk",
+            2.9, 390, 0.84, 7, 2, 1036, true, "bold white", "It is damp with milk", "It is wet with milk",
             "It is soaking wet with milk", "(damp)", "(wet)", "(milk-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage", "Animal Product"]);
 
         AddLiquid("tea", "a clear brown liquid", "a transparent brown liquid",
             "It tastes bitter and aromatic, like black tea", null, "It smells like tea", null, 200, 100, 0, 0, 50,
-            0.99, 9.0, 1.0, 1000, true, "yellow", "It is damp with tea", "It is wet with tea",
+            0.99, 11.5, 1.0, 1000, true, "yellow", "It is damp with tea", "It is wet with tea",
             "It is soaking wet with tea", "(damp)", "(wet)", "(tea-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("tea with milk", "a light brown liquid", "a translucent light brown liquid",
             "It tastes bitter and aromatic, like black tea mixed with milk", null, "It smells like tea", null, 100, 50,
-            0, 1.0, 50, 0.97, 9.0, 1.0, 1005, true, "yellow", "It is damp with tea", "It is wet with tea",
+            0, 0.2, 50, 0.98, 11, 1.0, 1005, true, "yellow", "It is damp with tea", "It is wet with tea",
             "It is soaking wet with tea", "(damp)", "(wet)", "(tea-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("green tea", "a clear brown liquid", "a translucent brown liquid",
             "It tastes bitter and aromatic, like green tea", null, "It smells like tea", null, 200, 100, 0, 0, 50,
-            0.99, 9.0, 1.0, 1000, true, "yellow", "It is damp with tea", "It is wet with tea",
+            0.99, 11.5, 1.0, 1000, true, "yellow", "It is damp with tea", "It is wet with tea",
             "It is soaking wet with tea", "(damp)", "(wet)", "(tea-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("coffee", "a dark brown liquid", "a translucent dark brown liquid",
             "It tastes bitter and rich, like black coffee", null, "It smells like coffee", null, 200, 100, 0, 0, 0, 0.99,
-            9.0, 1.0, 1000, true, "yellow", "It is damp with coffee", "It is wet with coffee",
+            11.5, 1.0, 1000, true, "yellow", "It is damp with coffee", "It is wet with coffee",
             "It is soaking wet with tea", "(damp)", "(wet)", "(coffee-soaked)", 5.0, null, 0.05,
             LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage"]);
         AddLiquid("latte", "a light brown liquid", "a translucent light brown liquid",
             "It tastes slightly bitter and rich, like black coffee mixed with milk", null, "It smells like coffee",
-            null, 100, 50, 0, 2, 200, 0.9, 9.0, 2, 1025, true, "yellow", "It is damp with coffee",
+            null, 100, 50, 0, 1.5, 200, 0.91, 8.5, 2, 1025, true, "yellow", "It is damp with coffee",
             "It is wet with coffee", "It is soaking wet with tea", "(damp)", "(wet)", "(coffee-soaked)", 5.0, null,
             0.05, LiquidInjectionConsequence.Harmful, null, solvent: "water", materialTags: ["Beverage", "Animal Product"]);
 

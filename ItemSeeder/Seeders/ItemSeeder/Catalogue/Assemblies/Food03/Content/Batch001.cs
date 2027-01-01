@@ -105,7 +105,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Islamicate,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/porridge-noodle-dumpling.food-items.tsv:129"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/porridge-noodle-dumpling.food-items.tsv:129",
+		Serving: new(2.4, 0.243, 1.3)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodHerbedRice() => new(

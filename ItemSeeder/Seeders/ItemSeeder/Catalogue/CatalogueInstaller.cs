@@ -41,7 +41,7 @@ public partial class ItemSeeder
 		CatalogueValidator.Validate(food.Metadata);
 		return new(food.Metadata.StableKey, food.Scope, food.Kind, food.Family, food.Noun, food.ShortDescription,
 			food.FullDescription, food.Taste, food.Material, food.Nutrition, food.Freshness, food.Quality,
-			food.WeightInGrams, food.Cost, food.AdmissionProfile);
+			food.WeightInGrams, food.Cost, food.AdmissionProfile, food.Serving);
 	}
 
 	private static OutfitManifestSpec ToLegacyOutfit(CatalogueOutfitDefinition outfit)

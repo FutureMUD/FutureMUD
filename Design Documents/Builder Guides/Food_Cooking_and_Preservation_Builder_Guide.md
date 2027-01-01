@@ -193,11 +193,34 @@ The input slot is called `pie` here. The unbaked pie already holds `meat`, `past
 
 A brigade can make pastry before the market opens, buy browned meat from another kitchen, or assign a different baker to the oven. Each recipe can fail independently. A burnt final pie costs a stocked unbaked pie, while a failed sauce reduction leaves the separately stocked pastry available. Publish only the routes you want players and employees to use. [Staffing an inn kitchen](Hospitality_Builder_Guide.md)
 
+## Serving size and good meals
+
+Give a prepared food the nutrition of **one full serving**. Eating one quarter delivers one quarter of the serving's water, alcohol and thirst change. Quality and freshness scale its satiation. Two loaves with the same profile can satisfy different amounts of hunger at different grades while both cost the same amount of thirst. A liquid's corresponding values are per litre.
+
+To reward good meals, use `editstaticconfig WellFedMinimumSatiation`. Choose a positive threshold in your world's food points. A useful first trial is a quarter of what a typical character consumes in a local day. Zero disables the feature. Test a fresh Good meal on a character with room to eat. Check `score` and `health`, then compare stamina recovery outside combat. See [Well Fed](../Crafting/Food_and_Cooking_System.md#well-fed) for duration, grade and expiry settings.
+
+## Kitchen techniques
+
+Use `merit edit new "Craft Specialisation" "Pastry Cook"` and inspect the current recipe first. Each technique applies to one revision of the craft. The product number is the position in the recipe's success list, starting at 1. Review the technique after approving a new revision. The following examples use illustrative IDs.
+
+| Example setting | What to check |
+| --- | --- |
+| `merit set finish 123 1 VeryGood` | The first cooked food rises by one grade up to Very Good. An Excellent result stays Excellent. |
+| `merit set recovery 124 1 100g` | The first measured commodity can use up to 100 g of trimming loss. Use one source item and account for every product. A half-condition input caps that recovery at 50 g before allowing for by-products. |
+| `merit set kitchen 125` | A cook can combine clean, unbitten partial servings on a weighed food input. Use a single cooked product that keeps the ingredients' effects. Set `StaleIngredientQualityPenalty` to 1 if ordinary stale ingredients should lower a dish by one grade. A kitchen specialist can offset one grade of this loss. |
+| `merit set substitute 125 456 457` | If 456 is the permitted portion prototype, a remnant of 457 may contribute to the combined weight. Repeat to remove that alternative. This neither authorises an entire substitute item nor permits spoiled food. |
+
+## Assessing drinks
+
+Try `smell cup`, `assess cup on table` and `taste cup` at an open vessel within reach. Smelling and assessing leave the contents alone. Tasting swallows up to 5 mL, with the usual drinking consequences. Assessment can suggest alcohol strength, dilution or age where the aroma provides evidence. No result guarantees safety.
+
+Set `BeverageAssessmentTrait` to a trait ID to use that skill for trained characters. Others use the ordinary spotting check. Zero selects the fallback for everyone. Configure a `Liquid Sense` merit with `merit set stages 1` for a one-step advantage. Repeating these checks grants no skill training. Supply appropriate detailed and vague smell and taste descriptions on liquids with perceptible traits. A weak trace can yield only a vague description. An imperceptible ingredient stays hidden.
+
 ## Shelf life, leftovers and preserved stock
 
 **Yesterday's ingredients in today's pie.** Cooking loads a new prepared-food item with a new age and the output profile's stale and spoiled thresholds. It can carry forward ingredient history and eligible effects. An old pastry sheet does not give the finished pie its age or automatically lower its nutrition. A recipe that must reject stale stock needs an eligibility rule capable of checking the actual ingredient. A simple prototype or commodity material match alone cannot express that policy. Specify known dietary facts on the output where appropriate. A dish name alone establishes neither allergens nor suitability.
 
-**The counter and the cool room.** The fruit pie's `stale 86400` and `spoil 259200` mean one and three days of effective age from creation. A stale pie with `stalemult 0.5` supplies half its normal nutrition. A spoiled pie with `spoiledmult 0` gives none. Players can still encounter the item. Adjust nutrition and any stale-eat behaviour separately. Refrigerators can slow effective ageing: on the refrigerator component, `comp set poweredclosed 25%` makes the closed, powered storage rate one quarter of normal. Configure its open and unpowered rates as well. Moving a pie into cold storage slows subsequent ageing.
+**The counter and the cool room.** The fruit pie's `stale 86400` and `spoil 259200` mean one and three days of effective age from creation. A stale pie with `stalemult 0.5` supplies half its normal satiation. A spoiled pie with `spoiledmult 0` gives no satiation. Players can still encounter the item. Adjust nutrition and any stale-eat behaviour separately. Refrigerators can slow effective ageing: on the refrigerator component, `comp set poweredclosed 25%` makes the closed, powered storage rate one quarter of normal. Configure its open and unpowered rates as well. Moving a pie into cold storage slows subsequent ageing.
 
 **A forager's berries and a merchant's ration.** Give the berry prototype Stackable and PreparedFood with `scope stack` and `bites 1`. A harvested stack of six berries can feed six one-bite servings. For travel stock, make a distinct prepared-food product for a drying or baking craft. A ration profile with `stale 604800` and `spoil 2592000` keeps for seven and thirty effective days respectively. The merchant can price that extra shelf life, and the player can tell the durable ration from a fresh berry or pie. Set a plausible input mass, finished weight and yield for the process.
 

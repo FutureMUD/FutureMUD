@@ -126,6 +126,7 @@ MagicSpellParent
 MagicTelepathy
 MaintainedPsychic
 MarketKnowledge
+MealPortion
 MundaneNausea
 MundaneParalysis
 MundaneSilence
@@ -316,6 +317,7 @@ TrapRestraint
 TrapSpentCleanup
 WeaponPoisonCoating
 WeatherForecastReading
+WellFed
 WellRested
 WildAnimalHerdEffect
 WildlifeShelterClaim

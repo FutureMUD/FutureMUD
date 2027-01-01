@@ -853,7 +853,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Preserved,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:11"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:11",
+		Serving: new(3.6, 0.238, -1.5)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodHerbedBoiledMeat() => new(

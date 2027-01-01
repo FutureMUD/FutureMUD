@@ -27,6 +27,8 @@ internal sealed record CraftEmploymentSelection(IEmploymentActiveTask Task, int 
 		CraftEmploymentSelection? selection, IReadOnlyDictionary<string, CraftArgumentValue>? arguments = null) => input switch
 	{
 		ConditionRepairInput repair when selection is null => ManualRepairTargets(actor, repair),
+		CommodityInput { PortionItem: > 0 } portion => portion.ScoutInput(actor, selection)
+			.Where(x => PermitsInput(actor, input, x, selection)),
 		LiquidUseInput liquid => liquid.ScoutInput(actor, item => PermitsInput(actor, input, item, selection)),
 		LiquidTagUseInput liquid => liquid.ScoutInput(actor, item => PermitsInput(actor, input, item, selection)),
 		_ => input.ScoutInput(actor, arguments ?? new Dictionary<string, CraftArgumentValue>())

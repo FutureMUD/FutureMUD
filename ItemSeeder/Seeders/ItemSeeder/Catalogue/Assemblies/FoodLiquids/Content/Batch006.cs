@@ -18,9 +18,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Roasted beans give a sharp fragrant aroma.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 3,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.CoffeeTrade
 		);
 
@@ -36,9 +36,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Dried cherry skin, hay, and warm fruit scent the rising steam.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 3,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.CoffeeTrade
 		);
 
@@ -54,9 +54,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Coffee roast mingles with crushed spice.",
 			Colour: "black",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 3,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.CoffeeTrade
 		);
 
@@ -72,9 +72,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Honey softens the powerful coffee fragrance.",
 			Colour: "black",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 3,
+			WaterLitresPerLitre: 0.95,
+			FoodSatiatedHoursPerLitre: 0.6,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.CoffeeTrade
 		);
 
@@ -90,9 +90,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Roasted cacao gives a deep warm aroma.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.2,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.CacaoTrade
 		);
 
@@ -108,9 +108,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Cacao and spice fill the rising steam.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.2,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.CacaoTrade
 		);
 
@@ -126,9 +126,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Honey rounds the roasted cacao fragrance.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.8,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.CacaoTrade
 		);
 
@@ -144,9 +144,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm milk and roasted cacao scent it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.8,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.CacaoTrade
 		);
 
@@ -162,9 +162,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Browned meat and onion scent it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.79,
+			FoodSatiatedHoursPerLitre: 2.25,
+			DrinkSatiatedHoursPerLitre: 2,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -179,10 +179,10 @@ public static partial class FoodLiquidsStock
 			Taste: "It tastes delicate, buttery, and herb-savoury.",
 			Smell: "Poultry, herbs, and warm fat rise gently.",
 			Colour: "yellow",
-			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 0,
+			AlcoholLitresPerLitre: 0.005,
+			WaterLitresPerLitre: 0.83,
+			FoodSatiatedHoursPerLitre: 1.6,
+			DrinkSatiatedHoursPerLitre: 2.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -198,9 +198,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Pungent fish and salt dominate its smell.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.MaritimeTrade
 		);
 
@@ -216,9 +216,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm shells and sea air scent it.",
 			Colour: "orange",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.MaritimeTrade
 		);
 
@@ -234,9 +234,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Earthy mushrooms give a damp roasted aroma.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -252,9 +252,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Soft onions and roast juices scent it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.76,
+			FoodSatiatedHoursPerLitre: 3.35,
+			DrinkSatiatedHoursPerLitre: 2,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -270,8 +270,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Garlic and cut leaves fill the aroma.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.31,
+			FoodSatiatedHoursPerLitre: 16.5,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
@@ -288,8 +288,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Acid and crushed herbs scent it sharply.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.48,
+			FoodSatiatedHoursPerLitre: 12.25,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -306,9 +306,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Cultured dairy gives a clean tangy smell.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.74,
+			FoodSatiatedHoursPerLitre: 3,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -324,8 +324,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm cheese provides a powerful dairy aroma.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 4,
+			WaterLitresPerLitre: 0.5,
+			FoodSatiatedHoursPerLitre: 7,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -342,8 +342,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Roasted nuts and spice shape the smell.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 4,
+			WaterLitresPerLitre: 0.5,
+			FoodSatiatedHoursPerLitre: 7,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -360,9 +360,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Cooked fruit and pepper perfume it.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -378,9 +378,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Fresh pepper and fermentation scent it.",
 			Colour: "red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.Mesoamerican
 		);
 
@@ -396,9 +396,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Roasted cacao and warm spice scent it.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.1,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.74,
+			FoodSatiatedHoursPerLitre: 3,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.CacaoTrade
 		);
 
@@ -415,7 +415,7 @@ public static partial class FoodLiquidsStock
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -433,7 +433,7 @@ public static partial class FoodLiquidsStock
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -451,7 +451,7 @@ public static partial class FoodLiquidsStock
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -469,7 +469,7 @@ public static partial class FoodLiquidsStock
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.European
 		);
@@ -487,7 +487,7 @@ public static partial class FoodLiquidsStock
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -505,7 +505,7 @@ public static partial class FoodLiquidsStock
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -523,7 +523,7 @@ public static partial class FoodLiquidsStock
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.SouthAsian
 		);
@@ -541,7 +541,7 @@ public static partial class FoodLiquidsStock
 			Colour: "orange",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.SubSaharanAfrican
 		);
@@ -559,7 +559,7 @@ public static partial class FoodLiquidsStock
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.SouthAsian
 		);
@@ -577,7 +577,7 @@ public static partial class FoodLiquidsStock
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0,
-			FoodSatiatedHoursPerLitre: 6,
+			FoodSatiatedHoursPerLitre: 24,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -594,8 +594,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Dark grain and acid fill the nose.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -612,8 +612,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Sharp acid carries a mild grain scent.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
@@ -630,8 +630,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Soft acid and rice shape the aroma.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 0.2,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EastAsian
 		);

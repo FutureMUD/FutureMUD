@@ -547,7 +547,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Hearty,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:22"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:22",
+		Serving: new(1.8, 0.324, 2.15)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodRedLentilMash() => new(
@@ -887,7 +888,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:32"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:32",
+		Serving: new(1.85, 0.186, 0.7)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodSaltedChickpeaMash() => new(

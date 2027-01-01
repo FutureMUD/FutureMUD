@@ -71,7 +71,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:33"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:33",
+		Serving: new(2.8, 0.146, 0.25)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodFriedCheeseCakes() => new(
@@ -887,7 +888,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Condiment,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:57"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/dairy-egg.food-items.tsv:57",
+		Serving: new(3.85, 0.028, -0.15)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodSaltedButter() => new(

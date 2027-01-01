@@ -78,13 +78,15 @@ public sealed class ProgCookedFoodProduct : CookedFoodProduct
 		var consumedItems = component.ConsumedInputs
 			.SelectMany(x => ExtractItems(x.Key, x.Value.Data))
 			.ToHashSet();
-		foreach (var selectedItem in selected)
+		var candidates = selected.ToList();
+		var foodCount = candidates.Count(x => x.Prototype.IsItemType<PreparedFoodGameItemComponentProto>());
+		foreach (var selectedItem in candidates)
 		{
 			try
 			{
 				if (selectedItem.Prototype.IsItemType<PreparedFoodGameItemComponentProto>())
 				{
-					if (ProduceProductForPrototype(component, referenceQuality, selectedItem.Prototype)
+					if (ProduceProductForPrototype(component, referenceQuality, selectedItem.Prototype, foodCount)
 						is ICraftProductDataWithItems produced)
 					{
 						products.AddRange(produced.Products);

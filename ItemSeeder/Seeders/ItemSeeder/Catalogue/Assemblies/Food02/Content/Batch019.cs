@@ -887,7 +887,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:82"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:82",
+		Serving: new(4.8, 0.37, 0.15)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodRoastGoatJoint() => new(
@@ -921,7 +922,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:83"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:83",
+		Serving: new(3.65, 0.372, 0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodRoastVenisonHaunch() => new(

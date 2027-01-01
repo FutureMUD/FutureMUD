@@ -1193,6 +1193,7 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Islamicate,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:126"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/meat-poultry-offal.food-items.tsv:126",
+		Serving: new(2.95, 0.289, 0.9, 0.003)
 	);
 }

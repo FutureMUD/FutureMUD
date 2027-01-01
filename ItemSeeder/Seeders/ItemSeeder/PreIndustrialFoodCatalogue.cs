@@ -25,7 +25,8 @@ internal sealed record PreIndustrialFoodItemCatalogueEntry(
 	ItemQuality Quality,
 	double WeightInGrams,
 	decimal Cost,
-	FoodAdmissionProfile AdmissionProfile);
+	FoodAdmissionProfile AdmissionProfile,
+	FoodServingNutrition? Serving = null);
 
 internal static class PreIndustrialFoodCatalogue
 {

@@ -288,6 +288,19 @@ public class RoomReferenceCorrectionTests
 	}
 
 	[TestMethod]
+	public void MealEffects_PreserveCalendarAndClockIdsDuringRoomCorrection()
+	{
+		// Stored meal times key the calendar and clock, even if their IDs also appear in the room map.
+		const string xml = """
+			<Effects>
+				<Effect><Type>MealPortion</Type><MealTime start="9000_1/1/1_9000_10:00:00" seconds="3600"><Portion amount="0.9" grade="6"/></MealTime></Effect>
+				<Effect><Type>WellFed</Type><MealTime start="9000_1/1/1_9000_10:30:00" seconds="14400"/></Effect>
+			</Effects>
+			""";
+		Assert.AreSame(xml, RoomReferenceXml.Rewrite(xml, false, Map(), "Characters #1.EffectData"));
+	}
+
+	[TestMethod]
 	public void DeferredRoleClaims_PreserveTraitIdentitiesWithoutRoomRewriting()
 	{
 		const string xml = "<Effects><Effect><Type>RoleSkillBonusClaims</Type><Effect><Claim trait='9000' floor='42'/></Effect></Effect></Effects>";

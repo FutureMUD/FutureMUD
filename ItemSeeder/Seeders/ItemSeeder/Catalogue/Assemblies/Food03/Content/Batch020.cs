@@ -377,7 +377,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:152"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:152",
+		Serving: new(0.85, 0.362, 3)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodRoastedOnionBroth() => new(
@@ -445,7 +446,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:154"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:154",
+		Serving: new(0.9, 0.347, 2.85)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodOnionAndLentilStew() => new(

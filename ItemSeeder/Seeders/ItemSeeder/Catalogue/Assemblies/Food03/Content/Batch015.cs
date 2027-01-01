@@ -547,7 +547,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Preserved,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:232"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:232",
+		Serving: new(0.25, 0.15, -0.35)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodPickledTurnips() => new(
@@ -683,7 +684,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Preserved,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:236"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/pulse-vegetable.food-items.tsv:236",
+		Serving: new(0.3, 0.142, -0.3)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodPickledGarlicCloves() => new(

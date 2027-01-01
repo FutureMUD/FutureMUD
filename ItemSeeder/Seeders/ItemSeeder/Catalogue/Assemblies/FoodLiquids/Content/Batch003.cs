@@ -18,9 +18,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of ground cacao, toasted maize, dried chile, and smoke.",
 			Colour: "Bold Black",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.2,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -36,9 +36,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The rich aroma carries roasted beans, vanilla pod, and freshly gathered blossoms.",
 			Colour: "Magenta",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.2,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -54,9 +54,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of wet quinoa, active fermentation, anise, and cool earthen jars.",
 			Colour: "Bold White",
 			AlcoholLitresPerLitre: 0.03,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.91,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -72,9 +72,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its aroma brings damp grain, fresh yeast, faint smoke, and calabash.",
 			Colour: "Bold Orange",
 			AlcoholLitresPerLitre: 0.04,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.93,
+			FoodSatiatedHoursPerLitre: 1.08,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -90,9 +90,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells richly of sun-dried grapes, old wood, orange peel, and spirit.",
 			Colour: "Orange",
 			AlcoholLitresPerLitre: 0.15,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 0.25,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.79,
+			DrinkSatiatedHoursPerLitre: 4,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -108,9 +108,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its aroma is warm bone, marrow, and steam.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.97,
+			FoodSatiatedHoursPerLitre: 0.18,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -126,9 +126,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of browned bones and hearth smoke.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.95,
+			FoodSatiatedHoursPerLitre: 0.28,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -144,9 +144,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Roasted beef and warm onion scent the liquor.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.4,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -162,9 +162,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The steam carries mutton fat and mild herbs.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.4,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -180,9 +180,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of pork, softened onion, and steam.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.4,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -198,9 +198,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Cooked fowl and garden herbs rise in its steam.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.96,
+			FoodSatiatedHoursPerLitre: 0.25,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -216,9 +216,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The scent recalls roast game and woodland herbs.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.4,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -234,9 +234,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells lightly marine, herbal, and fresh.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.96,
+			FoodSatiatedHoursPerLitre: 0.25,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.MaritimeTrade
 		);
 
@@ -252,9 +252,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma suggests warm shells and clean sea air.",
 			Colour: "orange",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.96,
+			FoodSatiatedHoursPerLitre: 0.25,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.MaritimeTrade
 		);
 
@@ -270,9 +270,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells earthy, damp, and gently roasted.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.975,
+			FoodSatiatedHoursPerLitre: 0.1,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -288,9 +288,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm roots and green herbs scent the steam.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.975,
+			FoodSatiatedHoursPerLitre: 0.1,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -306,9 +306,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma is leafy, clean, and herbaceous.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.975,
+			FoodSatiatedHoursPerLitre: 0.1,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -324,9 +324,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of softened onions and gentle caramel.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.975,
+			FoodSatiatedHoursPerLitre: 0.1,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -342,9 +342,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Soft garlic and herbs dominate its aroma.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.985,
+			FoodSatiatedHoursPerLitre: 0.05,
+			DrinkSatiatedHoursPerLitre: 10.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -360,9 +360,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells grassy, leafy, and newly crushed.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.985,
+			FoodSatiatedHoursPerLitre: 0.05,
+			DrinkSatiatedHoursPerLitre: 10.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -378,9 +378,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm grain and faint malt scent the liquid.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.96,
+			FoodSatiatedHoursPerLitre: 0.25,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -396,9 +396,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The smell is nutty, warm, and bean-like.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.96,
+			FoodSatiatedHoursPerLitre: 0.25,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -414,9 +414,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells peppery, meaty, and richly aromatic.",
 			Colour: "bold yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.4,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -432,9 +432,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells sharp, herbal, and appetisingly fresh.",
 			Colour: "green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.985,
+			FoodSatiatedHoursPerLitre: 0.05,
+			DrinkSatiatedHoursPerLitre: 10.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -450,9 +450,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Warm marrow and roast bone fill the aroma.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.87,
+			FoodSatiatedHoursPerLitre: 0.9,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -468,9 +468,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma is lactic, cool, and faintly grassy.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.9,
+			FoodSatiatedHoursPerLitre: 1.75,
+			DrinkSatiatedHoursPerLitre: 8,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -486,9 +486,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells creamy, pastoral, and pleasantly sour.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 4,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.84,
+			FoodSatiatedHoursPerLitre: 2.75,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -504,9 +504,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The scent is sharp dairy with a grassy note.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 2,
+			DrinkSatiatedHoursPerLitre: 8,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -522,9 +522,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Cultured milk gives it a clean sour fragrance.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 3,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -540,9 +540,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of yoghurt and newly chopped herbs.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 3,
+			WaterLitresPerLitre: 0.92,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -558,9 +558,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells creamy, honeyed, and gently fermented.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.83,
+			FoodSatiatedHoursPerLitre: 2.5,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -576,9 +576,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The fragrance combines sour milk and ground spice.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.88,
+			FoodSatiatedHoursPerLitre: 1.8,
+			DrinkSatiatedHoursPerLitre: 7.5,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -594,9 +594,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The smell is clean whey and fresh curd.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.93,
+			FoodSatiatedHoursPerLitre: 1.1,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.Universal
 		);
 
@@ -612,9 +612,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells lactic, yeasty, and lightly cheesy.",
 			Colour: "yellow",
 			AlcoholLitresPerLitre: 0.01,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.93,
+			FoodSatiatedHoursPerLitre: 1.1,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 
@@ -630,9 +630,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The aroma is cultured cream and fresh churn.",
 			Colour: "white",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.93,
+			FoodSatiatedHoursPerLitre: 1.1,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld
 		);
 }

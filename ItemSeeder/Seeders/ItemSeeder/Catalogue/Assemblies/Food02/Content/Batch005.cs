@@ -71,7 +71,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:18"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:18",
+		Serving: new(1.1, 0.274, 1.15)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodHoneyedFreshFruit() => new(
@@ -1057,7 +1058,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Preserved,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:47"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:47",
+		Serving: new(1.35, 0.032, -0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodDriedPearSlices() => new(
@@ -1091,7 +1093,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Preserved,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:48"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:48",
+		Serving: new(1.4, 0.033, -0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodDriedPlums() => new(
@@ -1159,7 +1162,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Preserved,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.RegionalOldWorld,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:50"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fruit-nut-sweet.food-items.tsv:50",
+		Serving: new(1.55, 0.056, -0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodDriedDates() => new(

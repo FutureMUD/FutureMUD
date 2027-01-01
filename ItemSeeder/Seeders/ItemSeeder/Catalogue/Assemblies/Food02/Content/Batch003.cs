@@ -1193,6 +1193,7 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Preserved,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.MaritimeTrade,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:181"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/fish-shellfish.food-items.tsv:181",
+		Serving: new(1.8, 0.22, -1.25)
 	);
 }

@@ -71,7 +71,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:8"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:8",
+		Serving: new(2.65, 0.237, 1.25)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianVermicelliAlmondFast() => new(
@@ -105,7 +106,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:9"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:9",
+		Serving: new(3.2, 0.218, 0.85)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianBakedVermicelliTorte() => new(
@@ -139,7 +141,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:10"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:10",
+		Serving: new(5.15, 0.287, 0.9)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianRiceFlourGnocchi() => new(
@@ -173,7 +176,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:11"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:11",
+		Serving: new(4.15, 0.219, 0.9)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianBreadCrumbGnocchi() => new(
@@ -207,7 +211,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:12"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:12",
+		Serving: new(2.4, 0.24, 1.05)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianCaponTortellini() => new(
@@ -241,7 +246,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:13"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:13",
+		Serving: new(3.35, 0.205, 1.15)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianFriedRavioliSweet() => new(
@@ -275,7 +281,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:14"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:14",
+		Serving: new(2.5, 0.084, 0.02)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianSpinachRicottaTorta() => new(
@@ -309,7 +316,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:15"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:15",
+		Serving: new(5.35, 0.271, 0.7)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianArtichokeTorta() => new(
@@ -343,7 +351,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:16"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:16",
+		Serving: new(5.45, 0.235, 0.6)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianRiceCustardTorta() => new(
@@ -377,7 +386,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:17"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:17",
+		Serving: new(6.95, 0.151, 0.35)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianCaponPomegranateTorta() => new(
@@ -411,7 +421,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:18"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:18",
+		Serving: new(7, 0.452, 1.1)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianLayeredEggplantTorta() => new(
@@ -615,7 +626,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:24"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:24",
+		Serving: new(2.9, 0.536, 2.35)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianFishJellyMedallions() => new(
@@ -649,7 +661,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:25"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:25",
+		Serving: new(1.65, 0.378, 1.8)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianAlmondFishPolpette() => new(
@@ -683,7 +696,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:26"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:26",
+		Serving: new(4.15, 0.179, 0.2)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianCaponPolpette() => new(
@@ -717,7 +731,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:27"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:27",
+		Serving: new(3.25, 0.265, 0.45)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianFriedLiverCroquettes() => new(
@@ -751,7 +766,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:28"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:28",
+		Serving: new(2.2, 0.136, 0.1)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianStuffedArtichokeHeads() => new(
@@ -785,7 +801,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:29"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:29",
+		Serving: new(1.6, 0.246, 0.55)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianSugarPlateCastle() => new(
@@ -887,7 +904,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Sweet,
 		Freshness: FoodFreshnessBand.ShelfStable,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:32"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:32",
+		Serving: new(1.35, 0.054, -0.1)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianCandiedGreenWalnuts() => new(
@@ -921,7 +939,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:33"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:33",
+		Serving: new(3.7, 0.067, -0.1)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianQuinceMostarda() => new(
@@ -955,7 +974,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Condiment,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:34"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:34",
+		Serving: new(0.55, 0.124, -0.15)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianFruitMustMostarda() => new(
@@ -989,7 +1009,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Condiment,
 		Freshness: FoodFreshnessBand.Preserved,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:35"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:35",
+		Serving: new(0.75, 0.151, -0.12)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianIcedFruitSnow() => new(
@@ -1057,7 +1078,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Feast,
 		Freshness: FoodFreshnessBand.Fresh,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:37"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:37",
+		Serving: new(3.1, 0.145, 0.25)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianSavoiardiBiscuit() => new(
@@ -1125,7 +1147,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Sweet,
 		Freshness: FoodFreshnessBand.ShelfStable,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:39"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:39",
+		Serving: new(1.7, 0.016, -0.08)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodItalianAlmondBiscotti() => new(
@@ -1159,7 +1182,8 @@ public static partial class Food01Stock
 		Nutrition: FoodNutritionBand.Rich,
 		Freshness: FoodFreshnessBand.ShelfStable,
 		AdmissionProfile: FoodAdmissionProfile.EraSpecific,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:40"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Renaissance/renaissance.food-items.tsv:40",
+		Serving: new(2.45, 0.017, -0.1)
 	);
 
 	public static CatalogueFoodDefinition RenaissanceFoodIberianOllaPodridaFeast() => new(

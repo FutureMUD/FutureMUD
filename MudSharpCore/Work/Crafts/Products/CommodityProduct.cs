@@ -172,9 +172,12 @@ public class CommodityProduct : BaseProduct
 	}
 
     public override ICraftProductData ProduceProduct(IActiveCraftGameItemComponent component,
-        ItemQuality referenceQuality)
+        ItemQuality referenceQuality) => ProduceMeasured(component, referenceQuality, 0);
+
+    internal ICraftProductData ProduceMeasured(IActiveCraftGameItemComponent component,
+        ItemQuality referenceQuality, double recovered)
     {
-        IGameItem newitem = GameItems.Prototypes.CommodityGameItemComponentProto.CreateNewCommodity(DetermineOverrideMaterial(component) ?? Material, YieldWeight(component), Tag, false,
+        IGameItem newitem = GameItems.Prototypes.CommodityGameItemComponentProto.CreateNewCommodity(DetermineOverrideMaterial(component) ?? Material, YieldWeight(component) + recovered, Tag, false,
             ResolveProductCharacteristics(component));
 		if (QualitySource == GradeSource.Input)
 		{

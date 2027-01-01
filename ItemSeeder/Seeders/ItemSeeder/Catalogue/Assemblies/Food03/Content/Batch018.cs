@@ -547,7 +547,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Hearty,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:87"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:87",
+		Serving: new(2.2, 0.338, 2.35)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodChickpeaHerbPotage() => new(
@@ -751,7 +752,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Hearty,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:93"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:93",
+		Serving: new(0.95, 0.438, 3.15)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodCabbageAndLeekBroth() => new(
@@ -785,7 +787,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Light,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:94"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:94",
+		Serving: new(0.2, 0.386, 3.8)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodCabbageRootPotage() => new(

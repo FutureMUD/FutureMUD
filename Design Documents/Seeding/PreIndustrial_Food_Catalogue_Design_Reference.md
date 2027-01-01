@@ -95,31 +95,24 @@ Use the engine commodity system, rather than another item prototype, for fungibl
 
 ## Nutrition standards
 
-Satiation and thirst values are in the runtime's normal hours-based units. Catalogue rows choose a named band; they do not introduce pseudo-precise one-off values.
+Use `FoodServingNutrition` to specify the whole prepared serving when a recipe or serving size gives a better estimate than the family default. The fields are satiation points, water in litres, thirst relief in points and optional alcohol in litres. A dry or salted serving can have negative thirst relief even when it contains water. The runtime scales each field by the fraction eaten. Only satiation also changes with quality and freshness.
 
-| Band | Satiation | Water | Thirst | Bites | Typical use |
-| --- | ---: | ---: | ---: | ---: | --- |
-| `BleakThin` | 1.5 | 0.35 | 0.10 | 6 | watery gruel, famine broth |
-| `BleakSolid` | 2.5 | 0.05 | -0.05 | 6 | coarse cake, poor ration |
-| `Light` | 2.5 | 0.12 | 0.00 | 4 | snack or small bowl |
-| `Standard` | 4.0 | 0.12 | 0.00 | 6 | ordinary serving |
-| `Staple` | 5.0 | 0.08 | -0.05 | 8 | bread, dumpling, dense grain staple |
-| `Hearty` | 6.0 | 0.25 | 0.05 | 8 | substantial stew or meal |
-| `Rich` | 6.5 | 0.20 | 0.00 | 8 | enriched meat, dairy, or pastry dish |
-| `Feast` | 8.0 | 0.25 | 0.00 | 10 | large elite feast portion |
-| `Sweet` | 3.5 | 0.05 | -0.05 | 5 | pastry, fruit or nut sweet |
-| `Preserved` | 3.5 | 0.02 | -0.25 | 6 | salted, dried, or smoked ration |
-| `Fresh` | 2.0 | 0.25 | 0.15 | 5 | prepared fruit or fresh vegetable |
-| `Condiment` | 0.5 | 0.02 | -0.15 | 3 | relish, paste, or small sauce serving |
+For a row without a specific serving, `EstimateServing` in `ItemSeeder.PreIndustrialFoodCatalogue.cs` scales the family profile by finished weight. For instance, 100 g of ordinary bread supplies 0.78 satiation, 33 mL water and −0.02 thirst. A 100 g soup starts at 0.14 satiation, 87 mL water and 0.82 thirst. These are gameplay estimates. Account for ingredients, moisture loss and serving size when overriding them. A profile whose water and ethanol alone would exceed its finished mass fails validation.
 
-Prepared foods use a quality nutrition scale of `0.08` per quality step. Portion size remains the main nutrition control: high quality does not turn a small sweet into a full day's meal.
+| Nutrition band | Bites | Satiation factor for family estimates |
+| --- | ---: | ---: |
+| `BleakThin` | 6 | 0.55 |
+| `BleakSolid` | 6 | 0.8 |
+| `Light` | 4 | 0.8 |
+| `Standard`, `Fresh`, `Preserved` | 6, 5, 6 respectively | 1 |
+| `Staple` | 8 | 1 |
+| `Hearty` | 8 | 1.1 |
+| `Rich`, `Feast` | 8, 10 respectively | 1.2 |
+| `Sweet`, `Condiment` | 5, 3 respectively | 1 |
 
-Food liquids also use a deliberately small numeric vocabulary rather than per-row pseudo-precision:
+The band also sets the absorption limit. Preserved foods outside the dedicated preserved family have a 35 mL water ceiling per 100 g and lose at least 0.08 thirst points per 100 g under the family estimate. A specific serving replaces those estimates. Stock quality scaling is 0.08 per grade from Standard.
 
-- alcohol litres per litre: `0`, `0.01`, `0.02`, `0.03`, `0.04`, `0.05`, `0.06`, `0.08`, `0.10`, `0.12`, `0.15`, `0.18`, `0.20`, `0.25`, `0.30`, `0.40`, or `0.50`;
-- water litres per litre: `0`, `0.10`, `0.25`, `0.50`, `0.65`, `0.75`, `0.85`, `0.90`, `0.95`, or `1.00`;
-- food-satiation hours per litre: `0`, `0.25`, `0.50`, `1`, `1.50`, `2`, `3`, `4`, `5`, or `6`;
-- drink-satiation hours per litre: `0`, `0.25`, `0.50`, `1`, `1.50`, `2`, `3`, or `4`.
+For a liquid, author alcohol and water as volume fractions, then food and drink points **per litre**. The two fractions must be finite, non-negative and together at most one. A quarter litre of a 5% drink supplies 0.0125 L of alcohol. Its food and thirst points are each a quarter of the per-litre value.
 
 Thin broths and ordinary drinks sit at the low end of food satiation; thick dairy, cereal, chocolate, and pulse liquids sit higher. Strong alcohol supplies less water and thirst relief than table drink. Oils, concentrated syrups, and sauces are culinary liquids rather than normal thirst-quenching beverages.
 

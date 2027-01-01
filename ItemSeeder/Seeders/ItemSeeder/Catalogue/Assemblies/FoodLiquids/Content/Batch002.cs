@@ -18,9 +18,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of soaked bread, gentle spice, and recently heated stock.",
 			Colour: "Yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.77,
+			FoodSatiatedHoursPerLitre: 2.15,
+			DrinkSatiatedHoursPerLitre: 6,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -36,9 +36,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its perfume blends crushed almonds, haylike saffron, and honeyed spice.",
 			Colour: "Bold Yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.65,
-			FoodSatiatedHoursPerLitre: 4,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.79,
+			FoodSatiatedHoursPerLitre: 2.45,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -54,9 +54,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It gives off the humble fragrance of garden herbs, leek, and steaming stock.",
 			Colour: "Green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.98,
+			FoodSatiatedHoursPerLitre: 0.09,
+			DrinkSatiatedHoursPerLitre: 10.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -72,9 +72,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The steam smells of light fish stock, saffron threads, and chopped greens.",
 			Colour: "Bold Yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.96,
+			FoodSatiatedHoursPerLitre: 0.24,
+			DrinkSatiatedHoursPerLitre: 9.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -90,9 +90,9 @@ public static partial class FoodLiquidsStock
 			Smell: "A full aroma of roasted bird, parsley roots, and pepper rises with the steam.",
 			Colour: "Orange",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.93,
+			FoodSatiatedHoursPerLitre: 0.5,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -108,9 +108,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of dark ale, browned onions, and the warm interior of a cooking pot.",
 			Colour: "Bold Orange",
 			AlcoholLitresPerLitre: 0.02,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1.5,
-			DrinkSatiatedHoursPerLitre: 0.25,
+			WaterLitresPerLitre: 0.94,
+			FoodSatiatedHoursPerLitre: 0.72,
+			DrinkSatiatedHoursPerLitre: 8.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -126,9 +126,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its dense aroma mixes roasted stock, wine vinegar, warm spice, and bread.",
 			Colour: "Bold Black",
 			AlcoholLitresPerLitre: 0.01,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.37,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -144,9 +144,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells intensely of crushed parsley, sour wine, garlic, and damp bread.",
 			Colour: "Bold Green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -163,7 +163,7 @@ public static partial class FoodLiquidsStock
 			Colour: "White",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 1.5,
+			FoodSatiatedHoursPerLitre: 7,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -180,8 +180,8 @@ public static partial class FoodLiquidsStock
 			Smell: "It has the heady scent of boiling must, dried spice, and scorched sugar.",
 			Colour: "Magenta",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.6,
+			FoodSatiatedHoursPerLitre: 4.85,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -198,8 +198,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Its fragrance recalls poached quince, meadow honey, and a trace of warm spice.",
 			Colour: "Orange",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.34,
+			FoodSatiatedHoursPerLitre: 8.75,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -216,8 +216,8 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of fresh violets, clean sugar syrup, and spring leaves.",
 			Colour: "Bold Magenta",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.36,
+			FoodSatiatedHoursPerLitre: 10.5,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -234,9 +234,9 @@ public static partial class FoodLiquidsStock
 			Smell: "A sharp honeyed aroma carries vinegar, ginger, and bruised medicinal herbs.",
 			Colour: "Yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.65,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.74,
+			FoodSatiatedHoursPerLitre: 3.5,
+			DrinkSatiatedHoursPerLitre: 2,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -252,9 +252,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its pungent smell joins crushed mustard seed, fresh ale, and sour bread.",
 			Colour: "Bold Yellow",
 			AlcoholLitresPerLitre: 0.02,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0.5,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.54,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -270,9 +270,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of wet oats, active yeast, and the clean tang of fermentation.",
 			Colour: "Bold White",
 			AlcoholLitresPerLitre: 0.01,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.96,
+			FoodSatiatedHoursPerLitre: 0.57,
+			DrinkSatiatedHoursPerLitre: 10.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -288,8 +288,8 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of unripe grapes, crushed almonds, and newly distilled rosewater.",
 			Colour: "White",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.52,
+			FoodSatiatedHoursPerLitre: 10,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -306,8 +306,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Its fragrance combines scorched sugar, fresh citrus rind, and sharp vinegar.",
 			Colour: "Orange",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.53,
+			FoodSatiatedHoursPerLitre: 4.25,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -324,9 +324,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It carries aromas of brined capers, roasted meat liquor, and cassia bark.",
 			Colour: "Bold Orange",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 1.2,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -342,8 +342,8 @@ public static partial class FoodLiquidsStock
 			Smell: "The sauce smells of soaked raisins, crushed pine kernels, and warming spice.",
 			Colour: "Magenta",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.5,
+			FoodSatiatedHoursPerLitre: 7,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -360,8 +360,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Its piercing scent blends clean alcohol, crushed rosemary, and beeswax.",
 			Colour: "Green",
 			AlcoholLitresPerLitre: 0.3,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.25,
+			WaterLitresPerLitre: 0.58,
+			FoodSatiatedHoursPerLitre: 6.6,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -378,8 +378,8 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells sharply of distilled spirit and freshly pared citrus skin.",
 			Colour: "Yellow",
 			AlcoholLitresPerLitre: 0.3,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.25,
+			WaterLitresPerLitre: 0.58,
+			FoodSatiatedHoursPerLitre: 6.6,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -396,8 +396,8 @@ public static partial class FoodLiquidsStock
 			Smell: "A heady vapour of spirit, dried sage, and warm honey rises from it.",
 			Colour: "Orange",
 			AlcoholLitresPerLitre: 0.25,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 0.5,
+			WaterLitresPerLitre: 0.63,
+			FoodSatiatedHoursPerLitre: 5.75,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -414,9 +414,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It has the perfume of fresh damask roses, sugar, and citrus peel.",
 			Colour: "Bold Magenta",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.83,
+			FoodSatiatedHoursPerLitre: 2,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -432,9 +432,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The drink smells of crushed red cherries and a little fragrant blossom water.",
 			Colour: "Bold Red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.83,
+			FoodSatiatedHoursPerLitre: 2,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -450,8 +450,8 @@ public static partial class FoodLiquidsStock
 			Smell: "Its concentrated aroma joins honeycomb, wine vinegar, and bruised mint leaves.",
 			Colour: "Green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.25,
-			FoodSatiatedHoursPerLitre: 2,
+			WaterLitresPerLitre: 0.36,
+			FoodSatiatedHoursPerLitre: 8.5,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -468,9 +468,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of almond meal, haylike saffron, green cardamom, and rose.",
 			Colour: "Bold Yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 3,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.83,
+			FoodSatiatedHoursPerLitre: 2.5,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -486,9 +486,9 @@ public static partial class FoodLiquidsStock
 			Smell: "A refined scent of rose petals, damp sandalwood, and sugar hangs over the cup.",
 			Colour: "Pink",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.83,
+			FoodSatiatedHoursPerLitre: 2,
+			DrinkSatiatedHoursPerLitre: 7,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -504,9 +504,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its powerful aroma combines fresh coffee grounds, cardamom pod, and hot metal.",
 			Colour: "Bold Black",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
+			FoodSatiatedHoursPerLitre: 0,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -523,8 +523,8 @@ public static partial class FoodLiquidsStock
 			Colour: "Red",
 			AlcoholLitresPerLitre: 0,
 			WaterLitresPerLitre: 0.95,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			FoodSatiatedHoursPerLitre: 0.6,
+			DrinkSatiatedHoursPerLitre: 10,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -540,9 +540,9 @@ public static partial class FoodLiquidsStock
 			Smell: "The vapour is delicate, recalling dried chrysanthemum heads and spring hay.",
 			Colour: "Yellow",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.95,
+			WaterLitresPerLitre: 0.99,
 			FoodSatiatedHoursPerLitre: 0,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -558,9 +558,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It gives off a vivid scent of ground tea leaf, fresh grass, and warm ceramic.",
 			Colour: "Bold Green",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.9,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.99,
+			FoodSatiatedHoursPerLitre: 0,
+			DrinkSatiatedHoursPerLitre: 11.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -576,9 +576,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its unusual bouquet suggests red berries, pine kernel, and faint cinnamon bark.",
 			Colour: "Bold Red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.85,
-			FoodSatiatedHoursPerLitre: 1,
-			DrinkSatiatedHoursPerLitre: 1.5,
+			WaterLitresPerLitre: 0.89,
+			FoodSatiatedHoursPerLitre: 1.4,
+			DrinkSatiatedHoursPerLitre: 9,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -594,8 +594,8 @@ public static partial class FoodLiquidsStock
 			Smell: "The strong smell recalls aged black beans, brine, and a warm wok.",
 			Colour: "Bold Black",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.5,
-			FoodSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.76,
+			FoodSatiatedHoursPerLitre: 0.85,
 			DrinkSatiatedHoursPerLitre: 0,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
@@ -612,9 +612,9 @@ public static partial class FoodLiquidsStock
 			Smell: "It smells of heated sake, preserved plum, and clean dried fish.",
 			Colour: "Yellow",
 			AlcoholLitresPerLitre: 0.05,
-			WaterLitresPerLitre: 0.65,
-			FoodSatiatedHoursPerLitre: 0.25,
-			DrinkSatiatedHoursPerLitre: 0,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.05,
+			DrinkSatiatedHoursPerLitre: 1.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 
@@ -630,9 +630,9 @@ public static partial class FoodLiquidsStock
 			Smell: "Its scent blends roasted cacao, annatto seed, maize, and aromatic flowers.",
 			Colour: "Red",
 			AlcoholLitresPerLitre: 0,
-			WaterLitresPerLitre: 0.75,
-			FoodSatiatedHoursPerLitre: 2,
-			DrinkSatiatedHoursPerLitre: 1,
+			WaterLitresPerLitre: 0.82,
+			FoodSatiatedHoursPerLitre: 2.2,
+			DrinkSatiatedHoursPerLitre: 6.5,
 			AdmissionProfile: FoodAdmissionProfile.EraSpecific
 		);
 }

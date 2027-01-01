@@ -3,45 +3,51 @@ namespace MudSharp.Body.Needs;
 
 public static class NeedsExtensions
 {
-    public static double GeneralBonusLevel(this NeedsResult result)
+    public static double GeneralBonusLevel(this NeedsResult result) => result.GeneralBonusLevel(Futuremud.Games.First());
+
+    public static double GeneralBonusLevel(this NeedsResult result, IFuturemud gameworld)
     {
+        // Older worlds use both positive penalty magnitudes and signed negative penalties.
+        // Normalise each term independently so neither convention can make a check easier.
+        double Penalty(string setting) => -Math.Abs(gameworld.GetStaticDouble(setting));
+
         double bonus = 0.0;
         switch (result & NeedsResult.HungerOnly)
         {
             case NeedsResult.Starving:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelStarving");
+                bonus += Penalty("GeneralBonusLevelStarving");
                 break;
             case NeedsResult.Hungry:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelHungry");
+                bonus += Penalty("GeneralBonusLevelHungry");
                 break;
             case NeedsResult.Peckish:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelPeckish");
+                bonus += Penalty("GeneralBonusLevelPeckish");
                 break;
         }
 
         switch (result & NeedsResult.ThirstOnly)
         {
             case NeedsResult.Parched:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelParched");
+                bonus += Penalty("GeneralBonusLevelParched");
                 break;
             case NeedsResult.Thirsty:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelThirsty");
+                bonus += Penalty("GeneralBonusLevelThirsty");
                 break;
         }
 
         switch (result & NeedsResult.DrunkOnly)
         {
             case NeedsResult.Drunk:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelDrunk");
+                bonus += Penalty("GeneralBonusLevelDrunk");
                 break;
             case NeedsResult.VeryDrunk:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelVeryDrunk");
+                bonus += Penalty("GeneralBonusLevelVeryDrunk");
                 break;
             case NeedsResult.BlackoutDrunk:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelBlackoutDrunk");
+                bonus += Penalty("GeneralBonusLevelBlackoutDrunk");
                 break;
             case NeedsResult.Paralytic:
-                bonus += Futuremud.Games.First().GetStaticDouble("GeneralBonusLevelParalytic");
+                bonus += Penalty("GeneralBonusLevelParalytic");
                 break;
         }
 

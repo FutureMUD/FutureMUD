@@ -19,14 +19,6 @@ public partial class ItemSeeder
 	private const string PreIndustrialFoodIntermediateRoot =
 		"Materials / Food Products / Pre-Industrial Food Commodities";
 	private const string PreparedFoodComponentPrefix = "PreparedFood_Catalogue_";
-	private static readonly double[] StandardFoodLiquidAlcoholValues =
-		[0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.15, 0.18, 0.2, 0.25, 0.3, 0.4, 0.5];
-	private static readonly double[] StandardFoodLiquidWaterValues =
-		[0.0, 0.1, 0.25, 0.5, 0.65, 0.75, 0.85, 0.9, 0.95, 1.0];
-	private static readonly double[] StandardFoodLiquidSatiationValues =
-		[0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0];
-	private static readonly double[] StandardFoodLiquidThirstValues =
-		[0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0];
 	private long? _nextPreIndustrialFoodComponentId;
 	private long? _nextPreIndustrialFoodLiquidId;
 	private long? _nextPreIndustrialFoodTagId;
@@ -151,7 +143,7 @@ public partial class ItemSeeder
 					errors.Add($"{item.StableReference} is prepared food without complete nutrition, freshness, and taste.");
 				}
 			}
-			else if (item.Nutrition != FoodNutritionBand.None ||
+			else if (item.Serving is not null || item.Nutrition != FoodNutritionBand.None ||
 			         item.Freshness != FoodFreshnessBand.None ||
 			         !string.IsNullOrWhiteSpace(item.Taste))
 			{
@@ -194,18 +186,11 @@ public partial class ItemSeeder
 			    !double.IsFinite(liquid.DrinkSatiatedHoursPerLitre) ||
 			    liquid.AlcoholLitresPerLitre is < 0.0 or > 1.0 ||
 			    liquid.WaterLitresPerLitre is < 0.0 or > 1.0 ||
+			    liquid.WaterLitresPerLitre + liquid.AlcoholLitresPerLitre > 1.0 + 1e-8 ||
 			    liquid.FoodSatiatedHoursPerLitre < 0.0 ||
 			    liquid.DrinkSatiatedHoursPerLitre < 0.0)
 			{
 				errors.Add($"{liquid.StableReference} has invalid liquid nutrition values.");
-			}
-
-			if (!StandardFoodLiquidAlcoholValues.Contains(liquid.AlcoholLitresPerLitre) ||
-			    !StandardFoodLiquidWaterValues.Contains(liquid.WaterLitresPerLitre) ||
-			    !StandardFoodLiquidSatiationValues.Contains(liquid.FoodSatiatedHoursPerLitre) ||
-			    !StandardFoodLiquidThirstValues.Contains(liquid.DrinkSatiatedHoursPerLitre))
-			{
-				errors.Add($"{liquid.StableReference} does not use standardized food-liquid values.");
 			}
 
 			if (Telnet.GetColour(liquid.Colour) is null)
@@ -435,19 +420,28 @@ public partial class ItemSeeder
 
 	private static string BuildPreparedFoodDefinition(PreIndustrialFoodItemCatalogueEntry entry)
 	{
-		var nutrition = NutritionFor(entry.Nutrition);
+		var (bites, absorption) = PortionFor(entry.Nutrition);
+		var nutrition = entry.Serving ?? EstimateServing(entry);
+		if (!double.IsFinite(nutrition.Satiation) || nutrition.Satiation < 0 ||
+		    !double.IsFinite(nutrition.Thirst) ||
+		    !double.IsFinite(nutrition.Water) || nutrition.Water < 0 ||
+		    !double.IsFinite(nutrition.Alcohol) || nutrition.Alcohol < 0 ||
+		    nutrition.Water * 1000 + nutrition.Alcohol * 790 > entry.WeightInGrams + 1e-8)
+		{
+			throw new InvalidOperationException($"Invalid serving nutrition for {entry.StableReference}.");
+		}
 		var freshness = FreshnessFor(entry.Freshness);
 		return new XElement("Definition",
 			new XAttribute("ServingScope", "WholeItem"),
 			new XAttribute("Satiation", nutrition.Satiation),
 			new XAttribute("Water", nutrition.Water),
 			new XAttribute("Thirst", nutrition.Thirst),
-			new XAttribute("Alcohol", 0.0),
-			new XAttribute("Bites", nutrition.Bites),
+			new XAttribute("Alcohol", nutrition.Alcohol),
+			new XAttribute("Bites", bites),
 			new XAttribute("QualityScale", 0.08),
 			new XAttribute("StaleMultiplier", freshness.StaleMultiplier),
 			new XAttribute("SpoiledMultiplier", freshness.SpoiledMultiplier),
-			new XAttribute("LiquidAbsorption", nutrition.LiquidAbsorption),
+			new XAttribute("LiquidAbsorption", absorption),
 			new XAttribute("StaleAfterSeconds", TimeSpan.FromHours(freshness.StaleHours).TotalSeconds),
 			new XAttribute("SpoilAfterSeconds", TimeSpan.FromHours(freshness.SpoilHours).TotalSeconds),
 			new XAttribute("Decorator", 0),
@@ -830,22 +824,68 @@ public partial class ItemSeeder
 		return Regex.Replace(family.ToString(), "([a-z])([A-Z])", "$1 $2");
 	}
 
-	private static FoodNutritionValues NutritionFor(FoodNutritionBand band)
+	// Stock estimates per 100 g of finished food. A recipe-specific serving takes precedence.
+	// Thirst relief is separate from liquid content (e.g. dried meat or a salty pickle).
+	private static FoodServingNutrition EstimateServing(PreIndustrialFoodItemCatalogueEntry entry)
+	{
+		var preserved = entry.Nutrition == FoodNutritionBand.Preserved;
+		var (points, waterMl, thirst) = entry.Family switch
+		{
+			FoodCatalogueFamily.Soup => (0.14, 87, 0.82),
+			FoodCatalogueFamily.Stew => (0.29, 75, 0.54),
+			FoodCatalogueFamily.Porridge => (0.30, 74, 0.55),
+			FoodCatalogueFamily.Bread => (0.78, 33, -0.02),
+			FoodCatalogueFamily.Grain => (0.43, 61, 0.14),
+			FoodCatalogueFamily.Dumpling or FoodCatalogueFamily.Noodle => (0.52, 56, 0.18),
+			FoodCatalogueFamily.Pulse => (0.38, 65, 0.26),
+			FoodCatalogueFamily.Vegetable => (0.17, 82, 0.43),
+			FoodCatalogueFamily.Fish or FoodCatalogueFamily.Shellfish => (0.39, 68, 0.15),
+			FoodCatalogueFamily.Meat or FoodCatalogueFamily.Offal => (0.65, 55, 0.04),
+			FoodCatalogueFamily.Poultry => (0.52, 60, 0.08),
+			FoodCatalogueFamily.Egg => (0.48, 72, 0.2),
+			FoodCatalogueFamily.Dairy => (0.57, 59, 0.14),
+			FoodCatalogueFamily.Preserved => (0.72, 35, -0.18),
+			FoodCatalogueFamily.Fruit => (0.21, 83, 0.65),
+			FoodCatalogueFamily.Nut => (1.65, 9, -0.08),
+			FoodCatalogueFamily.Sweet => (0.94, 26, -0.04),
+			FoodCatalogueFamily.Condiment => (0.40, 50, -0.18),
+			_ => throw new ArgumentOutOfRangeException(nameof(entry), entry.Family, "Supply a serving for this food family.")
+		};
+		if (preserved && entry.Family != FoodCatalogueFamily.Preserved)
+		{
+			waterMl = Math.Min(waterMl, 35);
+			thirst = Math.Min(thirst, -0.08);
+		}
+
+		var richness = entry.Nutrition switch
+		{
+			FoodNutritionBand.BleakThin => 0.55,
+			FoodNutritionBand.BleakSolid or FoodNutritionBand.Light => 0.8,
+			FoodNutritionBand.Hearty => 1.1,
+			FoodNutritionBand.Rich or FoodNutritionBand.Feast => 1.2,
+			_ => 1.0
+		};
+		var units = entry.WeightInGrams / 100.0;
+		return new FoodServingNutrition(Math.Round(points * units * richness, 2),
+			Math.Round(waterMl * units) / 1000.0, Math.Round(thirst * units, 2));
+	}
+
+	private static (int Bites, double Absorption) PortionFor(FoodNutritionBand band)
 	{
 		return band switch
 		{
-			FoodNutritionBand.BleakThin => new(1.5, 0.35, 0.1, 6, 0.5),
-			FoodNutritionBand.BleakSolid => new(2.5, 0.05, -0.05, 6, 0.1),
-			FoodNutritionBand.Light => new(2.5, 0.12, 0.0, 4, 0.2),
-			FoodNutritionBand.Standard => new(4.0, 0.12, 0.0, 6, 0.25),
-			FoodNutritionBand.Staple => new(5.0, 0.08, -0.05, 8, 0.2),
-			FoodNutritionBand.Hearty => new(6.0, 0.25, 0.05, 8, 0.5),
-			FoodNutritionBand.Rich => new(6.5, 0.2, 0.0, 8, 0.45),
-			FoodNutritionBand.Feast => new(8.0, 0.25, 0.0, 10, 0.5),
-			FoodNutritionBand.Sweet => new(3.5, 0.05, -0.05, 5, 0.15),
-			FoodNutritionBand.Preserved => new(3.5, 0.02, -0.25, 6, 0.05),
-			FoodNutritionBand.Fresh => new(2.0, 0.25, 0.15, 5, 0.3),
-			FoodNutritionBand.Condiment => new(0.5, 0.02, -0.15, 3, 0.05),
+			FoodNutritionBand.BleakThin => (6, 0.5),
+			FoodNutritionBand.BleakSolid => (6, 0.1),
+			FoodNutritionBand.Light => (4, 0.2),
+			FoodNutritionBand.Standard => (6, 0.25),
+			FoodNutritionBand.Staple => (8, 0.2),
+			FoodNutritionBand.Hearty => (8, 0.5),
+			FoodNutritionBand.Rich => (8, 0.45),
+			FoodNutritionBand.Feast => (10, 0.5),
+			FoodNutritionBand.Sweet => (5, 0.15),
+			FoodNutritionBand.Preserved => (6, 0.05),
+			FoodNutritionBand.Fresh => (5, 0.3),
+			FoodNutritionBand.Condiment => (3, 0.05),
 			_ => throw new ArgumentOutOfRangeException(nameof(band), band, null)
 		};
 	}
@@ -864,13 +904,6 @@ public partial class ItemSeeder
 			_ => throw new ArgumentOutOfRangeException(nameof(band), band, null)
 		};
 	}
-
-	private sealed record FoodNutritionValues(
-		double Satiation,
-		double Water,
-		double Thirst,
-		double Bites,
-		double LiquidAbsorption);
 
 	private sealed record FoodFreshnessValues(
 		double StaleHours,

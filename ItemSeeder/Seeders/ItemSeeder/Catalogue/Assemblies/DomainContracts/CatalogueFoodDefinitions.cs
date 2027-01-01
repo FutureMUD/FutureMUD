@@ -125,6 +125,9 @@ public sealed record PreIndustrialFoodLiquidCatalogueEntry(
 	double DrinkSatiatedHoursPerLitre,
 	FoodAdmissionProfile AdmissionProfile);
 
+/// <summary>Values for an entire recipe output. Water and alcohol are in litres.</summary>
+public sealed record FoodServingNutrition(double Satiation, double Water, double Thirst, double Alcohol = 0.0);
+
 public sealed record CatalogueFoodDefinition(
 	CatalogueItemDefinition Item,
 	FoodCatalogueScope Scope,
@@ -134,7 +137,8 @@ public sealed record CatalogueFoodDefinition(
 	FoodNutritionBand Nutrition,
 	FoodFreshnessBand Freshness,
 	FoodAdmissionProfile AdmissionProfile,
-	string Source)
+	string Source,
+	FoodServingNutrition? Serving = null)
 {
 	public CatalogueMetadata Metadata => Item.Metadata;
 	public string Noun => Item.Noun;

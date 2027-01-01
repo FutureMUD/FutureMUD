@@ -309,7 +309,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.Staple,
 		Freshness: FoodFreshnessBand.Bread,
 		AdmissionProfile: FoodAdmissionProfile.European,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:50"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:50",
+		Serving: new(4.8, 0.292, 0.1)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodCorianderGrainBread() => new(
@@ -615,7 +616,8 @@ public static partial class Food02Stock
 		Nutrition: FoodNutritionBand.BleakSolid,
 		Freshness: FoodFreshnessBand.Bread,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:59"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/grain-bread.food-items.tsv:59",
+		Serving: new(5, 0.074, -0.3)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodWeedSeedLoaf() => new(

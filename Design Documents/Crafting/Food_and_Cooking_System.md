@@ -26,6 +26,18 @@ Prepared food has two serving scopes:
 
 The eating path allows `PerStackUnit` prepared foods to be eaten from a stack without first splitting off a single item. Nutrition, bites, drug dose delivery, and serving depletion are per stack unit. When the current unit is fully eaten, the stack quantity is decremented and the next unit starts with a fresh bite count.
 
+### What a portion does
+
+Eating uses the consumed bites divided by the original bite count. Quality and freshness multiply **satiation**. Water and alcohol measure the portion's contents, and thirst relief or salt cost belongs to the serving. None of these three scales with grade or age. An inedible remnant earns no meal credit. The `GeneralBonusLevel` settings for hunger, thirst and intoxication are penalty magnitudes. The engine subtracts their absolute values independently, including for older worlds that stored negative penalties. Ordinary check staging still applies after combining bonuses and penalties.
+
+### Well Fed
+
+Set `WellFedMinimumSatiation` above zero to enable the benefit. The default is zero. Both ordinary and silent eating credit the lesser of the served satiation and the actual increase accepted by the character. Only fresh prepared food graded Good or above qualifies. Each portion has its own `WellFedMealHours` window, one local game hour by default. Stomach overflow, a drink or an extra bite after the character is full cannot complete a meal.
+
+The highest grade that supplies the entire threshold wins. For example, a half share of Good and a half share of Great qualify at Good. A successful meal spends the accumulated credit and starts a single effect visible in `score` and `health`. The Good, Very Good and Great or higher defaults are four, six and eight game hours respectively, configured with `WellFedGoodHours`, `WellFedVeryGoodHours` and `WellFedGreatHours`. A further meal can extend the remaining time. Bonuses never stack. The default `WellFedStaminaBonus` of 0.10 gives 10% extra stamina recovery outside combat. Entering combat suppresses the multiplier.
+
+Both portion credit and the benefit are saved effects. A local clock sets their real-time duration. With a matching calendar, login also checks elapsed game time against the original deadline. The usual saved timer applies in a world without that calendar.
+
 ## Freshness
 Prepared food stores `CreatedAt`, optional stale and spoiled timers, stale/spoiled nutrition multipliers, and stale/spoiled drug doses. Freshness is evaluated lazily at consumption and display time.
 
@@ -89,9 +101,23 @@ The `cook` command only filters and dispatches cooking crafts. Tools, phases, ec
 
 ### Measured ingredients and changes of wrapper
 
-A whole-item prepared food may supply an exact-material commodity input when a builder explicitly identifies a matching `portion` prototype. A single item must cover the requested weight. Consumable mass is prototype mass times remaining servings. Surface liquid is apportioned separately. The source and the reserved cut keep their respective fractions, quality, effective age and ingredient information. A saved limit prevents a partial serving from refilling to the original number of bites. Taking a bite makes that piece ineligible for further clean cuts. Spoiled pieces are rejected even if they spoiled during a pause.
+A whole-item prepared food may supply an exact-material commodity input when a builder explicitly identifies a matching `portion` prototype. By default one item must cover the requested weight. Consumable mass is prototype mass times remaining servings. Surface liquid is apportioned separately. The source and the reserved cut keep their respective fractions, quality, effective age and ingredient information. A saved limit prevents a partial serving from refilling to the original number of bites. Taking a bite makes that piece ineligible for further clean cuts. Spoiled pieces are rejected even if they spoiled during a pause.
 
 An intact fresh or stale prepared serving passes `wholefood` and the FutureProg item property `iswholefood`. Damage, a cut, a bite or spoilage disqualifies it. A simple `preservefood` product may rewrap an intact serving with the same food component and weight. This carries the original recipe and effective age. A separate mode opens one undamaged timed package into an equal weight of perishable food. Its expiry follows the shorter of the package's remaining life and the normal life of the contents. Neither operation assigns a newly rolled grade. Ordinary cooking continues to start the resulting dish's own ageing clock.
+
+### Specialising in selected crafts
+
+The [merit editor](../Builder%20Guides/Merits_Flaws_and_Knowledges_Builder_Guide.md#action-magic-and-special-purpose-rules) binds each Craft Specialisation to the current craft revision. A revision change requires the builder to review the grant. Product techniques also store the selected success product ID. They run when a successful final phase creates its products.
+
+- Finish raises a specified cooked food by one grade up to a ceiling. Better results retain their grade.
+- Recovery increases a measured commodity yield from a single item, bounded by remaining input mass after the normal yields and by-products. Damage reduces the possible recovery. Duplicate techniques cannot multiply the allowance.
+- Kitchen offsets one grade of stale loss on eligible cooked food. `StaleIngredientQualityPenalty` is zero by default. A positive setting lowers a dish once when stale food is used. It does not penalise every stale cut separately.
+
+For a single non-purifying cooked product, a kitchen specialist can meet a measured ingredient requirement with several unbitten partial servings of the primary prototype and explicitly allowed alternatives. Every source must be reachable, usable and available for the same job. Reservations name every source and save each cut separately. The unneeded remainder stays behind. Spoiled or bitten pieces cannot be used. The input keeps the active doses at its current freshness and the proportion taken from each source. A cooked batch shares inherited doses across its output servings, including a collection selected by a prog.
+
+### Inspecting a drink
+
+`smell` and `assess` use smell. `taste` uses taste and swallows up to 5 mL using the ordinary drink path. See the [builder guide](../Builder%20Guides/Food_Cooking_and_Preservation_Builder_Guide.md#assessing-drinks) for access and settings.
 
 ## Foraging And Direct Creation
 Forageable item yields do not need a new forage process. Point the `Foragable` at a prepared-food item prototype, and the normal forage item-loading path produces usable food. Foragables can also produce commodity piles by specifying a material, optional commodity tag, and weight expression; this is useful for raw harvested foodstuffs that should enter craft and spoilage chains as commodities instead of full item prototypes.

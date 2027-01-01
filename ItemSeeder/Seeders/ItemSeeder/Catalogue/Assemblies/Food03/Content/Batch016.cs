@@ -71,7 +71,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:3"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:3",
+		Serving: new(1.2, 0.314, 2.8)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodBarleyAndOnionBroth() => new(
@@ -207,7 +208,8 @@ public static partial class Food03Stock
 		Nutrition: FoodNutritionBand.Standard,
 		Freshness: FoodFreshnessBand.Cooked,
 		AdmissionProfile: FoodAdmissionProfile.Universal,
-		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:7"
+		Source: "DatabaseSeeder/Seeders/ItemSeeder/FoodCatalogue/Shared/soup-stew.food-items.tsv:7",
+		Serving: new(1.25, 0.311, 2.7)
 	);
 
 	public static CatalogueFoodDefinition PreindustrialFoodBarleyRootStew() => new(

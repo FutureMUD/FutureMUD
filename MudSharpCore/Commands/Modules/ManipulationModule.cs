@@ -3297,6 +3297,74 @@ The core syntax for this command is as follows:
 
 #6Note - for the amount, you can either use a quantity with units (e.g. 30ml/1oz) or if you use a number, it's a multiplier of the default sip amount.#0";
 
+	private static bool TryFindDrink(ICharacter character, DrinkCommandArguments parsed,
+		out ILiquidContainer drink, out ITable? table)
+	{
+		drink = null!;
+		table = null;
+		IGameItem targetTable = null, target = null;
+		if (!string.IsNullOrEmpty(parsed.Table))
+		{
+			targetTable = character.TargetLocalItem(parsed.Table);
+			if (targetTable == null)
+			{
+				character.Send("You do not see any table like that to find drinks on.");
+                return false;
+            }
+
+            if (!targetTable.IsItemType<ITable>() || !targetTable.IsItemType<IContainer>())
+            {
+                character.Send("{0} is not something that you can find drinks on.",
+                    targetTable.HowSeen(character, true));
+                return false;
+            }
+
+			target =
+				targetTable.GetItemType<IContainer>()
+						   .Contents.GetFromItemListByKeyword(parsed.Target, character);
+
+			if (target == null)
+			{
+                character.Send("There is nothing like that on {0} that you can drink.",
+                    targetTable.HowSeen(character));
+                return false;
+            }
+
+            (bool truth, string error) = character.CanReachItem(target);
+            if (!truth)
+            {
+                character.Send(error);
+                return false;
+            }
+		}
+		else
+		{
+			target = character.TargetItem(parsed.Target);
+			if (target == null)
+			{
+				character.Send("You do not have anything like that to drink from.");
+                return false;
+            }
+        }
+
+        ILiquidContainer targetAsDrink = target.GetItemType<ILiquidContainer>();
+        if (targetAsDrink == null)
+        {
+            character.Send("That is not a liquid container.");
+            return false;
+        }
+
+        if (targetAsDrink.IsOpen && targetAsDrink.LiquidMixture?.IsEmpty != false)
+        {
+            character.Send("{0} is bone dry.", target.HowSeen(character, true));
+            return false;
+		}
+
+		drink = targetAsDrink;
+		table = targetTable?.GetItemType<ITable>();
+		return true;
+	}
+
     [PlayerCommand("Drink", "drink")]
     [RequiredCharacterState(CharacterState.Able)]
     [DelayBlock("general", "You must first stop {0} before you can do that.")]
@@ -3317,63 +3385,7 @@ The core syntax for this command is as follows:
 			return;
 		}
 
-		IGameItem targetTable = null, target = null;
-		if (!string.IsNullOrEmpty(parsed.Table))
-		{
-			targetTable = character.TargetLocalItem(parsed.Table);
-			if (targetTable == null)
-			{
-				character.Send("You do not see any table like that to find drinks on.");
-                return;
-            }
-
-            if (!targetTable.IsItemType<ITable>() || !targetTable.IsItemType<IContainer>())
-            {
-                character.Send("{0} is not something that you can find drinks on.",
-                    targetTable.HowSeen(character, true));
-                return;
-            }
-
-			target =
-				targetTable.GetItemType<IContainer>()
-						   .Contents.GetFromItemListByKeyword(parsed.Target, character);
-
-			if (target == null)
-			{
-                character.Send("There is nothing like that on {0} that you can drink.",
-                    targetTable.HowSeen(character));
-                return;
-            }
-
-            (bool truth, string error) = character.CanReachItem(target);
-            if (!truth)
-            {
-                character.Send(error);
-                return;
-            }
-		}
-		else
-		{
-			target = character.TargetItem(parsed.Target);
-			if (target == null)
-			{
-				character.Send("You do not have anything like that to drink from.");
-                return;
-            }
-        }
-
-        ILiquidContainer targetAsDrink = target.GetItemType<ILiquidContainer>();
-        if (targetAsDrink == null)
-        {
-            character.Send("That is not a liquid container.");
-            return;
-        }
-
-        if (targetAsDrink.IsOpen && targetAsDrink.LiquidMixture?.IsEmpty != false)
-        {
-            character.Send("{0} is bone dry.", target.HowSeen(character, true));
-            return;
-		}
+		if (!TryFindDrink(character, parsed, out var targetAsDrink, out var table)) return;
 
 		double amount = character.Gameworld.GetStaticDouble("DefaultSipAmount");
 		if (!string.IsNullOrEmpty(parsed.Amount))
@@ -3407,7 +3419,7 @@ The core syntax for this command is as follows:
             }
         }
 
-        character.Drink(targetAsDrink, targetTable?.GetItemType<ITable>(), amount, emote);
+        character.Drink(targetAsDrink, table, amount, emote);
     }
 
     public const string FillHelpText = @"The #3fill#0 command allows you fill up one liquid container from another, or some other source of liquid like a river or puddle.

@@ -47,7 +47,8 @@ internal static class SurfaceLiquidTransferService
 
 	public static void TransferToFood(ISurfaceLiquidState state, IPreparedFood food, double proportion)
 	{
-		if (proportion <= 0.0)
+		var servings = food.RemainingServings;
+		if (proportion <= 0.0 || !double.IsFinite(servings) || servings <= 0.0)
 		{
 			return;
 		}
@@ -67,7 +68,7 @@ internal static class SurfaceLiquidTransferService
 				Description = residue.Material.MaterialDescription,
 				TasteText = residue.Material.MaterialDescription,
 				MaterialId = residue.Material.Id,
-				Weight = residue.Weight * proportion,
+				Weight = residue.Weight * proportion / servings,
 				Quality = ItemQuality.Standard
 			});
 		}

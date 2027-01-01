@@ -454,8 +454,10 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			{
 				var herdRoot = AgricultureXmlExtensions.RootOrDefault(herd.Definition, "Herd");
 				var secondaryYieldPotential = ((int?)herdRoot.Attribute("secondaryYield") ?? 0).ClampScore();
-				_herds.Add(new AgricultureFieldHerd(herd.Id, definition, herd.HeadCount, herd.Condition,
-					secondaryYieldPotential));
+				var stock = new AgricultureFieldHerd(herd.Id, definition, herd.HeadCount, herd.Condition,
+					secondaryYieldPotential);
+				stock.LoadResidents(herdRoot);
+				_herds.Add(stock);
 			}
 		}
 
@@ -574,6 +576,11 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 		sb.AppendLine($"Agriculture Field #{Id.ToString("N0", voyeur)} - {Room.HowSeen(voyeur)}".GetLineWithTitleInner(voyeur, Telnet.Green, Telnet.BoldWhite));
 		sb.AppendLine($"Profile: {Profile?.Name.ColourName() ?? "None".ColourError()}");
 		sb.AppendLine($"Use: {CurrentUse.DescribeEnum().ColourName()}");
+		if (AgriculturePlot.For(Profile) is { } plot)
+		{
+			sb.AppendLine(Profile.Description);
+			sb.AppendLine(plot.Describe(voyeur, this));
+		}
 		if (CurrentCrop != null)
 		{
 			var harvestText = CurrentCrop.IsPerennial
@@ -621,7 +628,7 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 		{
 			case PrecipitationLevel.Parched:
 			case PrecipitationLevel.Dry:
-				AdjustScore(AgricultureScoreType.Moisture, -3);
+				AdjustScore(AgricultureScoreType.Moisture, -(AgriculturePlot.For(Profile)?.DryLoss ?? 3));
 				break;
 			case PrecipitationLevel.Humid:
 				AdjustScore(AgricultureScoreType.Moisture, 1);
@@ -1031,6 +1038,20 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			return false;
 		}
 
+		var plot = AgriculturePlot.For(Profile);
+		if (plot?.Restriction(operation, target) is { } restriction)
+		{
+			reason = restriction;
+			return false;
+		}
+
+		if (plot is not null && _herds.Any(x => x.HeadCount > 0) &&
+		    (operation.OperationType == AgricultureOperationType.Clear || operation.ResultUse != AgricultureFieldUse.Pasture))
+		{
+			reason = "Move the animals before changing the use of this enclosure.";
+			return false;
+		}
+
 		if (!Profile.AllowsUse(operation.ResultUse) && operation.OperationType != AgricultureOperationType.Clear)
 		{
 			reason = $"The {Profile.Name} profile does not support {operation.ResultUse.DescribeEnum().ToLowerInvariant()} use.";
@@ -1043,9 +1064,7 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			return false;
 		}
 
-		var property = Gameworld.Properties.FirstOrDefault(x => x.PropertyLocations.Contains(Room));
-		if (enforceActorAccess && property != null &&
-		    (actor == null || !actor.IsAdministrator() && !property.IsAuthorisedOwner(actor) && !property.IsAuthorisedLeaseHolder(actor)))
+		if ((enforceActorAccess || plot is not null) && !AgriculturePlot.Authorised(this, actor))
 		{
 			reason = "You are not authorised to work this property.";
 			return false;
@@ -1060,6 +1079,13 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 
 		reason = string.Empty;
 		return true;
+	}
+
+	internal IFrameworkItem ProduceOwner(ICharacter actor)
+	{
+		if (AgriculturePlot.For(Profile) is not { JobId: not null } plot) return actor;
+		var property = Gameworld.Properties.FirstOrDefault(x => x.PropertyLocations.Contains(Room));
+		return plot.Employer(actor, property) ?? actor;
 	}
 
 	public bool ApplyOperation(IAgricultureOperation operation, IFrameworkItem target, ICharacter actor, out string result)
@@ -1231,7 +1257,7 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 				var cropName = CurrentCrop.Name;
 				var perennialHarvest = CurrentUse == AgricultureFieldUse.Orchard && CurrentCrop.IsPerennial;
 				var cropOutputs = ReleaseCommodityOutputs(CurrentCrop.YieldOutputs, _cropHealth, _cropYieldPotential,
-					CropStage == AgricultureCropStage.Overripe ? 0.75 : 1.0, outcome, actor);
+					(CropStage == AgricultureCropStage.Overripe ? 0.75 : 1.0) * (AgriculturePlot.For(Profile)?.CropScale ?? 1), outcome, actor);
 				result = $"The {cropName} crop is harvested with an estimated yield quality of {_cropYieldPotential.DescribeBand()}.{outcome.DescribeEffect()}{DescribeOutputResult(cropOutputs)}";
 				if (perennialHarvest)
 				{
@@ -1394,6 +1420,12 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 
 		var adjusted = SkillAdjustedScoreDelta(score, delta, outcome);
 
+		if (score == AgricultureScoreType.Moisture && adjusted > 0 &&
+		    AgriculturePlot.For(Profile) is { WateringLimit: < 100 } plot)
+		{
+			adjusted = Math.Min(adjusted, Math.Max(0, plot.WateringLimit - Moisture));
+		}
+
 		if (score == AgricultureScoreType.Pasture && adjusted > 0 && CurrentUse == AgricultureFieldUse.Pasture)
 		{
 			var increase = ApplyPastureIncrease(adjusted, initialisingPasture
@@ -1461,7 +1493,7 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 		var output = operation.CompletionProg?.Execute(this, actor);
 		foreach (var item in CompletionOutputItems(output).Distinct())
 		{
-			item.SetOwner(actor);
+			item.SetOwner(ProduceOwner(actor));
 			ReleaseCompletionOutputToField(item);
 		}
 	}
@@ -1557,7 +1589,7 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 
 			var tag = string.IsNullOrWhiteSpace(output.TagName) ? null : Gameworld.Tags.GetByName(output.TagName);
 			var item = CommodityGameItemComponentProto.CreateNewCommodity(material, weight, tag);
-			item.SetOwner(owner);
+			item.SetOwner(ProduceOwner(owner));
 			item.Quality = outcome.OutputQuality;
 			item.RoomLayer = RoomLayer.GroundLevel;
 			Gameworld.Add(item);
@@ -1725,6 +1757,8 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 
 	public bool DrawDownHerd(IAgricultureHerdDefinition definition, int count, ICharacter actor, out string result)
 	{
+		if (AgriculturePlot.For(Profile) is not null &&
+		    !CanActorUseField(actor, this, "draw animals from", out result)) return false;
 		count = Math.Max(1, count);
 		var herd = _herds.FirstOrDefault(x => x.Definition.Id == definition.Id);
 		if (herd == null || herd.HeadCount < count)
@@ -1732,6 +1766,9 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			result = "There are not enough animals in that herd.";
 			return false;
 		}
+
+		if (IsEnclosure || herd.Residents.Count > 0)
+			return DrawResidents(herd, count, actor, out result);
 
 		if (!definition.CanMaterialise)
 		{
@@ -1755,9 +1792,31 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 		}
 
 		herd.HeadCount -= count;
+		if (herd.HeadCount == 0 && AgriculturePlot.For(Profile) is not null) _herds.Remove(herd);
 		Changed = true;
 		result = $"You draw {count.ToString("N0", actor)} {definition.Name} from the abstract herd into live NPCs.";
 		return true;
+	}
+
+	private bool CanAddStock(IAgricultureHerdDefinition definition, int count, out string reason)
+	{
+		reason = string.Empty;
+		if (_changingResidents)
+		{
+			reason = "The herd is already being moved.";
+			return false;
+		}
+
+		if (AgriculturePlot.For(Profile) is not { } plot) return true;
+		if (!Profile.AllowsUse(AgricultureFieldUse.Pasture) ||
+		    CurrentUse is not (AgricultureFieldUse.Fallow or AgricultureFieldUse.Pasture))
+		{
+			reason = "Animals need an available pasture or enclosure.";
+			return false;
+		}
+
+		reason = plot.StockRestriction(definition, _herds.Sum(x => x.HeadCount), count) ?? string.Empty;
+		return reason.Length == 0;
 	}
 
 	public bool AbsorbNpcIntoHerd(ICharacter npc, IAgricultureHerdDefinition definition, ICharacter actor, out string result)
@@ -1767,6 +1826,9 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			result = "You can only absorb a non-player animal in this field.";
 			return false;
 		}
+
+		if (!CanAddStock(definition, 1, out result) || AgriculturePlot.For(Profile) is not null &&
+		    !CanActorUseField(actor, this, "add animals to", out result)) return false;
 
 		if (definition.NpcTemplate is null || npc is not INPC concreteNpc ||
 		    concreteNpc.Template?.Id != definition.NpcTemplate.Id)
@@ -1787,6 +1849,21 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			return false;
 		}
 
+		if (IsEnclosure && !CanHouse(concreteNpc, actor, out result)) return false;
+		_changingResidents = IsEnclosure;
+		try
+		{
+			if (!npc.Quit(silent: true) && IsEnclosure)
+			{
+				result = "That animal could not be withdrawn from the world.";
+				return false;
+			}
+		}
+		finally
+		{
+			_changingResidents = false;
+		}
+
 		using var environmentalChange = BeginEnvironmentalInputChange();
 		var herd = _herds.FirstOrDefault(x => x.Definition.Id == definition.Id);
 		if (herd == null)
@@ -1795,7 +1872,9 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			_herds.Add(herd);
 		}
 
-		npc.Quit(silent: true);
+		if (IsEnclosure) herd.Residents.Add(npc.Id);
+		if (AgriculturePlot.For(Profile) is not null)
+			herd.SecondaryYieldPotential = herd.SecondaryYieldPotential * herd.HeadCount / (herd.HeadCount + 1);
 		herd.HeadCount++;
 		herd.Condition = Math.Min(definition.MaximumCondition, (herd.Condition * (herd.HeadCount - 1) + Condition) / herd.HeadCount);
 		TransitionNativeOrganicUse(AgricultureFieldUse.Pasture);
@@ -1810,6 +1889,12 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 		if (destinationField is not AgricultureField destination)
 		{
 			result = "There is no destination agriculture field.";
+			return false;
+		}
+
+		if (_changingResidents || destination._changingResidents)
+		{
+			result = "The herd is already being moved.";
 			return false;
 		}
 
@@ -1851,6 +1936,13 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 			return false;
 		}
 
+		if (IsEnclosure != destination.IsEnclosure)
+		{
+			result = "Draw the animals and lead them between a pen and open pasture.";
+			return false;
+		}
+
+		if (!destination.CanAddStock(definition, moveCount, out result)) return false;
 		using var destinationEnvironmentalChange = destination.BeginEnvironmentalInputChange();
 		var destinationHerd = destination._herds.FirstOrDefault(x => x.Definition.Id == definition.Id);
 		if (destinationHerd == null)
@@ -1862,6 +1954,15 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 		destinationHerd.Condition = Math.Min(definition.MaximumCondition,
 			(destinationHerd.Condition * destinationHerd.HeadCount + sourceHerd.Condition * moveCount) /
 			(destinationHerd.HeadCount + moveCount));
+		if (IsEnclosure)
+		{
+			destinationHerd.Residents.AddRange(sourceHerd.Residents.Take(moveCount));
+			sourceHerd.Residents.RemoveRange(0, moveCount);
+		}
+
+		if (AgriculturePlot.For(destination.Profile) is not null)
+			destinationHerd.SecondaryYieldPotential = (int)((long)destinationHerd.SecondaryYieldPotential *
+				destinationHerd.HeadCount / (destinationHerd.HeadCount + moveCount));
 		destinationHerd.HeadCount += moveCount;
 		sourceHerd.HeadCount -= moveCount;
 		if (sourceHerd.HeadCount <= 0)
@@ -1879,9 +1980,7 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 
 	private bool CanActorUseField(ICharacter actor, IAgricultureField field, string action, out string reason)
 	{
-		var property = Gameworld.Properties.FirstOrDefault(x => x.PropertyLocations.Contains(field.Room));
-		if (property != null &&
-		    (actor == null || !actor.IsAdministrator() && !property.IsAuthorisedOwner(actor) && !property.IsAuthorisedLeaseHolder(actor)))
+		if (!AgriculturePlot.Authorised(field, actor, livestock: true))
 		{
 			reason = $"You can only {action} unowned fields or fields you are authorised to use.";
 			return false;
@@ -1953,8 +2052,7 @@ public partial class AgricultureField : SaveableItem, IAgricultureField
 				HerdDefinitionId = herd.Definition.Id,
 				HeadCount = herd.HeadCount,
 				Condition = herd.Condition,
-				Definition = new XElement("Herd",
-					new XAttribute("secondaryYield", herd.SecondaryYieldPotential)).ToString()
+				Definition = herd.SaveDefinition().ToString()
 			});
 		}
 

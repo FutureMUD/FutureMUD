@@ -64,19 +64,16 @@ public class CommodityProjectMaterial : MaterialRequirementBase
     {
         return item.GetItemType<ICommodity>() is ICommodity ic &&
                ic.Material == RequiredMaterial &&
-               (
-                   (RequiredTag is null && ic.Tag is null) ||
-                   (ic.Tag?.IsA(RequiredTag) == true)
-               ) &&
+			   CommoditySupply.AcceptsTag(Gameworld, RequiredTag, ic.Tag) &&
                CharacteristicRequirements.Matches(ic) &&
-               item.Weight >= RequiredAmount &&
+               ic.Weight >= RequiredAmount &&
                item.Quality >= MinimumQuality;
     }
 
     public override double QuantitySuppliedByItem(IGameItem item, IActiveProject project)
     {
         double amount = RequiredAmount - project.MaterialProgress[this];
-        return item.DropsWholeByWeight(amount) ? item.Weight : amount;
+        return Math.Min(amount, item.GetItemType<ICommodity>().Weight);
     }
 
     public override double SupplyItem(ICharacter actor, IGameItem item, IActiveProject project)
@@ -87,7 +84,7 @@ public class CommodityProjectMaterial : MaterialRequirementBase
             actor.OutputHandler.Handle(new EmoteOutput(new Emote(
                 $"@ supply|supplies $1 to meet the {Name.ColourValue()} requirement of the {project.Name.Colour(Telnet.Cyan)} project.",
                 actor, actor, item)));
-            double weight = item.Weight;
+            double weight = item.GetItemType<ICommodity>().Weight;
             item.Delete();
             return weight;
         }
@@ -97,7 +94,7 @@ public class CommodityProjectMaterial : MaterialRequirementBase
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
             $"@ supply|supplies $1 to meet the {Name.ColourValue()} requirement of the {project.Name.Colour(Telnet.Cyan)} project.",
             actor, actor, temp)));
-        return temp.Weight;
+        return amount;
     }
 
     public override void PeekSupplyItem(ICharacter actor, IGameItem item, IActiveProject project)
@@ -115,7 +112,7 @@ public class CommodityProjectMaterial : MaterialRequirementBase
 
     protected override IInventoryPlanAction LocateMaterialAction()
     {
-        return new InventoryPlanActionHold(Gameworld, 0, 0, x => x.GetItemType<ICommodity>() is { } ic && ic.Material == RequiredMaterial && ((ic.Tag is null && RequiredTag is null) || (ic.Tag?.IsA(RequiredTag) == true)) && CharacteristicRequirements.Matches(ic), null, 0)
+        return new InventoryPlanActionHold(Gameworld, 0, 0, x => x.GetItemType<ICommodity>() is { } ic && ic.Material == RequiredMaterial && CommoditySupply.AcceptsTag(Gameworld, RequiredTag, ic.Tag) && x.Quality >= MinimumQuality && CharacteristicRequirements.Matches(ic), null, 0)
         {
             ItemsAlreadyInPlaceOverrideFitnessScore = true,
             QuantityIsOptional = true,

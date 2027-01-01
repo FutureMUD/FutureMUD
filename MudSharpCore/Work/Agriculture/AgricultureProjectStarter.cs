@@ -8,8 +8,12 @@ namespace MudSharp.Work.Agriculture;
 internal static class AgricultureProjectStarter
 {
 	public static bool TryStart(ICharacter? actor, IAgricultureField? field, IAgricultureOperation? operation,
-		IFrameworkItem? target, out string reason)
+		IFrameworkItem? target, out string reason) => TryStart(actor, field, operation, target, out reason, out _);
+
+	internal static bool TryStart(ICharacter? actor, IAgricultureField? field, IAgricultureOperation? operation,
+		IFrameworkItem? target, out string reason, out ActiveLocalProject? active)
 	{
+		active = null;
 		if (actor is null || field is null || operation is null)
 		{
 			reason = "A character, field and agriculture operation are required.";
@@ -40,6 +44,9 @@ internal static class AgricultureProjectStarter
 			return false;
 		}
 
+		if (!AgricultureProjectSizing.TryCreate(AgriculturePlot.For(field.Profile), operation, target,
+			    out var definition, out reason)) return false;
+
 		var context = new AgricultureProjectContext
 		{
 			AgricultureFieldId = field.Id,
@@ -48,9 +55,9 @@ internal static class AgricultureProjectStarter
 			TargetId = target?.Id,
 			TargetText = target?.Name ?? string.Empty,
 			ActorId = CharacterInstanceIdentityComparer.IdentityId(actor),
-			Definition = "<Context />"
+			Definition = definition
 		};
-		var active = ActiveLocalProject.TryCreate(project, actor, context, out reason);
+		active = ActiveLocalProject.TryCreate(project, actor, context, out reason);
 		if (active is null) return false;
 		actor.Gameworld.SaveManager.Flush();
 		reason = string.Empty;

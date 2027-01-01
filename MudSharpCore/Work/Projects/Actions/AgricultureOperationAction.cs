@@ -39,6 +39,9 @@ public class AgricultureOperationAction : BaseAction
 				return;
 			}
 
+			var root = AgricultureXmlExtensions.RootOrDefault(context.Definition, "Context");
+			var plotWork = root.Element("PlotWork");
+			if ((bool?)plotWork?.Attribute("settled") == true) return;
 			var field = Gameworld.AgricultureFields.Get(context.AgricultureFieldId);
 			var operation = Gameworld.AgricultureOperations.Get(context.OperationId);
 			var maintained = Gameworld.Influences?.RequiresAgricultureCheck(
@@ -63,7 +66,10 @@ public class AgricultureOperationAction : BaseAction
 				if (!check.Allowed) throw new InvalidOperationException(check.Reason);
 			}
 
-			var actor = ResolveCompletionActor(project, context);
+			var actor = plotWork is null ? ResolveCompletionActor(project, context) : project.CharacterOwner;
+			if (plotWork is not null && (actor is null || CharacterInstanceIdentityComparer.IdentityId(actor) != context.ActorId ||
+			    field.Room != project.Location || AgriculturePlot.For(field.Profile) is null))
+				throw new InvalidOperationException("The plot site or responsible character could not be verified.");
 			var outcome = AgricultureProjectSkillTracker.OutcomeFor(context.Definition);
 			var existingItems = new HashSet<IGameItem>(field.Room.GameItems, ReferenceEqualityComparer.Instance);
 			if (field.ApplyOperation(operation, target, actor, false, outcome, out var result))
@@ -72,7 +78,7 @@ public class AgricultureOperationAction : BaseAction
 				{
 					ItemOwnershipService.AssignOwner(
 						field.Room.GameItems.Where(x => !existingItems.Contains(x)),
-						project.CharacterOwner);
+						field is MudSharp.Work.Agriculture.AgricultureField farm ? farm.ProduceOwner(project.CharacterOwner) : project.CharacterOwner);
 				}
 				HandleCompletionOutput(project, field.Room, result);
 			}
@@ -85,7 +91,15 @@ public class AgricultureOperationAction : BaseAction
 					$"The {operation.Name.ColourName()} agriculture operation could not be applied: {result}");
 			}
 
-			FMDB.Context.AgricultureProjectContexts.Remove(context);
+			// Keep the scaled requirements through a checkpoint/restart. The active project owns the row.
+			if (plotWork is null)
+				FMDB.Context.AgricultureProjectContexts.Remove(context);
+			else
+			{
+				plotWork.SetAttributeValue("settled", true);
+				context.Definition = root.ToString();
+			}
+
 			FMDB.Context.SaveChanges();
 		}
 	}

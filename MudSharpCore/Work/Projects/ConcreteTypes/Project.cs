@@ -298,7 +298,7 @@ public abstract class Project : EditableItem, IProject
             return "That project has already ended.";
         }
 
-		if (local.CompletionInProgress)
+		if (local.CompletionInProgress && local is not ActiveProject { CanCancelRevokedPlot: true })
 		{
 			return "This project is already completing a phase.";
 		}

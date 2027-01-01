@@ -195,8 +195,7 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
     private bool MatchesCommodityTag(ICommodity item)
     {
-        return (CommodityPileTag is null && item.Tag is null) ||
-               (item.Tag?.IsA(CommodityPileTag) == true);
+		return CommoditySupply.AcceptsTag(Gameworld, CommodityPileTag, item.Tag);
     }
 
     public override IEnumerable<IPerceivable> ScoutInput(ICharacter character)

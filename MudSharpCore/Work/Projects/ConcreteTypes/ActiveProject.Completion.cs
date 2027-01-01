@@ -18,6 +18,12 @@ public abstract partial class ActiveProject
 	private bool _runningCompletion;
 	public bool CompletionInProgress => _completionAwaitingRefund || _resumePaidMaterialPhaseCompletion ||
 	                                    _completion is not null || _runningCompletion;
+	// A paid contribution may survive a restart before any completion action ran. If the
+	// initiator has since lost access, allow the usual cancellation and refund checks.
+	internal bool CanCancelRevokedPlot => PlotSizing is not null && _completion is null && !_runningCompletion &&
+		(_completionAwaitingRefund || _resumePaidMaterialPhaseCompletion) &&
+		this is ActiveLocalProject local && !local.CheckPlotAccess().Allowed;
+	protected bool ClosingConfirmedPlot { get; private set; }
 	internal ProjectCompletionCheckpoint? Completion => _completion;
 	internal long OwnerId => _characterOwnerId;
 	private bool HasInfluenceOutcome => this is ActiveLocalProject
@@ -285,9 +291,20 @@ public abstract partial class ActiveProject
 
 		_completionAwaitingRefund = false;
 		_resumePaidMaterialPhaseCompletion = false;
-		// A receipt can only be created after settlement. Never pay or refund again on resumption.
-		return CheckForProjectCompletion(ActiveLabour.Select(x => x.Character).ToList(), refundSettled: true)
-			? "Project completion resumed."
-			: $"Project remains paused. Use project recovery show {Id}.";
+		// Once every step is confirmed, staff can retire the site after a tenancy or job
+		// has ended. No operation or callback may run under this exception.
+		ClosingConfirmedPlot = PlotSizing is not null && FinalPhaseRequirementsMet &&
+			_completion is { Pending: false, Next: > 0 } confirmed && confirmed.Next == confirmed.Plan.Length;
+		try
+		{
+			// A receipt can only be created after settlement. Never pay or refund again on resumption.
+			return CheckForProjectCompletion(ActiveLabour.Select(x => x.Character).ToList(), refundSettled: true)
+				? "Project completion resumed."
+				: $"Project remains paused. Use project recovery show {Id}.";
+		}
+		finally
+		{
+			ClosingConfirmedPlot = false;
+		}
 	}
 }

@@ -133,7 +133,26 @@ public class AgricultureSeederTests
 		Assert.IsTrue(installed3.Except(prior3).Any(), "The first installation must create records beyond its prerequisites.");
 		var installed4 = context.Projects.Select(x => x.Id).OrderBy(x => x).ToArray();
 		Assert.IsTrue(installed4.Except(prior4).Any(), "The first installation must create records beyond its prerequisites.");
+		var profile = context.AgricultureFieldProfiles.First();
+		var herd = context.AgricultureHerdDefinitions.First();
+		var operation = context.AgricultureOperations.First();
+		var limits = $"<Profile uses='Pasture'><Plot herd='{herd.Id}' capacity='3' labourScale='0.1' /></Profile>";
+		profile.Definition = limits;
+		herd.NpcTemplateId = 121;
+		herd.NpcTemplateRevisionNumber = 3;
+		var document = XElement.Parse(operation.Definition);
+		document.SetAttributeValue("plotOnly", true);
+		operation.Definition = document.ToString();
+		context.SaveChanges();
+		context.ChangeTracker.Clear();
+
 		seeder.SeedData(context, new Dictionary<string, string>());
+		context.ChangeTracker.Clear();
+		Assert.AreEqual(limits, context.AgricultureFieldProfiles.Single(x => x.Id == profile.Id).Definition);
+		var persisted = context.AgricultureHerdDefinitions.Single(x => x.Id == herd.Id);
+		Assert.AreEqual(121L, persisted.NpcTemplateId);
+		Assert.AreEqual(3, persisted.NpcTemplateRevisionNumber);
+		Assert.AreEqual(document.ToString(), context.AgricultureOperations.Single(x => x.Id == operation.Id).Definition);
 		CollectionAssert.AreEqual(installed0, context.AgricultureFieldProfiles.Select(x => x.Id).OrderBy(x => x).ToArray());
 		CollectionAssert.AreEqual(installed1, context.AgricultureCropDefinitions.Select(x => x.Id).OrderBy(x => x).ToArray());
 		CollectionAssert.AreEqual(installed2, context.AgricultureHerdDefinitions.Select(x => x.Id).OrderBy(x => x).ToArray());

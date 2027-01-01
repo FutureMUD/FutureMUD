@@ -2,6 +2,7 @@
 using MudSharp.Construction;
 using System.IO;
 using MudSharp.RPG.Influences;
+using MudSharp.Work.Agriculture;
 
 namespace MudSharp.Work.Projects.ConcreteTypes;
 
@@ -9,7 +10,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 {
     private readonly Models.AgricultureProjectContext _initialFieldContext;
 
-	protected ActiveLocalProject(IProject project, ICharacter owner, Models.AgricultureProjectContext fieldContext = null) : base(project)
+	protected ActiveLocalProject(IProject project, ICharacter owner, Models.AgricultureProjectContext fieldContext = null) : base(project, fieldContext)
     {
         _initialFieldContext = fieldContext;
         _characterOwner = owner.Identity as ICharacter ?? owner;
@@ -93,8 +94,25 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		return false;
 	}
 
+	internal InfluenceCheck CheckPlotAccess(ICharacter actor = null)
+	{
+		if (PlotSizing is null) return InfluenceCheck.Pass;
+		var field = Gameworld.AgricultureFields.Get(_initialFieldContext.AgricultureFieldId);
+		if (field?.Room != Location || AgriculturePlot.For(field?.Profile) is null)
+			return InfluenceCheck.Refuse("The original plot is no longer at this site.");
+		var owner = CharacterOwner;
+		if (owner is null || CharacterInstanceIdentityComparer.IdentityId(owner) != _initialFieldContext.ActorId ||
+		    !AgriculturePlot.Authorised(field, owner))
+			return InfluenceCheck.Refuse("The person who started this project is no longer authorised to work here.");
+		if (actor is not null && !ReferenceEquals(actor, owner) && !AgriculturePlot.Authorised(field, actor))
+			return InfluenceCheck.Refuse("You are not authorised to work this plot.");
+		return InfluenceCheck.Pass;
+	}
+
 	internal InfluenceCheck CheckInfluence(ICharacter actor = null)
 	{
+		var plot = ClosingConfirmedPlot && actor is null ? InfluenceCheck.Pass : CheckPlotAccess(actor);
+		if (!plot.Allowed) return plot;
 		if (Gameworld.Influences is null) return InfluenceCheck.Pass;
 		var local = InfluenceWorkChecks.Local(ProjectDefinition, Location, actor, false, Id);
 		if (!local.Allowed) return local;
@@ -132,7 +150,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
 	public override void Cancel(ICharacter actor)
 	{
-		if (CompletionInProgress)
+		if (CompletionInProgress && !CanCancelRevokedPlot)
 		{
 			actor.OutputHandler.Send("This project is already completing a phase.");
 			return;
@@ -163,7 +181,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
 		var locationCharacters = CharactersAtProjectSite();
 		var workers = _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId).ToList();
-		var queueParticipants = workers.Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
+		var queueParticipants = workers.Append(CharacterOwner).Where(x => x is not null).DistinctBy(x => x.InstanceId).ToList();
         actor.OutputHandler.Handle(new EmoteOutput(new Emote(
             $"@ cancel|cancels the {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project.", actor, actor)));
         ProjectDefinition.OnCancelProg?.Execute(this);
@@ -228,7 +246,7 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 
 			var locationCharacters = CharactersAtProjectSite();
 			var workers = _activeLabour.Select(x => x.Character).DistinctBy(x => x.InstanceId).ToList();
-			var queueParticipants = workers.Concat(releasedWorkers).Append(CharacterOwner).DistinctBy(x => x.InstanceId).ToList();
+			var queueParticipants = workers.Concat(releasedWorkers).Append(CharacterOwner).Where(x => x is not null).DistinctBy(x => x.InstanceId).ToList();
 			HandleAtProjectSite(
                 $"The {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project has been completed.");
             ClearWorkersFromProject();
@@ -250,9 +268,9 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		if (CompletionInProgress || !CheckInfluence().Allowed) return false;
         _labourProgress[labour] += progress;
         Changed = true;
-        if (_labourProgress[labour] >= labour.TotalProgressRequired)
+        if (_labourProgress[labour] >= this.RequiredLabour(labour))
         {
-            _labourProgress[labour] = labour.TotalProgressRequired;
+            _labourProgress[labour] = this.RequiredLabour(labour);
 			if (AreCurrentPhaseCompletionRequirementsMet() && HasCompletionActions)
 			{
 				// Keep claims attached through a hold so recovery can release or resume each worker once.
@@ -293,9 +311,9 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
 		if (CompletionInProgress || !CheckInfluence().Allowed) return;
         _materialProgress[material] += progress;
         Changed = true;
-        if (_materialProgress[material] >= material.QuantityRequired)
+        if (_materialProgress[material] >= this.RequiredQuantity(material))
         {
-            _materialProgress[material] = material.QuantityRequired;
+            _materialProgress[material] = this.RequiredQuantity(material);
 			HandleAtProjectSite(
                 $"The requirement for {material.Name.ColourValue()} with the {ProjectDefinition.Name.Colour(Telnet.Cyan)} local project is now complete.");
             CheckForProjectCompletion([]);
@@ -356,8 +374,9 @@ public class ActiveLocalProject : ActiveProject, ILocalProject
         sb.Append(" - Phase ");
         sb.Append(CurrentPhase.PhaseNumber.ToString("N0", actor).ColourValue());
         sb.Append(" - ");
-        sb.Append(
-            $"{CurrentPhase.LabourRequirements.Sum(x => x.HoursRemaining(this)).ToString("N2", actor).ColourValue()} hours of work remain");
+		var roles = CurrentPhase.LabourRequirements.Where(x => PlotSizing is null || x.IsMandatoryForProjectCompletion);
+		var remaining = roles.Sum(x => x.HoursRemaining(this));
+		sb.Append($"{remaining.ToString("N2", actor).ColourValue()} hours of work remain");
         var mandatoryMaterialCompletion = MandatoryMaterialCompletionRatio();
         if (mandatoryMaterialCompletion.HasValue)
         {

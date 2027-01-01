@@ -32,12 +32,21 @@ Admin Syntax:
 	#3field profiles|crops|herds|woodlands|operations#0
 	#3field scoretype list|set|disable ...#0
 	#3field profile show|create|set|delete ...#0
+	#3field profile set <profile> plot scale <crop fraction> <labour fraction>#0
+	#3field profile set <profile> plot crops|operations <ids or quoted names>|all#0
+	#3field profile set <profile> plot stock <herd> <capacity>|none#0
+	#3field profile set <profile> plot job <listing>|none#0
+	#3field profile set <profile> plot planting <crop> <season> ...|default#0
+	#3field profile set <profile> plot dryloss <1-3>#0
+	#3field profile set <profile> plot wateringlimit <1-100>#0
+	#3field profile set <profile> plot remove#0
 	#3field crop show|validate|create|set|delete ...#0
 	#3field crop set <crop> output|seeds list|add|set|remove|clear ...#0
 	#3field herds show|create|set|delete ...#0
 	#3field woodland show|validate|create|set|delete ...#0
 	#3field woodland set <woodland> output list|add|set|remove|clear ...#0
 	#3field operation show|validate|create|set|delete ...#0
+	#3field operation set <operation> plotonly on|off#0
 	#3field operation set <operation> apiaryinstall <hives> <radius>#0
 	#3field operation set <operation> apiarytend <health> <stores> <yield>#0
 	#3field operation set <operation> apiaryyield <multiplier> <cost> ...#0";
@@ -171,9 +180,21 @@ Admin Syntax:
 			return;
 		}
 
+		if (field.Herds.OfType<AgricultureFieldHerd>().Any(x => x.Residents.Count > 0))
+		{
+			actor.OutputHandler.Send("Move the animals out of this enclosure before deleting it.");
+			return;
+		}
+
 		actor.Gameworld.SaveManager.Flush();
 		using (new FMDB())
 		{
+			if (FMDB.Context.AgricultureProjectContexts.Any(x => x.AgricultureFieldId == field.Id))
+			{
+				actor.OutputHandler.Send("Finish or cancel the field projects before deleting this field.");
+				return;
+			}
+
 			var dbitem = FMDB.Context.AgricultureFields.Find(field.Id);
 			if (dbitem != null)
 			{
@@ -352,13 +373,27 @@ Admin Syntax:
 
 	private static void StartOperation(ICharacter actor, IAgricultureField field, IAgricultureOperation operation, IFrameworkItem target)
 	{
-		if (!AgricultureProjectStarter.TryStart(actor, field, operation, target, out var reason))
+		if (!AgricultureProjectStarter.TryStart(actor, field, operation, target, out var reason, out var active))
 		{
 			actor.OutputHandler.Send(reason);
 			return;
 		}
 
 		actor.OutputHandler.Send($"You start the {operation.Project.Name.ColourName()} project for {operation.Name.ColourName()}.");
+		if (active?.PlotSizing is null) return;
+		var id = active.Id.ToString("0", actor);
+		foreach (var supply in active.CurrentPhase.MaterialRequirements.Where(x => x.IsMandatoryForProjectCompletion))
+		{
+			var text = active.PlantingStock(supply)?.Describe(actor) ?? supply.DescribeQuantity(actor);
+			var command = $"PROJECT SUPPLY {id} \"{supply.Name}\"";
+			actor.OutputHandler.Send($"This work needs {text}. Use {command.ColourCommand()} to supply it.");
+		}
+
+		foreach (var role in active.CurrentPhase.LabourRequirements.Where(x => x.IsMandatoryForProjectCompletion))
+		{
+			var command = $"PROJECT JOIN {id} \"{role.Name}\"";
+			actor.OutputHandler.Send($"Use {command.ColourCommand()} to work on it.");
+		}
 	}
 
 	private static void FieldHerd(ICharacter actor, StringStack ss)
@@ -561,8 +596,7 @@ Admin Syntax:
 
 	private static bool CanWorkField(ICharacter actor, IAgricultureField field, out string reason)
 	{
-		var property = actor.Gameworld.Properties.FirstOrDefault(x => x.PropertyLocations.Contains(field.Room));
-		if (property != null && !actor.IsAdministrator() && !property.IsAuthorisedOwner(actor) && !property.IsAuthorisedLeaseHolder(actor))
+		if (!AgriculturePlot.Authorised(field, actor, livestock: true))
 		{
 			reason = "You are not authorised to work this property.";
 			return false;
@@ -807,6 +841,7 @@ Admin Syntax:
 
 		actor.OutputHandler.Send($@"{profile.Name.ColourName()} (#{profile.Id.ToString("N0", actor)})
 {profile.Description}
+{AgriculturePlot.For(profile)?.Describe(actor) ?? "Standard field"}
 Allowed Uses: {Enum.GetValues(typeof(AgricultureFieldUse)).OfType<AgricultureFieldUse>().Where(profile.AllowsUse).Select(x => x.DescribeEnum().ColourName()).ListToString()}
 Scores: {profile.DefaultScores.Where(x => x.Key.IsEnabledScore(actor.Gameworld)).OrderBy(x => x.Key).Select(x => $"{x.Key.DescribeFor(actor.Gameworld)} {x.Value.ToString("N0", actor)}").ListToString()}");
 	}
@@ -848,12 +883,15 @@ Scores: {profile.DefaultScores.Where(x => x.Key.IsEnabledScore(actor.Gameworld))
 
 		if (ss.IsFinished)
 		{
-			actor.OutputHandler.Send("Do you want to set name, description, score, or use?");
+			actor.OutputHandler.Send("Do you want to set name, description, score, use or plot?");
 			return;
 		}
 
 		switch (ss.PopSpeech().ToLowerInvariant())
 		{
+			case "plot":
+				SetPlot(actor, concrete, ss);
+				return;
 			case "name":
 				concrete.BuildingSetName(ss.SafeRemainingArgument);
 				actor.OutputHandler.Send($"You rename the field profile to {concrete.Name.ColourName()}.");
@@ -897,7 +935,147 @@ Scores: {profile.DefaultScores.Where(x => x.Key.IsEnabledScore(actor.Gameworld))
 				return;
 		}
 
-		actor.OutputHandler.Send("Do you want to set name, description, score, or use?");
+		actor.OutputHandler.Send("Do you want to set name, description, score, use or plot?");
+	}
+
+	private static void SetPlot(ICharacter actor, AgricultureFieldProfile profile, StringStack ss)
+	{
+		var world = actor.Gameworld;
+		var fields = world.AgricultureFields.Where(x => x.Profile?.Id == profile.Id).ToList();
+		if (fields.Any(x => x.CurrentCrop != null || x.Herds.Any(h => h.HeadCount > 0)))
+		{
+			actor.OutputHandler.Send("Finish the crops or move the stock before changing this profile's plot limits.");
+			return;
+		}
+
+		if (fields.Count > 0)
+		{
+			using var db = new FMDB();
+			var ids = fields.Select(x => x.Id).ToList();
+			if (FMDB.Context.AgricultureProjectContexts.Any(x => ids.Contains(x.AgricultureFieldId)))
+			{
+				actor.OutputHandler.Send("Finish or cancel this profile's active field projects first.");
+				return;
+			}
+		}
+
+		var plot = profile.Plot ?? new AgriculturePlot();
+		var mode = ss.PopSpeech().ToLowerInvariant();
+		switch (mode)
+		{
+			case "wateringlimit":
+				if (!int.TryParse(ss.PopSpeech(), out var limit) || limit is < 1 or > 100 || !ss.IsFinished)
+				{
+					actor.OutputHandler.Send("Choose a moisture limit from 1 to 100 for watering this plot.");
+					return;
+				}
+				plot = plot with { WateringLimit = limit };
+				break;
+			case "dryloss":
+				if (!int.TryParse(ss.PopSpeech(), out var loss) || loss is < 1 or > 3 || !ss.IsFinished)
+				{
+					actor.OutputHandler.Send("Choose a dry weather moisture loss from 1 to 3.");
+					return;
+				}
+				plot = plot with { DryLoss = loss };
+				break;
+			case "planting":
+				var target = world.AgricultureCropDefinitions.GetByIdOrName(ss.PopSpeech(), false);
+				if (target is null || ss.IsFinished)
+				{
+					actor.OutputHandler.Send("Choose a crop and the local seasons for planting it, or DEFAULT.");
+					return;
+				}
+
+				var windows = plot.Planting?.ToDictionary(x => x.Key, x => x.Value) ?? [];
+				if (ss.SafeRemainingArgument.EqualTo("default")) windows.Remove(target.Id);
+				else
+				{
+					var seasons = new List<long>();
+					while (!ss.IsFinished)
+					{
+						if (world.Seasons.GetByIdOrName(ss.PopSpeech(), false) is not { } season || seasons.Contains(season.Id))
+						{
+							actor.OutputHandler.Send("Use distinct season IDs or exact names.");
+							return;
+						}
+						seasons.Add(season.Id);
+					}
+					windows[target.Id] = seasons;
+				}
+				plot = plot with { Planting = windows.Count > 0 ? windows : null };
+				break;
+			case "remove" when ss.IsFinished:
+				profile.SetPlot(null);
+				actor.OutputHandler.Send("This profile now uses the standard field rules.");
+				return;
+			case "scale":
+				if (!double.TryParse(ss.PopSpeech(), System.Globalization.NumberStyles.Float, actor, out var crop) ||
+				    !double.TryParse(ss.PopSpeech(), System.Globalization.NumberStyles.Float, actor, out var labour) ||
+				    !AgriculturePlot.ValidScale(crop) || !AgriculturePlot.ValidScale(labour) || !ss.IsFinished)
+				{
+					actor.OutputHandler.Send("Supply a crop fraction and a labour fraction, each greater than zero and at most one.");
+					return;
+				}
+
+				plot = plot with { CropScale = crop, LabourScale = labour };
+				break;
+			case "crops":
+			case "operations":
+				var values = new List<long>();
+				if (ss.SafeRemainingArgument.EqualTo("all")) values = null;
+				else if (ss.IsFinished)
+				{
+					actor.OutputHandler.Send("Supply one or more IDs or quoted names, or ALL to remove that limit.");
+					return;
+				}
+				else while (!ss.IsFinished)
+				{
+					var key = ss.PopSpeech();
+					IFrameworkItem item = mode == "crops" ? world.AgricultureCropDefinitions.GetByIdOrName(key, false) :
+						world.AgricultureOperations.GetByIdOrName(key, false);
+					if (item == null || values.Contains(item.Id))
+					{
+						actor.OutputHandler.Send($"Unknown or repeated entry {key.ColourValue()}.");
+						return;
+					}
+
+					values.Add(item.Id);
+				}
+
+				plot = mode == "crops" ? plot with { Crops = values } : plot with { Operations = values };
+				break;
+			case "stock":
+				if (ss.SafeRemainingArgument.EqualTo("none"))
+					plot = plot with { HerdId = null, Capacity = 0 };
+				else if (world.AgricultureHerdDefinitions.GetByIdOrName(ss.PopSpeech(), false) is { } herd &&
+				         int.TryParse(ss.PopSpeech(), out var capacity) && capacity > 0 && ss.IsFinished &&
+				         profile.AllowsUse(AgricultureFieldUse.Pasture))
+					plot = plot with { HerdId = herd.Id, Capacity = capacity };
+				else
+				{
+					actor.OutputHandler.Send("Supply a herd and a positive limit on a pasture profile, or NONE to remove the limit.");
+					return;
+				}
+				break;
+			case "job":
+				if (ss.SafeRemainingArgument.EqualTo("none"))
+					plot = plot with { JobId = null };
+				else if (!ss.IsFinished && world.JobListings.GetByIdOrName(ss.SafeRemainingArgument, false) is { IsArchived: false } listing)
+					plot = plot with { JobId = listing.Id };
+				else
+				{
+					actor.OutputHandler.Send("Supply a current job listing, or NONE to remove field employment access.");
+					return;
+				}
+				break;
+			default:
+				actor.OutputHandler.Send("Choose SCALE, CROPS, OPERATIONS, STOCK, JOB, PLANTING, DRYLOSS, WATERINGLIMIT or REMOVE.");
+				return;
+		}
+
+		profile.SetPlot(plot);
+		actor.OutputHandler.Send(plot.Describe(actor));
 	}
 
 	private static void DeleteProfile(ICharacter actor, StringStack ss)
@@ -1411,15 +1589,24 @@ Outputs: {DescribeCommodityOutputs(crop.YieldOutputs, actor)}");
 			return;
 		}
 
-		if (actor.Gameworld.AgricultureFields.Any(x => x.CurrentCrop?.Id == crop.Id))
+		if (actor.Gameworld.AgricultureFields.Any(x => x.CurrentCrop?.Id == crop.Id) ||
+		    actor.Gameworld.AgricultureFieldProfiles.Any(x => AgriculturePlot.For(x) is { } plot &&
+		        (plot.Crops?.Contains(crop.Id) == true || plot.Planting?.ContainsKey(crop.Id) == true)))
 		{
-			actor.OutputHandler.Send("You cannot delete a crop definition while fields are growing it.");
+			actor.OutputHandler.Send("You cannot delete a crop definition while fields or profiles use it.");
 			return;
 		}
 
 		actor.Gameworld.SaveManager.Flush();
 		using (new FMDB())
 		{
+			if (FMDB.Context.AgricultureProjectContexts.Any(x =>
+				    x.TargetType == (int)AgricultureTargetType.Crop && x.TargetId == crop.Id))
+			{
+				actor.OutputHandler.Send("Finish or cancel the field projects that use this crop first.");
+				return;
+			}
+
 			var dbitem = FMDB.Context.AgricultureCropDefinitions.Find(crop.Id);
 			if (dbitem != null)
 			{
@@ -1583,6 +1770,7 @@ NPC Template: {(herd.NpcTemplate?.Name ?? "None").ColourName()}");
 
 				if (ss.SafeRemainingArgument.EqualTo("none"))
 				{
+					if (!CanChangeHerdTemplate(actor, concrete)) return;
 					concrete.BuildingSetNpcTemplate(null);
 					actor.OutputHandler.Send("This herd will not materialise NPCs until a template is assigned.");
 					return;
@@ -1595,12 +1783,21 @@ NPC Template: {(herd.NpcTemplate?.Name ?? "None").ColourName()}");
 					return;
 				}
 
+				if (concrete.NpcTemplate?.Id != template.Id && !CanChangeHerdTemplate(actor, concrete)) return;
 				concrete.BuildingSetNpcTemplate(template);
 				actor.OutputHandler.Send($"You set the materialised NPC template to {template.Name.ColourName()}.");
 				return;
 		}
 
 		actor.OutputHandler.Send("Do you want to set name, description, animalunits, graze, condition, output, or npc?");
+	}
+
+	private static bool CanChangeHerdTemplate(ICharacter actor, AgricultureHerdDefinition definition)
+	{
+		if (!actor.Gameworld.AgricultureFields.SelectMany(x => x.Herds).OfType<AgricultureFieldHerd>()
+			    .Any(x => x.Definition.Id == definition.Id && x.Residents.Count > 0)) return true;
+		actor.OutputHandler.Send("Draw the animals out of their enclosures before changing this herd's template.");
+		return false;
 	}
 
 	private static void SetHerdDefinitionOutput(ICharacter actor, AgricultureHerdDefinition herd, StringStack ss)
@@ -1676,9 +1873,10 @@ NPC Template: {(herd.NpcTemplate?.Name ?? "None").ColourName()}");
 			return;
 		}
 
-		if (actor.Gameworld.AgricultureFields.Any(x => x.Herds.Any(y => y.Definition.Id == herd.Id)))
+		if (actor.Gameworld.AgricultureFields.Any(x => x.Herds.Any(y => y.Definition.Id == herd.Id)) ||
+		    actor.Gameworld.AgricultureFieldProfiles.Any(x => AgriculturePlot.For(x)?.HerdId == herd.Id))
 		{
-			actor.OutputHandler.Send("You cannot delete a herd definition while fields are using it.");
+			actor.OutputHandler.Send("You cannot delete a herd definition while fields or profiles use it.");
 			return;
 		}
 
@@ -1974,6 +2172,7 @@ Result Use: {operation.ResultUse.DescribeEnum().ColourName()}
 Project: {(operation.Project?.Name ?? "None").ColourName()}
 Completion Prog: {(operation.CompletionProg?.FunctionName ?? "None").ColourName()}
 Woodland Yield: x{operation.WoodlandYieldMultiplier.ToString("N2", actor).ColourValue()}, consumes {operation.WoodlandYieldCost.ToString("N0", actor).ColourValue()} yield
+Requires explicit plot permission: {(operation is AgricultureOperation { PlotOnly: true }).ToColouredString()}
 Herd Yield: x{operation.HerdYieldMultiplier.ToString("N2", actor).ColourValue()}, consumes {operation.HerdYieldCost.ToString("N0", actor).ColourValue()} yield
 Apiary: install {operation.ApiaryInstallHiveCount.ToString("N0", actor).ColourValue()} hives, radius {operation.ApiaryPollinationRadius.ToString("N0", actor).ColourValue()}, tend {operation.ApiaryTendHealthDelta.ToString("N0", actor).ColourValue()}/{operation.ApiaryTendStoresDelta.ToString("N0", actor).ColourValue()}/{operation.ApiaryTendYieldDelta.ToString("N0", actor).ColourValue()}, harvest x{operation.ApiaryYieldMultiplier.ToString("N2", actor).ColourValue()} cost {operation.ApiaryYieldCost.ToString("N0", actor).ColourValue()} [{DescribeCommodityOutputs(operation.ApiaryYieldOutputs, actor)}]
 Deltas: {operation.ScoreDeltas.Where(x => x.Key.IsEnabledScore(actor.Gameworld)).OrderBy(x => x.Key).Select(x => $"{x.Key.DescribeFor(actor.Gameworld)} {x.Value.ToString("N0", actor)}").ListToString()}");
@@ -2029,7 +2228,7 @@ Deltas: {operation.ScoreDeltas.Where(x => x.Key.IsEnabledScore(actor.Gameworld))
 
 		if (ss.IsFinished)
 		{
-			actor.OutputHandler.Send("Do you want to set name, description, type, target, required, allowed, result, project, prog, delta, woodlandyield, herdyield, apiaryinstall, apiarytend, or apiaryyield?");
+			actor.OutputHandler.Send("Do you want to set name, description, type, target, required, allowed, result, project, prog, delta, plotonly, woodlandyield, herdyield, apiaryinstall, apiarytend, or apiaryyield?");
 			return;
 		}
 
@@ -2175,6 +2374,15 @@ Deltas: {operation.ScoreDeltas.Where(x => x.Key.IsEnabledScore(actor.Gameworld))
 				concrete.BuildingSetWoodlandYield(multiplier, cost);
 				actor.OutputHandler.Send($"You set woodland product output to x{concrete.WoodlandYieldMultiplier.ToString("N2", actor).ColourValue()} and yield cost to {concrete.WoodlandYieldCost.ToString("N0", actor).ColourValue()}.");
 				return;
+			case "plotonly":
+				if (!TryParseOnOff(ss.PopSpeech(), out var plotOnly) || !ss.IsFinished)
+				{
+					actor.OutputHandler.Send("Should this operation require explicit plot permission?");
+					return;
+				}
+				concrete.BuildingSetPlotOnly(plotOnly);
+				actor.OutputHandler.Send($"Requires explicit plot permission: {plotOnly.ToColouredString()}.");
+				return;
 			case "herdyield":
 				if (ss.IsFinished || !double.TryParse(ss.PopSpeech(), out var herdMultiplier) || ss.IsFinished || !int.TryParse(ss.PopSpeech(), out var herdCost))
 				{
@@ -2210,7 +2418,7 @@ Deltas: {operation.ScoreDeltas.Where(x => x.Key.IsEnabledScore(actor.Gameworld))
 				return;
 		}
 
-		actor.OutputHandler.Send("Do you want to set name, description, type, target, required, allowed, result, project, prog, delta, woodlandyield, herdyield, apiaryinstall, apiarytend, or apiaryyield?");
+		actor.OutputHandler.Send("Do you want to set name, description, type, target, required, allowed, result, project, prog, delta, plotonly, woodlandyield, herdyield, apiaryinstall, apiarytend, or apiaryyield?");
 	}
 
 	private static void SetApiaryYield(ICharacter actor, AgricultureOperation operation, StringStack ss)
@@ -2268,9 +2476,10 @@ Deltas: {operation.ScoreDeltas.Where(x => x.Key.IsEnabledScore(actor.Gameworld))
 		actor.Gameworld.SaveManager.Flush();
 		using (new FMDB())
 		{
-			if (FMDB.Context.AgricultureProjectContexts.Any(x => x.OperationId == operation.Id))
+			if (FMDB.Context.AgricultureProjectContexts.Any(x => x.OperationId == operation.Id) ||
+			    actor.Gameworld.AgricultureFieldProfiles.Any(x => AgriculturePlot.For(x)?.Operations?.Contains(operation.Id) == true))
 			{
-				actor.OutputHandler.Send("You cannot delete an operation while active projects are using it.");
+				actor.OutputHandler.Send("You cannot delete an operation while profiles or active projects use it.");
 				return;
 			}
 

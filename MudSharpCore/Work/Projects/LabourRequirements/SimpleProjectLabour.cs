@@ -25,7 +25,7 @@ public class SimpleProjectLabour : ProjectLabourBase
 
     public override double HoursRemaining(IActiveProject project)
     {
-        double totalRemaining = TotalProgressRequired - project.LabourProgress[this];
+        double totalRemaining = project.RequiredLabour(this) - project.LabourProgress[this];
         List<(ICharacter Character, IProjectLabourRequirement Labour)> active = project.ActiveLabour.Where(x => x.Labour == this).ToList();
         if (!active.Any())
         {

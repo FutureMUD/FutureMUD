@@ -108,6 +108,31 @@ For a persistence and harvest acceptance pass, create a crop and woodland, autho
 
 Deleting a definition is blocked while live fields or active agriculture contexts still reference it.
 
+## Setting up a small garden
+
+Use a separate profile for each set of limits. Editing a profile affects every field that uses it. Choose the crop, operation and season IDs from your own world. With example profile 12, crop 8 and operations 2, 4 and 11, the following would allow a single crop and three jobs.
+
+```text
+field profile set 12 plot scale 0.01 0.05
+field profile set 12 plot crops 8
+field profile set 12 plot operations 2 4 11
+field profile set 12 plot planting 8 1 2
+field profile set 12 plot dryloss 1
+field profile set 12 plot wateringlimit 65
+field look
+```
+
+The example takes one per cent of the normal crop yield and planting stock and five per cent of the labour. A crop with 2,500 g of planting stock requires 25 g here. A 40-hour task needs two hours of work at base productivity. A prepared garden still requires regular care. Include suitable watering, clearing and feeding operations in the local list as needed. Leave sufficient time for the crop to mature in the local temperatures.
+
+- Set `plot crops all` or `plot operations all` to clear the respective list. `field operation set <operation> plotonly on` keeps specialised work off other land. Include that operation in the plot list explicitly.
+- `plot planting <crop> default` restores that crop's own seasons. Local windows use exact season IDs or names. A room with no active season cannot use an override.
+- `plot job <listing>` delegates work to current employees of the landholder. Set up a real job, wages, eligibility and site access separately. Use `plot job none` to remove the delegation.
+- For a pen, choose a pasture profile, assign a herd NPC template, then use `plot stock <herd> <capacity>`. Use a separate field for a vegetable bed. Add allied animals with `field herd absorb <animal> <herd>`, remove them with `field herd draw <herd> [count]`. The limit applies to penned animals. Temporary summons cannot enter storage. A pen keeps the same individuals across restarts. Food costs and secondary products come from the operation and herd definitions.
+- If the person who started work loses the job or tenancy, the project pauses. Normal cancellation and refund rules apply until completion actions begin. Staff can use `project recovery show <id>` to inspect an interrupted completion. Once every action has been confirmed, staff can finish closing the site without repeating the harvest.
+- Finish or cancel active projects and draw out livestock before changing plot settings. `plot stock none` removes the stock limit. `plot remove` restores standard field rules. A stock agriculture refresh preserves plot profiles, explicitly restricted operations and assigned herd templates.
+
+Players can use `field look` to see the operation numbers and currently available planting stock requirements. `field start <operation> [crop or herd]` shows the next supply and labour commands. Use `project details <id>` to check progress.
+
 ## Custom Score Types
 Games can enable up to twelve custom agriculture score slots for setting-specific growing pressures:
 
@@ -232,6 +257,8 @@ Crafts can use the `field` craft input when a craft should require a local field
 
 ## Seeds and Planting Stock
 Seed stock is modelled as commodity piles with the secondary `Seeds` tag. Seedable crop materials are tagged `Agriculture Seedable`, and stock sowing/planting projects require `commoditytag` material requirements that accept any commodity whose material has that tag and whose pile tag is `Seeds`.
+
+On plots below full crop scale, set one planting stock entry for each crop. Its material and pile tag must match exactly one mandatory commodity-tag requirement. The active project accepts only that crop's stock. Other supplies use their authored quantities. Configure `ReservedPlantingStockTag` with your seed pile tag ID to exclude it from ordinary food and feed inputs. The default value is zero.
 
 Stock harvests also produce a small seed-tagged commodity output, and they tag the main yield as `Seeded Yield`. The active antiquity `select antiquity seed stock` craft takes `Seeded Yield` agricultural commodity and returns a smaller `Seeds` commodity pile of the same material, which lets harvested grain, pulses, roots, orchard crops, spice crops, and dye crops bootstrap future sowing projects. The companion compost craft turns raw herd manure and crop refuse into reusable compost stock for games that want a visible manure-to-fertiliser economy.
 

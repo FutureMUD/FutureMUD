@@ -874,6 +874,13 @@ public sealed partial class AgricultureSeeder : IFoundationSeeder
 			context.AgricultureFieldProfiles.Add(profile);
 		}
 
+		else if (!string.IsNullOrWhiteSpace(profile.Definition) &&
+		         XElement.Parse(profile.Definition).Element("Plot") is not null)
+		{
+			// The local size, allowed uses and stock limits belong to the builder.
+			return;
+		}
+
 		profile.Description = definition.Description;
 		profile.Definition = new XElement("Profile",
 			new XAttribute("uses", string.Join(",", definition.Uses.Select(x => x.ToString()))),
@@ -932,9 +939,8 @@ public sealed partial class AgricultureSeeder : IFoundationSeeder
 			context.AgricultureHerdDefinitions.Add(herd);
 		}
 
+		// An assigned template is required to return resident animals to the world.
 		herd.Description = definition.Description;
-		herd.NpcTemplateId = null;
-		herd.NpcTemplateRevisionNumber = null;
 		herd.Definition = new XElement("Herd",
 			new XAttribute("animalUnits", definition.AnimalUnits),
 			new XAttribute("dailyGraze", definition.DailyGraze),
@@ -1196,6 +1202,12 @@ public sealed partial class AgricultureSeeder : IFoundationSeeder
 		{
 			operation = new AgricultureOperation { Name = definition.Name };
 			context.AgricultureOperations.Add(operation);
+		}
+
+		else if (!string.IsNullOrWhiteSpace(operation.Definition) &&
+		         (bool?)XElement.Parse(operation.Definition).Attribute("plotOnly") == true)
+		{
+			return;
 		}
 
 		operation.Description = definition.Description;

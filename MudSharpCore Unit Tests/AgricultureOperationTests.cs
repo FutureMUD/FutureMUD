@@ -10,6 +10,7 @@ using MudSharp.Construction;
 using MudSharp.Construction.Boundary;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
+using MudSharp.Magic;
 using MudSharp.Magic.Environment;
 using MudSharp.RPG.Influences;
 using MudSharp.Work.Agriculture;
@@ -397,6 +398,66 @@ public class AgricultureOperationTests
 		StringAssert.Contains(completionReason, "group Spring");
 	}
 
+	private static AgricultureFieldProfile PlotProfile(IFuturemud world, string limits, string uses = "Fallow,Crop") =>
+		new(new MudSharp.Models.AgricultureFieldProfile
+		{
+			Id = 12, Name = "Test plot", Description = "Test limits",
+			Definition = $"<Profile uses=\"{uses}\">{limits}</Profile>"
+		}, world);
+
+	[TestMethod]
+	public void WateringLimit_CapsOnlyDeliberateWaterAndDoesNotDrainMoistBeds()
+	{
+		var game = BuildFieldGameworld(enabled: false);
+		var field = BuildFieldWithCustomScore(game.Object, 50, AgricultureFieldUse.Fallow);
+		var water = BuildOperation(AgricultureOperationType.Improve, AgricultureFieldUse.Fallow,
+			AgricultureFieldUse.Fallow, scoreDeltas: [(AgricultureScoreType.Moisture, 45)],
+			gameworldOverride: game.Object);
+		field.Moisture = 50;
+		Assert.IsTrue(field.ApplyOperation(water, null, null!, false, out _));
+		Assert.AreEqual(95, field.Moisture);
+		field.Profile = PlotProfile(game.Object, "<Plot wateringLimit='65'/>");
+		Assert.IsTrue(field.ApplyOperation(water, null, null!, false, out _));
+		Assert.AreEqual(95, field.Moisture);
+		field.Moisture = 50;
+		Assert.IsTrue(field.ApplyOperation(water, null, null!, false, out _));
+		Assert.AreEqual(65, field.Moisture);
+	}
+
+	[TestMethod]
+	public void PlotCalendar_UsesLocalSeasonsAtStartAndCompletionWithoutChangingOpenLand()
+	{
+		var season = BuildSeason("green", "Green", "Green");
+		var game = BuildFieldGameworld(false, season: season);
+		var seasons = new All<ISeason>();
+		seasons.Add(season);
+		game.SetupGet(x => x.Seasons).Returns(seasons);
+		var field = BuildFieldWithCustomScore(game.Object, 50, AgricultureFieldUse.Fallow);
+		var operation = BuildOperation(AgricultureOperationType.Sow, AgricultureFieldUse.Fallow,
+			AgricultureFieldUse.Crop, AgricultureTargetType.Crop, gameworldOverride: game.Object);
+		var crop = BuildCrop(false, new AgriculturePlantingWindow(AgriculturePlantingWindowType.Group, "Spring"));
+		Assert.IsFalse(field.CanBeginOperation(null!, operation, crop.Object, out _));
+		operation.BuildingSetPlotOnly(true);
+		crop.SetupGet(x => x.PlantingWindows).Returns(Array.Empty<AgriculturePlantingWindow>());
+		Assert.IsFalse(field.CanBeginOperation(null!, operation, crop.Object, out var restricted));
+		StringAssert.Contains(restricted, "explicitly");
+		field.Profile = PlotProfile(game.Object,
+			"<Plot crops='1' operations='1' dryLoss='1'><Planting crop='1' seasons='1' /></Plot>");
+		Assert.IsTrue(field.CanBeginOperation(null!, operation, crop.Object, out var reason), reason);
+		var missing = BuildCrop(false);
+		missing.SetupGet(x => x.Id).Returns(2);
+		Assert.IsFalse(field.CanBeginOperation(null!, operation, missing.Object, out var wrong));
+		StringAssert.Contains(wrong, "suitable");
+		Mock.Get(field.Room).Setup(x => x.CurrentSeason(It.IsAny<IPerceiver>())).Returns(BuildSeason("cold", "Cold", "Winter"));
+		Mock.Get(field.Room.CurrentSeason(null)!).SetupGet(x => x.Id).Returns(2);
+		Assert.IsFalse(field.ApplyOperation(operation, crop.Object, null!, false, out reason));
+		StringAssert.Contains(reason, "Green");
+		Assert.IsNull(field.CurrentCrop);
+		var start = field.Moisture;
+		field.DailyTick();
+		Assert.AreEqual(start - 1, field.Moisture);
+	}
+
 	[TestMethod]
 	public void CropTick_CustomScoreOutsideRangeStressesCrop()
 	{
@@ -706,6 +767,86 @@ public class AgricultureOperationTests
 		npc.SetupGet(x => x.Riders).Returns(Array.Empty<ICharacter>());
 		npc.Setup(x => x.IsAlly(actor.Object)).Returns(true);
 		return (field, herd, npc, actor);
+	}
+
+	[TestMethod]
+	public void Enclosure_ConversionIgnoresAnEmptyLegacyHerdOfAnotherType()
+	{
+		var (field, _, _, _) = BuildAbsorptionAnimal(1);
+		var herd = (AgricultureFieldHerd)field.Herds.Single();
+		herd.HeadCount = 0;
+		field.Profile = PlotProfile(field.Gameworld, "<Plot herd='2' capacity='1'/>", "Pasture");
+		Assert.AreEqual(0, AgricultureField.EnclosedCharacters([field]).Count);
+		herd.HeadCount = 1;
+		Assert.ThrowsExactly<System.IO.InvalidDataException>(() => AgricultureField.EnclosedCharacters([field]));
+	}
+
+	[TestMethod]
+	public void Enclosure_RoundTripRetainsIndividualAndDoesNotMaterialiseAReplacement()
+	{
+		var (field, herd, npc, keeper) = BuildAbsorptionAnimal();
+		var world = Mock.Get(field.Gameworld);
+		field.Profile = PlotProfile(world.Object, "<Plot herd='1' capacity='1'/>", "Pasture");
+		keeper.SetupGet(x => x.Location).Returns(field.Room);
+		npc.SetupGet(x => x.Id).Returns(71);
+		npc.SetupGet(x => x.IsPrimaryInstance).Returns(true);
+		var present = new All<ICharacter>();
+		present.Add(npc.Object);
+		var fields = new All<IAgricultureField>();
+		fields.Add(field);
+		world.SetupGet(x => x.AgricultureFields).Returns(fields);
+		world.SetupGet(x => x.NPCs).Returns(present);
+		var actors = new All<ICharacter>();
+		world.SetupGet(x => x.Actors).Returns(actors);
+		world.Setup(x => x.TryGetCharacter(71L, true)).Returns(npc.Object);
+		var room = Mock.Get(field.Room);
+		var occupants = new List<ICharacter>();
+		room.SetupGet(x => x.Characters).Returns(occupants);
+		var summons = new Mock<ISpellOwnedNpcService>();
+		world.SetupGet(x => x.SpellOwnedNpcs).Returns(summons.Object);
+		summons.Setup(x => x.HasLimitedLifetime(npc.Object)).Returns(true);
+		Assert.IsFalse(field.AbsorbNpcIntoHerd(npc.Object, herd, keeper.Object, out _));
+		npc.Verify(x => x.Quit(true), Times.Never);
+		summons.Setup(x => x.HasLimitedLifetime(npc.Object)).Returns(false);
+		Assert.IsFalse(field.AbsorbNpcIntoHerd(npc.Object, herd, keeper.Object, out _));
+		Assert.AreEqual(0, field.Herds.Count());
+		npc.Setup(x => x.Quit(true)).Returns(true);
+		Assert.IsTrue(field.AbsorbNpcIntoHerd(npc.Object, herd, keeper.Object, out var reason), reason);
+		Assert.IsFalse(field.AbsorbNpcIntoHerd(npc.Object, herd, keeper.Object, out reason));
+		StringAssert.Contains(reason, "enough room");
+		npc.Verify(x => x.Quit(true), Times.Exactly(2));
+		var resident = (AgricultureFieldHerd)field.Herds.Single();
+		var restored = new AgricultureFieldHerd(3, herd, 1, 60);
+		restored.LoadResidents(XElement.Parse(resident.SaveDefinition().ToString()));
+		Assert.AreEqual(71L, restored.Residents.Single());
+		Assert.IsTrue(AgricultureField.EnclosedCharacters(fields).SetEquals([71L]));
+		world.Setup(x => x.Add(npc.Object, true)).Throws(new InvalidOperationException("registration failed"));
+		Assert.IsFalse(field.DrawDownHerd(herd, 1, keeper.Object, out _));
+		Assert.AreEqual(1, resident.HeadCount);
+		present.Remove(npc.Object);
+		world.Setup(x => x.Add(npc.Object, true)).Callback(() => { actors.Add(npc.Object); present.Add(npc.Object); });
+		npc.Setup(x => x.Quit(true)).Callback(() => { actors.Remove(npc.Object); present.Remove(npc.Object); }).Returns(true);
+		Assert.IsFalse(field.DrawDownHerd(herd, 1, keeper.Object, out _)); // login refused
+		Assert.IsTrue(AgricultureField.EnclosedCharacters(fields).SetEquals([71L]));
+		room.Setup(x => x.Login(npc.Object)).Callback(() =>
+		{
+			Assert.IsFalse(field.DrawDownHerd(herd, 1, keeper.Object, out _));
+			occupants.Add(npc.Object);
+		});
+		Assert.IsTrue(field.DrawDownHerd(herd, 1, keeper.Object, out reason), reason);
+		Assert.AreEqual(0, AgricultureField.EnclosedCharacters(fields).Count);
+		room.Verify(x => x.Login(npc.Object), Times.Exactly(2));
+		Mock.Get(herd.NpcTemplate).Verify(x => x.CreateNewCharacter(It.IsAny<SpatialLocation>()), Times.Never);
+	}
+
+	[TestMethod]
+	public void AbsorbNpcIntoHerd_ProtectedCropPlotDoesNotAcceptStockOrClearPlanting()
+	{
+		var (field, herd, npc, actor) = BuildAbsorptionAnimal();
+		field.Profile = PlotProfile(field.Gameworld, "<Plot crops='1'/>");
+		Assert.IsFalse(field.AbsorbNpcIntoHerd(npc.Object, herd, actor.Object, out var reason));
+		StringAssert.Contains(reason, "pasture");
+		npc.Verify(x => x.Quit(true), Times.Never);
 	}
 
 	[TestMethod]

@@ -19,6 +19,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 {
     public sealed override string FrameworkItemType => "ActiveProject";
 
+	internal AgricultureProjectSizing PlotSizing { get; }
 	private bool _completionAwaitingRefund;
 	private bool _resumePaidMaterialPhaseCompletion;
 
@@ -38,6 +39,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
         CurrentPhase = ProjectDefinition.Phases.First(x => x.Id == project.CurrentPhaseId);
         _name = ProjectDefinition.Name;
         _paymentCurrencyId = project.PaymentCurrencyId;
+		PlotSizing = AgricultureProjectSizing.Load(project.AgricultureProjectContext?.Definition);
 		LoadCompletion(project.CompletionCheckpoint);
         _cachedActiveLabour = LoadCachedActiveLabour(project).ToList();
         foreach (ActiveProjectLabour labour in project.ActiveProjectLabours)
@@ -68,16 +70,17 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 		// from that progress without advancing a newly created phase that has no mandatory work.
 		_completionAwaitingRefund = _completion is null && _paymentCurrencyId.HasValue &&
 			FinalPhaseRequirementsMet &&
-			(_labourProgress.Any(x => x.Value > 0 && x.Value >= x.Key.TotalProgressRequired) ||
-			 _materialProgress.Any(x => x.Value > 0 && x.Value >= x.Key.QuantityRequired));
+			(_labourProgress.Any(x => x.Value > 0 && x.Value >= this.RequiredLabour(x.Key)) ||
+			 _materialProgress.Any(x => x.Value > 0 && x.Value >= this.RequiredQuantity(x.Key)));
 		// A committed contribution can survive a stop before the phase transition runs.
 		_resumePaidMaterialPhaseCompletion = _completion is null && !_completionAwaitingRefund &&
-			_materialProgress.Any(x => x.Value >= x.Key.QuantityRequired && MaterialPaymentRateFor(x.Key) > 0) &&
+			_materialProgress.Any(x => x.Value >= this.RequiredQuantity(x.Key) && MaterialPaymentRateFor(x.Key) > 0) &&
 			AreCurrentPhaseCompletionRequirementsMet();
     }
 
-    protected ActiveProject(IProject project)
+    protected ActiveProject(IProject project, AgricultureProjectContext fieldContext = null)
     {
+		PlotSizing = AgricultureProjectSizing.Load(fieldContext?.Definition);
         Gameworld = project.Gameworld;
         Gameworld.SaveManager.AddInitialisation(this);
         ProjectDefinition = project;
@@ -498,6 +501,15 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 			var check = local.CheckInfluence(actor);
 			if (!check.Allowed) { error = check.Reason; return false; }
 		}
+		if (this.PlantingStock(material) is { } stock &&
+		    (material is not MaterialRequirements.CommodityTagProjectMaterial commodity ||
+		     !CurrentPhase.MaterialRequirements.Contains(material) || MaterialProgress[material] >= stock.Weight ||
+		     !stock.Accepts(item, commodity)))
+		{
+			error = $"This project needs {stock.Describe(actor)} in total. Check the remaining seed requirement.";
+			return false;
+		}
+
 		var progress = material.QuantitySuppliedByItem(item, this);
 		if (!CanPayMaterialContribution(material, progress, out error))
 		{
@@ -505,7 +517,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 		}
 
 		var amount = MaterialPaymentAmountFor(material, progress);
-		if (amount <= 0.0M)
+		if (amount <= 0.0M && this.PlantingStock(material) is null)
 		{
 			FulfilMaterial(material, material.SupplyItem(actor, item, this));
 			return true;
@@ -712,14 +724,14 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
     {
         return CurrentPhase.LabourRequirements
             .Where(x => x.IsMandatoryForProjectCompletion)
-            .All(x => LabourProgress[x] >= x.TotalProgressRequired);
+            .All(x => LabourProgress[x] >= this.RequiredLabour(x));
     }
 
     protected bool AreMandatoryMaterialRequirementsComplete()
     {
         return CurrentPhase.MaterialRequirements
             .Where(x => x.IsMandatoryForProjectCompletion)
-            .All(x => MaterialProgress[x] >= x.QuantityRequired);
+            .All(x => MaterialProgress[x] >= this.RequiredQuantity(x));
     }
 
     protected bool AreCurrentPhaseCompletionRequirementsMet()
@@ -765,7 +777,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
             return null;
         }
 
-        var totalRequired = mandatoryMaterials.Sum(x => x.QuantityRequired);
+        var totalRequired = mandatoryMaterials.Sum(x => this.RequiredQuantity(x));
         if (totalRequired <= 0.0)
         {
             return null;
@@ -884,8 +896,21 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 	public virtual void DoProjectsTick()
 	{
 		if (_completion is not null || _runningCompletion) return;
-		if (this is ActiveLocalProject local && Gameworld.Influences is not null)
+		if (this is ActiveLocalProject local && (PlotSizing is not null || Gameworld.Influences is not null))
 		{
+			if (PlotSizing is not null)
+			{
+				// Revoke every invalid role before computing supervision, wages or skill contributions.
+				foreach (var (worker, _) in ActiveLabour.ToList())
+				{
+					var access = local.CheckPlotAccess(worker);
+					if (access.Allowed) continue;
+					worker.OutputHandler.Send(access.Reason);
+					worker.ReleaseQueuedProjectLabourClaim(this);
+					Leave(worker);
+					worker.TryJoinQueuedProjectLabour();
+				}
+			}
 			if (!local.CheckAndNotifyInfluence()) return;
 			// A site can become eligible again after its last contribution. Resume without a second payment.
 			if (!_resumePaidMaterialPhaseCompletion && !_completionAwaitingRefund &&
@@ -924,7 +949,8 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
 				continue;
 			}
 
-			if (this is ActiveLocalProject localJob && !localJob.CheckAndNotifyInfluence()) return;
+			if (this is ActiveLocalProject localJob && (!localJob.CheckAndNotifyInfluence() ||
+			    !localJob.CheckPlotAccess(labour.Character).Allowed)) return;
 			var attended = Gameworld.Influences?.AttendedHours(this, labour.Character);
 			var labourHours = attended ?? multiplier;
 			if (labourHours <= 0) continue;
@@ -1018,7 +1044,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
                 sb.AppendLine();
                 sb.AppendLine($"Mandatory: {item.IsMandatoryForProjectCompletion.ToColouredString()}");
                 sb.AppendLine($"Required Skill: {item.RequiredTrait?.Name.ColourValue() ?? "None".ColourError()}");
-                sb.AppendLine($"Person-Hours: {item.TotalProgressRequiredForDisplay.ToStringN2Colour(actor)}");
+                sb.AppendLine($"Person-Hours: {this.RequiredLabour(item, display: true).ToStringN2Colour(actor)}");
                 sb.AppendLine($"Payment: {DescribeLabourPayment(item, actor)}");
                 var currentWorkers = _activeLabour.Count(x => x.Labour == item);
                 var joinableBecauseNpc = currentWorkers >= item.MaximumSimultaneousWorkers &&
@@ -1051,7 +1077,7 @@ public abstract partial class ActiveProject : LateInitialisingItem, IActiveProje
         {
             foreach (IProjectMaterialRequirement material in CurrentPhase.MaterialRequirements)
             {
-                sb.AppendLine($"\t{material.ShowToPlayer(actor)} ({(_materialProgress[material] / material.QuantityRequired).ToStringP2Colour(actor)} complete, pay {DescribeMaterialPayment(material, actor)})");
+                sb.AppendLine($"\t{this.PlantingStock(material)?.Describe(actor) ?? material.ShowToPlayer(actor)} ({(_materialProgress[material] / this.RequiredQuantity(material)).ToStringP2Colour(actor)} complete, pay {DescribeMaterialPayment(material, actor)})");
             }
         }
         else

@@ -16,6 +16,8 @@ public interface ISpellOwnedNpcService
 	void ObserveNativeDeath(ICharacter character, IGameItem? remains);
 	int ReconcilePersistedDeaths(DateTime nowUtc, int limit = 100);
 	bool SuppressNativeRemains(ICharacter character);
+	/// <summary>True for an autonomous summon that remains subject to expiry or cleanup.</summary>
+	bool HasLimitedLifetime(ICharacter character);
 	/// <summary>Read exact NPC/body claims and durable retirement intent without loading other actors.</summary>
 	bool HasPendingRetirement(ICharacter character, long creatorId);
 	/// <summary>Pure, no-cost revalidation for a native spell summon command order.</summary>

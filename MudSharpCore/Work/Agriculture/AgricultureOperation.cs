@@ -186,6 +186,14 @@ public class AgricultureOperation : SaveableItem, IAgricultureOperation
 	public IReadOnlyDictionary<AgricultureScoreType, int> ScoreDeltas => _scoreDeltas;
 	public double WoodlandYieldMultiplier { get; private set; }
 	public int WoodlandYieldCost { get; private set; }
+	internal bool PlotOnly { get; private set; }
+
+	internal void BuildingSetPlotOnly(bool value)
+	{
+		PlotOnly = value;
+		Changed = true;
+	}
+
 	public double HerdYieldMultiplier { get; private set; }
 	public int HerdYieldCost { get; private set; }
 	public int ApiaryInstallHiveCount { get; private set; }
@@ -353,6 +361,9 @@ public class AgricultureOperation : SaveableItem, IAgricultureOperation
 			return "There is no field to apply this operation to.";
 		}
 
+		if (PlotOnly && AgriculturePlot.For(field.Profile)?.Operations?.Contains(Id) != true)
+			return "This work requires a plot that explicitly supports it.";
+
 		if (!(_allowedUses.Any() ? _allowedUses : new HashSet<AgricultureFieldUse> { RequiredUse }).Contains(field.CurrentUse))
 		{
 			var uses = (_allowedUses.Any() ? _allowedUses : new HashSet<AgricultureFieldUse> { RequiredUse })
@@ -461,7 +472,7 @@ public class AgricultureOperation : SaveableItem, IAgricultureOperation
 			}
 
 			if (OperationType is AgricultureOperationType.Sow or AgricultureOperationType.PlantOrchard &&
-			    !crop.CanPlantIn(field, out var seasonReason))
+			    !AgriculturePlot.CanPlant(crop, field, out var seasonReason))
 			{
 				return seasonReason;
 			}
@@ -479,6 +490,7 @@ public class AgricultureOperation : SaveableItem, IAgricultureOperation
 	private void LoadDefinition(string definition)
 	{
 		var root = AgricultureXmlExtensions.RootOrDefault(definition, "Operation");
+		PlotOnly = (bool?)root.Attribute("plotOnly") ?? false;
 		WoodlandYieldMultiplier = Math.Max(0.0, (double?)root.Attribute("woodlandYieldMultiplier") ?? 0.0);
 		WoodlandYieldCost = System.Math.Clamp((int?)root.Attribute("woodlandYieldCost") ?? 0, 0, 100);
 		HerdYieldMultiplier = Math.Max(0.0, (double?)root.Attribute("herdYieldMultiplier") ?? 0.0);
@@ -530,6 +542,7 @@ public class AgricultureOperation : SaveableItem, IAgricultureOperation
 	private XElement SaveDefinition()
 	{
 		return new XElement("Operation",
+			PlotOnly ? new XAttribute("plotOnly", true) : null,
 			new XAttribute("woodlandYieldMultiplier", WoodlandYieldMultiplier),
 			new XAttribute("woodlandYieldCost", WoodlandYieldCost),
 			new XAttribute("herdYieldMultiplier", HerdYieldMultiplier),

@@ -81,7 +81,7 @@ A crop field can hold one `AgricultureFieldCrop` row:
 
 Crop stages are `Planted`, `Germinating`, `Growing`, `Setting`, `Harvestable`, `Overripe`, and `Failed`. Sowing creates annual crop state, ticks advance it, and annual harvest operations clear it back to fallow.
 
-Crop definitions can include planting windows, seed-requirement metadata, and one or more commodity outputs in their XML definition. Planting windows are saved as stable group or season names under `<PlantingWindows>`. No planting windows means unrestricted, which preserves older custom crops. Seed-requirement metadata is not consumed or enforced by sowing; required seed materials are configured separately on the sowing project's material requirements.
+Crop definitions can include planting windows, seed-requirement metadata, and one or more commodity outputs in their XML definition. Planting windows are saved as stable group or season names under `<PlantingWindows>`. No planting windows means unrestricted, which preserves older custom crops. Ordinary fields use the project's material requirements. Scaled plots also use the selected crop's planting stock to determine the material and amount.
 
 Sow and orchard planting operations check the crop's planting windows against the field's current local season before a project starts. The agriculture completion action revalidates through the same operation path, so a long-running project that finishes after the valid planting window has closed does not bypass the crop rule.
 
@@ -154,7 +154,7 @@ Agriculture operations are definition rows backed by normal project templates. S
 - target type and target id/text
 - initiating actor id
 
-`AgricultureOperationAction` is the completion action for those projects. On phase completion it reloads the context, revalidates the field and operation, applies score and state changes, emits local feedback, runs any completion FutureProg, and removes the context.
+`AgricultureOperationAction` is the completion action for those projects. On phase completion it reloads the context, revalidates the field and operation, applies score and state changes, emits local feedback, runs any completion FutureProg, and removes the ordinary field context. Plot projects mark the operation settled and retain the requirements until project deletion. This lets a subsequent completion step resume with the same targets without repeating an already settled harvest.
 
 Start the work with the field command or `StartFieldProject`. Both require the initiator to be in the field's room and check field access, operation eligibility and the project template's initiation policy. They save the operation context and active project together in one database transaction. The normal project catalogue directs players to `field start` for templates with an agriculture completion action, including actions in later phases.
 
@@ -179,8 +179,21 @@ This keeps project labour/material requirements generic while preserving dynamic
 
 Crafts can also depend on agriculture state through the `field` / `AgricultureField` craft input. It resolves the current cell's agriculture field, can require a particular field use, crop, orchard, woodland, minimum field condition, minimum crop or woodland health, and minimum crop or woodland yield, and can consume a configured amount of crop or woodland yield during reservation. Use this for forestry, orchard, or gathering crafts that should operate on a live field rather than consuming a pre-existing commodity pile. Herd secondary products are currently exposed through field operations that create commodity piles, after which ordinary craft inputs consume those piles.
 
+## Small plots and enclosures
+
+A field profile can carry a `Plot` element. Omitting it keeps the original field rules. Each plot uses the existing field, room, crop, operation and project records. The room still supports one field and its current use.
+
+- `cropScale` scales the mass of all crop and orchard outputs, including seed recovery and byproducts. Growth time, climate stress, pollination and stage transitions still come from the crop. A local `Planting` entry replaces that crop's sowing windows with a list of season IDs at this site. Other sites keep their original calendars.
+- With a crop scale below one, sowing and orchard planting require a single valid seed specification on the target and one matching mandatory commodity-tag requirement on the project. The required quantity is the scaled stock mass rounded up to at least one gram. Stock material, pile tag, quality and characteristic restrictions are checked. Surface water contributes no planting mass. Consumption and progress share a transaction, including unpaid partial deliveries.
+- `labourScale` multiplies the required labour for each phase. Actual time, skill rolls, pay rates and the requirements of unrelated projects stay independent. `PlotWork` in the saved agriculture project context holds the labour factor and any seed requirement. The project list counts mandatory work for plot estimates.
+- `dryLoss` sets the moisture lost per dry tick before drainage. `wateringLimit` limits positive moisture changes made by operations. Wetter soil stays wet and natural precipitation remains independent.
+- A plot may allow specific operations, crops or one herd at a fixed capacity. A `plotOnly` operation requires explicit inclusion. A pen holds individual primary NPC identities in its herd XML. These animals skip ordinary NPC startup and return through draw. Moving them between compatible pens preserves their identities. Open pasture uses abstract counts, so animals must be drawn and led across that boundary. Uncollected yield stays with the pen and new animals dilute the store.
+- The optional `ReservedPlantingStockTag` static setting names a tag by ID. With a positive ID, generic commodity craft inputs and project deliveries exclude matching planting stock and its child tags. Explicit tag requests still work. Zero keeps ordinary matching.
+
 ## Permission Model
-When a field's cell belongs to a property, field work is allowed for administrators, authorised owners, and authorised leaseholders. Fields outside property are currently open to ordinary field commands unless the operation or project template applies its own FutureProg gates.
+When a field's cell belongs to a property, field work is allowed for administrators, authorised owners, and authorised leaseholders. Fields outside property are open to ordinary field commands unless the operation or project template applies its own gates.
+
+On plots an active lease gives operational control to the tenant. A configured job also allows current employees to work if the listing's employer holds the lease or has a positive ownership share on an unleased property. A missing title on a job-bound site closes access. This delegation covers field operations, joining and supply. It grants no keys, management rights or livestock custody. Produce from an employee's project belongs to the employer. The project checks its initiator and contributors again before work, payment and completion. Losing authority suspends work and leaves cancellation available.
 
 ## FutureProg Surface
 Agriculture registers the `field` FutureProg variable type and exposes `location.field`. Built-in helpers include:

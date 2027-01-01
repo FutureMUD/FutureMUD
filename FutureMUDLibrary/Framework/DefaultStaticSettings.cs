@@ -535,6 +535,7 @@ public static class DefaultStaticSettings
 			{ "EnvironmentalMagicMaximumOutputWork", "8192" },
 			{ "EnvironmentalMagicBudgetMilliseconds", "5" },
             { "ProjectProgressMultiplier", "0.25" },
+			{ "ReservedPlantingStockTag", "0" },
             { "MaximumPeriodsForRecentWeather", "300" },
             { "TraitBonusDescriptionThresholdNegligible", "1.0" },
             { "TraitBonusDescriptionThresholdSmall", "5.0" },

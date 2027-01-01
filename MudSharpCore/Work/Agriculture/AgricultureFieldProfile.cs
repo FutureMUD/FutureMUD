@@ -103,6 +103,16 @@ public class AgricultureFieldProfile : SaveableItem, IAgricultureFieldProfile
 	public string Description { get; private set; }
 	public IReadOnlyDictionary<AgricultureScoreType, int> DefaultScores => _defaultScores;
 
+#nullable enable
+	internal AgriculturePlot? Plot { get; private set; }
+
+	internal void SetPlot(AgriculturePlot? plot)
+	{
+		Plot = plot;
+		Changed = true;
+	}
+#nullable restore
+
 	public bool AllowsUse(AgricultureFieldUse use)
 	{
 		return _allowedUses.Contains(use);
@@ -150,6 +160,7 @@ public class AgricultureFieldProfile : SaveableItem, IAgricultureFieldProfile
 	private void LoadDefinition(string definition)
 	{
 		var root = AgricultureXmlExtensions.RootOrDefault(definition, "Profile");
+		Plot = AgriculturePlot.Load(root.Element("Plot"));
 		foreach (var score in root.LoadScores())
 		{
 			_defaultScores[score.Key] = score.Value;
@@ -170,6 +181,7 @@ public class AgricultureFieldProfile : SaveableItem, IAgricultureFieldProfile
 	{
 		var root = AgricultureXmlExtensions.SaveScores("Profile", _defaultScores);
 		root.SetAttributeValue("uses", _allowedUses.Select(x => x.ToString()).ListToCommaSeparatedValues());
+		root.Add(Plot?.Save());
 		return root;
 	}
 

@@ -175,6 +175,9 @@ public sealed partial class SpellOwnedNpcService(IFuturemud world) : ISpellOwned
 		return actors.Length;
 	}
 
+	public bool HasLimitedLifetime(ICharacter character) =>
+		FindNpc(character.Id) is { Origin.Mode: not SpellLifecycleMode.Permanent };
+
 	private SpellOwnedLifecycle? FindNpc(long characterId)
 	{
 		using var isolated = FMDB.BeginIndependentScope(); using var db = new FMDB();

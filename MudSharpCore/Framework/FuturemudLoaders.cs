@@ -3044,8 +3044,10 @@ For information on the syntax to use in emotes (such as those included in bracke
         ConsoleUtilities.WriteLine($"#E...Queried {npcs.Count:N0} NPC records in #2{sw.ElapsedMilliseconds:N0}ms#0");
         sw.Restart();
 #endif
+		// Agriculture loads before NPCs. Stored individuals return only through their enclosure.
+		var enclosed = MudSharp.Work.Agriculture.AgricultureField.EnclosedCharacters(_agricultureFields);
         List<Npc> loadableNpcs = npcs
-                                 .Where(x => ShouldLoadNpcAtBoot(x.CharacterId,
+                                 .Where(x => !enclosed.Contains(x.CharacterId) && ShouldLoadNpcAtBoot(x.CharacterId,
                                      (CharacterState)x.Character.State, activeStableMountIds))
                                  .ToList();
 

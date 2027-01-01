@@ -13,6 +13,7 @@ using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
 using MudSharp.RPG.Influences;
+using MudSharp.Work.Agriculture;
 using MudSharp.Work.Projects;
 using MudSharp.Work.Projects.Actions;
 using MudSharp.Work.Projects.ConcreteTypes;
@@ -83,8 +84,8 @@ public class ProjectCompletionTests
 		public bool RefuseDelete;
 		public int DeleteAttempts;
 
-		public Local(IProject definition, string? saved) : base(definition,
-			Mock.Of<ICharacter>(x => x.Id == 1 && x.Location == Mock.Of<IRoom>(r => r.Id == 3)))
+		public Local(IProject definition, string? saved, MudSharp.Models.AgricultureProjectContext? plot = null) : base(definition,
+			Mock.Of<ICharacter>(x => x.Id == 1 && x.Location == Mock.Of<IRoom>(r => r.Id == 3)), plot)
 		{
 			Id = 11;
 			IdInitialised = true;
@@ -104,6 +105,55 @@ public class ProjectCompletionTests
 			Assert.IsTrue(refundSettled);
 			return Run();
 		}
+	}
+
+	private Local RevokedPlot(string? receipt)
+	{
+		_world.SetupGet(x => x.AgricultureFields).Returns(new All<IAgricultureField>());
+		var local = new Local(_definition.Object, receipt, new MudSharp.Models.AgricultureProjectContext
+		{
+			ActorId = 1, AgricultureFieldId = 8, Definition = "<Context><PlotWork labour='0.1' /></Context>"
+		});
+		_projects.Clear();
+		_projects.Add(local);
+		Assert.IsFalse(local.CheckPlotAccess().Allowed);
+		return local;
+	}
+
+	[TestMethod]
+	[DataRow("_completionAwaitingRefund")]
+	[DataRow("_resumePaidMaterialPhaseCompletion")]
+	public void RevokedPlot_CancellableBeforeActionsOnly(string flag)
+	{
+		var project = RevokedPlot(null);
+		Assert.IsFalse(project.CanCancelRevokedPlot);
+		typeof(ActiveProject).GetField(flag, System.Reflection.BindingFlags.NonPublic |
+			System.Reflection.BindingFlags.Instance)!.SetValue(project, true);
+		Assert.IsTrue(project.CompletionInProgress);
+		Assert.IsTrue(project.CanCancelRevokedPlot);
+		project.LoadCompletion(JsonSerializer.Serialize(ProjectCompletionCheckpoint.Start(2, ["step"]).Begin()));
+		Assert.IsFalse(project.CanCancelRevokedPlot);
+	}
+
+	[TestMethod]
+	public void RevokedPlot_StaffCanRetireAConfirmedReceiptWithoutReplayingOrSkippingOtherActions()
+	{
+		Native(1);
+		Native(2);
+		var first = Load();
+		Assert.IsTrue(first.Run());
+		var pending = RevokedPlot(first.Writes.First());
+		StringAssert.Contains(pending.Recover(_staff, null), "unsafe");
+		StringAssert.Contains(pending.Recover(_staff, "first step confirmed"), "paused");
+		Assert.AreEqual(0, pending.DeleteAttempts);
+		Assert.IsFalse(pending.CanCancelRevokedPlot);
+		var complete = RevokedPlot(first.Writes.Last());
+		Assert.IsFalse(complete.Run());
+		StringAssert.Contains(complete.Recover(Mock.Of<ICharacter>(), null), "refused");
+		StringAssert.Contains(complete.Recover(_staff, null), "resumed");
+		Assert.AreEqual(1, complete.DeleteAttempts);
+		Assert.IsFalse(complete.CheckInfluence().Allowed);
+		CollectionAssert.AreEqual(new[] { "native 1", "native 2" }, _events);
 	}
 
 	private Personal Load(string? saved = null)

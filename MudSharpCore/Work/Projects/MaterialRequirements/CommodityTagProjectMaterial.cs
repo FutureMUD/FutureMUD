@@ -3,7 +3,9 @@
 using MudSharp.Form.Characteristics;
 using MudSharp.Framework.Units;
 using MudSharp.GameItems;
+using MudSharp.GameItems.Inventory;
 using MudSharp.GameItems.Inventory.Plans;
+using MudSharp.Work.Agriculture;
 
 namespace MudSharp.Work.Projects.MaterialRequirements;
 
@@ -64,30 +66,27 @@ public class CommodityTagProjectMaterial : MaterialRequirementBase
 		return RequiredMaterialTag is not null &&
 		       item.GetItemType<ICommodity>() is ICommodity ic &&
 		       ic.Material.IsA(RequiredMaterialTag) &&
-		       (
-			       (RequiredTag is null && ic.Tag is null) ||
-			       ic.Tag?.IsA(RequiredTag) == true
-		       ) &&
+		       CommoditySupply.AcceptsTag(Gameworld, RequiredTag, ic.Tag) &&
 		       CharacteristicRequirements.Matches(ic) &&
-		       item.Weight >= RequiredAmount &&
+		       ic.Weight >= RequiredAmount &&
 		       item.Quality >= MinimumQuality;
 	}
 
 	public override double QuantitySuppliedByItem(IGameItem item, IActiveProject project)
 	{
-		var amount = RequiredAmount - project.MaterialProgress[this];
-		return item.DropsWholeByWeight(amount) ? item.Weight : amount;
+		var amount = project.RequiredQuantity(this) - project.MaterialProgress[this];
+		return Math.Min(amount, item.GetItemType<ICommodity>().Weight);
 	}
 
 	public override double SupplyItem(ICharacter actor, IGameItem item, IActiveProject project)
 	{
-		var amount = RequiredAmount - project.MaterialProgress[this];
+		var amount = project.RequiredQuantity(this) - project.MaterialProgress[this];
 		if (item.DropsWholeByWeight(amount))
 		{
 			actor.OutputHandler.Handle(new EmoteOutput(new Emote(
 				$"@ supply|supplies $1 to meet the {Name.ColourValue()} requirement of the {project.Name.Colour(Telnet.Cyan)} project.",
 				actor, actor, item)));
-			var weight = item.Weight;
+			var weight = item.GetItemType<ICommodity>().Weight;
 			item.Delete();
 			return weight;
 		}
@@ -97,12 +96,12 @@ public class CommodityTagProjectMaterial : MaterialRequirementBase
 		actor.OutputHandler.Handle(new EmoteOutput(new Emote(
 			$"@ supply|supplies $1 to meet the {Name.ColourValue()} requirement of the {project.Name.Colour(Telnet.Cyan)} project.",
 			actor, actor, temp)));
-		return temp.Weight;
+		return amount;
 	}
 
 	public override void PeekSupplyItem(ICharacter actor, IGameItem item, IActiveProject project)
 	{
-		var amount = RequiredAmount - project.MaterialProgress[this];
+		var amount = project.RequiredQuantity(this) - project.MaterialProgress[this];
 		actor.OutputHandler.Send(
 			$"You would supply {item.PeekSplitByWeight(amount).HowSeen(actor)} to the {Name.ColourValue()} requirement of that project.");
 	}
@@ -113,14 +112,26 @@ public class CommodityTagProjectMaterial : MaterialRequirementBase
 			$"{Gameworld.UnitManager.DescribeExact(RequiredAmount, UnitType.Mass, actor)} of material tagged as {RequiredMaterialTag?.FullName.Colour(Telnet.Cyan) ?? "an unknown material tag".ColourError()}{RequiredTag?.Name.Pluralise().LeadingSpaceIfNotEmpty().Colour(Telnet.Cyan) ?? ""} {CharacteristicRequirements.Describe()}";
 	}
 
+	internal IInventoryPlan SeedPlan(ICharacter actor, AgricultureSeedStock seed)
+	{
+		var action = new InventoryPlanActionHold(Gameworld, 0, 0, x => seed.Accepts(x, this), null, 0)
+		{
+			ItemsAlreadyInPlaceOverrideFitnessScore = true,
+			QuantityIsOptional = true,
+			OriginalReference = "target"
+		};
+		return new InventoryPlanTemplate(Gameworld,
+			new[] { new InventoryPlanPhaseTemplate(1, new[] { action }) }).CreatePlan(actor);
+	}
+
 	protected override IInventoryPlanAction LocateMaterialAction()
 	{
 		return new InventoryPlanActionHold(Gameworld, 0, 0,
 			x => RequiredMaterialTag is not null &&
 			     x.GetItemType<ICommodity>() is { } ic &&
 			     ic.Material.IsA(RequiredMaterialTag) &&
-			     ((ic.Tag is null && RequiredTag is null) || ic.Tag?.IsA(RequiredTag) == true) &&
-			     CharacteristicRequirements.Matches(ic),
+			     CommoditySupply.AcceptsTag(Gameworld, RequiredTag, ic.Tag) &&
+			     x.Quality >= MinimumQuality && CharacteristicRequirements.Matches(ic),
 			null, 0)
 		{
 			ItemsAlreadyInPlaceOverrideFitnessScore = true,

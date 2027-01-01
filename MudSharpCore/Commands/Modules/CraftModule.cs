@@ -1581,6 +1581,12 @@ Note: See the closely related #3projects#0 command for information about your cu
             return;
         }
 
+		if (project is ActiveLocalProject local && local.CheckPlotAccess(actor) is { Allowed: false } denied)
+		{
+			actor.OutputHandler.Send(denied.Reason.ColourError());
+			return;
+		}
+
         if (ss.IsFinished)
         {
             actor.OutputHandler.Send("Which material requirement of that project do you want to preview supply?");
@@ -1597,14 +1603,14 @@ Note: See the closely related #3projects#0 command for information about your cu
             return;
         }
 
-        if (project.MaterialProgress[materialRequirement] >= materialRequirement.QuantityRequired)
+        if (project.MaterialProgress[materialRequirement] >= project.RequiredQuantity(materialRequirement))
         {
             actor.OutputHandler.Send(
                 $"That project has already been fully supplied of its requirement for {materialRequirement.Name.ColourValue()}.");
             return;
         }
 
-        IInventoryPlan plan = materialRequirement.GetPlanForCharacter(actor);
+        IInventoryPlan plan = project.SupplyPlan(materialRequirement, actor);
         switch (plan.PlanIsFeasible())
         {
             case GameItems.Inventory.InventoryPlanFeasibility.NotFeasibleMissingItems:
@@ -1634,6 +1640,12 @@ Note: See the closely related #3projects#0 command for information about your cu
             return;
         }
 
+		if (project is ActiveLocalProject local && local.CheckPlotAccess(actor) is { Allowed: false } denied)
+		{
+			actor.OutputHandler.Send(denied.Reason.ColourError());
+			return;
+		}
+
         if (ss.IsFinished)
         {
             if (!project.CurrentPhase.MaterialRequirements.Any())
@@ -1650,9 +1662,9 @@ Note: See the closely related #3projects#0 command for information about your cu
                 new List<string>
                 {
                     item.Name,
-                    item.Description,
+                    project.PlantingStock(item)?.Describe(actor) ?? item.Description,
                     item.IsMandatoryForProjectCompletion.ToColouredString(),
-                    (item.QuantityRequired > 0.0 ? project.MaterialProgress[item] / item.QuantityRequired : 1.0)
+                    (project.RequiredQuantity(item) > 0.0 ? project.MaterialProgress[item] / project.RequiredQuantity(item) : 1.0)
                         .ToString("P0", actor)
                 },
                 new List<string>
@@ -1679,14 +1691,14 @@ Note: See the closely related #3projects#0 command for information about your cu
             return;
         }
 
-        if (project.MaterialProgress[materialRequirement] >= materialRequirement.QuantityRequired)
+        if (project.MaterialProgress[materialRequirement] >= project.RequiredQuantity(materialRequirement))
         {
             actor.OutputHandler.Send(
                 $"That project has already been fully supplied of its requirement for {materialRequirement.Name.ColourValue()}.");
             return;
         }
 
-        IInventoryPlan plan = materialRequirement.GetPlanForCharacter(actor);
+        IInventoryPlan plan = project.SupplyPlan(materialRequirement, actor);
         switch (plan.PlanIsFeasible())
         {
             case GameItems.Inventory.InventoryPlanFeasibility.NotFeasibleMissingItems:
@@ -1802,6 +1814,12 @@ Note: See the closely related #3projects#0 command for information about your cu
             actor.OutputHandler.Send("You are not aware of any such project.");
             return;
         }
+
+		if (project is ActiveLocalProject local && local.CheckPlotAccess(actor) is { Allowed: false } denied)
+		{
+			actor.OutputHandler.Send(denied.Reason.ColourError());
+			return;
+		}
 
         IProjectLabourRequirement labour = null;
         List<IProjectLabourRequirement> potentiallyJoinable = project.CurrentPhase.LabourRequirements

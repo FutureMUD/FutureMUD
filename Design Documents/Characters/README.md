@@ -24,6 +24,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 ## Proposed designs
 
 - [Anatomy change packages](Anatomy_Change_Packages_Design.md)
+- [Party leadership and travel benefits](Party_Travel_Leadership_Proposal.md)
 
 ## Dated reviews and verification records
 

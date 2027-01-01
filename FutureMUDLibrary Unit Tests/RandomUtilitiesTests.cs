@@ -77,7 +77,7 @@ public class RandomUtilitiesTests
     [TestMethod]
     public void Shuffle_RearrangesElementsButPreservesContents()
     {
-        List<int> data = Enumerable.Range(1, 5).ToList();
+        List<int> data = Enumerable.Range(1, 50).ToList();
         List<int> shuffled = data.Shuffle().ToList();
         CollectionAssert.AreEquivalent(data, shuffled);
         CollectionAssert.AreNotEqual(data, shuffled);

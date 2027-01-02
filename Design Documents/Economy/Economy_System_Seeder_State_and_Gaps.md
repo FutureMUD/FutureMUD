@@ -512,6 +512,8 @@ Economic transaction search requires the participant lookup indexes and nullable
 
 Municipalities require local choices about jurisdiction, clans, office holders, court procedure, on-duty substitutes, public desks, bank accounts and prices. The [municipal authority guide](../Builder%20Guides/Municipal_Authority_Builder_Guide.md) describes the setup. Existing worlds retain their ordinary payroll unless configured. A game that uses background taxation must choose a turnover estimate and a rate. The municipal service only exempts its explicit in-kind roster from cash accrual. Other NPC wage spending remains a separate design decision.
 
+Municipal duty directions use the existing station room IDs. Builders can add [conditional titles](../Builder%20Guides/Room_Building_Builder_Guide.md#conditional-room-text) directly to those rooms without changing the charter or reseeding the counters.
+
 ## Perishable stock
 
 Static defaults are `PreparedFoodClock = RealTime` and an empty `PreparedFoodStorageRates`. The schema stores a world age checkpoint and nullable merchandise policies and stock receipt references. The upgrade does not change existing timestamps, stock, active contracts or shop purchasing limits. Choose the [prepared-food clock and storage rates](../Builder%20Guides/Food_Cooking_and_Preservation_Builder_Guide.md#shelf-life-leftovers-and-preserved-stock) for the world and configure each participating merchandise line separately. Any correction to opening stock requires independent evidence of provenance and accrued age.

@@ -747,15 +747,26 @@ public partial class Crime : LateInitialisingItem, ICrime
     {
         string victimDesc = Victim is { } victim ? DescribeVictimAtTrial(victim) :
             Gameworld.CharacterArchives?.Find(VictimId ?? 0)?.DisplayName ?? "an unnamed victim";
-        string locationAddendum =
-            CrimeLocation != null ?
-                $" at {CrimeLocation.CurrentOverlay.RoomName}" :
-                "";
+		var locationAddendum = TrialLocation();
         string thirdPartyDesc = ThirdParty?.HowSeen(voyeur, colour: false, flags: PerceiveIgnoreFlags.IgnoreCanSee) ?? "an unidentified thing";
-        return
-            DescribeCrimeInternal(voyeur, victimDesc, locationAddendum, thirdPartyDesc)
-                .Replace("was ", "$1|were|was ");
+		var description = DescribeCrimeInternal(voyeur, victimDesc, locationAddendum, thirdPartyDesc);
+		// Pronoun substitutions belong to the offence wording, never to a rendered title.
+		return locationAddendum.Length != 0 && description.EndsWith(locationAddendum, StringComparison.Ordinal)
+			? description[..^locationAddendum.Length].Replace("was ", "$1|were|was ") + locationAddendum
+			: description.Replace("was ", "$1|were|was ");
     }
+
+	private string TrialLocation()
+	{
+		if (CrimeLocation is not { } room) return "";
+		if (!RoomProgMarkup.Contains(room.CurrentOverlay.RoomName)) return $" at {room.CurrentOverlay.RoomName}";
+
+		// A shared judge emote may insert this inside or outside speech. Only use
+		// public prose that cannot add a target, quotation or formatting instruction.
+		var title = room.PublicLandmarkDescription(nameOnly: true).ReplaceLineEndings(" ");
+		return title.IndexOfAny(['"', '@', '|', '`']) >= 0 || Emote.CheckActionTemplate(title, 0) is not null
+			? "" : $" at {title}";
+	}
 
     private static string DescribeVictimAtTrial(ICharacter? victim)
     {
@@ -768,7 +779,7 @@ public partial class Crime : LateInitialisingItem, ICrime
         string victimDesc = Victim?.HowSeen(voyeur, flags: PerceiveIgnoreFlags.IgnoreCanSee) ??
                          Gameworld.CharacterArchives?.Find(VictimId ?? 0)?.ShortDescription ??
                          "unnamed victims".ColourCharacter();
-        string locationAddendum = CrimeLocation != null ? $" at {CrimeLocation.CurrentOverlay.RoomName.ColourRoom()}" : "";
+		string locationAddendum = CrimeLocation != null ? $" at {RoomProgMarkup.ReportTitle(CrimeLocation, voyeur).ColourRoom()}" : "";
         string thirdPartyDesc = ThirdParty?.HowSeen(voyeur, flags: PerceiveIgnoreFlags.IgnoreCanSee) ?? "an unidentified thing".ColourObject();
         return DescribeCrimeInternal(voyeur, victimDesc, locationAddendum, thirdPartyDesc);
     }

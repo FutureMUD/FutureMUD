@@ -131,8 +131,9 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
 	{
 		var info = specifiedTerrain is not null && TerrainInfos.TryGetValue(specifiedTerrain, out var selected)
 			? selected : DefaultInfo;
-		return new(_terrainInfoRegex.Replace(info.RoomName, _ => info.DefaultTerrain.Name),
-			_terrainInfoRegex.Replace(info.RoomDescription, _ => info.DefaultTerrain.Name),
+		string SubstituteTerrain(string text) => _terrainInfoRegex.Replace(text, _ => info.DefaultTerrain.Name);
+		return new(RoomProgMarkup.TransformOrdinary(info.RoomName, SubstituteTerrain),
+			RoomProgMarkup.TransformOrdinary(info.RoomDescription, SubstituteTerrain),
 			specifiedTerrain ?? info.DefaultTerrain, info.OutdoorsType, info.AmbientLightFactor, info.ForagableProfile);
 	}
 
@@ -488,7 +489,7 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
 
         actor.OutputHandler.Send(
             "Enter the description in the editor below. Use $terrain to substitute the terrain name.");
-        actor.EditorMode(PostDefaultDescription, CancelDefaultDescription, 1.0);
+		actor.EditorMode(PostDefaultDescription, CancelDefaultDescription, 1.0, suppliedArguments: [actor]);
         return true;
     }
 
@@ -499,7 +500,8 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
 
     private void PostDefaultDescription(string arg1, IOutputHandler arg2, object[] arg3)
     {
-        DefaultInfo = DefaultInfo with { RoomDescription = arg1.Trim().ProperSentences().Fullstop() };
+		if (!TryTemplateDescription((ICharacter)arg3[0], arg1, arg2, out var description)) return;
+		DefaultInfo = DefaultInfo with { RoomDescription = description };
         Changed = true;
         arg2.Send("You change the default room description.");
     }
@@ -513,7 +515,8 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
             return false;
         }
 
-        DefaultInfo = DefaultInfo with { RoomName = command.SafeRemainingArgument.TitleCase() };
+		if (!TryTemplateName(actor, command.SafeRemainingArgument, out var name)) return false;
+		DefaultInfo = DefaultInfo with { RoomName = name };
         Changed = true;
         actor.OutputHandler.Send(
             $"The default rooms will now use the room name {DefaultInfo.RoomName.Colour(Telnet.Cyan)}.");
@@ -592,7 +595,7 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
 		actor.OutputHandler.Send(
 			"Enter the description in the editor below. Use $terrain to substitute the terrain name.");
 		actor.EditorMode(PostDefaultTerrainDescription, CancelDefaultTerrainDescription, 1.0,
-			suppliedArguments: [terrain]);
+			suppliedArguments: [terrain, actor]);
 		return true;
 	}
 
@@ -604,12 +607,13 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
 
     private void PostDefaultTerrainDescription(string arg1, IOutputHandler arg2, object[] arg3)
     {
+		if (!TryTemplateDescription((ICharacter)arg3[1], arg1, arg2, out var description)) return;
         ITerrain terrain = (ITerrain)arg3[0];
         if (TerrainInfos.ContainsKey(terrain))
         {
             TerrainInfos[terrain] = TerrainInfos[terrain] with
             {
-                RoomDescription = arg1.Trim().ProperSentences().Fullstop()
+				RoomDescription = description
             };
         }
         else
@@ -618,7 +622,7 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
             {
                 DefaultTerrain = terrain,
                 RoomName = "An Undescribed Room",
-                RoomDescription = arg1.Trim().ProperSentences().Fullstop(),
+				RoomDescription = description,
                 OutdoorsType = terrain.DefaultRoomOutdoorsType,
                 AmbientLightFactor = 1.0
             };
@@ -637,16 +641,17 @@ public class AutobuilderRoomByTerrain : AutobuilderRoomBase, IAutobuilderRoomPre
             return false;
         }
 
+		if (!TryTemplateName(actor, command.SafeRemainingArgument, out var name)) return false;
         if (TerrainInfos.ContainsKey(terrain))
         {
-            TerrainInfos[terrain] = TerrainInfos[terrain] with { RoomName = command.SafeRemainingArgument.TitleCase() };
+			TerrainInfos[terrain] = TerrainInfos[terrain] with { RoomName = name };
         }
         else
         {
             TerrainInfos[terrain] = new AutobuilderRoomInfo
             {
                 DefaultTerrain = terrain,
-                RoomName = command.SafeRemainingArgument.TitleCase(),
+				RoomName = name,
                 RoomDescription = "An undescribed room.",
                 OutdoorsType = terrain.DefaultRoomOutdoorsType,
                 AmbientLightFactor = 1.0

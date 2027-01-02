@@ -241,8 +241,11 @@ public class AutobuilderRandomDescriptionElement : IAutobuilderRandomDescription
             return false;
         }
 
-        string name = command.SafeRemainingArgument.TitleCase().SanitiseExceptNumbered(1);
-        RoomNameText = name;
+		var source = command.SafeRemainingArgument;
+		if (!RoomProgMarkup.Validate(actor, source, "template name")) return false;
+		RoomNameText = RoomProgMarkup.Contains(source)
+			? RoomProgMarkup.TitleCase(source)
+			: source.TitleCase().SanitiseExceptNumbered(1);
         actor.OutputHandler.Send(
             $"This element will now contribute the following name to the generated room: {RoomNameText.ColourName()}");
         return true;
@@ -256,8 +259,9 @@ public class AutobuilderRandomDescriptionElement : IAutobuilderRandomDescription
             return false;
         }
 
-        string text = command.SafeRemainingArgument.ProperSentences();
-        Text = text;
+		var text = command.SafeRemainingArgument;
+		if (!RoomProgMarkup.Validate(actor, text, "template description")) return false;
+		Text = RoomProgMarkup.Contains(text) ? text : text.ProperSentences();
         actor.OutputHandler.Send($"This element will now contribute the following sentence to the description of to the generated room: {Text.ColourCommand()}");
         return true;
     }

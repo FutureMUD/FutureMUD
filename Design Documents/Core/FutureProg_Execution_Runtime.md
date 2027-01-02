@@ -74,6 +74,14 @@ A slot-backed root-frame prototype with compiled variable handles was measured a
 
 [AI Controlled NPC rehearsal](../Builder%20Guides/AI_Controlled_NPC_Builder_Guide.md) uses this facility. A deferred native policy means the corresponding action is omitted and the sample size is partial. If the basic scene itself requires a script, the diagnostic withholds the observation. A live NPC still has to pass the real policy at decision and execution time. See the [scheduler regression](../../MudSharpCore%20Unit%20Tests/GeneralProgExecutionTests.cs).
 
+### Room display progs
+
+[Conditional room text](../Markup/Room_Description_Markup.md#progconditionwhen-truewhen-false) uses exact named Boolean and Text overloads with `(Location)` or `(Location, Character)`. The parser shares only the structure of immutable overlay source. Each render resolves against the current registry and verifies compilation, binding and return type. Renaming, replacing or changing a bound helper can require recompiling its caller.
+
+The compiler records resolved statements, built-ins, index writes and user-defined helpers. [FutureProg.Display.cs](../../MudSharpCore/FutureProg/FutureProg.Display.cs) lists the permitted operations. Use queries such as `getregister` and `isnull`, scalar calculations, local assignments, comparisons, control flow and text formatting. Commands, register or collection writes and unapproved native functions make a prog ineligible, including through helper calls. Keep the progs trusted and small. Adding a native function to this list requires checking its effects and its callees.
+
+Display execution runs synchronously through `ExecuteWithStatus`, bypassing both reads and writes of static results even in nested helpers. Inspection still takes precedence. The existing world callback time and step limits apply. A nested room call contains its own failure so a fallback can run, while an exhausted outer budget stays exhausted. Re-entering an active display prog or exceeding eight nested display calls invalidates the recursive result. The room reports failures to staff without sending source or exception details to the reader.
+
 ## Static Execution Cache
 
 `FutureProgStaticType.FullyStatic` caches the first successful result, including a successful `null`. Normal `return` statements and fall-through completion use the same success-bearing path, so either can publish a cache value. Errors and exceptions are not cached.

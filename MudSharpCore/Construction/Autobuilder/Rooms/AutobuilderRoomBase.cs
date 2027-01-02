@@ -41,6 +41,24 @@ public abstract class AutobuilderRoomBase : SaveableItem, IAutobuilderRoom
 
     protected abstract XElement SaveToXml();
 
+	protected static bool TryTemplateDescription(ICharacter actor, string source, IOutputHandler editor, out string description)
+	{
+		description = source;
+		if (RoomProgMarkup.Contains(source))
+			return RoomProgMarkup.Validate(actor, source, "template description", editor);
+
+		description = source.Trim().ProperSentences().Fullstop();
+		return true;
+	}
+
+	protected static bool TryTemplateName(ICharacter actor, string source, out string name)
+	{
+		name = source;
+		if (!RoomProgMarkup.Validate(actor, source, "template name")) return false;
+		name = RoomProgMarkup.TitleCase(source);
+		return true;
+	}
+
     protected void ApplyTagsToRoom(IRoom room, string[] tags)
     {
         ApplyTagsToRoom(room, [], tags);

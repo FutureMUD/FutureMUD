@@ -28,7 +28,7 @@ using System.Text.RegularExpressions;
 
 namespace MudSharp.FutureProg;
 
-public class FutureProg : SaveableItem, IFutureProg
+public partial class FutureProg : SaveableItem, IFutureProg
 {
     protected static List<FunctionCompilerInformation> BuiltInFunctionCompilers =
         new();
@@ -176,6 +176,7 @@ public class FutureProg : SaveableItem, IFutureProg
         get => _functionText;
         set
         {
+			if (_functionText != value) _currentSource = false;
             _functionText = value;
             _colourisedFunctionText = null;
             if (!_noSave)
@@ -233,6 +234,9 @@ public class FutureProg : SaveableItem, IFutureProg
 
     public bool Compile()
     {
+		_currentSource = false;
+		_displayRestriction = null;
+		_displayCalls = null;
 		Gameworld.EnvironmentalMagic?.SourceDefinitionChanged();
 #if DEBUG
 #else
@@ -291,7 +295,7 @@ public class FutureProg : SaveableItem, IFutureProg
 			return true;
 		}
 
-		using (new CompilationContextScope(_compilationContext))
+		using (new CompilationContextScope(this))
 		{
 			// Iteratively compile the program one statement at a time
 			ICompileInfo compileResult = CompileNextStatement(lines, variableSpace, 1, Gameworld);
@@ -347,6 +351,8 @@ public class FutureProg : SaveableItem, IFutureProg
         CompileError = string.Empty;
 		CompileTime = TimeSpan.FromTicks(sw.ElapsedTicks);
 		_compiledStatements = _statements.ToArray();
+		_compiledReturnType = ReturnType;
+		_currentSource = true;
         return true;
 #if DEBUG
 #else
@@ -588,6 +594,7 @@ public class FutureProg : SaveableItem, IFutureProg
         {
 			try
 			{
+				if (_displaying) WorldProgCallback.FailActiveExecution();
 				Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was a termination due to excessive recursion in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}");
 				WorldProgCallback.FailActiveExecution();
 				return null;
@@ -611,6 +618,11 @@ public class FutureProg : SaveableItem, IFutureProg
     public object Execute(params object[] variables)
     {
 		if (FutureProgInspection.Current is { } inspection) return inspection.Read(this);
+		if (_displaying)
+		{
+			if (!ExecuteWithStatus(out var displayValue, variables)) WorldProgCallback.FailActiveExecution();
+			return displayValue;
+		}
 		if (WorldProgCallback.IsActive && !string.IsNullOrEmpty(CompileError))
 			WorldProgCallback.FailActiveExecution();
 
@@ -650,6 +662,7 @@ public class FutureProg : SaveableItem, IFutureProg
 			result = inspection.Read(this);
 			return true;
 		}
+		if (_displaying && DisplayError is not null) WorldProgCallback.FailActiveExecution();
 		if (!string.IsNullOrEmpty(CompileError)) { result = null; return false; }
 		result = ExecuteUncached(variables, out var success, true);
 		return success;
@@ -740,6 +753,7 @@ public class FutureProg : SaveableItem, IFutureProg
 						? variableSpace.GetVariable("return")?.GetObject
 						: null;
                 case StatementResult.Error:
+					if (_displaying) WorldProgCallback.FailActiveExecution();
                     Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was a prog error in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}\n\nError:\n\n{statement.ErrorMessage}");
 					WorldProgCallback.FailActiveExecution();
 					success = false;
@@ -751,6 +765,7 @@ public class FutureProg : SaveableItem, IFutureProg
 		}
 		catch (Exception e) when (e is not WorldProgCallback.CallbackStoppedException)
 		{
+			if (_displaying) WorldProgCallback.FailActiveExecution();
 			Gameworld.DiscordConnection.NotifyProgError(Id, FunctionName, $"There was an unhandled exception in prog {Id} ({FunctionName}).\nParameters:\n{NamedParameters.Select(x => $"{x.Item2}: {variables.ElementAtOrDefault(NamedParameters.IndexOf(x))?.ToString() ?? "null"}").ArrangeStringsOntoLines(1, 120)}\n\nException:\n\n{e.ToString()}");
 			WorldProgCallback.FailActiveExecution();
 			success = false;
@@ -899,7 +914,9 @@ public class FutureProg : SaveableItem, IFutureProg
                                lines.Skip(1), lineNumber, lineNumber);
         }
 
-        return compiler.CompilerFunction(lines, variableSpace, lineNumber, gameworld);
+		var compiled = compiler.CompilerFunction(lines, variableSpace, lineNumber, gameworld);
+		_compiling?.CheckDisplayStatement(compiled.CompiledStatement);
+		return compiled;
     }
 
     public static XElement GetFunctionInfo()
@@ -951,7 +968,9 @@ public class FutureProg : SaveableItem, IFutureProg
 			if (ComputerCompilationRestrictions.TryValidateBuiltInFunction(candidate, parameters,
 					CurrentCompilationContext, out _))
 			{
-				return candidate.Compile(parameters, gameworld);
+				var result = candidate.Compile(parameters, gameworld);
+				_compiling?.CheckDisplayFunction(candidate.FunctionName, result.CompiledFunction);
+				return result;
 			}
         }
 
@@ -1243,16 +1262,20 @@ public class FutureProg : SaveableItem, IFutureProg
 	private sealed class CompilationContextScope : IDisposable
 	{
 		private readonly FutureProgCompilationContext _previousContext;
+		private readonly FutureProg _previousProg;
 
-		public CompilationContextScope(FutureProgCompilationContext context)
+		public CompilationContextScope(FutureProg prog)
 		{
 			_previousContext = CurrentCompilationContext;
-			_currentCompilationContext = context;
+			_previousProg = _compiling;
+			_compiling = prog;
+			_currentCompilationContext = prog._compilationContext;
 		}
 
 		public void Dispose()
 		{
 			_currentCompilationContext = _previousContext;
+			_compiling = _previousProg;
 		}
 	}
 

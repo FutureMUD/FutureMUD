@@ -11,9 +11,6 @@ Start with the master guides below. Outstanding designs are requirements or prop
 ## System contracts and guides
 
 - [Human Seeder Description Patterns](Human_Seeder_Description_Patterns.md)
-
-## Proposed designs
-
 - [Conditional FutureProg text in room names and descriptions](Room_FutureProg_Markup_Proposal.md)
 
 [Documentation home](../README.md) · [Document roles and naming](../Documentation_Guide.md)

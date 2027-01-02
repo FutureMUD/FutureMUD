@@ -946,6 +946,8 @@ An unresolved failure appears on the statement, when the failure reason changes 
 
 Use [the council roll](../Builder%20Guides/Municipal_Council_Builder_Guide.md) to decide which exact transfer is authorised. After the vote closes, the treasury checks the approving motion, the current pay period, the unspent allocation or reserve, and the receipt. Both the appointed custodian on duty and authorised players use the same financial checks. An expired resolution cannot shadow a later one with the same terms. See [municipal finance](Municipal_Finance_Runtime.md) for the order, payroll and tax flows.
 
+When a messenger collects a duplicate with `municipal duty serve <number>`, the directions name the receiving station. A prompt to check a paper's next step names the clerk's location. Both use the [room title visible to that reader](../Markup/Room_Description_Markup.md#progconditionwhen-truewhen-false), even when the counter is in another room.
+
 ## Public purchase requests
 
 Use [workshop logistics](Employment_Workshop_Logistics.md#public-first-refusal) for authoring. An independent supplier claims a local order, obtains the goods at their own expense and returns to the buyer. Ordinary customer prices, negotiation and taxes still govern sourcing. The advertised payment stays fixed while the claim is valid. No purchase advance, salary, reimbursement or delivery deposit is generated. Use `list buying` and `sell` for ordinary finished goods buybacks.

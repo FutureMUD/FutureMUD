@@ -843,6 +843,10 @@ Optional landmark text progs must return boolean and accept `Character`. These e
 
 The optional sphere lets you segment landmarks. A city can have public landmarks, clan-specific landmarks, staff-only landmarks, or any other sphere convention your game uses.
 
+`landmarks` applies the sphere and landmark filter before displaying or searching a title. It tries an exact match, a prefix, then any substring of the plain title visible to the reader. A hidden branch and a prog name are never aliases. Remote detail uses the landmark room as the location. Inline text cannot grant access to a landmark.
+
+An unfiltered landmark stays unrestricted within its sphere. If a saved filter goes missing, fails to compile, fails at runtime or does not return true, players cannot find the landmark or see it in the meeting places on `who`. Repairing the filter under its saved ID restores normal evaluation. Staff retain their inspection tools.
+
 Discord users can browse these rooms with `/game landmarks` and inspect one with `/game landmark id:<id>`. For character-specific knowledge, set a visibility prog that returns false for a null character. Discord has no character sphere, so a sphere label alone leaves the room visible there. Extra-text progs also receive a null character. Verified JuniorAdmin and higher accounts can inspect all entries and extra texts. If an extra-text prog is missing, `room landmarktext` shows its saved ID. Players cannot see the text until you assign a working filter with `room landmarktext prog <number> <prog>`.
 
 Example:
@@ -862,13 +866,67 @@ Room names and descriptions support runtime substitutions. These are resolved wh
 
 For deeper markup details, see [Room Description Markup](../Markup/Room_Description_Markup.md).
 
-Substitution order:
+Top-level `prog` blocks are evaluated separately. The ordinary text around them uses the existing substitution order.
 
 1. `environment{...}` blocks.
 2. ANSI colour substitution.
 3. `@shop`.
 4. `check{...}` blocks.
 5. `writing{...}` blocks.
+
+### Conditional room text
+
+For a title or a line of prose that depends on a live fact, add `prog{Condition}{when true}{when false}`. The last group is optional. Either result can instead start with `@TextProg` to call a matching text prog. Use `@@` for a literal leading `@`. Keep `@shop` outside a block for the existing shop substitution. Write all spaces, punctuation and capitalisation needed by a branch inside that branch or in the text it returns.
+
+Here is a working example for a new test room. Create these three location registers if they do not exist.
+
+```text
+register location rp01named boolean
+register location rp01discovered boolean
+register location rp01name text
+```
+
+Create four read-only progs. For example, use `prog edit new RoomHasCustomName`, `prog set return boolean`, `prog set parameter add place location`, then `prog set text`. Enter the body and finish with `@` on its own line. Use `prog edit close` and repeat for each row, adding `prog set parameter add reader character` after the location for the two reader-aware progs.
+
+| Name | Return | Parameters | Body |
+| --- | --- | --- | --- |
+| `RoomHasCustomName` | Boolean | Location place | `return getregister(@place, "rp01named")` |
+| `RoomCustomName` | Text | Location place | `return " (" + getregister(@place, "rp01name") + ")"` |
+| `RoomHasBeenDiscovered` | Boolean | Location place, Character reader | Use the null-safe body below. |
+| `RoomDiscoveryTagline` | Text | Location place, Character reader | `return " First charted by Mara."` |
+
+```text
+if (isnull(@reader))
+return false
+end if
+return getregister(@place, "rp01discovered")
+```
+
+With an editable package open, stand in the test room and enter the following commands. Use `room landmark` only if the room is not already a landmark.
+
+```text
+room set name The Old Crossingprog{RoomHasCustomName}{@RoomCustomName}
+room set desc
+A granite pier stands in the shallows.prog{RoomHasBeenDiscovered}{@RoomDiscoveryTagline}
+@
+room landmark
+room preview time night
+look
+setregister location here rp01discovered true
+look
+setregister location here rp01name "Heron's Ford"
+setregister location here rp01named true
+room preview time afternoon
+look
+```
+
+The first look shows **The Old Crossing** and **A granite pier stands in the shallows.** The second adds **First charted by Mara.** The third shows **The Old Crossing (Heron's Ford)**. Wait at least five seconds between successful landmark commands. Try `landmarks`, `landmarks Old Crossing` and `landmarks Heron's Ford`. Change the text register to see the title and search results change on the next read.
+
+The example keeps the credit private on public channels by checking the null reader. For reader-specific discovery, replace the room-wide Boolean with a query about the supplied reader. Award discovery in gameplay code elsewhere. Preview overrides affect `environment` blocks while progs still query the live world.
+
+Both room editors check the condition and both results without running them. An invalid submission leaves the previous field intact. A later condition failure selects the false branch. A failed selected text prog displays `**Invalid Text**`. See the [complete syntax and limits](../Markup/Room_Description_Markup.md#progconditionwhen-truewhen-false).
+
+Author these blocks in room fields or trusted room templates. Template substitutions such as `$terrain`, `{0}` and `{1}` apply outside the blocks. Keep punctuation inside conditional sentences when it should disappear with them. Spatial imports check references in the target game. The dynamic `NameRoom` and `DescribeRoom` functions and their `Cell` aliases return false if the new text contains `prog{`.
 
 ### Environment Blocks
 

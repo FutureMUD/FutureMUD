@@ -127,7 +127,7 @@ The syntax is as follows:
                         crime.Name,
                         crime.Victim?.HowSeen(actor) ?? "",
                         crime.TimeOfCrime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short),
-                        crime.CrimeLocation?.GetOverlayFor(actor).RoomName ?? "",
+						RoomProgMarkup.ReportTitle(crime.CrimeLocation, actor),
                         crime.HasBeenEnforced.ToColouredString(),
                         crime.HasBeenFinalised ? (crime.HasBeenConvicted ? "Convicted" : "Acquitted") : ""
                     },
@@ -229,7 +229,7 @@ The syntax is as follows:
                     crime.Name,
                     crime.Victim?.HowSeen(actor) ?? "",
                     crime.TimeOfCrime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short),
-                    crime.CrimeLocation?.GetOverlayFor(actor).RoomName ?? "",
+					RoomProgMarkup.ReportTitle(crime.CrimeLocation, actor),
                     crime.HasBeenEnforced.ToColouredString(),
                     crime.HasBeenFinalised ? (crime.HasBeenConvicted ? "Convicted" : "Acquitted") : "",
                     crime.IsKnownCrime.ToColouredString()
@@ -339,7 +339,7 @@ The syntax for this command is as follows:
                     crime.Name,
                     crime.Victim?.HowSeen(actor) ?? "",
                     crime.TimeOfCrime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short),
-                    crime.CrimeLocation?.GetOverlayFor(actor).RoomName ?? "",
+					RoomProgMarkup.ReportTitle(crime.CrimeLocation, actor),
                     crime.HasBeenEnforced.ToColouredString(),
                     crime.HasBeenFinalised ? (crime.HasBeenConvicted ? "Convicted" : "Acquitted") : "",
                     crime.HasBeenFinalised ? crime.DescribePunishment(actor) : "",
@@ -489,7 +489,7 @@ The syntax for this command is as follows:
 		{
 			var officeRoom = actor.Gameworld.EconomicZones.Get(office.ZoneId)?.MorgueOfficeRoom;
 			actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ send|sends word to the bearers.", actor)));
-			actor.Send($"The desk at {officeRoom?.Name.ColourName()} has the report. Volunteers have " +
+			actor.Send($"The desk at {RoomProgMarkup.ReportTitle(officeRoom, actor).ColourName()} has the report. Volunteers have " +
 			           $"{TimeSpan.FromSeconds(office.VolunteerSeconds).Describe(actor)} to bring the body in with " +
 			           $"{"morgue admit corpse".ColourCommand()} before the bearers set out.");
 			return;
@@ -1163,7 +1163,7 @@ You can combine these options when the law allows them:
                     crime.Name,
                     crime.Victim?.HowSeen(actor) ?? "",
                     crime.TimeOfCrime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short),
-                    crime.CrimeLocation?.GetOverlayFor(actor).RoomName ?? "",
+					RoomProgMarkup.ReportTitle(crime.CrimeLocation, actor),
                     crime.HasBeenEnforced.ToColouredString(),
                 },
                 new List<string>
@@ -1590,7 +1590,7 @@ There are the following syntaxes for this command:
                     crime.Name,
                     crime.Victim?.HowSeen(actor) ?? "",
                     crime.TimeOfCrime.ToString(CalendarDisplayMode.Short, TimeDisplayTypes.Short),
-                    crime.CrimeLocation?.GetOverlayFor(actor).RoomName ?? "",
+					RoomProgMarkup.ReportTitle(crime.CrimeLocation, actor),
                     crime.HasBeenEnforced.ToColouredString(),
                 },
                 new List<string>

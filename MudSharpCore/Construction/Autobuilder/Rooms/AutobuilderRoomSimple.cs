@@ -316,7 +316,7 @@ public class AutobuilderRoomSimple : AutobuilderRoomBase, IAutobuilderRoomPresen
 
         actor.OutputHandler.Send(
             "Enter the description in the editor below. Use $terrain to substitute the terrain name.");
-        actor.EditorMode(PostDefaultDescription, CancelDefaultDescription, 1.0);
+		actor.EditorMode(PostDefaultDescription, CancelDefaultDescription, 1.0, suppliedArguments: [actor]);
         return true;
     }
 
@@ -327,7 +327,8 @@ public class AutobuilderRoomSimple : AutobuilderRoomBase, IAutobuilderRoomPresen
 
     private void PostDefaultDescription(string arg1, IOutputHandler arg2, object[] arg3)
     {
-        RoomDescription = arg1.Trim().ProperSentences().Fullstop();
+		if (!TryTemplateDescription((ICharacter)arg3[0], arg1, arg2, out var description)) return;
+		RoomDescription = description;
         Changed = true;
         arg2.Send("You change the room description.");
     }
@@ -341,7 +342,8 @@ public class AutobuilderRoomSimple : AutobuilderRoomBase, IAutobuilderRoomPresen
             return false;
         }
 
-        RoomName = command.SafeRemainingArgument.TitleCase();
+		if (!TryTemplateName(actor, command.SafeRemainingArgument, out var name)) return false;
+		RoomName = name;
         Changed = true;
         actor.OutputHandler.Send($"The default rooms will now use the room name {RoomName.Colour(Telnet.Cyan)}.");
         return true;

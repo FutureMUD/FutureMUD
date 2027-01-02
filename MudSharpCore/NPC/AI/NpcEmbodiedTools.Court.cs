@@ -156,7 +156,7 @@ internal sealed partial class NpcEmbodiedTools
 		if (charge.VictimId is { } victim)
 			Add("Recorded victim", FiledName(victim, charge.Victim));
 		Add("Related person or object", charge.ThirdParty?.HowSeen(judge, colour: false, flags: PerceiveIgnoreFlags.IgnoreCanSee));
-		Add("Place", charge.CrimeLocation?.CurrentOverlay.RoomName);
+		Add("Place", RoomProgMarkup.ReportTitle(charge.CrimeLocation, null));
 		return filing.ToString();
 	}
 

@@ -51,6 +51,27 @@ internal sealed class WorldProgCallback
 		out object? result, params object[] arguments) =>
 		(_active ?? new WorldProgCallback(clock)).TryRun(world, kind, prog, out result, arguments, Invocation.Uncached);
 
+	// A room can be rendered from inside another guarded prog (e.g. howseensdesc).
+	// The display call owns its failure and fallback, but still spends the caller's
+	// time and steps. Never clear a pre-existing failure or reset an exhausted limit.
+	internal static bool TryExecuteDisplay(IFuturemud world, IFutureProg prog, out object? result, object?[] arguments)
+	{
+		if (_active is not { } outer)
+			return TryExecute(world, RuntimeProgCallback.General, prog, out result, arguments!);
+
+		Checkpoint();
+		try
+		{
+			var succeeded = prog.ExecuteWithStatus(out result, arguments);
+			outer.CheckElapsed();
+			return succeeded;
+		}
+		finally
+		{
+			outer._failed = false;
+		}
+	}
+
 	// Preserve the normal Execute cache contract for manual, delayed and recurring calls.
 	internal static ProgRunOutcome RunGuarded(IFuturemud world, RuntimeProgCallback kind, IFutureProg prog,
 		out object? result, object[] arguments, TimeProvider? clock = null)

@@ -222,6 +222,14 @@ public sealed partial class SpatialAreaTransferService : ISpatialAreaTransferSer
 
 		ValidateEnums(package, diagnostics);
 
+		foreach (var room in package.Rooms)
+		{
+			if (RoomProgMarkup.ValidationError(actor, room.Overlay.RoomName, "name") is { } nameError)
+				diagnostics.Add(Error("room-name-prog", $"Room '{room.Key}' — {nameError}"));
+			if (RoomProgMarkup.ValidationError(actor, room.Overlay.RoomDescription, "description") is { } descriptionError)
+				diagnostics.Add(Error("room-description-prog", $"Room '{room.Key}' — {descriptionError}"));
+		}
+
 		var terrains = ResolveReferences(
 			package.Rooms.Select(x => x.Overlay.Terrain),
 			actor.Gameworld.Terrains,

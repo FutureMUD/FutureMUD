@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ExpressionEngine;
 using MudSharp.Commands.Trees;
 using MudSharp.Database;
@@ -190,11 +191,8 @@ public class AutobuilderRoomRandomDescription : AutobuilderRoomBase
             List<(string Name, string Text)> texts =
                 GetRandomDescriptionTexts(specifiedTerrain ?? info.DefaultTerrain, tags, expression);
 
-            overlay.RoomName = string
-                               .Format(
-                                   texts.Where(x => !string.IsNullOrEmpty(x.Name)).GetRandomElement().Name ??
-                                   info.RoomName,
-                                   info.RoomName, (specifiedTerrain ?? info.DefaultTerrain).Name).TitleCase();
+			overlay.RoomName = FormatRoomName(texts.Where(x => !string.IsNullOrEmpty(x.Name)).GetRandomElement().Name,
+				info.RoomName, (specifiedTerrain ?? info.DefaultTerrain).Name);
             StringBuilder sb = new();
             if (!string.IsNullOrEmpty(info.RoomDescription))
             {
@@ -203,12 +201,12 @@ public class AutobuilderRoomRandomDescription : AutobuilderRoomBase
 
             foreach ((string Name, string Text) element in texts)
             {
-                sb.Append(element.Text.LeadingSpaceIfNotEmpty().Fullstop());
+				sb.Append(FormatSentence(element.Text));
             }
 
             if (!string.IsNullOrWhiteSpace(AddToAllRoomDescriptions))
             {
-                sb.Append(AddToAllRoomDescriptions.LeadingSpaceIfNotEmpty().Fullstop());
+				sb.Append(FormatSentence(AddToAllRoomDescriptions));
             }
 
             overlay.RoomDescription = sb.ToString();
@@ -216,6 +214,22 @@ public class AutobuilderRoomRandomDescription : AutobuilderRoomBase
 
         return room;
     }
+
+	internal static string FormatRoomName(string? format, string defaultName, string terrain)
+	{
+		format ??= defaultName;
+		// Only {0} and {1} outside a directive are template placeholders. In particular,
+		// a numeric result group is still a literal and cannot become a format index.
+		var name = RoomProgMarkup.Contains(format)
+			? RoomProgMarkup.TransformOrdinary(format, part =>
+				Regex.Replace(part, @"\{[01]\}", match => match.Value[1] == '0' ? defaultName : terrain))
+			: string.Format(format, defaultName, terrain);
+		return RoomProgMarkup.TitleCase(name);
+	}
+
+	private static string FormatSentence(string text) => RoomProgMarkup.Contains(text)
+		? text.LeadingSpaceIfNotEmpty()
+		: text.LeadingSpaceIfNotEmpty().Fullstop();
 
     public override void RedescribeRoom(IRoom room, params string[] tags)
     {
@@ -226,10 +240,8 @@ public class AutobuilderRoomRandomDescription : AutobuilderRoomBase
             : (DefaultInfo, NumberOfRandomElements);
         List<(string Name, string Text)> texts = GetRandomDescriptionTexts(terrain, tags, expression);
 
-        overlay.RoomName = string
-                           .Format(
-                               texts.Where(x => !string.IsNullOrEmpty(x.Name)).GetRandomElement().Name ?? info.RoomName,
-                               info.RoomName, terrain?.Name ?? "Unknown").TitleCase();
+		overlay.RoomName = FormatRoomName(texts.Where(x => !string.IsNullOrEmpty(x.Name)).GetRandomElement().Name,
+			info.RoomName, terrain?.Name ?? "Unknown");
         StringBuilder sb = new();
         if (!string.IsNullOrEmpty(info.RoomDescription))
         {
@@ -238,12 +250,12 @@ public class AutobuilderRoomRandomDescription : AutobuilderRoomBase
 
 		foreach ((string Name, string Text) element in texts)
 		{
-			sb.Append(element.Text.LeadingSpaceIfNotEmpty().Fullstop());
+			sb.Append(FormatSentence(element.Text));
 		}
 
 		if (!string.IsNullOrWhiteSpace(AddToAllRoomDescriptions))
 		{
-			sb.Append(AddToAllRoomDescriptions.LeadingSpaceIfNotEmpty().Fullstop());
+			sb.Append(FormatSentence(AddToAllRoomDescriptions));
 		}
 
 		overlay.RoomDescription = sb.ToString();
@@ -810,7 +822,7 @@ Commands pertaining to random description elements that get added to the base de
 
         actor.OutputHandler.Send(
             "Enter the description in the editor below. Use $terrain to substitute the terrain name.");
-        actor.EditorMode(PostDefaultDescription, CancelDefaultDescription, 1.0);
+		actor.EditorMode(PostDefaultDescription, CancelDefaultDescription, 1.0, suppliedArguments: [actor]);
         return true;
     }
 
@@ -821,7 +833,8 @@ Commands pertaining to random description elements that get added to the base de
 
     private void PostDefaultDescription(string arg1, IOutputHandler arg2, object[] arg3)
     {
-        DefaultInfo = DefaultInfo with { RoomDescription = arg1.Trim().ProperSentences().Fullstop() };
+		if (!TryTemplateDescription((ICharacter)arg3[0], arg1, arg2, out var description)) return;
+		DefaultInfo = DefaultInfo with { RoomDescription = description };
         Changed = true;
         arg2.Send("You change the default room description.");
     }
@@ -835,7 +848,8 @@ Commands pertaining to random description elements that get added to the base de
             return false;
         }
 
-        DefaultInfo = DefaultInfo with { RoomName = command.SafeRemainingArgument.TitleCase() };
+		if (!TryTemplateName(actor, command.SafeRemainingArgument, out var name)) return false;
+		DefaultInfo = DefaultInfo with { RoomName = name };
         Changed = true;
         actor.OutputHandler.Send(
             $"The default rooms will now use the room name {DefaultInfo.RoomName.Colour(Telnet.Cyan)}.");
@@ -916,7 +930,7 @@ Commands pertaining to random description elements that get added to the base de
 
         actor.OutputHandler.Send(
             "Enter the description in the editor below. Use $terrain to substitute the terrain name.");
-        actor.EditorMode(PostDefaultTerrainDescription, CancelDefaultTerrainDescription, 1.0, suppliedArguments: [terrain]);
+		actor.EditorMode(PostDefaultTerrainDescription, CancelDefaultTerrainDescription, 1.0, suppliedArguments: [terrain, actor]);
         return true;
     }
 
@@ -928,11 +942,12 @@ Commands pertaining to random description elements that get added to the base de
 
     private void PostDefaultTerrainDescription(string arg1, IOutputHandler arg2, object[] arg3)
     {
+		if (!TryTemplateDescription((ICharacter)arg3[1], arg1, arg2, out var description)) return;
         ITerrain terrain = (ITerrain)arg3[0];
         if (TerrainInfos.ContainsKey(terrain))
         {
             TerrainInfos[terrain] = (
-                TerrainInfos[terrain].Item1 with { RoomDescription = arg1.Trim().ProperSentences().Fullstop() },
+				TerrainInfos[terrain].Item1 with { RoomDescription = description },
                 TerrainInfos[terrain].Item2);
         }
         else
@@ -941,7 +956,7 @@ Commands pertaining to random description elements that get added to the base de
             {
                 DefaultTerrain = terrain,
                 RoomName = "An Undescribed Room",
-                RoomDescription = arg1.Trim().ProperSentences().Fullstop(),
+				RoomDescription = description,
                 OutdoorsType = terrain.DefaultRoomOutdoorsType,
                 AmbientLightFactor = 1.0
             }, new Expression("2+1d2"));
@@ -960,10 +975,11 @@ Commands pertaining to random description elements that get added to the base de
             return false;
         }
 
+		if (!TryTemplateName(actor, command.SafeRemainingArgument, out var name)) return false;
         if (TerrainInfos.ContainsKey(terrain))
         {
             TerrainInfos[terrain] = (
-                TerrainInfos[terrain].Item1 with { RoomName = command.SafeRemainingArgument.TitleCase() },
+				TerrainInfos[terrain].Item1 with { RoomName = name },
                 TerrainInfos[terrain].Item2);
         }
         else
@@ -971,7 +987,7 @@ Commands pertaining to random description elements that get added to the base de
             TerrainInfos[terrain] = (new AutobuilderRoomInfo
             {
                 DefaultTerrain = terrain,
-                RoomName = command.SafeRemainingArgument.TitleCase(),
+				RoomName = name,
                 RoomDescription = "An undescribed room.",
                 OutdoorsType = terrain.DefaultRoomOutdoorsType,
                 AmbientLightFactor = 1.0

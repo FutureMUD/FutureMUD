@@ -21,6 +21,7 @@ internal partial class RoomBuilderModule
 		  light      a non-negative lux value or a light band, such as "very dark"
 		Example: room preview time dusk rain dry recentrain heavyrain wind strongwind
 		Other conditions use their live values. The preview lasts for this command only.
+		Room progs receive you and the displayed room. They always read live world conditions.
 		""";
 
 	private static void RoomPreview(ICharacter actor, StringStack input)

@@ -33,7 +33,7 @@ internal class NameRoom : BuiltInFunction
                     "The package that the name change belongs to",
                     "The name that you are setting for that room",
                 },
-                "Sets the name of a room as if you had done CELL SET NAME.",
+				"Sets a room name. Returns false for inline prog blocks. Author those with ROOM SET NAME.",
                 "Rooms",
                 ProgVariableTypes.Boolean
             )
@@ -60,7 +60,7 @@ internal class NameRoom : BuiltInFunction
                     "The package that the name change belongs to",
                     "The name that you are setting for that room",
                 },
-                "Sets the name of a room as if you had done CELL SET NAME. Alias for NameCell.",
+				"Sets a room name. Returns false for inline prog blocks. Author those with ROOM SET NAME. Alias for NameCell.",
                 "Rooms",
                 ProgVariableTypes.Boolean
             )
@@ -106,7 +106,8 @@ internal class NameRoom : BuiltInFunction
         }
 
         string text = ParameterFunctions[2].Result?.GetObject?.ToString();
-        if (string.IsNullOrWhiteSpace(text))
+		// Dynamic arguments can contain player input and have no author to authorise a new call.
+		if (string.IsNullOrWhiteSpace(text) || RoomProgMarkup.Contains(text))
         {
             Result = new BooleanVariable(false);
             return StatementResult.Normal;

@@ -1,6 +1,6 @@
 # Conditional FutureProg text in room names and descriptions
 
-**Proposed engine work · 1 January 2027.** A builder can change a fragment of a room title or description according to the room and the observing character. A landmark can acquire a customary name and a credit line without editing its overlay each time the underlying information changes.
+**Implemented · 1 January 2027.** A builder can change a fragment of a room title or description according to the room and the observing character. A landmark can acquire a customary name and a credit line without editing its overlay each time the underlying information changes. See the [markup reference](Room_Description_Markup.md) and [worked example](../Builder%20Guides/Room_Building_Builder_Guide.md#conditional-room-text).
 
 ## Builder contract
 
@@ -60,7 +60,7 @@ For example, given `prog{SealIntact}{@ReadSeal}{@BrokenSeal}`, an invalid `SealI
 
 ### Visibility regression to cover
 
-The in-game landmark and meeting-place lists currently use a nullable applicability call followed by `!= false`. That treats a lost reference like an intentionally unrestricted landmark. [Effect](../../MudSharpCore/Effects/Effect.cs) retains the saved prog ID. Distinguish an unconfigured filter (ID zero) from a configured filter that cannot resolve or execute. In the latter case omit the entry from player `landmarks`, lookup and `who` meeting-place output **before** evaluating its name. Keep authorised staff inspection available. Cover both states after reload and verify that repairing the filter restores the entry. This correction is confined to landmark visibility. An invalid inline condition on an otherwise visible room still selects its false branch.
+The former nullable applicability call followed by `!= false` treated a lost reference like an intentionally unrestricted landmark. [Effect](../../MudSharpCore/Effects/Effect.cs) retains the saved prog ID. Distinguish an unconfigured filter (ID zero) from a configured filter that cannot resolve or execute. In the latter case omit the entry from player `landmarks`, lookup and `who` meeting-place output **before** evaluating its name. Keep authorised staff inspection available. Cover both states after reload and verify that repairing the filter restores the entry. This correction is confined to landmark visibility. An invalid inline condition on an otherwise visible room still selects its false branch.
 
 No new landmark alias field, discovery table, knowledge grant, input hook, naming policy or game-specific prog is required. The caller owns the facts and the language of both branches.
 

@@ -38,7 +38,7 @@ Use existing evidence permissions for an authorised officer to attach a result r
 
 ## Interactions and acceptance
 
-A [commercial contents rule](../Economy/Commercial_Acceptance_of_Consumables_Proposal.md) may guarantee a product, but its refusal must not disclose a confidential analysis. A concealed substitution can remain possible on a different line using ordinary inspection. A [changed preparation](../Crafting/Pharmaceutical_Production_and_Distillation_Proposal.md) needs new evidence. [Clinical staff](../Health/Clinical_Practice_and_Institutional_Care_Proposal.md) must examine a patient through existing authority. A marker in a container proves neither exposure nor the cause of a condition.
+A [stage 3 commercial contents rule](../Economy/Commercial_Goods_Acceptance_Requirements_Proposal.md) may guarantee a product, but its refusal must not disclose a confidential analysis. A concealed substitution can remain possible on a different line using ordinary inspection. A [changed preparation](../Crafting/Pharmaceutical_Production_and_Distillation_Proposal.md) needs new evidence. [Clinical staff](../Health/Clinical_Practice_and_Institutional_Care_Proposal.md) must examine a patient through existing authority. A marker in a container proves neither exposure nor the cause of a condition.
 
 Test an untrained observer, a qualified examiner, a witness, an unauthorised claimant and an officer. Exercise lookalikes, guessed IDs, mixed liquids, altered labels, insufficient material, interrupted work, swapped samples, loss of authority, duplicated reports, broken custody, deletion and restart. Compare inventory and recipient effects before and after each observation. Show that existing game exposure still occurs exactly once through its own carrier.
 

@@ -9,10 +9,11 @@ Start with the master guides below. Outstanding designs are requirements or prop
 ## System contracts and guides
 
 - [Environmental Exposure Builder Guide](../Builder%20Guides/Environmental_Exposure_Builder_Guide.md)
+- [Pitching and packing tents](../Builder%20Guides/Packed_Tents_Builder_Guide.md)
 
 ## Proposed designs
 
-- [Camps, shelter and wilderness rest](Wilderness_Camping_Proposal.md)
+- [Wilderness camping beyond packed tents](Wilderness_Camping_Proposal.md)
 
 ## Dated reviews and verification records
 

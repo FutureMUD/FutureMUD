@@ -96,6 +96,9 @@ namespace MudSharp.Construction
         IRoomExit GetExitKeyword(string direction, IPerceiver voyeur);
         IRoomExit GetExitTo(IRoom otherRoom, IPerceiver voyeur, bool ignoreLayers = false);
         void ResolveMovement(IMovement move);
+        /// <summary>Movements registered on this side of a crossing, including vehicles whose occupants are elsewhere.</summary>
+		IEnumerable<IMovement> RegisteredMovements => [];
+
         void RegisterMovement(IMovement move);
         string ProcessedFullDescription(IPerceiver voyeur, PerceiveIgnoreFlags flags, IRoomOverlay overlay);
 		string PublicLandmarkDescription(bool nameOnly);

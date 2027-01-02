@@ -1,4 +1,4 @@
-﻿using MudSharp.Accounts;
+using MudSharp.Accounts;
 using MudSharp.Commands.Trees;
 using MudSharp.Construction;
 using MudSharp.Framework.Revision;
@@ -143,7 +143,7 @@ public class DwellingGameItemComponentProto : GameItemComponentProto
     #region Overrides of GameItemComponentProto
 
     private const string BuildingHelpText =
-        "You can use the following options with this component:\n\tname <name> - sets the name of the component\n\tdesc <desc> - sets the description of the component\n\tentry <id> - the room that is in the template that will be used for the entry\n\tkeyword <keyword> - the keyword that will be used for the external entrance\n\tdoor <item>|none - sets the item template that loads up as a door by default\n\tsize <item size> - sets the size of the door that fits in the entrance.";
+        "You can use the following options with this component:\n\tname <name> - sets the name of the component\n\tdesc <desc> - sets the description of the component\n\tentry <id> - the room that is in the template that will be used for the entry\n\tkeyword <keyword> - the keyword that will be used for the external entrance\n\tentrancedesc <phrase> - what travellers walk towards, e.g. the tent\n\tdoor <item>|none - sets the item template that loads up as a door by default\n\tsize <item size> - sets the size of the door that fits in the entrance.";
 
     public override string ShowBuildingHelp => BuildingHelpText;
 
@@ -181,6 +181,8 @@ public class DwellingGameItemComponentProto : GameItemComponentProto
                 return BuildingCommandDoor(actor, command);
             case "entry":
                 return BuildingCommandEntry(actor, command);
+			case "entrancedesc":
+				return BuildingCommandEntranceDescription(actor, command);
             case "size":
                 return BuildingCommandSize(actor, command);
             case "keyword":
@@ -190,6 +192,21 @@ public class DwellingGameItemComponentProto : GameItemComponentProto
                 return base.BuildingCommand(actor, command);
         }
     }
+
+	private bool BuildingCommandEntranceDescription(ICharacter actor, StringStack command)
+	{
+		var phrase = command.SafeRemainingArgument.Trim();
+		if (phrase.Length is 0 or > 255)
+		{
+			actor.Send($"Enter a destination phrase of up to 255 characters, such as {"the tent".ColourCommand()}.");
+			return false;
+		}
+
+		EntranceDescription = phrase;
+		Changed = true;
+		actor.Send($"Travellers will now walk towards {EntranceDescription.ColourValue()}.");
+		return true;
+	}
 
     private bool BuildingCommandKeyword(ICharacter actor, StringStack command)
     {
@@ -320,7 +337,7 @@ public class DwellingGameItemComponentProto : GameItemComponentProto
     public override string ComponentDescriptionOLC(ICharacter actor)
     {
         return string.Format(actor,
-            "{0} (#{1:N0}r{2:N0}, {3})\r\n\r\nThis item is a dwelling; an item that creates an internal set of rooms when it is loaded, and destroys them when it is destroyed. It uses room {4} as its template, which is connected to {5:N0} other rooms. {6}. It uses the keyword {7} for its external exit.",
+            "{0} (#{1:N0}r{2:N0}, {3})\r\n\r\nThis dwelling uses room {4} as its entrance template. The template includes {5:N0} room(s). {6}. Its entrance uses the keyword {7} and the description {8}.",
             "Dwelling Game Item Component".Colour(Telnet.Cyan),
             Id,
             RevisionNumber,
@@ -332,7 +349,8 @@ public class DwellingGameItemComponentProto : GameItemComponentProto
             DoorProto != null
                 ? $"It uses item prototype {DoorProto.Id} ({DoorProto.Name}) for its external door"
                 : $"It does not load with a door, but permits doors of size {DoorSize.Describe()} to be installed",
-            EntranceKeyword ?? "none"
+            (EntranceKeyword ?? "none").ColourCommand(),
+			(EntranceDescription ?? "none").ColourValue()
         );
     }
 }

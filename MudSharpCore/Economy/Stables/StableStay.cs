@@ -155,6 +155,17 @@ public class StableStay : SaveableItem, IStableStay
 		Changed = true;
 	}
 
+	public void UnregisterTicket(long ticketItemId)
+	{
+		if (_ticketItemId != ticketItemId)
+		{
+			return;
+		}
+
+		_ticketItemId = null;
+		Changed = true;
+	}
+
 	public void AddLedgerEntry(StableLedgerEntryType entryType, decimal amount, ICharacter? actor, string note)
 	{
 		var entry = new StableLedgerEntry(this, entryType,

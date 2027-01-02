@@ -532,6 +532,8 @@ Player workflows are surfaced through `stable`, `stable quote`, `stable lodge`, 
 
 FutureProg `stockstablemount(templateId, stableRoom, container, depositor, openingDebt)` places a native ticket in the container using the trusted stock-placement path, creates the NPC, registers its stay in native custody and binds the ticket. Refused container placement creates neither an animal nor a stay. It returns the ticket item or null when inputs or placement are invalid. An unknown depositor is valid and remains unknown; the function does not invent ownership or create a recurring source. Each call creates a new stay and ticket, so content that should persist across restarts must guard reissue in its source logic. `stabledmount(ticket)` returns the animal for a valid active ticket, or null for invalid/closed claims.
 
+If a ticket is destroyed, the mount stays lodged and continues to accrue fees. A manager can inspect the stay and use `stable release <stayId>` to return the mount. Losing a ticket grants the depositor no additional redemption rights.
+
 Manager workflows include active/history lists, stay inspection, ticketless release, fee setup, account setup, filtered account triage, employee management, bank-account assignment, open/close state, access-prog setup, and reserve `deposit`, `withdraw`, and `ledger` commands. `stable account list [<filters>]` accepts composable filters for routine account operations: `suspended`, `active`, `overlimit` or `over limit`, `owing`, `prepaid` or `credit`, `owner <text>`, `name <text>`, `user <text>`, and `search <text>`. A property sale or lease can claim stables and hospitals in the property for the single character controller in the same operational style as property shops.
 
 ### Hospitals and Medical Services

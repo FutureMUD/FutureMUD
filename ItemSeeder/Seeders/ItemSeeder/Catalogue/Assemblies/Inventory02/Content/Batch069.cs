@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrUseKMedIndFou68TCar-310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "571471d430b6b048271550e23f8aaa862b47cf2ef8b98134ed52371cfb986ced"),
 		new("prog", "CrUseKMedIndFou68TSme-915", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1100257ddc53b7a6d783ed2cd98f029684eef0988fb9e141bacf1aa3a5e785d"),
 		new("prog", "CrUseKMedRepCra127TCar-310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "63e255e5054cb50b76442bd95269b8dc61819671fed7c3cc2f32e55d1f9b6921"),
 		new("prog", "CrUseKPerTex11TTai-540", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e1cf5c5daa3eb3a39af011504e9da1e16371063d1b411cd46026de7961a13f9a"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Grain_earlymodern_food_caribbean_enslaved_cornmeal_ration", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c71b474b33358adbac6e71fefca60bf025daab09869a04e259e47d0050d63c7"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Grain_earlymodern_food_joseon_royal_gujeolpan", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "af7ddd4d9a45a9ed7b87631bc2fc183e86a0bd4378fd09a5cab039529d38e4fc"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Preserved_earlymodern_food_dutch_shipboard_cheese_ration", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "491dc02fa65c15f27a03730b6e9aac0eae4069931d49356802cfa7e39da98542"),
-		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Grain_medieval_food_ethiopian_royal_layered_injera", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11ce79abc9c882e4d7a6e33d38873c45d3bdf202417c8b8f4ea552cdca3f56c4"),
 	];
 }

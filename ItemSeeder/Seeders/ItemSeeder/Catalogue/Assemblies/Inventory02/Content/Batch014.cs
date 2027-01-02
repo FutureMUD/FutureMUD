@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch014() =>
 	[
+		new("craft", "Jewellery and Devotional Goods/make coral-set silver ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ring_coral_set_silver_ring"], ItemSeederOwnershipPolicy.StockAggregate, "03aafb8e99bcecce7d47f5a4845a7e3a69110a900f37f3846cc1b1c6c955a2a6"),
 		new("craft", "Jewellery and Devotional Goods/make glass-headed pin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_pin_glass_headed_pin"], ItemSeederOwnershipPolicy.StockAggregate, "1a95fc80e99179df39e231db6a73ab894d0072f5449c953f9baa1e6aa2e556d8"),
 		new("craft", "Jewellery and Devotional Goods/make gold-headed pin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_pin_gold_headed_pin"], ItemSeederOwnershipPolicy.StockAggregate, "11f89bcf41c52ef697f41b9f404a93e94a916f74ad5104926503b645b763e4ed"),
 		new("craft", "Jewellery and Devotional Goods/make leather waist ornament", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_waist_leather_waist_ornament"], ItemSeederOwnershipPolicy.StockAggregate, "272adfea4acec3d76fa7b18764a6ed2c280db58be1a49fcc48aef33b06553d82"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Jewellery and devotional work/make flower-head bronze bracelet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_bracelet_156"], ItemSeederOwnershipPolicy.StockAggregate, "bc1f2e0d2df8b5b5472ca9edf78f7a0df4c2c3d1b5b80aee8ebb5b498354d35b"),
 		new("craft", "Jewellery and devotional work/make flower-head faience pin pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_sahel_pin_511"], ItemSeederOwnershipPolicy.StockAggregate, "e29b955c616975533b1f84a6058d200293bd59d8a972afc024fe964220f9c9d6"),
 		new("craft", "Jewellery and devotional work/make flower-head glass devotional badge", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_iba_devotional_badge_53"], ItemSeederOwnershipPolicy.StockAggregate, "6ec7acff7a160d812b29a0c04c80c7457d2ff45731a11223517b8dcba0d4d6f8"),
-		new("craft", "Jewellery and devotional work/make flower-head pewter processional ornament pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_nba_processional_ornament_120"], ItemSeederOwnershipPolicy.StockAggregate, "6dd4893792711620af380f3d9b293bbbbdd147ac33b6c5e3db007b4f2fe12ce2"),
 	];
 }

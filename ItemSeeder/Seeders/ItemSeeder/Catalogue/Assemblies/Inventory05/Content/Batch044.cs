@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_religious_institutional_0067_workshop_plaque", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9ee0699b604fd2fb18303cb2e848a3e700af6fee64332ed2b2da72781eabb9b"),
 		new("item", "industrialised_religious_institutional_0068_workshop_box", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eeea2432048c6f07bd4dd34070fd9f40fbb36fd899b9206942dd93d1a718dfe9"),
 		new("item", "industrialised_science_education_0021_compact_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebaf14222d753616146f8d09c41265118f87f6988109caf5304e51b6a59cd18e"),
 		new("item", "industrialised_science_education_0027_compact_chart", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "59a08cba0d3499cf1375c44f054339b1f676b29ac6d516d0b3dbfdbbb750fae5"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_tools_repair_machinery_0018_reinforced_vise", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ebdd1a20b57ad0f526f0cecc39730f63945ae676fac4f0397ac57c0085691f8"),
 		new("item", "industrialised_tools_repair_machinery_0035_compact_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "b39922ffa73ab5ff3bff96f0fd7c90f9259ef39f128b05bb5e6a0a420a234ed1"),
 		new("item", "industrialised_tools_repair_machinery_0043_heavy_duty_plane", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5608244c33df667b912a365a27c7194f290a7d4ba65692f8570907a5ba93581"),
-		new("item", "industrialised_tools_repair_machinery_0046_heavy_duty_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "af4cb35c3f1869d7ad49ca7c3ea132a17e27b00b1ac02a39ee8cbded0555a3b0"),
 	];
 }

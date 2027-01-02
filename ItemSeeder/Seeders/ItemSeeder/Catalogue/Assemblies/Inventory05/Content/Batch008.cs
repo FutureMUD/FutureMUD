@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch008() =>
 	[
+		new("craft", "Carpentry and joinery/build water-wave pine secure door", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_wer_secure_door_04"], ItemSeederOwnershipPolicy.StockAggregate, "c6a1e956ed56c37cb6bffe70bf0d5ccd7faac60e61f26ae4e569fbe3f26aa3b6"),
 		new("craft", "Carpentry and joinery/build wide bolted cedar open display shelves", "crafts", ["renaissance"], ["item:renaissance_furniture_mar_open_display_shelves_01"], ItemSeederOwnershipPolicy.StockAggregate, "36a2c1d4cb1c0d76da35f20e5ad483039f784651f1fd998a764fa284c8daef22"),
 		new("craft", "Carpentry and joinery/build wide slatted cedar textile display case", "crafts", ["renaissance"], ["item:renaissance_furniture_col_textile_display_case_02"], ItemSeederOwnershipPolicy.StockAggregate, "0dd5424a6d27d74df857046d9e30ee3b4da483c3b5fb3b9bfcbe6f637614c066"),
 		new("craft", "Carpentry and joinery/build wood ivory-parcel strong trade chest", "crafts", ["renaissance"], ["item:renaissance_container_rse_trade_strong_trade_chest_03"], ItemSeederOwnershipPolicy.StockAggregate, "4385cda8c721c9a47d3ebb7d3c0c90844accc7a25bfbc24635f33de4aefc937e"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Clothing, footwear and uniforms/make stackable linen dress for domestic wear [craft_industrialised_clothing_footwear_uniforms_0216_stackable_dress]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0216_stackable_dress"], ItemSeederOwnershipPolicy.StockAggregate, "2c0c5f8b2a9b312cea506a96a3198c714cef61a09b1bc4d85c9b885b8d4e37e7"),
 		new("craft", "Clothing, footwear and uniforms/make weatherproof leather coat for domestic wear [craft_industrialised_clothing_footwear_uniforms_0134_weatherproof_coat]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0134_weatherproof_coat"], ItemSeederOwnershipPolicy.StockAggregate, "a60e6fa2a2fe791f6ce33385aa916e36ce6fc574288a158481543f23f80b7f22"),
 		new("craft", "Clothing, footwear and uniforms/make workshop cotton vest for domestic wear [craft_industrialised_clothing_footwear_uniforms_0103_workshop_vest]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0103_workshop_vest"], ItemSeederOwnershipPolicy.StockAggregate, "99efdf59f45586e172461bfecfb2c3dfc552df303b17d6d7a226b9ad5991d59c"),
-		new("craft", "Clothing, footwear and uniforms/make workshop linen coat for domestic wear [craft_industrialised_clothing_footwear_uniforms_0104_workshop_coat]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0104_workshop_coat"], ItemSeederOwnershipPolicy.StockAggregate, "2023a62532169f5b8fc9e4579779ba132c1b13106387129ac9cf6261720fdd2f"),
 	];
 }

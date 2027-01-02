@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_meat_and_fruit_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e138bccb01d5eb859d3c0b6bb741b04052848bf6f9da7838489a110696c64ae"),
 		new("item", "preindustrial_food_meat_and_yogurt_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e685328a2e306d589c886e52bed12b7486692a891d697d9c960e627cc4b6216c"),
 		new("item", "preindustrial_food_meat_fruit_campaign_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "092a08f004e2066f7e25f3c35c5d9fe88a2462ba32076e65f455a89b9fe780df"),
 		new("item", "preindustrial_food_melted_cheese_bowl", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d507a4578c73fc581835c1a3f8ddb327670e503ecfc4538004f864f09431bfb2"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "preindustrial_food_salt_crust_meat", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "97ac641bf511aca318a0ae82a14c236270f96f9df9903474296e76f3455d0032"),
 		new("item", "preindustrial_food_salted_fish_roe_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9ad629e0e5a0206f6c76567859e62094b310203c443c36bb27b2ee50b95abe4"),
 		new("item", "preindustrial_food_salted_fish_side", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cce8efa849fcb276429b51cbc098f4847f772dbe8d01abb53528eea6a14c7f77"),
-		new("item", "preindustrial_food_salted_parched_grain_mix", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e4f597c042f0e7d5b2a03485540179a997f320c19b6b16050b0bd3e638827fbd"),
 	];
 }

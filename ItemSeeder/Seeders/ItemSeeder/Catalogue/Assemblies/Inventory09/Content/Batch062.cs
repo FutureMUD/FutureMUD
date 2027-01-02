@@ -47,7 +47,7 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_medical_catheter", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a2bbc998acc4acae99afa3048961acf9b9dce02315d665c380ed151d9f234e2"),
 		new("item", "renaissance_medical_cinnamon_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcadfd0b6775022cb15e3540951d64ceec20bf548319d33fa325f7c8c671f4d0"),
 		new("item", "renaissance_medical_public_pump_key", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f969055a51d51022b1354a95b0e9f5eb6a10ba2890acbefa5a142436569cab19"),
-		new("item", "renaissance_medical_suture_needle", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d60ca9b8aa8ea1429ddf86a607467b1214e05fc45828c187b34d94afb8565eb9"),
+		new("item", "renaissance_medical_suture_needle", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ab16aaf49f1a6912eba7ccb1c4c47d41f2b6d0391982e2d9fe5be675f661769"),
 		new("item", "renaissance_medical_weapon_salve_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "acea60fdc719fbc91356c2cdecc1c55db5bd6e5c7388e7e8dcbf4286cca35e38"),
 	];
 }

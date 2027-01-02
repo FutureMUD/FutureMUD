@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_jewellery_hre_bracelet_86", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e95fa9b77f3892a5dfedce2d1d5efe781ac6d6df357f72571d2a8036f616855"),
+		new("item", "earlymodern_jewellery_hre_brooch_90", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d686e604eb7dc74ae318ff6b7781c32e0a7dff42524abc3dfec6f057602eb6d"),
 		new("item", "earlymodern_jewellery_ias_brooch_450", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d1a7d59e320cfddbb5d8a49bcb5d27d7493d1bad69b56d1247e1724d73055ef"),
 		new("item", "earlymodern_jewellery_ina_pendant_623", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae8f68720bebc4e1704f8d85dc9832211f6a62ce306ab98780b00fff8c52c06b"),
 		new("item", "earlymodern_jewellery_it_temple_ring_118", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f982eee5d1ca9096a413f4abfe102bf16ff4825d982331258560abc8f1aea8bb"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_military_accessory_breastplate_carrying_case_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9b364af30baa7497f2d68e0736c795007f1c564d362e99d6c46f797970654ac"),
 		new("item", "earlymodern_military_accessory_campaign_eating_kit_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "08e82848ade4b85cb182af30502354cbacd24cae5c4d3541c5f2a03e8bc23968"),
 		new("item", "earlymodern_military_accessory_lance_pennant_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b1b72312e137ec6bb5f300c93a4e7c9715bdd3261109e68f56da4e5fc49c215"),
-		new("item", "earlymodern_military_accessory_long_gun_stock_cover_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "28f40db26247a6ec738b1d688559e84a7e41521f559aabca8f8ac997f6b32dfa"),
-		new("item", "earlymodern_military_accessory_officers_field_writing_case_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0404628bab14bdf7030962b92ed6d8f9ac59a7b512b5884de524432933c461f"),
 	];
 }

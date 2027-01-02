@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_medical_tourniquet", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "57b57f636759b3af0eee953ae173c751bafd8d070000d6ceaa0431d1b5edd04f"),
 		new("item", "earlymodern_mesoamerican_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "832221c3445c4c387b881d7624fb006ce4dfd828c2af89b61aab19a4a2c52869"),
 		new("item", "earlymodern_mesoamerican_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ecd538f2276da3ead6a27c10239fd9b8cda19f5304f228a767f043d979698810"),
 		new("item", "earlymodern_military_accessory_armourers_field_chest_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ed49c58ad4575a14e4115b8575de81d947d159345625daadf41ce6a3e6f9cb7"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "earlymodern_military_armour_heavy_munition_breastplate_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a2465d0a554dcc0e5ae6419dd3be99bad7a0cafbdbe2e51612af7658e287040"),
 		new("item", "earlymodern_military_armour_heavy_munition_breastplate_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a72c6c4c74161afb44d99e0a9fb6bf4adeb277deb9b25b768a01ac79c43a937"),
 		new("item", "earlymodern_military_armour_kettle_helmet_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8917af1e55499680b3c753b7ae785b2ff37b95ee92064cb1ffbcd48b8232146"),
-		new("item", "earlymodern_military_armour_kettle_helmet_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "388f1cfc6333a0a263c02eb525d668f75a6c96c99e458fa50d8d6c52f8ae182a"),
 	];
 }

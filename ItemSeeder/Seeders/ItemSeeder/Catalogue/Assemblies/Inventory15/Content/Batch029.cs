@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_roman_lorica_segmentata_banded_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4a592a9d88fa807c3c39b2daf71ecf8a633e7b5fd949cc3072f7a4e397034fc"),
 		new("item", "antiquity_round_coin_purse", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "20eebe815ee4785d29a7bb10280e1cd24334a5bfece3a09c27c5ae2adfd187be"),
 		new("item", "antiquity_sarmatian_lamellar_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "78907e96518741d9970a8cde31c1bfaaffb8f5752fef27c26a63ccdbf8880eff"),
 		new("item", "antiquity_scythian_scale_trousers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff6610e4c5b8ff0d5ab32d6318c60b1aefa7768ccea8d39abb3f78aa9bd535bf"),
@@ -32,7 +33,7 @@ public static partial class Inventory15Stock
 		new("item", "antiquity_wool_travel_mantle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7ffd747b981f31a076009d7f68dadc07e484ed136e2e7f50e630c72fe478968"),
 		new("item", "antiquity_wool_udones", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e385e7aff4ba03274dfbf333496ad2dad897a674f7b28a83f44fdadc9f4a9309"),
 		new("item", "antiquity_workshop_hearth", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "278d48336504aca810f0610073f0291aadfd441d7b57ec5f2f2920d23abccdd3"),
-		new("item", "antiquity_wound_cleaning_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "04a4ae3cda11b9d7473bcff32806495ac5def5797120e64263bdfbc79b53923d"),
+		new("item", "antiquity_wound_cleaning_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe81b0f3c9ef81c7c933a6ea443cba4f545023cc7d529b402a6b1358b2676737"),
 		new("item", "antiquity_wrought_iron_gate_lever_lock", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "227fe8cbe8e5aa8e9343f10f8e7811dac2380d4e33bbba00ccfa1b7bbb68a18c"),
 		new("item", "earlymodern_andean_noble_male_formal_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7c6dc5cdfb04f062dd6ea8da0535d6214eb7838013297d891d266f2d1708180"),
 		new("item", "earlymodern_andean_noble_regalia", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef40594010fe1a1c7d8abcb1b5d9bb74d92474dfa8c1e8402312c0bdd8aa2c67"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "earlymodern_container_ita_tea_bowl_23", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f0ff3d1d33f5509a7ad1e29ccc4a0bcbc1ff42484d92c5334a12a31e43b3121"),
 		new("item", "earlymodern_container_jos_bottle_15", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "16a878f7102e1109b33a2e1e3f8f6c0d2b1f7f305ba71b3021f826f1880e100c"),
 		new("item", "earlymodern_container_jos_tankard_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3630ea59ae327c7022c2cf70fbec5ccd753d3d2ae46662dd37d9507c0b28702"),
-		new("item", "earlymodern_container_jos_tea_caddy_22", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e63e19e22110c034bb27afce1ed3d4e8da3e98baf678cb4a73312db003d82ec9"),
 	];
 }

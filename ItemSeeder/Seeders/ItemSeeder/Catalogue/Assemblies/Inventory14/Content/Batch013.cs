@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch013() =>
 	[
+		new("craft", "Jewellery and Devotional Goods/make fresh violet wrist garland", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_garland_fresh_violet_wrist_garland"], ItemSeederOwnershipPolicy.StockAggregate, "1e75221fe746b1a14f4669b9061713363622b084e17bd501295c502650d035ef"),
 		new("craft", "Jewellery and Devotional Goods/make jade earrings", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ear_pair_of_jade_earrings"], ItemSeederOwnershipPolicy.StockAggregate, "b9c259ac1c7777b2ec18cc6695a22c9f12b9c6435e0aa0e83b58f8b948f7a42e"),
 		new("craft", "Jewellery and Devotional Goods/make niello silver badge", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_badge_niello_silver_badge"], ItemSeederOwnershipPolicy.StockAggregate, "e41373a9fad355c507c3f8d2c83c5b8296b48c428b38cc536ab23019e4f3bde3"),
 		new("craft", "Jewellery and Devotional Goods/make noble gold waist chain", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_elite_noble_gold_waist_chain"], ItemSeederOwnershipPolicy.StockAggregate, "f6455d28b7532f770691048a5b654bc0a7073197e0a4507d90ca6125423cf952"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Jewellery and devotional work/make cloud silver pendant", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_nba_pendant_93"], ItemSeederOwnershipPolicy.StockAggregate, "337ccd437afd6a18d21f88fda7332ea4034f654f4692d13c1fd765e94ca841bd"),
 		new("craft", "Jewellery and devotional work/make flower-head copper armlet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_mes_armlet_577"], ItemSeederOwnershipPolicy.StockAggregate, "2393c910548b11952dc0209f278f9761d82aabf59245f28b9164a32bc2fe51e6"),
 		new("craft", "Jewellery and devotional work/make flower-head copper earrings", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_cen_earrings_69"], ItemSeederOwnershipPolicy.StockAggregate, "c15421893f062b3044201d8dfe5d17e8a200fef765b5d71b18ebac9daa1781ab"),
-		new("craft", "Jewellery and devotional work/make flower-head faience anklet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ina_anklet_628"], ItemSeederOwnershipPolicy.StockAggregate, "26b7f1979afec799e21626626831f39ce4bbc8d79a9ea853d96f3b45334b5164"),
 	];
 }

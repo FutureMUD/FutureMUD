@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch006() =>
 	[
+		new("craft", "Carpentry and joinery/build bird bronze warehouse gate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_nl_warehouse_gate_28"], ItemSeederOwnershipPolicy.StockAggregate, "fa6075f8f17dd545a7401d846f0e0593469896585baadc95cbff82bab6199351"),
 		new("craft", "Carpentry and joinery/build bird oak secure door", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_cen_secure_door_60"], ItemSeederOwnershipPolicy.StockAggregate, "ed9892d3ee34405a4260be0726c8086b3bf7a1194342a22bbeca90988bb9e543"),
 		new("craft", "Carpentry and joinery/build bird pine door leaf", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_nl_panel_door_20"], ItemSeederOwnershipPolicy.StockAggregate, "25a822455fe6f34620686c82421f767f2808ed695129a22ccfb0d5e80f1d0ec3"),
 		new("craft", "Carpentry and joinery/build bird teak lockable door", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_door_lockable_door_45"], ItemSeederOwnershipPolicy.StockAggregate, "42927fea3b0490713e1c55ab22d9f4f4e5a6b1725ba168cc40a5e49f757684ea"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Carpentry and joinery/build leaf-scroll pine service hatch", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_iba_hatch_41"], ItemSeederOwnershipPolicy.StockAggregate, "d56e1bed961fcd8b77db478e4132260d30ef746f504e376d7322488e15c1b57e"),
 		new("craft", "Carpentry and joinery/build leaf-scroll teak door leaf", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_and_panel_door_628"], ItemSeederOwnershipPolicy.StockAggregate, "61e5de2e0a28f05467707c204122ec21cf60b06528ae46b9fe661c81e7aa0a2e"),
 		new("craft", "Carpentry and joinery/build lock-fitted coffered oak specimen cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_wer_specimen_cabinet_03_lockable"], ItemSeederOwnershipPolicy.StockAggregate, "cf6635be1fde42dcd22ae903a40d4fe41082139238ece38dd88ff71d5e4d491f"),
-		new("craft", "Carpentry and joinery/build low arcaded cedar apothecary drawers", "crafts", ["renaissance"], ["item:renaissance_furniture_wer_apothecary_drawers_03"], ItemSeederOwnershipPolicy.StockAggregate, "e4b600a6d6e775e04e0511d4db50b9f51a8745bdec4f54e1d632857b8182350b"),
 	];
 }

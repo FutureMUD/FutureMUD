@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch009() =>
 	[
+		new("craft", "Clothing, footwear and uniforms/make workshop linen coat for domestic wear [craft_industrialised_clothing_footwear_uniforms_0104_workshop_coat]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0104_workshop_coat"], ItemSeederOwnershipPolicy.StockAggregate, "2023a62532169f5b8fc9e4579779ba132c1b13106387129ac9cf6261720fdd2f"),
 		new("craft", "Clothing, footwear and uniforms/make workshop wool skirt for domestic wear [craft_industrialised_clothing_footwear_uniforms_0101_workshop_skirt]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0101_workshop_skirt"], ItemSeederOwnershipPolicy.StockAggregate, "c5005c134000665412b7d1c7b009acaab5a503bbf1e47b58811be4a7c403e402"),
 		new("craft", "Computing and networking/make compact copper cabinet for domestic data work [craft_industrialised_computing_networking_0025_compact_cabinet]", "crafts", ["information", "modern", "nuclear"], ["item:industrialised_computing_networking_0025_compact_cabinet"], ItemSeederOwnershipPolicy.StockAggregate, "936cc11c13eb0641fb9cc9219b7b37f7bd23c5bff24456ad89f703541516fef8"),
 		new("craft", "Computing and networking/make compact natural rubber adapter for domestic data work [craft_industrialised_computing_networking_0023_compact_adapter]", "crafts", ["information", "modern", "nuclear"], ["item:industrialised_computing_networking_0023_compact_adapter"], ItemSeederOwnershipPolicy.StockAggregate, "11a9a05c687652cc1ba8b5732a867a3fc695275743e6cf7cdddeabda42a52bc4"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Food and drink/prepare broad-bellied earthenware ale pitcher", "crafts", ["renaissance"], ["item:renaissance_domestic_tavern_inn_ale_pitcher"], ItemSeederOwnershipPolicy.StockAggregate, "4e1ad74a1a8459fe33355f032849e5f1208dea590b04316a682ba59df43497bb"),
 		new("craft", "Food and drink/prepare candied green walnuts", "crafts", ["renaissance"], ["item:renaissance_food_italian_candied_green_walnuts"], ItemSeederOwnershipPolicy.StockAggregate, "7a3a4df4ea42e85d75fe95081046c55ed56c2f8e8876c482e45439a49ddc8dd6"),
 		new("craft", "Food and drink/prepare capon jelly mosaic", "crafts", ["renaissance"], ["item:renaissance_food_italian_cold_capon_jelly_mosaic"], ItemSeederOwnershipPolicy.StockAggregate, "ecff0e4716c3ada607ffb180be8b79c54d740882f5998730e1d89a8ee22f29fe"),
-		new("craft", "Food and drink/prepare early Ming sweet-potato ration", "crafts", ["renaissance"], ["item:renaissance_food_ming_sweet_potato_ration"], ItemSeederOwnershipPolicy.StockAggregate, "de0fa9e2baf77f2c3b636815c3c189a54a695b23fedd0f48d8351349146c5399"),
 	];
 }

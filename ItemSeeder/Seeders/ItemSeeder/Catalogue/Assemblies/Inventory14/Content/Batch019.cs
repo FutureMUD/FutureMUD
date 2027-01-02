@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch019() =>
 	[
+		new("craft", "Pre-Industrial Foodmaking/fill catalogue liquid earlymodern_food_liquid_tokugawa_roasted_twig_tea", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_ewer"], ItemSeederOwnershipPolicy.StockAggregate, "d04c1c173ea23b19dfb3abf76fddcb7919d12c5fcb1064504d8a33737a91da9f"),
 		new("craft", "Pre-Industrial Foodmaking/fill catalogue liquid medieval_food_liquid_monastic_herb_wine", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_ewer"], ItemSeederOwnershipPolicy.StockAggregate, "0d0dbc58c571c686afc4dcdef690afd6e8c6ac7b706f0b6ce162b81de5cee29d"),
 		new("craft", "Pre-Industrial Foodmaking/fill catalogue liquid medieval_food_liquid_spiced_must_reduction", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_sauce_jar"], ItemSeederOwnershipPolicy.StockAggregate, "5d5e68f8fe73382098543391720028b709a15b064a9b806d6831929d68c1ae86"),
 		new("craft", "Pre-Industrial Foodmaking/fill catalogue liquid preindustrial_food_creamy_cacao_drink", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_ewer"], ItemSeederOwnershipPolicy.StockAggregate, "34d4baff83f4020a4fef29997fb1edbcf05cf257a788180e7c478053aa0aae77"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Primary Production / Binders/calcine gypsum plaster", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c7ace319c16ffbc917a2ad2ba727aa7d32742906a0163faf215760eea7e5ee7"),
 		new("craft", "Primary Production / Ore Preparation/roast washed iron ore", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5acc27bbd51059573241d01802111d7e2c9e945c5b36a49e37941630bb520d7"),
 		new("craft", "Primary Production / Ore Preparation/roast washed lead ore", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4538acb65dc6314c9fedeec87badd8571ef4de2d9bac9c58e1dcd8376a578832"),
-		new("craft", "Primary Production / Refractory/mould clay crucible stock", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4083a94127f1023665898ba6657c5cfe3be65c1584550a93f921162c7d166d4"),
 	];
 }

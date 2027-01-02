@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_shared_clothing_straight_underrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3bfd3400557683205f724dab5622c9a58dacb3bdf452f169f362861e218d59f7"),
 		new("item", "renaissance_southasian_chintied_ridingturban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "32f1423bbfed37c250e21dbde54125d33788627e740935f191db06c9036c64aa"),
 		new("item", "renaissance_southasian_fancrested_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ef99114204e40c8151fdeddceb7d5b8def98e15550a8a95422c9e31e7e58bdd"),
 		new("item", "renaissance_southasian_gathered_longskirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "515c36e0a61f1ec92236ed68a052d56be53b37ed5bee466c3caccbc5a9100806"),
@@ -43,11 +44,10 @@ public static partial class Inventory05Stock
 		new("knowledge", "Medieval Repair Crafting", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6cb7f1b300143098e9652bc293ff7b01e5946ec6fd5d453c19ab7bd4e79de81"),
 		new("knowledge", "Orchard and Vineyard", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b999434d9275537cec17256b7304be527770afca7894084e5cfaf50fa2731ab"),
 		new("knowledge", "Sorting Trade Goods", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ad7f8bf5ec650796d3c0f5ad4265f553162f43c7fa08033fb15498bd4709148b"),
-		new("liquid", "Ming fermented-black-bean cooking liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "85b2d52b6135f01a5d6659d460e3fa814360f30b2c578c9471150c80e89c0a89"),
-		new("liquid", "achiote-red cacao drink", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6bc2860eaa0511027a5543690fa4f8b0e887c91ee97f24b901de308e727df17c"),
-		new("liquid", "ale-onion pottage liquor", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75334827f8bc76eb60836eb6620afa963ba16c18b4737b8191ed88c93a7eb840"),
-		new("liquid", "apple reduction syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1121429f6ce4315a870731ff1da3cc8b76030b37f0c9dde2fe20b1a1c015949"),
-		new("liquid", "apple vinegar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f1036520a419ddacee414feee2792bb94efd04062790204dd8b615a89d7b4ff"),
-		new("liquid", "barley water drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee07eadf9d8f9276d0b847f33efbb7672aa33f51de619a0c684688060345e109"),
+		new("liquid", "Ming fermented-black-bean cooking liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9185a45f239df1c34dfca0b667c3a65760d65e2977ee681d7fabedcc92c5f71f"),
+		new("liquid", "achiote-red cacao drink", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4509eadefe9b55229fd35bb43cc7af0855a9e62bbed0852d887fe9a834f3fb82"),
+		new("liquid", "ale-onion pottage liquor", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5d7ffae7dcd30a33fe532940607da64d8167eed6aa631c0393c86db18b365d4"),
+		new("liquid", "apple reduction syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b7710c9c9a6ada5c8aada9ef62c21caf04024334c43c08f477a8c0d04d885df"),
+		new("liquid", "apple vinegar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a23e53c4dd297018a458429fc3756ff45151a0e7aae915e0d8fe05583f48109"),
 	];
 }

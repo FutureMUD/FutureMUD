@@ -6,7 +6,7 @@
 **Main catalogue size:** 183 item prototypes.
 **Implementation files:** `ItemSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs` and `ItemSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalRepairKits.cs`.
 
-This document merges the dependency design reference with the finished catalogue. The dependency sections preserve the authoring contract and validated seeded assets; the catalogue sections are the exact final item rows used by the medieval item seeder. The standalone CSV companion is intentionally not embedded as a project resource; its `sdesc` and `fdesc` values are represented here and in the direct `CreateItem(...)` calls.
+The tables preserve the original design. The [medical catalogue corrections](Medical_Catalogue_Corrections_Proposal.md) and compiled Historical05 and recipe batches supersede earlier combinations. Field and monastic packets have one shared treatment use each. Medicated applications are separate from plain dressings. Cases start empty and drinkable preparations use real vessels.
 
 ## Implementation Summary
 

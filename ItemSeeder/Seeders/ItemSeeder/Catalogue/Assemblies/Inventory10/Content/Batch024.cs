@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
+		new("craft", "Silversmithing/make gold animal-plaque headband", "crafts", ["antiquity"], ["item:jewellery_gold_animal_plaque_headband"], ItemSeederOwnershipPolicy.StockAggregate, "6da0b92c7001caa59f5db40913a8d8ce915969294a558ca7d5b38cda198254d1"),
 		new("craft", "Silversmithing/make gold glass-head earrings", "crafts", ["antiquity"], ["item:jewellery_gold_glass_head_earrings"], ItemSeederOwnershipPolicy.StockAggregate, "3ff719f298ee9ac2d44dc6d9f0ffa7a7a4d58b1226b1cd874936945388f131af"),
 		new("craft", "Silversmithing/make gold lapis bracelets", "crafts", ["antiquity"], ["item:jewellery_gold_lapis_bracelets"], ItemSeederOwnershipPolicy.StockAggregate, "c42e999047de952a768bf6fbf67f8365c3f7857f6ee98bed4152e3be21d637f9"),
 		new("craft", "Silversmithing/make silver footed bowl", "crafts", ["antiquity"], ["item:antiquity_tableware_persian_silver_footed_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "8c7cd0df0f6b0aa8c47c23737f493498f55096f14d8513d1dfd7f57e929c0dd0"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Textile and leather work/tailor $colour long leather riding coat", "crafts", ["renaissance"], ["item:renaissance_sahel_leather_ridingcoat"], ItemSeederOwnershipPolicy.StockAggregate, "82e68f54c6b62877b4e83ce65e2cdc66f7db0d160ce7ed243e76b7d989011632"),
 		new("craft", "Textile and leather work/tailor $colour long-sleeved fitted bodice", "crafts", ["renaissance"], ["item:renaissance_southasian_longsleeve_bodice"], ItemSeederOwnershipPolicy.StockAggregate, "09efa1b591a4a976cf513e801e6241fb5cb25b46c360f0c90307aa5c4745ebe5"),
 		new("craft", "Textile and leather work/tailor $colour padded fitted doublet", "crafts", ["renaissance"], ["item:renaissance_western_padded_doublet"], ItemSeederOwnershipPolicy.StockAggregate, "c8dc79fff5712f2f552b95b562519f1fb29944e2de16973da6884d62ad05982c"),
-		new("craft", "Textile and leather work/tailor $colour quilted sleeveless vest", "crafts", ["renaissance"], ["item:renaissance_japanese_quilted_sleevelessvest"], ItemSeederOwnershipPolicy.StockAggregate, "4f9f9b6e5895902606a6c2ed55f09b89865a8e5d38c15332859e8a77cbb7c3aa"),
 	];
 }

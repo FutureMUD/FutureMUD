@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_shared_clothing_straight_trousers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8ae5abd952bdb1abc2fe104dd6a885a9ed89f3a74bb917c1e4799db7d22bbc0"),
 		new("item", "renaissance_steppe_pointed_feltcap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1a6f2bd4dadeb625606415f7e3d1c3d57235e38540b03671ac4f4575e6a0b9a"),
 		new("item", "renaissance_trade_andean_storehouse_textile_bale_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "afa50ef94f2986c694deb5e5a19aaf0da85eb6301276e3c74c9643c9215e29e4"),
 		new("item", "renaissance_trade_apothecary_perfumer_dispensary_till_chest", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "10ad94c7f793ba3d47aeb1db33e595efc3055eeee3253271b87a059e88dd9b6b"),
@@ -37,17 +38,16 @@ public static partial class Inventory10Stock
 		new("knowledge", "Renaissance and Early Modern Joinery", "crafts", ["earlymodern", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae5ef6a81fa026935ff207402abdb8021cc0cb9b689d5221288eb20435a71286"),
 		new("knowledge", "Scythian-Sarmatian Household Crafting", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2deb21ee2c3121f47028d590a9a55817311c4a7ae2627888f10975359de19c7b"),
 		new("knowledge", "Scythian-Sarmatian Textilecraft", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1f5130fed4f67c36aa0cc90d8b528dee3ad2d27899af944ff3a50faf651f62b"),
-		new("liquid", "Canary sack cooking wine", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b978682fcd177ba4ab07cf9c87a9c8fed469332927822497637f6f51b324ad77"),
-		new("liquid", "Japanese iri-zake cooking liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f1d6074ee84f7a11b8f7407b7485558eb0ea3e8907f67ad55f718b917ee22e6"),
-		new("liquid", "Ming chrysanthemum tea liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "eadf818b2aaa62caeea2656d5def68f3de8e05ac9e9224549c7b499efcef1784"),
-		new("liquid", "almond cooking oil", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "40b33a1e835005303744ad211ef9efa97aa4ae4f400cfbb59a871a148a121126"),
-		new("liquid", "bread-thickened sickroom caudle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4e03a51633a47ff97a21a8e3afee8cfeb655545da4691c90d8a1fee11db3c184"),
-		new("liquid", "clarified court hippocras", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e42b5267b129dcbc74281291d086cac7ed2d5e17c87dbf36b328451c46cb188f"),
-		new("liquid", "colonial anise-quinoa chicha", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "60a9123a2df383201692b109ff359972a8f967d37f1ef1d785a2999ac9d43d2d"),
-		new("liquid", "convent walnut milk", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c1925ae3d8f88363b6f4000de957190e6c01582c067c62469007972d0107f70"),
-		new("liquid", "garlic cooking broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9f1a48d8731a02e8225f4a9acb732771363f1c316413946e52a62cdd307e776"),
-		new("liquid", "honeyed cacao drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "65ebf9dfef80073b3f30fed65a3892af9a8ddd873d084697a01d357585ecbcea"),
-		new("liquid", "infirmary barley water", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9b9126e18bdcf575d9836c5dd6742d0b370f4224fde43bb1f2820e61cea5918"),
-		new("liquid", "rose grape wine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "95dec28ee7907bef10cfaf5334b888e08de318aa77410a26f6b247564a2cc966"),
+		new("liquid", "Canary sack cooking wine", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b882bcdc1789f49c15715d7bb0fc345d6dc4aacd9a0f6edb96a03ce842f2f79a"),
+		new("liquid", "Japanese iri-zake cooking liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "817b1769403bd61a42f3b235e80e1469a4d8f5b051e18b7c33ed77c34be95745"),
+		new("liquid", "Ming chrysanthemum tea liquor", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9325f796431fba2ecc27cef2ca8bff7bb1766c48abbf23ad9908a475080f7d96"),
+		new("liquid", "almond cooking oil", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "22a5b5898fd7acb22f3d452369a8d3f45c40edd6d7b8eb1db2c09739551dffe2"),
+		new("liquid", "bread-thickened sickroom caudle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e110de5d2e3292acac9f644b83486edd6ef06d60db6855f01a44a87e26016c8e"),
+		new("liquid", "clarified court hippocras", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "83735673f11f7d6cd25f8b5f19772dc2ed902cb7cdc2c97b4299dc9d50aa7062"),
+		new("liquid", "colonial anise-quinoa chicha", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9ff01d900f6b0986dab29dfd458fc177b39fcf133fb2ecc875add570f091667"),
+		new("liquid", "convent walnut milk", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c900767e1c528452f5949e779852f636832812b07f7a3b9c4f95abfdf068692"),
+		new("liquid", "garlic cooking broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f720931958f70212410e65cc93cc3218f8b0b659868f43206525d83981ec60f7"),
+		new("liquid", "honeyed cacao drink", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e4185c21e1534c435017974f75e348731b694e2e4681a42a6afe089a288b1b81"),
+		new("liquid", "infirmary barley water", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e23f3b13f78c76dc4a16898361ef38bcc55b950fbc59daa16b86dd15ff057f18"),
 	];
 }

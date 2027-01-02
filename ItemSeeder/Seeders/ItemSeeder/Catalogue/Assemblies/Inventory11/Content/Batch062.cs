@@ -12,7 +12,7 @@ public static partial class Inventory11Stock
 		new("item", "renaissance_jewellery_stp_wreath_440", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "737370a54cf73ccf6622acc1e1558ff3a7947ae84d90258d2b0056b2090e7b9c"),
 		new("item", "renaissance_jewellery_wer_incense_holder_28", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03aa2bdd6b1fff61c08c9d2543a1f5d0e7b84815e6f0ccaa0e4edba36d2c7753"),
 		new("item", "renaissance_joseon_straw_everydayshoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b96e4f8dff69e5db2b7c8cfa515ec69580918b0a7c54be0871751593bca4b75"),
-		new("item", "renaissance_medical_chamomile_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "befd20e59e037d8bd6fb4be59cdda9b69b2f207be7eb4739506e020b416cc232"),
+		new("item", "renaissance_medical_chamomile_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5e284a4b1263aeb6052f536cd4259a3c99a4076ed3b8455b34185b667f426eb"),
 		new("item", "renaissance_medical_fracture_frame", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57723b9480dd2f22a4f7059cc2046a0d9383436b2550b7aaa464705abb2ebee9"),
 		new("item", "renaissance_medical_glass_eye", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3987069ea9ae5b0ab049c603de285d5adbdf07ce71b2abba6ee10790f99af21"),
 		new("item", "renaissance_medical_hoof_poultice", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "18725ee151e9f570dd217d73a8f282d728479c431a912839a20fe7c84338cb41"),

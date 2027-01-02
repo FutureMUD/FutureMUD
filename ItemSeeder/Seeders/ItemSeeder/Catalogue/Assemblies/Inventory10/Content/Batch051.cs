@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_military_fine_sword_belt", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "25722e2f6d70b9589f6d178a8ca855f17f7227be47d6456f68f204a450a33c25"),
 		new("item", "medieval_military_fine_throwing_axe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbce2a29d4e9d342e09a327e9d93c7152870586fda4b65c14b28cf227da72ec6"),
 		new("item", "medieval_military_flanged_steel_mace", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff9c81260ff94a07b0b4eea185f65421f25d296ee7d5a701b46c2ba28c7fdacc"),
 		new("item", "medieval_military_flat_topped_greathelm", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e345395aeb0ccee8fbcdbc20abc8f7dde9f135fdd572e598d1ddf5e224bde96"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_tableware_shared_east_asian_soy_cruet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "86e892a54c8ca22cf99c3cc353959ddc80f2b46418d3fc76177fcdf2cd47fffd"),
 		new("item", "medieval_tableware_shared_south_asian_thali_platter", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "adbf428972f0dea91450037e337fd5a5140f49cd41deee83140a65a13bc0d3c5"),
 		new("item", "medieval_tableware_shared_western_european_gilded_court_goblet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f97eb7b168d5d21827179163d480835ccfac72f542ade78c557b97ef7248ee66"),
-		new("item", "medieval_tableware_shot_sized_medicinal_cup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "219fed60094e19ce0b19c0aa0a9ab24ad36829494c6be9cfb0e856cd2ce449b2"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch016() =>
 	[
+		new("craft", "Leatherworking/assemble fur-cuffed high boots", "crafts", ["antiquity"], ["item:antiquity_germanic_fur_cuffed_high_boots"], ItemSeederOwnershipPolicy.StockAggregate, "d651721f55a944c841a0979439cb97de64cedd741cc850e99023657a43c2f06c"),
+		new("craft", "Leatherworking/assemble strapped leather shoes", "crafts", ["antiquity"], ["item:antiquity_low_strapped_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, "1106cea0d8fbed2e8b775c5c06dc02bd75b109354d16a6e82058bd7e8fa87765"),
 		new("craft", "Locksmithing/forge bird bronze strike plate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_it_strike_plate_107"], ItemSeederOwnershipPolicy.StockAggregate, "5a992916116b70a8e738d56a05de03458cec8f347791bd35d90d84bb902d0974"),
 		new("craft", "Locksmithing/forge braided bronze warded key", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_iba_warded_key_47"], ItemSeederOwnershipPolicy.StockAggregate, "5e6f886af72b4c8817bce1815f831e50c4bbbe6252127b2c5f72135fa68e55a1"),
 		new("craft", "Locksmithing/forge braided pewter ring bow key", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_ring_key_185"], ItemSeederOwnershipPolicy.StockAggregate, "2f2554843169e767f800575112988a90c37cc6a68d817263161f4968610330e8"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Locksmithing/forge vine copper fine warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_and_good_warded_lock_644"], ItemSeederOwnershipPolicy.StockAggregate, "70423856d58e5ad65a54005232cdfb2e5361db2f2bb8a96913a8f89dac645a1c"),
 		new("craft", "Locksmithing/forge vine pewter master warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_spa_master_warded_lock_550"], ItemSeederOwnershipPolicy.StockAggregate, "b1eaba0e52060b8594c27a0ecba7973e1a91893410b5b38f7ebab2d55aea4b02"),
 		new("craft", "Locksmithing/forge vine wrought iron hinge pair", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_jos_hinge_pair_336"], ItemSeederOwnershipPolicy.StockAggregate, "a2f64af3a899369ad4af01f014646e376ee9264ba2155b844412d496eb8de44b"),
-		new("craft", "Locksmithing/forge vine wrought iron hook latch", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_hook_latch_146"], ItemSeederOwnershipPolicy.StockAggregate, "0cb4c09eee474069bc6691d600f9e9d5d97382be36d7bc4e3cd00afef07441aa"),
-		new("craft", "Locksmithing/forge water-wave brass door bar", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_and_door_bar_583"], ItemSeederOwnershipPolicy.StockAggregate, "b32cfacc5e950fb97d33980a472ef196c5b94e23b0f2475be16bdf111e03e59e"),
 	];
 }

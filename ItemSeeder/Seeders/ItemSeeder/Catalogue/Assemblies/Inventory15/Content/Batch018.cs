@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch018() =>
 	[
+		new("craft", "Medieval Food / Toolmaking/medieval food - build oak salting trough", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_salting_trough"], ItemSeederOwnershipPolicy.StockAggregate, "20fafd14a2d318422aab2a800f38ecf1843e2fa47ff95d306abb212d00f1a9ba"),
 		new("craft", "Medieval Industry / Stock/render hide glue cake", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_industry_stock_glue_cake"], ItemSeederOwnershipPolicy.StockAggregate, "be215d38556deeede6bec3774b8b432e8c594d8465fb6ece12c6ff6e30ae51d1"),
 		new("craft", "Metalwork/forge Japanese suneate", "crafts", ["renaissance"], ["item:renaissance_military_suneate_japanese"], ItemSeederOwnershipPolicy.StockAggregate, "3c6a980934fb1f20837e73efe7007683c4506708c042c92d5ce7abade2782cc2"),
 		new("craft", "Metalwork/forge South Indian conical helmet", "crafts", ["renaissance"], ["item:renaissance_military_vijayanagara_helmet_conical"], ItemSeederOwnershipPolicy.StockAggregate, "9f8cb3a2f0439a1d0e2dbf9a00cbb8b44aed5dc7f694b2f72c89915deceecde3"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Pottery/form earthenware tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a732fa9b7ce29f976e088a981aa50cb952998f44eb99fafd4d06720a2adf2be"),
 		new("craft", "Pottery/make cedar-stoppered wine jar", "crafts", ["antiquity"], ["item:antiquity_liquid_cedar_stoppered_wine_jar"], ItemSeederOwnershipPolicy.StockAggregate, "2316f7bdd82e7e43671a6351d4ad3351411874bb90b6408e6b551076e7cbc6c7"),
 		new("craft", "Pottery/make painted red libation bowl", "crafts", ["antiquity"], ["item:antiquity_liquid_painted_kushite_libation_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "adba59b1bd71de8adcea9eb6acf92a6c50aa5d5d9a1c258cc0a71437239eaa07"),
-		new("craft", "Pottery/make painted red table cup", "crafts", ["antiquity"], ["item:antiquity_liquid_painted_punic_cup"], ItemSeederOwnershipPolicy.StockAggregate, "ea1ccbbaf5054017c760649d97ccaa18c8daaa0f5e2bfc795d9fbc82265da3a8"),
 	];
 }

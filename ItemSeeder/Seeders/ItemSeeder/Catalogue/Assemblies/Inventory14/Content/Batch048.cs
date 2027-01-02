@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "industrialised_weapons_police_military_0001_plain_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "105afe4c36317ff55a2c358bde61c1927c783362dc5a55ce40cf7d3b9fb077e4"),
 		new("item", "industrialised_weapons_police_military_0017_reinforced_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "df6b99f856fe6473134fea70743e993427efe6e53b6a0c375b4c557703b62fab"),
 		new("item", "industrialised_weapons_police_military_0043_folding_baton", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "036e8ec1545400b2381a3ee83216d572eb4f99ef71c52ea96a3255bce697ef27"),
 		new("item", "industrialised_weapons_police_military_0048_folding_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a3b0ed05e58f49204da77cfca1931341b8d024c3dbea612b9a3fa72c45bf7662"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "medieval_decor_cotton_floor_spread", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "30152ec93ab54c1971b4fbb5ee24f3f593fb175939fc97cc95482d8806d5d5f9"),
 		new("item", "medieval_decor_islamicate_cedar_lattice_screen", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d0182ba96e830fa4dfb449e902f32ee06305959dd26e604199bb226e54023ec"),
 		new("item", "medieval_decor_linen_wall_curtain", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "43245e6cdd8e612ed5582a506625fbb637b48200c1b969936c97b9fe31b8f343"),
-		new("item", "medieval_decor_mediterranean_marble_relief_plaque", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "704051527498e63bee05c848ed1586367cd1f819abe45c2b7e36cb341c0429cd"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("craft", "Tools, repair and machinery/make service oak wrench for domestic maintenance [craft_industrialised_tools_repair_machinery_0111_service_wrench]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0111_service_wrench"], ItemSeederOwnershipPolicy.StockAggregate, "43cdfac19487cec164f2418c80665102cc66d22ea8509a89fb4975423539d99a"),
 		new("craft", "Tools, repair and machinery/make ventilated cast iron vise for workshop maintenance [craft_industrial_tools_repair_machinery_0012_ventilated_vise]", "crafts", ["industrial"], ["item:industrial_tools_repair_machinery_0012_ventilated_vise"], ItemSeederOwnershipPolicy.StockAggregate, "3c2ddf08da996113dfd244074df301314c4b95a14e82e8550ca713f3e7cd9673"),
 		new("craft", "Transport support and spares/make compact mild steel bearing for domestic vehicle servicing [craft_industrialised_transport_support_spares_0024_compact_bearing]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0024_compact_bearing"], ItemSeederOwnershipPolicy.StockAggregate, "5e3bd0777842f89ff936ae65f7443588da1a3ec7e305e3eccbaec8d400e3cad2"),
 		new("craft", "Transport support and spares/make compact mild steel jack for domestic vehicle servicing [craft_industrialised_transport_support_spares_0028_compact_jack]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0028_compact_jack"], ItemSeederOwnershipPolicy.StockAggregate, "d6b47ebee584a790a74a8770bfd81726a016317e4469315d766118f793af141e"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Writing and Administration/make shallow shell palette", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_shell_palette"], ItemSeederOwnershipPolicy.StockAggregate, "071f1d6f6157ba80352cdb63b52760c13d382ac3aa45bfc0eb94daf217aea9ba"),
 		new("craft", "Writing and Administration/make silk scroll wrapper", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_silk_scroll_wrapper"], ItemSeederOwnershipPolicy.StockAggregate, "097efbb2f7cf537e77e98856cb98f857b2d9a587f6ddf80d1028b73e8a9e03f1"),
 		new("craft", "Writing and Administration/make small manuscript rest", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_manuscript_rest"], ItemSeederOwnershipPolicy.StockAggregate, "4fa6328875409d5d3653cd5f7a36783c04ac686f6de2aebbbe771e7c1a647520"),
-		new("craft", "Writing and Administration/make soot-black ink cake", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_soot_ink_cake"], ItemSeederOwnershipPolicy.StockAggregate, "3f3641ac3a1e96bb56978c0e7f0b890b3a0290ee40cf90d3ae2d54aa35abd1c1"),
 	];
 }

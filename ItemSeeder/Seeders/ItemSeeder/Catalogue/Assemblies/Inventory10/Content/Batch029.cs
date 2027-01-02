@@ -9,9 +9,10 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_weapon_kushite_light_javelin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "403d998c3f914ae4bb8cf2c1dd0e00d23c1d7da07ddc7ed58024acc3c7a8d031"),
 		new("item", "antiquity_weapon_punic_socketed_infantry_spear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa4e9a0144972f44b36df15faa4ea61c636af0c60a2b11a71ed26b9b0e09a8d4"),
 		new("item", "antiquity_weapon_scythian_sagaris", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7149aeb3b34e5bfe8190990db00685ebbccf8c26d1b5fa0a7aaef2f0b1dc491f"),
-		new("item", "antiquity_willow_bark_packets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "72b8700e92f8b4fc1609b93d9b7dec562263242e3627cbe8afb9248a208f522f"),
+		new("item", "antiquity_willow_bark_packets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4b35beae79419e30f798c2da98cfd84df085b4572e94bf547ea33d9c33061eb"),
 		new("item", "antiquity_wool_braccae", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "462a47f8dd7b21b80fc5b22ca80e0b55176fac8352b5248babff695c330b80a7"),
 		new("item", "antiquity_wool_travel_leg_wraps", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cd75628ec50266ab96c550cf62f08b391773e89527f17109536f2b4a1b9931e2"),
 		new("item", "antiquity_woollen_bedroll", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "932075c681df4cae63b6ab729ba0213346433b287942abab1d0ca493cf9a3c38"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_container_sah_tea_bowl_20", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b5c8b8cdf8e4f8bd3574c4cdbff56fb9bfc96fe9a202526aeea83ffe385a17b"),
 		new("item", "earlymodern_container_spa_bottle_21", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0e27d45bb39ac8b5c3e5aed596eb1387646ced5c492351a5215029681b64580"),
 		new("item", "earlymodern_container_spa_tankard_20", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "28fd238d6533964e9950b22d6a6d334c287676a70a1e4ed485957d31f92638e4"),
-		new("item", "earlymodern_container_waf_linen_hamper_18", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d019fa87b363c30103b06ff549b33471ddead2a95bddebbb6704e85b071c3220"),
 	];
 }

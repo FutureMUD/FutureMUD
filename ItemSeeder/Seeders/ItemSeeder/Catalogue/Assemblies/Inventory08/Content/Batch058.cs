@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "preindustrial_workshop_lit_forge", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:preindustrial_workshop_forge"], ItemSeederOwnershipPolicy.RequiredRelationship, "3b3caad17e53e6fca42f3bc2115c43c2bef2711ad141bd29e8f0211a9f7e77ea"),
+		new("item", "preindustrial_writing_fine_quill_pen", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "18c6395ddafaa1540ac54fa2f1119098718f62e2aef744deb3d5c5d9bca3906a"),
 		new("item", "preindustrial_writing_ruled_rag_paper_sheet", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "55e8e1d698f4159603e51e1e0eb19f7e6dc92a4547694ce1a009f62765f3d371"),
 		new("item", "primary_production_charcoal_clamp_site", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2c724caff4fd3e19447baf91f1fc5a1e757598b34702380cd94cf5181486ddd1"),
 		new("item", "primary_production_furnace_bellows", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f883747194490e47f450971d3f044fd6642b4c45b471d8221670a9a882a7d2a"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_door_car_warded_key_607", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ac4640aa75dcce0d939549f1ee474984313e63106f748a0240063fdb7e3033a"),
 		new("item", "renaissance_door_cef_ring_key_132", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa19179f1e97748543172caa964665c5b93b266f7b633907afc37f7caa9cf27e"),
 		new("item", "renaissance_door_cen_hinge_pair_84", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4acdcd3a5f1216ab7d7ad0bd13b0c13c0e1d642854181c47896a742a559abdab"),
-		new("item", "renaissance_door_cen_lockable_door_59", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "16a6ea78f0a7ea4d0b7a5106f1541654aa3dc516bdaa8f46bcf8e309aedbe3fd"),
-		new("item", "renaissance_door_cen_lockable_door_73", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "48ac28e10ebd956bbbda7f41088e04dfd9d1bbebb7ad90409a0912b013ebba8b"),
 	];
 }

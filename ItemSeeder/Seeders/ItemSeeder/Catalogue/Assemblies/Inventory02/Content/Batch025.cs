@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch025() =>
 	[
+		new("craft", "Scrollmaking/assemble tied and sealed papyrus scroll", "crafts", ["antiquity"], ["item:antiquity_sealed_papyrus_scroll"], ItemSeederOwnershipPolicy.StockAggregate, "a5e794a645aedae8e8f9ea4a782f5441cb87b77d2836e3aa078e09b429c6f7bd"),
 		new("craft", "Silversmithing/cast silver vessel blank", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "03b92bebf3db74e33460fa9496b7b91297c9775c82b5766916a14758e00ac231"),
 		new("craft", "Silversmithing/make gold falcon bracelets", "crafts", ["antiquity"], ["item:jewellery_gold_falcon_bracelets"], ItemSeederOwnershipPolicy.StockAggregate, "5a7e7ef62bcfd67bc45a9e0d7a2620e4c6c15ab3d3ae7e8617c12963081c9e55"),
 		new("craft", "Silversmithing/make gold griffin-headed armlet", "crafts", ["antiquity"], ["item:jewellery_gold_griffin_armlet"], ItemSeederOwnershipPolicy.StockAggregate, "a8d9f18d0582397685f230756ec418c8c9ba3472cb76b356bf1d34054ab1fb4b"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Textile and leather work/tailor $colour fine latchet shoes", "crafts", ["renaissance"], ["item:renaissance_western_fine_latchet_shoes"], ItemSeederOwnershipPolicy.StockAggregate, "c7d936c46546a4406a8277acca4f2b1d97adeafb0c23f63d29f6eb182254372a"),
 		new("craft", "Textile and leather work/tailor $colour fitted front-opening long gown", "crafts", ["renaissance"], ["item:renaissance_ottoman_fitted_frontopening_gown"], ItemSeederOwnershipPolicy.StockAggregate, "bfbeb6b347790f9b185c45581bb93b0029578028818b784dde4cbbe9bf1c1207"),
 		new("craft", "Textile and leather work/tailor $colour fringed raffia skirt", "crafts", ["renaissance"], ["item:renaissance_africancourt_raffia_fringe_skirt"], ItemSeederOwnershipPolicy.StockAggregate, "6839cc09a01b5d5dc19ca65baab09fc6d2d530b31bda4f65f0b7624e55b26753"),
-		new("craft", "Textile and leather work/tailor $colour fur-lined leather low shoes", "crafts", ["renaissance"], ["item:renaissance_western_furlined_lowshoes"], ItemSeederOwnershipPolicy.StockAggregate, "4cc19503c541dde4dd0a996b6712c30d20fc91b3db8e6a6ff63931106a8fc821"),
 	];
 }

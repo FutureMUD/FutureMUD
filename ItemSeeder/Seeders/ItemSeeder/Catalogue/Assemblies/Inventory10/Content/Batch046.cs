@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_telecom_media_photography_0185_travel_tripod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "cab99ff3521515eeca39a626f25c05eb2355cff2662e9b7fa463501336ce4a3f"),
 		new("item", "industrialised_telecom_media_photography_0198_utility_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb266b5c28a60c11b7c77d630cf69153d56713b624d6295f026d3b0fa403e33d"),
 		new("item", "industrialised_telecom_media_photography_0208_plain_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "80ed27c6723c9ceccb37536fb6de55ab20e9e76262334b9decd7659c74603244"),
 		new("item", "industrialised_telecom_media_photography_0212_reinforced_telephone", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d38374e166e3b88af17f7d00a03ec95ad4ef9fe15c13fa66a573f3c41ce10ee5"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_transport_support_spares_0154_field_bearing", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ddc7b1718eddb8c9eca904684b6cc407e3188b83d3a8d4b215cd44af58299851"),
 		new("item", "industrialised_transport_support_spares_0159_field_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cc0760d85cf460d1e7fff3486c68dc7844008897ce4566fe7abedb6d4c03e05"),
 		new("item", "industrialised_transport_support_spares_0172_wall_mounted_wheel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "dacc80a0d5026bb4164da19bb6eba9648e6ad357a99c192326389b8b4be4a156"),
-		new("item", "industrialised_transport_support_spares_0173_wall_mounted_axle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "65b1b74a43657741df26f33c5d5297476a23f3cd790a250a416f52f17a952f78"),
 	];
 }

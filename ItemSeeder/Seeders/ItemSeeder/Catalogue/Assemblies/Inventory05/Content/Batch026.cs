@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("craft", "Tools, repair and machinery/make reinforced oak wrench for domestic maintenance [craft_industrialised_tools_repair_machinery_0015_reinforced_wrench]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0015_reinforced_wrench"], ItemSeederOwnershipPolicy.StockAggregate, "b59624ebfb1f9150105a4c3b040eb1b3ddaf495a567cd08c96f0480b96d74052"),
 		new("craft", "Tools, repair and machinery/make reinforced tool steel grinder for domestic maintenance [craft_industrialised_tools_repair_machinery_0024_reinforced_grinder]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0024_reinforced_grinder"], ItemSeederOwnershipPolicy.StockAggregate, "370b58e0b155e9c2b6648d512dffc5d5bd8b6468c565eb6e5189bcac3cf4d5e2"),
 		new("craft", "Tools, repair and machinery/make ventilated cast iron hammer for workshop maintenance [craft_industrial_tools_repair_machinery_0008_ventilated_hammer]", "crafts", ["industrial"], ["item:industrial_tools_repair_machinery_0008_ventilated_hammer"], ItemSeederOwnershipPolicy.StockAggregate, "dbc823addb05a31d7836a748c0615d259055a9aacc6e62b0902794de295e888f"),
 		new("craft", "Tools, repair and machinery/make weatherproof mild steel press for domestic maintenance [craft_industrialised_tools_repair_machinery_0105_weatherproof_press]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0105_weatherproof_press"], ItemSeederOwnershipPolicy.StockAggregate, "947ac138cd05236e0772f0ec50b0b1053c4534d635e50c1afa5c66c91005a1b3"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Writing and Administration/make portable lectern board", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_lectern_board"], ItemSeederOwnershipPolicy.StockAggregate, "9c8ecd5e00c60d44d6cd2a0006591596045c70a3514791fac4ced1f9b77e318a"),
 		new("craft", "Writing and Administration/make pouch of whitening chalk", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_powdered_chalk"], ItemSeederOwnershipPolicy.StockAggregate, "2043104e318ac03d39f4c29da9484514a58846e79b914f1b3821dd918c53c193"),
 		new("craft", "Writing and Administration/make small scribing chisel", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_scribing_chisel"], ItemSeederOwnershipPolicy.StockAggregate, "df1ac997a9306096a593dee3fddc41b648175b28d6f0d630b83ac388cf730686"),
-		new("craft", "Writing and Administration/make stiff labeling brush", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_labeling_brush"], ItemSeederOwnershipPolicy.StockAggregate, "02b27ae933e4e948fd4f64a716d9284a54b25cc943f872c2bdb0eb05b3188191"),
 	];
 }

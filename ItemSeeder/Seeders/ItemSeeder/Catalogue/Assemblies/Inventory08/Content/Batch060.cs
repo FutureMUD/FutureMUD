@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch060() =>
 	[
+		new("item", "renaissance_door_sas_hook_latch_250", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7087f9b1828c5a2d9d62daedf159d448eea0b262069537e637a511c4e3435106"),
+		new("item", "renaissance_door_sas_lockable_door_227", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "97010d1fcb4eb95d3a17905ed58571f10ed9b07af20c73aa9eb5ff840c5f377e"),
 		new("item", "renaissance_door_sas_lockable_door_241", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f674c565d4c15d4236f3b1522dd4e2940bac76ce08ceeacd8575abc991959593"),
 		new("item", "renaissance_door_sas_panel_door_239", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d38739088af10b0e96dd38c58b5d74df3bf69cc2f3b1e11fdb665d88e2acf731"),
 		new("item", "renaissance_door_sem_hinge_pair_364", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b16d4a895ea368ffb68d295a229ba8215c75a29b9dc25e682fadf30980ef60ad"),
@@ -19,7 +21,7 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_door_stp_hatch_405", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "97ca9ba7cc750ad8443ea20e9baf8b649893fac50f7f8c5df0af375ffa07a18f"),
 		new("item", "renaissance_door_stp_warded_key_411", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "28f5ef28c6aa8fdf60937d1de21035f5717dfc2b09945bd431884034907ae1c5"),
 		new("item", "renaissance_door_wer_garden_gate_10", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aec854cd38ddd3f640a4b1a220f4064f19679b65a70d83cd03fe55738bfedb84"),
-		new("item", "renaissance_drug_myrrh_tincture_vial", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e38673cbf4a440dff2a9834b1b9f16cd4c007e123aedfdd3f6a6d1d99c70e4f8"),
+		new("item", "renaissance_drug_myrrh_tincture_vial", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e0f7fdfb2af9d28d9028f35ed5669a57e34b0f21c63309b7cf591a770dc91a3e"),
 		new("item", "renaissance_food_andean_honeyed_maize_offering", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e25eafe7e9711db957176e73b317836cad659014a8c066979856bbb2a4c301d"),
 		new("item", "renaissance_food_english_cream_trifle", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7df722d57956c553e46744705e282c55b4ea7a015a58e24ae2241f16f353bdd6"),
 		new("item", "renaissance_food_german_marzipan_guild_figure", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "73502ae7cd1cd997cfe571242d25df2287d218b599b356dce322f8da7a130a05"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_furniture_msea_end_table_02_lockable", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57b986a0ef7710ae1463db7865c411ef4aab4313bbe42b6fda33d5721265eee8"),
 		new("item", "renaissance_furniture_nba_matchlock_rack_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9386edd7ab49e97b6603eb52c7049aaf132166c125d74c2817122347d2a2aa8e"),
 		new("item", "renaissance_furniture_ottoman_bazaar_brassware_shelves", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "548464d592a8f7c024681293a8b4ec9ae49d7039f04e349ffa559f85d7cf1550"),
-		new("item", "renaissance_furniture_pip_freestanding_weapon_rack_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "41db9efadd8e3f179d110f69fe469785c641155c0095eacefdd621a04457b9a1"),
-		new("item", "renaissance_furniture_shipboard_purser_chart_cupboard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aadf37ed1b7a8a9bc294cb7e5bba43874e8c0d0eecf93e0b0503d22781aeedbb"),
 	];
 }

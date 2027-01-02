@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "medieval_short_service_tunic", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8f17bd74b0b69a78412e4789931d26212ca564b4dbe5468df7f05b963ae0465"),
 		new("item", "medieval_song_ru_jacket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "983f1e707b18fbd077b03d40d1757ac91b0efb9a7bdd71c0f20f69195bcb380e"),
 		new("item", "medieval_steppe_turkic_mongol_felt_travel_saddlebag", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "09face8dbdb8ae96a9b240aaa7c3d669738a7e2fbee33f03143dda4dac3cac8a"),
 		new("item", "medieval_tableware_brass_water_bucket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca8a8f808a4ed59eeb7691cf44a93813a8e29f5eb7594f39df61af0ed0426052"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "medieval_water_northern_stave_bath_tub", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1cf5bc8bd1d7621a6b956d4926a278c7b0b21cfbcb261c180b0dec73d49670b8"),
 		new("item", "medieval_water_stone_handwashing_basin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "22c30f4096b6a5485b1fab53808fbe786df590df1702fdb155956f46a093fcbf"),
 		new("item", "medieval_wool_cowl_hood", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8aa559a264935743d17e4e9bceb080f85e751b036bba95e05d18da35f80a741"),
-		new("item", "medieval_workshop_brew_copper", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "902f42130a0a05723f973a2f6ad9a34399ccbd55ba14e8ec3c7847de56a19b10"),
 	];
 }

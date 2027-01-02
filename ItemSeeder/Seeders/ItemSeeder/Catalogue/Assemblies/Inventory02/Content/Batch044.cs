@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_kitchen_appliances_0016_reinforced_pot", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8329b8029d6e8afd092b455ba238a29c3ba71ffa6019f4d41fb916c5b71b97db"),
 		new("item", "industrialised_kitchen_appliances_0023_reinforced_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e00d3098b60f8447b8bb99e19b744d1bb5ec1642537ee21c347697e05da9d988"),
 		new("item", "industrialised_kitchen_appliances_0032_compact_stove", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "29b404883e616061320605f14b6eb96ccc9b093b57d698897586d77806f6e714"),
 		new("item", "industrialised_kitchen_appliances_0065_portable_grater", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "1ca1b79c2da05329838552bcc7cfb02ad0841702be53fcddbbc8da15a8eac39e"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "industrialised_logistics_retail_hospitality_0090_weatherproof_sign", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "c257e7b4b68b560a961e62fcebf366322c1a39df21a13149c7ea19710fe4ea61"),
 		new("item", "industrialised_logistics_retail_hospitality_0134_ventilated_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "21e0f9c4e7763d8794dfea268ca23a41a901c12614f4310b40ab771b9837c3f8"),
 		new("item", "industrialised_logistics_retail_hospitality_0136_ventilated_scale", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd6d17c35a4f54d677f388ed45907491b443336d19eaabde88ae86bab4b9838c"),
-		new("item", "industrialised_logistics_retail_hospitality_0168_countertop_basket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ee0d9062441a14f7ec9cef3caa46dca50b991bf9191bc455644ac599958850f"),
 	];
 }

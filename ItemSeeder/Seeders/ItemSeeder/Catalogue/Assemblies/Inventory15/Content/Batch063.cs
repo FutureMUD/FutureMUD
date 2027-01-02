@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_medical_wound_probe", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd6497d4173c86bfca36d40bc28ce62358e409a1120e5698f784f8c1351be206"),
 		new("item", "renaissance_mesoamerican_spottedhide_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "23baec7e25c0b3fe48dfd075b6d044b5f1b5612fd0e47432daf7686f11a6efbd"),
 		new("item", "renaissance_military_articulated_gauntlets", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce176d0335a84ff33672e5c11ec6e8eed7955270514087bb75acea1f27f9ac36"),
 		new("item", "renaissance_military_artillery_ramrod", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dc453c4ed493f53b9692c606cd7d43a65468300d46861f52c5fb35d24adfa4e"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "renaissance_trade_elite_household_scent_bottle_case", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8bf2e10799b3391285851e2dcb38f6b89db5886d54a74275091db3f2a3e26a76"),
 		new("item", "renaissance_trade_south_asian_merchant_balance_weight_box", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a6d1b596d1cafedd2c2d9437416f14953c536173f8686440360bd80212cb167"),
 		new("item", "renaissance_trade_tavern_inn_cellar_rundlet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae610937c6c48bacea614fd87326dc9ca8d3484fa75538e7ab2e2f012ac14f6b"),
-		new("item", "renaissance_trade_urban_kitchen_spice_measure_box", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a90e9f11c95546f226805ac97a2719bfa76fd467cac47abdbab16d52800211d8"),
 	];
 }

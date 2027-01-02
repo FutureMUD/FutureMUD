@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "earlymodern_ottoman_military_sleeveless_service_vest", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "149991c4d04125817337582028a3e495880f337b38e00be00f26ab219e9ad0c3"),
 		new("item", "earlymodern_persianate_military_tall_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dd38276ab1af4c228b18d23801ccfb0d919aee3270b55164e7f8d5c9ec2121d7"),
 		new("item", "earlymodern_qing_clothing_head_kerchief", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa2ec50dd551536619fb171d223f76c883614dc2c0f51b56bf64fac7ea054c81"),
 		new("item", "earlymodern_qing_naval_officer_command_coat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "941ee8321c44ce5902ffb2f8564015f3c607cc9ff262b1c0f6b27ccde71a76bd"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "industrial_office_school_mail_payment_0003_travel_tray", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d53d938a0061b17dd358ee485f96c3dd7a6c66b689607630cdd5870de8fc89b2"),
 		new("item", "industrial_office_school_mail_payment_0016_utility_ruler", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "90ec6c5af81d37204df7ff83af824b10b11b2276ff705e7ed494e0dceb21f152"),
 		new("item", "industrial_office_school_mail_payment_0026_plain_stamp", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "11ede99dc44e88d16f68f40779b20729719ec3f1f0a2bbd70fa66e05fd89f105"),
-		new("item", "industrial_ppe_ballistic_0020_countertop_coat", "industrial", ["industrial"], ["item:industrial_ppe_ballistic_0001_field_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "3e8e45a92265853dbcc76162724e6fdf9bb30e7489da08563b90d9596d56f329"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch040() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0565_wall_mounted_scarf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "08b74d3e0dbe24fc67b85f8928b996955cdece76377a270f4c851c4e4ee54620"),
+		new("item", "industrialised_clothing_footwear_uniforms_0570_wall_mounted_smock", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "8b334e5d887af13664c11eaccc9be853838b7e33106e25c2e02fbd1fc6cbb613"),
 		new("item", "industrialised_clothing_footwear_uniforms_0592_utility_jacket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6768d9dab9e7e4d98fe18745bef30dd1cc7fc472832aa529b00f516cd0506f1b"),
 		new("item", "industrialised_computing_networking_0018_reinforced_keyboard", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cba8e12f7e7856d9c61c350ce532fb77217af31e3567c664b898762c525730b5"),
 		new("item", "industrialised_computing_networking_0019_reinforced_monitor", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "113cb875e1ef53631101990d72d2cc4489767c09afed5e1a786fa9a52d19c494"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_emergency_rescue_civic_0057_portable_hose", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "299aecd0805feab450f189d794a3fd1d56d20cd2cf703d560e998346501196fd"),
 		new("item", "industrialised_emergency_rescue_civic_0106_precision_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f52c6fcb7c2e3c2db827be93144aac7dfa7f5c6b9a9edabd7579b07b5b18f93"),
 		new("item", "industrialised_emergency_rescue_civic_0119_economy_barrier", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "83240216315b51e0eebbb19c69db9ada4e1d8e46afbaa6ca7adc8006a1bf5242"),
-		new("item", "industrialised_food_drink_packaged_0004_plain_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3979b039656f52db61029963d6aa8b8a8185bba0d58690726497db7490d0aa77"),
-		new("item", "industrialised_food_drink_packaged_0036_compact_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "83251d67231b6d79d94761c83750f0274f970057ca28f531586cf39b54a3f3a7"),
 	];
 }

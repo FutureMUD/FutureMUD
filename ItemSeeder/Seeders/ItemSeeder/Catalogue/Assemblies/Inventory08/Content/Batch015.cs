@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch015() =>
 	[
+		new("craft", "Jewellery and devotional work/make star coral ring pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_ring_61"], ItemSeederOwnershipPolicy.StockAggregate, "cf7569c5f0b258b86090a9c327add21017ebd7e8326e81337166d2af9daa788f"),
+		new("craft", "Jewellery and devotional work/make star faience prayer bead strand", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_sas_prayer_beads_261"], ItemSeederOwnershipPolicy.StockAggregate, "01f00d089f4fff6f0adccf5be28d05e9c6a11f4af77f78a7e0fe0fa1486f1b1c"),
 		new("craft", "Jewellery and devotional work/make star glass torc", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_bra_torc_599"], ItemSeederOwnershipPolicy.StockAggregate, "0dbbe9f8cf297be4f28dc67c1feb7ea29f448301db4fc81b778956f4da9db717"),
 		new("craft", "Jewellery and devotional work/make star jade necklace pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_scb_chain_necklace_125"], ItemSeederOwnershipPolicy.StockAggregate, "f09ce043e10058fecd7130bd010032231951f5f8dff7ae1d0458200b512ade4d"),
 		new("craft", "Jewellery and devotional work/make star lapis lazuli necklace", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_jewellery_bead_necklace_44"], ItemSeederOwnershipPolicy.StockAggregate, "cc9aef3f2c61d7fbe28f221f09136bada60c8c4e893a8f461edeefb1b4a8a82b"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Leatherworking/assemble a dyed leather scale vest", "crafts", ["antiquity"], ["item:antiquity_celtic_dyed_leather_scale_vest"], ItemSeederOwnershipPolicy.StockAggregate, "66fc0a148f30b18744defa6c5d9cdf6bc2e1eac4f3f5b537ac24cf29c83e352c"),
 		new("craft", "Leatherworking/assemble a leather milk skin", "crafts", ["antiquity"], ["item:antiquity_liquid_steppe_milk_skin"], ItemSeederOwnershipPolicy.StockAggregate, "ef55b6f5e8ed5f09dd3af39a2369c46e3c82ba6bb056eb51a7cbd67d83cb68ed"),
 		new("craft", "Leatherworking/assemble a short akinakes scabbard", "crafts", ["antiquity"], ["item:antiquity_accessory_scythian_akinakes_scabbard"], ItemSeederOwnershipPolicy.StockAggregate, "3746037c1d4ad481f1dc42fac2395de7d5440df2e73ed23a84aa98828147e53a"),
-		new("craft", "Leatherworking/assemble fur-cuffed high boots", "crafts", ["antiquity"], ["item:antiquity_germanic_fur_cuffed_high_boots"], ItemSeederOwnershipPolicy.StockAggregate, "d651721f55a944c841a0979439cb97de64cedd741cc850e99023657a43c2f06c"),
-		new("craft", "Leatherworking/assemble strapped leather shoes", "crafts", ["antiquity"], ["item:antiquity_low_strapped_leather_shoes"], ItemSeederOwnershipPolicy.StockAggregate, "1106cea0d8fbed2e8b775c5c06dc02bd75b109354d16a6e82058bd7e8fa87765"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("craft", "Transport support and spares/make reinforced oak spring for domestic vehicle servicing [craft_industrialised_transport_support_spares_0015_reinforced_spring]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0015_reinforced_spring"], ItemSeederOwnershipPolicy.StockAggregate, "9456b9b04e67f951f3a2b3e1dbcd0138b479646c5bbcd81a1cba966b2fc5c45f"),
+		new("craft", "Transport support and spares/make workshop natural rubber wheel for domestic vehicle servicing [craft_industrialised_transport_support_spares_0062_workshop_wheel]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0062_workshop_wheel"], ItemSeederOwnershipPolicy.StockAggregate, "498ff8c688e14257ec6b2ea6f6c282a08309a54b5ee76f02fd8af8485b745072"),
 		new("craft", "Weaponcrafting/make broad republican gladius", "crafts", ["antiquity"], ["item:antiquity_weapon_roman_republican_gladius"], ItemSeederOwnershipPolicy.StockAggregate, "4e93bb08dabe376b973f6bac02f0c9f78514c869a8fb434df7fbbd71436f6435"),
 		new("craft", "Weaponcrafting/make bronze-tipped warrior spear", "crafts", ["antiquity"], ["item:antiquity_weapon_etruscan_bronze_tipped_spear"], ItemSeederOwnershipPolicy.StockAggregate, "beae1bcc5ca327cc18e9fa63db516ec27a0a6fa000bc9475b0266f4e7c401651"),
 		new("craft", "Weaponcrafting/make coloured padded subarmalis", "crafts", ["antiquity"], ["item:antiquity_roman_padded_subarmalis"], ItemSeederOwnershipPolicy.StockAggregate, "150aee903e9978fe8fcf44340457f41dac84258d3c7627b8bba6224c969e6c78"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "household/preindustrial_latin_processional_cross", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_processional_cross"], ItemSeederOwnershipPolicy.StockAggregate, "24f9700c4449b158b467b8e7d4dc94b515d5e68075617c705dc09eab2f889ade"),
 		new("craft", "maintenance/sewing_chest", "crafts", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "06fca90e66c96d5a3646211af64b2f4b4ded650447dff4ece5577f12edfd4312"),
 		new("craft", "maintenance/spindle", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f29272fc369ebc26e4859f804c679b240cbbb6d0887e8598b489b75f476b91db"),
-		new("craft", "staples/barley_porridge", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_barley_porridge"], ItemSeederOwnershipPolicy.StockAggregate, "817fd9d565dd33665567fb83def631ea4c5443fa15b5c2d23dd0129814f3a2a5"),
-		new("craft", "staples/fried_fish_fillet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_fried_fish_fillet"], ItemSeederOwnershipPolicy.StockAggregate, "ebf1c669a4be08d21ca86aaa1e5c4fee28082ead9957c70cc3d4532eaeaa71b2"),
 	];
 }

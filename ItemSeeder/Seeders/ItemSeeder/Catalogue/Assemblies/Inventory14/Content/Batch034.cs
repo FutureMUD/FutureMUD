@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_jewellery_kongo_belt_ornament_496", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "640fff1adfec5956f13bef7b12cb4151d77a6423f6d214d601e9aebb5fa57a63"),
 		new("item", "earlymodern_jewellery_kongo_diadem_494", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "724cfd52f12a6fd7b29e51c291af657f20c93f393945d02c2d5d1e026c01ae47"),
 		new("item", "earlymodern_jewellery_kongo_signet_ring_482", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "35f78775abde78efbb558261577291fa14e53c8dd89ef81ed9d86eb6088cc628"),
 		new("item", "earlymodern_jewellery_mag_torc_219", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "829fd51ac746020e4e49ffb4b3a59f595ad9a174193ff4b49b37555890f59c99"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "earlymodern_maritimeseasia_noble_court_headwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fd34267899c7b8127b0b5f479d69844f6f2073f342d04fa1f048b8d4337d0a1"),
 		new("item", "earlymodern_maritimeseasia_noble_male_formal_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6053919d6a628882abd115c74c40d3f11a99a19875cd20066d5d4f0d710f13c4"),
 		new("item", "earlymodern_medical_pharmacy_label_case", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3fa3d37e5046e05fb315c41b683f8b7a6aed60d21bf356159ea9f378788f498f"),
-		new("item", "earlymodern_medical_tartar_emetic_stock", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b8807c54696271ffdd21519b6c85f9b273f3da9b3762ae1c127e66c18eb72f7"),
 	];
 }

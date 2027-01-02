@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_food_sikbaj_sweet_sour_meat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a26622cedec6783dd1d842860376da652bbe8c156d877a00b9f88ba68215f455"),
 		new("item", "medieval_food_song_candied_fruit_skewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "160ec2852a7aaa7607c6de7b4fd27142215ff38913bd98b94e5161d7eb2c34d1"),
 		new("item", "medieval_food_song_market_filled_baozi", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "43f6134bcbf5083e774182de47f3d82b11be22d1b003f85a660ad8d3624819e0"),
 		new("item", "medieval_food_sultanate_spiced_rice_pilaf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b3eed2f875d15d6004d684da21c0e7d803d1a0a9bba149fe4a6ed65460ff5b9"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_jewellery_garland_fresh_daisy_head_garland", "medieval", ["medieval"], ["item:medieval_jewellery_garland_wilted_daisy_head_garland"], ItemSeederOwnershipPolicy.RequiredRelationship, "3ca66c4025bf9793846258998dd721c4a2623818a89f3cd8585de3aff86b5c01"),
 		new("item", "medieval_jewellery_head_motif_hair_ornament", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a2f635cd69959fac69fc42d081ebfde20c6f61afec9fd864ae9c8ff753f8139"),
 		new("item", "medieval_jewellery_head_silver_gilt_coronet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aa1920f4d517326c5143415d158c28e9db32a666f68ea3f63f3c110123795ef0"),
-		new("item", "medieval_jewellery_limb_copper_anklet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "493cf7bf36e6541cf38b20aa99b7826c67592a2630a0ab510dbe51139be9d38e"),
 	];
 }

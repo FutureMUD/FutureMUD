@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_naval_tarred_fire_bucket_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "55a7de000dcdad4fab237eb93c574157425e2bfd09c2c1a83873846d76a468d7"),
+		new("item", "earlymodern_military_ranged_bamboo_self_bow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4795d0ce3e3f613f9f8499703f5a2bf9b4077628208444ede28f0fd0eae2b57"),
 		new("item", "earlymodern_military_ranged_heavy_composite_bow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "baf05aab3690be7d21bdb21678370dc39906952c8f99ed8209914288afee8f23"),
 		new("item", "earlymodern_military_ranged_heavy_siege_staff_sling_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3320c3b3ff03f67e597ea0f6a8ba1f7149f0c61b1c1ca56ed267f34a13089cf5"),
 		new("item", "earlymodern_military_ranged_heavy_war_longbow_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4561ff3cfe27e83fd2ee026f251e920e374325638a42f5c6c02791ea6d90d88d"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_religious_theravada_nun_robe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec64acc2b2f220e24d3f08301947be499d01d57ab403637819ae4ba3204bcc70"),
 		new("item", "earlymodern_religious_western_tippet", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "92cf1d0d3e08fb42f8754a216f65d4e445f1a647c5e253ca2884715fb01e78ac"),
 		new("item", "earlymodern_russian_clothing_high_leather_boots", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bcec0f8b22b193d859bc7805af7d6b12c857e7c60b393c350ae8fbb2c85c0122"),
-		new("item", "earlymodern_russian_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e13f26238f01597099eea6a17e2325080b4ab74c65704340be3f28320f947fd6"),
-		new("item", "earlymodern_science_spirit_thermometer", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4501766b3026994403fdcd5b9b0dfc1c9096095951b7ed7bc5d00bac44c7b43b"),
 	];
 }

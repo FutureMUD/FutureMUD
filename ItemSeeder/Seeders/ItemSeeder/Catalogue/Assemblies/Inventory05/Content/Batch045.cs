@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0046_heavy_duty_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "af4cb35c3f1869d7ad49ca7c3ea132a17e27b00b1ac02a39ee8cbded0555a3b0"),
 		new("item", "industrialised_tools_repair_machinery_0052_folding_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a09befcaf585bcb2e4c3438b19cacbb5296c5ddf878fb6b8ffdbf96abe835825"),
 		new("item", "industrialised_tools_repair_machinery_0056_folding_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "568af6e9f7179904c0ee81fcde2ce30ac43747b032c0448cb2fe2ed963cfbb17"),
 		new("item", "industrialised_tools_repair_machinery_0061_portable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "49037aa15982a7c36d271c0cc6fb2e5fb25e9a097cf2149272903591c0847249"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_weapons_police_military_0021_compact_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9d7fd61c3f1401c5b1dbef0bd4423fe98f9519e93b0135345c93eba84f3529be"),
 		new("item", "industrialised_weapons_police_military_0036_heavy_duty_magazine", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "be68b299fcc50e5471777d7b1a28effba0dbc15ad643bf9496b46055427ea5b1"),
 		new("item", "industrialised_weapons_police_military_0044_folding_scabbard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "34dfe2dc86ac2fcb3d9935aedc82e64d5e1f2cc93553c26ecf61551d22c5bac1"),
-		new("item", "industrialised_weapons_police_military_0047_folding_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0620538563ae304d8feec39b7eaa6c5424615d781ae1d3303fc308cda8a525aa"),
 	];
 }

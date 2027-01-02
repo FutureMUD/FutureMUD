@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch006() =>
 	[
+		new("craft", "Carpentry and joinery/build cedar bottle-sample large trade cask", "crafts", ["renaissance"], ["item:renaissance_container_mar_trade_large_trade_cask_10"], ItemSeederOwnershipPolicy.StockAggregate, "bfc2d3f546d414664e0264e0f828d7ea029897c87212af79ede8b01bc6fd7297"),
+		new("craft", "Carpentry and joinery/build cedar medicine-packet fitted belt case", "crafts", ["renaissance"], ["item:renaissance_container_jpn_personal_fitted_belt_case_02"], ItemSeederOwnershipPolicy.StockAggregate, "13e3bddb597d8465cb626b42ee4f832b80edc4222c09b92cc273d8db8309722f"),
 		new("craft", "Carpentry and joinery/build checker oak braced door", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_braced_door_86"], ItemSeederOwnershipPolicy.StockAggregate, "b4ae8620a5192c0019209cfadbfdc80965821f1d5db04ec80bcddee757554b51"),
 		new("craft", "Carpentry and joinery/build checker pine shuttered opening", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ina_shutter_594"], ItemSeederOwnershipPolicy.StockAggregate, "f7e9b71bdb2006d8143c117d9097784bd709c605fc7f56936cadea67ca398aea"),
 		new("craft", "Carpentry and joinery/build checker teak lockable door", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_col_lockable_door_647"], ItemSeederOwnershipPolicy.StockAggregate, "ca5bc18c36f045f78e37db08069778990e116f37853e4c752fc28f377013e83d"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Carpentry and joinery/build long painted beech campaign desk", "crafts", ["renaissance"], ["item:renaissance_furniture_cen_campaign_desk_01"], ItemSeederOwnershipPolicy.StockAggregate, "8265eda6bbcccdde926234e9936f5d2e74a4b76290a1e4be15118648f7324689"),
 		new("craft", "Carpentry and joinery/build low teak low drawer chest", "crafts", ["renaissance"], ["item:renaissance_furniture_sas_low_drawer_chest_03"], ItemSeederOwnershipPolicy.StockAggregate, "9d18cf0a8fb8fd7d3f0f2cd39413da8dee38db806d5bb22072d5ad87231c06b7"),
 		new("craft", "Carpentry and joinery/build narrow deep-carved bamboo lock-fitted nightstand", "crafts", ["renaissance"], ["item:renaissance_furniture_sem_lock_fitted_nightstand_01"], ItemSeederOwnershipPolicy.StockAggregate, "9d7bdf1a85c96572e4034d5c10a35541ba09299d8d2e24acfc8cf612a99f8152"),
-		new("craft", "Carpentry and joinery/build oak bottle-sample roll case", "crafts", ["renaissance"], ["item:renaissance_container_mar_personal_sample_roll_case_01"], ItemSeederOwnershipPolicy.StockAggregate, "9fd61630a6f2aa413e4c15ced089a593197bc07c3f21b67bbded3105d3a7979d"),
-		new("craft", "Carpentry and joinery/build oak spice-sample large trade cask", "crafts", ["renaissance"], ["item:renaissance_container_mar_trade_large_trade_cask_09"], ItemSeederOwnershipPolicy.StockAggregate, "a0c46645e1ad7dbdd3a0742b4b67a910fa4a2e3c8db887eaeb01185806eb4f53"),
 	];
 }

@@ -21,7 +21,7 @@ public static partial class Inventory01Stock
 		new("item", "antiquity_wood_rasp", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d8c1311487fe484bd1b59f20b25aec20618f730aa3c6242e941c6a741260bac"),
 		new("item", "antiquity_wooden_corpse_bier", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a6e7ae2a99bcff2cf1a16c3367f27124fdfdb6747d087fa74e39a3b27e4387b"),
 		new("item", "antiquity_wooden_smoothing_plane", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b6010c319047b4ee9f188c615168ec797c3d14a423ef5ea296bee773fc1e525"),
-		new("item", "antiquity_wooden_splint_pair", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "aeb133087804c5160e97d008d446d7b79064dce0c067ebc608c32984c723c69b"),
+		new("item", "antiquity_wooden_splint_pair", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "762a576b3e06bedb26aa788e43bd3a2ebc6e372ce34a2afbcb2de52f8978801f"),
 		new("item", "earlymodern_brazil_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "51077131b0993e1235fe6c3507b77416578d2913bd62a2e677afa747f6ce6467"),
 		new("item", "earlymodern_colonial_clothing_full_cotton_skirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "51f42aa0ae2bfc469c2c3a8666a051fbf8dfdbd18e4f9c06202bcaa824042176"),
 		new("item", "earlymodern_colonial_clothing_short_wool_jacket", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db14d40afd8fd8a9b0354075a10f3db150adbc2eec7e80a1a326fd63ae33d19e"),

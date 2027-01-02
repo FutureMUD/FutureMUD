@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch035() =>
 	[
+		new("item", "earlymodern_military_artillery_ammunition_thirty_two_pound_round_shot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e687df4a38092fdebfc548c9813a506467ab5d4c5705264b816c0feaa9297121"),
+		new("item", "earlymodern_military_artillery_six_pounder_field_gun_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "98e36ba973192affad7ab511aa05ec8bacd04d71e9cfe01f3d3197957d257fbd"),
 		new("item", "earlymodern_military_artillery_three_pounder_field_gun_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7aab98e3e3c6923066c0013f1fa65be0572097698d93b6bf6d7ef490f39b8d7"),
 		new("item", "earlymodern_military_firearm_flintlock_blunderbuss_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a3f4c5978d590f165ac15372038c50be5e5dbdd33c49347f81cdac56cd6b840"),
 		new("item", "earlymodern_military_firearm_flintlock_fowling_piece_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f88459590517886a8ace4b431c856d38c1eedf337cf5cb02139ec2e190f9580e"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_military_melee_tulwar_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "64ff375443caa0c11f2faac4b6d4d3bc2b36a49f3434d2d0e047545751efa53a"),
 		new("item", "earlymodern_military_naval_boarding_grapnel_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa68dcd876ea09cfc03a5b4a01200235322348f8d6efef061421330844089351"),
 		new("item", "earlymodern_military_naval_boarding_net_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5220db9ddac332b56311765330c4cbdb2e05ae85a26ad663e6ff706cd93d3cd"),
-		new("item", "earlymodern_military_naval_tarred_fire_bucket_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "55a7de000dcdad4fab237eb93c574157425e2bfd09c2c1a83873846d76a468d7"),
-		new("item", "earlymodern_military_ranged_bamboo_self_bow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4795d0ce3e3f613f9f8499703f5a2bf9b4077628208444ede28f0fd0eae2b57"),
 	];
 }

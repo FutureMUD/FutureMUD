@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch054() =>
 	[
+		new("item", "medieval_writing_charter_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8fa67b3acfcc78061ded19f820519900085397ef74b91e218b205af2b9f1ce0"),
 		new("item", "medieval_writing_iron_stylus", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c4ab54809e7a6fd44129d95b2d122845f9b89cc6bab864f13b628c98fdad48fb"),
 		new("item", "medieval_writing_long_papyrus_scroll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "87fc31c4b90821c4f90f49ee6d07a392055ec712e4bb3f8de00870ea32149b4b"),
 		new("item", "medieval_writing_miniature_detail_brush", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e92b7dd727b08715b6a5ba8307f15d36276a7c8859ab122a7a5489d17c1b7fba"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "preindustrial_food_brown_lentil_pottage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "638d68dfebaa25cd5f1979b27c2cdce3267c6890cefc7d7316fa6e1007996455"),
 		new("item", "preindustrial_food_burnt_smokehouse_meat_ends", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d3f731a3725894523085147fc404f3875e06f13d6d5ad3fb62ab0fd92467ae4"),
 		new("item", "preindustrial_food_butter_fried_eggs", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "668945b31d63f70f921985c485345614211fe8b6799fefcda232bb0fd46a34f4"),
-		new("item", "preindustrial_food_buttered_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3aa6761023b3a839830b5586f7ceb2e18b183a29e064cfa072e2b7bf532f45c0"),
 	];
 }

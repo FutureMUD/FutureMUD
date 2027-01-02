@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
+		new("item", "renaissance_military_yew_war_bow", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "88c8dbe30bcdf97ec73fae7bb7e328cc8c6cbecf367157a61f8fe952c9bc36d1"),
 		new("item", "renaissance_ming_soft_scholarcap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a01471de371b341d7d67ee895735f7dd3086c34774ea75e02dad98abf872c1bd"),
 		new("item", "renaissance_ottoman_quilted_undercoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "408fefc26646fff7846b272ed94c49f2ebf645fc17c0abcb736f3907c2d01936"),
 		new("item", "renaissance_ottoman_short_fitted_vest", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e99e5828702a7d131a2f1ff046baf4c24964b947bdc3c33e6687cca55362cf17"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("knowledge", "Ancient Parchment Making", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6674171bce16e833a2c312e079348c1b7cfb644f48303e3c7360787422bc9f82"),
 		new("knowledge", "Atlantic Exchange Cookery", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5278c98c3ff18f7d6aed1e8a210511b27776158dfa3d8a2bb332660afa3ce601"),
 		new("knowledge", "Ink and Seals", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4d08436f9f84d8e40408d66aa5ffb6e2cddfc4045ea84eebf64d71cc88a352fe"),
-		new("knowledge", "Japanese Cookery", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c56ea4162baa9b408a7d58ed5e40b709eedf888aa19e498bfac41d783698fa6"),
 	];
 }

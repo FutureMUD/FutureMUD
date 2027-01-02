@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch023() =>
 	[
+		new("craft", "Residual Stock/prepare scripture cabinet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_religious_scripture_cabinet"], ItemSeederOwnershipPolicy.StockAggregate, "ef1ede6ed8ee308b47448346f6724dd22566a66f26f1c78ef149ce3733288892"),
 		new("craft", "Residual Stock/prepare seasoned bow stave", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_industry_stock_bow_stave"], ItemSeederOwnershipPolicy.StockAggregate, "0fb96aa97af481332b961459bcd7097d81054514da288387d2da9e37b0b8d358"),
 		new("craft", "Residual Stock/prepare shop-shutter bar latch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shared_shop_shutter_bar_latch"], ItemSeederOwnershipPolicy.StockAggregate, "2978b5c1ec155b65c3e5f09e90ead86201fa204c02f31e614119bb305f4fb5af"),
 		new("craft", "Residual Stock/prepare short $colour cotton work qamis", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_short_cotton_work_qamis"], ItemSeederOwnershipPolicy.StockAggregate, "1a9e7a0b30c67e83f421aa95f120cb756993d83b1216c2324fe4a40d4729b6ea"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Residual Stock/prepare winter bedding chest", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_winter_bedding_chest"], ItemSeederOwnershipPolicy.StockAggregate, "3e1e5e067e293b546a2ffc817a90c90d55020ca27911b49767d78260a15681c1"),
 		new("craft", "Residual Stock/prepare woodblock carving knife", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_block_carving_knife"], ItemSeederOwnershipPolicy.StockAggregate, "5848fc2f6b490c3e11a3856be737b41eebf40dee510754a0f171b2bd60dce545"),
 		new("craft", "Residual Stock/prepare wooden lay press", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_lay_press"], ItemSeederOwnershipPolicy.StockAggregate, "0be03373b2c141daf9f968123a9e296d32d1be63e6aed08a307d87920d09e4ee"),
-		new("craft", "Residual Stock/prepare wooden potter's rib", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_potters_rib"], ItemSeederOwnershipPolicy.StockAggregate, "b5a6d104ce2a061d580e7dd4bf5a43fc4f6427c1a252d55f48be3987200ec758"),
 	];
 }

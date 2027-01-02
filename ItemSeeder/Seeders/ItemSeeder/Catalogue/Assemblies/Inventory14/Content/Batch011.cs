@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch011() =>
 	[
+		new("craft", "Furniture and Containers/build low wooden footstool", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_low_footstool"], ItemSeederOwnershipPolicy.StockAggregate, "d52d13d53a094e4a836e741777b9bcf9c4335488f29a313afc7537c1837e4248"),
 		new("craft", "Furniture and Containers/build narrow wooden bunk", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_ship_bunk"], ItemSeederOwnershipPolicy.StockAggregate, "b100e4aa825863c5333173cfa59905a902de8011dd34abcea6040db663e3c3cd"),
 		new("craft", "Furniture and Containers/build narrow wooden cot", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_narrow_cot"], ItemSeederOwnershipPolicy.StockAggregate, "e93992870c0aeabeb43f277d782a695edc3d8229a413b88ba6927050458d6562"),
 		new("craft", "Furniture and Containers/build padded floor cushion", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_padded_floor_cushion"], ItemSeederOwnershipPolicy.StockAggregate, "b30528fc69167056e41ec49e4f06a55f5d75bd375cd6251792eed9b396d16611"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "General craftwork/make narrow stoneware ghee jar", "crafts", ["renaissance"], ["item:renaissance_domestic_south_asian_merchant_ghee_jar"], ItemSeederOwnershipPolicy.StockAggregate, "d6b2e363b8cf960fedaebe71a3e691b59e16b189bf03a0ae4053db891dab3997"),
 		new("craft", "General craftwork/make painted boxwood vessel display stand", "crafts", ["renaissance"], ["item:renaissance_furniture_ott_vessel_display_stand_02"], ItemSeederOwnershipPolicy.StockAggregate, "fd0f42ae2e5041d39c9f3a750a7fc5f2c986aca3a1fa63fab20c3c15bdf35aa3"),
 		new("craft", "General craftwork/make painted manuscript cupboard", "crafts", ["renaissance"], ["item:renaissance_furniture_persianate_court_manuscript_cupboard"], ItemSeederOwnershipPolicy.StockAggregate, "9f439d41d05df9ede0f6d19ae9c38912e10091db32c4dacf103602e232b6232a"),
-		new("craft", "General craftwork/make pilastered boxwood secretary cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_wer_secretary_cabinet_01"], ItemSeederOwnershipPolicy.StockAggregate, "0eab56bb721a202d32436a7d16a8e3014cdf99909ea1654ebba04a5693acbaee"),
 	];
 }

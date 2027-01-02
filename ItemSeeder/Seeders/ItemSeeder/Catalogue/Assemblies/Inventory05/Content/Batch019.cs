@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch019() =>
 	[
+		new("craft", "Office, school, mail and payment/make reinforced paper pen for domestic administration [craft_industrialised_office_school_mail_payment_0021_reinforced_pen]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0021_reinforced_pen"], ItemSeederOwnershipPolicy.StockAggregate, "8f39a53bc078925d011f141e34812a89f699468b9faf95fc12752c56ce63fcb6"),
 		new("craft", "Office, school, mail and payment/make utility leather envelope for domestic administration [craft_industrial_office_school_mail_payment_0012_utility_envelope]", "crafts", ["industrial"], ["item:industrial_office_school_mail_payment_0012_utility_envelope"], ItemSeederOwnershipPolicy.StockAggregate, "adaaa40271fa20b8d91ba65676098d3714d5ac52c42aa136d5a5967577bfaeb8"),
 		new("craft", "PPE and ballistic protection/make field cotton helmet for domestic protection [craft_industrial_ppe_ballistic_0005_field_helmet]", "crafts", ["industrial"], ["item:industrial_ppe_ballistic_0005_field_helmet"], ItemSeederOwnershipPolicy.StockAggregate, "3caf71b38c46032af9f043f4c80545ba2bc812685095ec39a3c4317dbb9cead1"),
 		new("craft", "PPE and ballistic protection/make heavy-duty mild steel mask for domestic protection [craft_industrialised_ppe_ballistic_0037_heavy_duty_mask]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0037_heavy_duty_mask"], ItemSeederOwnershipPolicy.StockAggregate, "832eedefde1164984f5ff65530362bec9a0c76a1ebc8d1aa44e3fd8cb8e9e098"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Pre-Industrial Foodmaking/make EarlyModern Prepared soup food catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c06926a9a1f06f619d59d76d233e0ff142fbe3d61431eff446b14df194eb0e93"),
 		new("craft", "Pre-Industrial Foodmaking/make EarlyModern Prepared sweet egg catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2667a689a9ec8c96a78103fa930bf1fe7a233f874fbd7d9b460bd602495e0b69"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Intermediate intermediate sorghum catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd76e9954629c2250842b506c1bfbffab2f230a546dafe688e1e7e70b1180dbd"),
-		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared bread bread catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ebaec773e29da22cb17fcd64194dbfbc786852b9a883af8fc3cfe4bcd5abfc3"),
 	];
 }

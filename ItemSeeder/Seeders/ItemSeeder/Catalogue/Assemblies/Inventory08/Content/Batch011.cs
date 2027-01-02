@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch011() =>
 	[
+		new("craft", "Furniture and Containers/build lockable storeroom door", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_shared_lockable_store_room_door"], ItemSeederOwnershipPolicy.StockAggregate, "d8cd7e0451d6641bc72b066b2021c435dabd779c26fc35473955fc99f8676508"),
+		new("craft", "Furniture and Containers/build long plank feast table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_northern_trestle_feast_table"], ItemSeederOwnershipPolicy.StockAggregate, "7cb239a625d33507e3ad065f82099dd500dd9541ec47320198efb7b5fd50347f"),
 		new("craft", "Furniture and Containers/build longhouse hall door", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_northern_north_sea_northern_longhouse_hall_door"], ItemSeederOwnershipPolicy.StockAggregate, "efcba26b71d20b22aec905417a2b28f2f6f4be667c32633809b53d81a8c4a915"),
 		new("craft", "Furniture and Containers/build low cedar bedstead", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_islamicate_low_bedstead"], ItemSeederOwnershipPolicy.StockAggregate, "2f82130d21692d4672a2169d9e4237468036cd742163536e00500826c56bf6ec"),
 		new("craft", "Furniture and Containers/build low wooden chair", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_low_wooden_chair"], ItemSeederOwnershipPolicy.StockAggregate, "bf522dff0829d1e288b5309804454fcbe300c939083ff31ea17f1af3ea0d1da6"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "General craftwork/make square recessed-panel lacquer offering stand", "crafts", ["renaissance"], ["item:renaissance_furniture_pip_offering_stand_03"], ItemSeederOwnershipPolicy.StockAggregate, "481e2d0275fe0b08a60748298649577163693d4c76b8b3943cac20a155141485"),
 		new("craft", "General craftwork/make tall bolted pine lock-fitted wardrobe", "crafts", ["renaissance"], ["item:renaissance_furniture_mar_lock_fitted_wardrobe_03"], ItemSeederOwnershipPolicy.StockAggregate, "5cd01c8f860aac625950eda4bf390d5d5a66fcffd6a7885128350c3869f6581c"),
 		new("craft", "General craftwork/make tall openwork sandalwood compact garment cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_sas_compact_garment_cabinet_04"], ItemSeederOwnershipPolicy.StockAggregate, "821407b45d02b66b2ad9deb21dd046f8d5523d7e2b8e754625b76409af06dd68"),
-		new("craft", "General craftwork/make tall panelled chamber armoire", "crafts", ["renaissance"], ["item:renaissance_furniture_elite_household_chamber_armoire"], ItemSeederOwnershipPolicy.StockAggregate, "3c1d11276b0e6b7e1a5be2f6a6b38241d863cca2d5595fc6e857965efcb791f6"),
-		new("craft", "General craftwork/make three-pound case shot", "crafts", ["renaissance"], ["item:renaissance_military_artillery_case_shot_three_pound"], ItemSeederOwnershipPolicy.StockAggregate, "84ed44152e42f200907ed62476eccb08d01a6ca7ecf73fc414fc5adfe0cf95d3"),
 	];
 }

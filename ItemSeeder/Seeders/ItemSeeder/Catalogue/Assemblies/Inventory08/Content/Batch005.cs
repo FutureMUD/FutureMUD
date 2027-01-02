@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch005() =>
 	[
+		new("component", "PreparedFood_Catalogue_renaissance_food_songhai_millet_couscous_feast", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9aabe3368cbae6a693c622e59651a13c192ed3dd4c1e4e7408f5c109284f7f04"),
+		new("component", "Support_Arm", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcb64e1ccc7fcb7e634f8572558ee375ecc1dec054e7b4939c4c24a5d097ac26"),
 		new("craft", "Agriculture, forestry and fishing/make heavy-duty mild steel spade for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0035_heavy_duty_spade]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0035_heavy_duty_spade"], ItemSeederOwnershipPolicy.StockAggregate, "b1a85bbba057e61c46d0dbd44bfe83027d4ceb30adf10161cd8f2ed9415ca9ee"),
 		new("craft", "Agriculture, forestry and fishing/make heavy-duty oak yoke for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0040_heavy_duty_yoke]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0040_heavy_duty_yoke"], ItemSeederOwnershipPolicy.StockAggregate, "a6a580a72abf84c540b616f07fd13b8eade740045c75efcdc1b3d8885a684a8a"),
 		new("craft", "Agriculture, forestry and fishing/make some plain leather shears for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0006_plain_shears]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0006_plain_shears"], ItemSeederOwnershipPolicy.StockAggregate, "047054b5fc0cad09743f223a039419d65f75cff015e5519075e9771ef3c6b56e"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Carpentry and joinery/build broad contact-post trade counter", "crafts", ["renaissance"], ["item:renaissance_furniture_atlantic_contact_trade_counter"], ItemSeederOwnershipPolicy.StockAggregate, "015db4e3d34d7c1fe63db27a2cfc0f057784df66b78eecb4d7cb9ccab0db3368"),
 		new("craft", "Carpentry and joinery/build broad-framed beech spear rack", "crafts", ["renaissance"], ["item:renaissance_furniture_cef_spear_rack_02"], ItemSeederOwnershipPolicy.StockAggregate, "2c1738aaeabec1741c66d8d133c7a2d56754006b04ca115899ca42d68bdf92a4"),
 		new("craft", "Carpentry and joinery/build carved beech lock-fitted armoire", "crafts", ["renaissance"], ["item:renaissance_furniture_wer_lock_fitted_armoire_02"], ItemSeederOwnershipPolicy.StockAggregate, "900474c0b232f00e99724b4d19a6b4adf730f6a736a50b2a0565ee185570b8ca"),
-		new("craft", "Carpentry and joinery/build cedar bottle-sample large trade cask", "crafts", ["renaissance"], ["item:renaissance_container_mar_trade_large_trade_cask_10"], ItemSeederOwnershipPolicy.StockAggregate, "bfc2d3f546d414664e0264e0f828d7ea029897c87212af79ede8b01bc6fd7297"),
-		new("craft", "Carpentry and joinery/build cedar medicine-packet fitted belt case", "crafts", ["renaissance"], ["item:renaissance_container_jpn_personal_fitted_belt_case_02"], ItemSeederOwnershipPolicy.StockAggregate, "13e3bddb597d8465cb626b42ee4f832b80edc4222c09b92cc273d8db8309722f"),
 	];
 }

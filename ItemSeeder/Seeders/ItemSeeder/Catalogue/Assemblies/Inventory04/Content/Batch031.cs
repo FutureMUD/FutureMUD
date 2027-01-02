@@ -14,7 +14,7 @@ public static partial class Inventory04Stock
 		new("item", "antiquity_weapon_scythian_light_javelin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "17c5a51c0b7b3d35d3541f2e7ca6950850ed2de719363362fe049a22de95f069"),
 		new("item", "antiquity_wooden_lyre", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a5cf55d23b70a9c61dab98808ef83d3b09190bc10d4603c1b6420cb15f4f5da"),
 		new("item", "antiquity_wool_footwraps", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "97a415690a51df50f76aae86bd159c3fad7e87dbf1967144761b12daecbb574f"),
-		new("item", "antiquity_yarrow_styptic_pad", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "eabd6f8ec85041fd602bff4c4d80ea5e629f9a8331e4dada9256583d3a2d7573"),
+		new("item", "antiquity_yarrow_styptic_pad", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b5dffd346e35759ea24e4a17f59d2fbe5319a666fbfe6969e7db08ba7c5a942"),
 		new("item", "earlymodern_africanatlantic_clothing_short_cotton_blouse", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc64650ec121738fe8a5e2761f2d42f72c75445f4a6103239985695cf9308d16"),
 		new("item", "earlymodern_andeancolonial_clothing_wool_poncho", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8db9e8444ba0420a7d1eed3a7f6c1525367c036514ddf7aefa1038a101503289"),
 		new("item", "earlymodern_brazil_noble_male_formal_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d549b678c04192fe9d0bfdf303aefe81add4ae0a2793aafcfd0b20c226ecabab"),

@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch015() =>
 	[
+		new("craft", "Jewellery and devotional work/make flower-head pewter processional ornament pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_nba_processional_ornament_120"], ItemSeederOwnershipPolicy.StockAggregate, "6dd4893792711620af380f3d9b293bbbbdd147ac33b6c5e3db007b4f2fe12ce2"),
 		new("craft", "Jewellery and devotional work/make flower-head shell torc", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ib_torc_79"], ItemSeederOwnershipPolicy.StockAggregate, "2915149b8b5351b5e861084d6918cae97a9cc530c7e10807c43e2960a04a7e74"),
 		new("craft", "Jewellery and devotional work/make flower-head silver wreath", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_gmt_wreath_720"], ItemSeederOwnershipPolicy.StockAggregate, "d8eb3dbc0eb35578ca8ff875552ca002e574b85edff4a32b6ad2308fc8755ccd"),
 		new("craft", "Jewellery and devotional work/make flower-head turquoise temple ring", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_temple_ring_108"], ItemSeederOwnershipPolicy.StockAggregate, "115d1ef8348db649a7d2bc39f7582902ec92658b288872d01666f2cbda5e2067"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Jewellery and devotional work/make reed glass diadem", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_jewellery_diadem_34"], ItemSeederOwnershipPolicy.StockAggregate, "8b269727a542ee8b81052221c9e7102645601b8e62a5325855a5a350b045c64e"),
 		new("craft", "Jewellery and devotional work/make reed jade ring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_qing_signet_ring_302"], ItemSeederOwnershipPolicy.StockAggregate, "5e5cfa5a21673af04d3b87d8f7b3623b33280da09a937aceeece8b414c3a2a4c"),
 		new("craft", "Jewellery and devotional work/make reed lapis lazuli pendant", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ena_pendant_603"], ItemSeederOwnershipPolicy.StockAggregate, "1dd7885ed330b5b63d67ae4896fc4890d6fa94625ccc55d75d32b68698dc3e44"),
-		new("craft", "Jewellery and devotional work/make reed quartz pin", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_pin_131"], ItemSeederOwnershipPolicy.StockAggregate, "ed8fa57e8029c2463207f5fcdc48b0615d39d8415133f17a98276c0baa613137"),
 	];
 }

@@ -9,10 +9,11 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch023() =>
 	[
+		new("craft", "Residual Stock/prepare porous water-cooling jar", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_shared_islamicate_urban_water_cooling_jar"], ItemSeederOwnershipPolicy.StockAggregate, "f26de22b01ef9528f8181dc0f8d5bf3be096e3e49b00eb680f88f6455340aaab"),
 		new("craft", "Residual Stock/prepare pot of salve base", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_industry_stock_salve_base_pot"], ItemSeederOwnershipPolicy.StockAggregate, "ceb73572376f723033b57dcff56e33f38be63a3144fabe42d3b5f0c32e679b21"),
 		new("craft", "Residual Stock/prepare powdered meat-and-fruit pie", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_pork_fruit_powdered_pie"], ItemSeederOwnershipPolicy.StockAggregate, "efd0c97767a8cb3d8a4bc05038dcb034bdbac1dca76d44623b2379fa4115319b"),
 		new("craft", "Residual Stock/prepare quartered coloured blancmanger", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_coloured_blancmanger_quarters"], ItemSeederOwnershipPolicy.StockAggregate, "776b4296d676c8f4a8f712eb1ec7326750110c8af21073f2ccedb07c7948adbc"),
-		new("craft", "Residual Stock/prepare red-marked foxglove tincture vial", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_foxglove_tincture_vial"], ItemSeederOwnershipPolicy.StockAggregate, "f1a69cbbb561fb7f906e24ebf40063a672cd287772978c2980ee1c11e69df84a"),
+		new("craft", "Residual Stock/prepare red-marked foxglove tincture vial", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_empty_glass_medicine_vial"], ItemSeederOwnershipPolicy.StockAggregate, "848683036c400e98ce9732fbc15ba6b1e1078cd48743fa9deae60b8e4641d6b4"),
 		new("craft", "Residual Stock/prepare rinsing bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_rinsing_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "523def98972ea63684d8228460dc372480f8e4e11a9f23bcf817e322d5c93cba"),
 		new("craft", "Residual Stock/prepare robe wardrobe", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_robe_wardrobe"], ItemSeederOwnershipPolicy.StockAggregate, "38918e810e7e7ed2598b0da9cf57630e15db3d749d3a15ae41c9c7c7d14376f9"),
 		new("craft", "Residual Stock/prepare rolled court spice wafer", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_court_spice_wafer_roll"], ItemSeederOwnershipPolicy.StockAggregate, "d82ede6e5b4fa056dd9808a721952bc19b49df6f622cf8991ee0014cca8635e1"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Residual Stock/prepare tiny salt dish", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_salt_dish"], ItemSeederOwnershipPolicy.StockAggregate, "4dd80d64fa8e5f6506d2ef5ffcb56e3a2b79344c7416d8ef905b64e0e01281b3"),
 		new("craft", "Residual Stock/prepare votive tablet rack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shinto_votive_tablet_rack"], ItemSeederOwnershipPolicy.StockAggregate, "aa7114daf8f08890fd25ad563f6be0bbbd8ff844f8c3932f13a5156f72769663"),
 		new("craft", "Residual Stock/prepare water pitcher", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_water_pitcher"], ItemSeederOwnershipPolicy.StockAggregate, "9590dbbbb57d874edd3e9dab6d93b4612e4a5763df1e50e0d74bb500f3e0dac9"),
-		new("craft", "Residual Stock/prepare wax-tablet shipping box", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_wax_tablet_shipping_box"], ItemSeederOwnershipPolicy.StockAggregate, "76d5be496b7a8ef6215ddfd62c6b996fc362f128efb22bdffbeeae7caec7bedc"),
 	];
 }

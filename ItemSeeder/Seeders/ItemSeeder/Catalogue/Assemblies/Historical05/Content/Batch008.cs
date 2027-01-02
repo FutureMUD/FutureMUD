@@ -1007,7 +1007,7 @@ public static partial class Historical05Stock
 		Noun = "bundle",
 		ShortDescription = "a bundle of clean wool packing",
 		LongDescription = null,
-		FullDescription = "A square of coarse linen encloses a bundle of pale, finely combed wool. Loose curls bulge out between the folded edges. A faint smell of sheep's grease lingers in the fibres.",
+		FullDescription = "A narrow strip of woollen cloth holds a bundle of pale, finely combed wool together. Loose curls bulge out on either side. A faint smell of sheep's grease lingers in the fibres.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 180.0,
@@ -1038,7 +1038,7 @@ public static partial class Historical05Stock
 		Noun = "stack",
 		ShortDescription = "a stack of cotton dressing squares",
 		LongDescription = null,
-		FullDescription = "Flat cotton squares are stacked into a neat packet and tied through the middle. The fabric is softer than plain linen and cut to an even size for covering grazes, burns, or salved wounds. The edges show a little fraying from knife-cut preparation.",
+		FullDescription = "Flat cotton squares are stacked into a neat packet and tied through the middle. The soft fabric is cut to an even size for covering grazes, burns or salved wounds. A little white fringe has formed along the cut edges.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 140.0,
@@ -1100,7 +1100,7 @@ public static partial class Historical05Stock
 		Noun = "bundle",
 		ShortDescription = "a bundle of vinegar-sharp cloths",
 		LongDescription = null,
-		FullDescription = "Small linen cloths are wrapped in a waxed outer rag to keep their sharp vinegar smell from fading. The cloth is damp but not dripping, and several corners are folded outward for quick grip. It is meant for wiping dirt, old blood, and crust from wounds.",
+		FullDescription = "A sharp smell of vinegar rises from a bundle of small linen cloths. The cloth is damp but not dripping, and several corners are folded outward for quick grip. Darker patches follow the creases in the linen.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 120.0,
@@ -1471,7 +1471,7 @@ public static partial class Historical05Stock
 		Noun = "hank",
 		ShortDescription = "a hank of cleaned gut suture",
 		LongDescription = null,
-		FullDescription = "Cleaned gut thread is wound into a careful hank and tied to a small bone toggle. The strands are pale, slightly translucent, and uneven in thickness, but twisted firmly enough for coarse surgical use. A linen wrap keeps the thread from tangling.",
+		FullDescription = "Cleaned gut thread is wound into a careful hank and tied to a small bone toggle. The strands are pale, slightly translucent and uneven in thickness. The last few turns cross the middle of the hank to keep it from tangling.",
 		Size = SizeCategory.Tiny,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 35.0,
@@ -1597,7 +1597,7 @@ public static partial class Historical05Stock
 		Noun = "roll",
 		ShortDescription = "a narrow linen bandage roll",
 		LongDescription = null,
-		FullDescription = "A hollow reed projects a little from one end of a tight roll of linen. The long strip is barely two fingers wide. A few loose threads trail from the edge of the outer turn.",
+		FullDescription = "A tight roll of linen has a hollow as wide as a fingertip at its centre. The long strip is barely two fingers wide. A few loose threads trail from the edge of the outer turn.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 140.0,
@@ -1628,7 +1628,7 @@ public static partial class Historical05Stock
 		Noun = "compress",
 		ShortDescription = "a dense wool pressure compress",
 		LongDescription = null,
-		FullDescription = "Clean wool is packed into a thick pad and held inside a simple linen cover. The compress is springy but firm, made to be pressed hard over a bleeding or bruised place. Its corners are tied down so the wool does not spill loose.",
+		FullDescription = "A broad strip of clean wool is folded into a thick pad. The centre feels firm and springy under pressure. The cut ends tuck into the folds along one edge.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 130.0,
@@ -1659,7 +1659,7 @@ public static partial class Historical05Stock
 		Noun = "compress",
 		ShortDescription = "a soft cotton wound compress",
 		LongDescription = null,
-		FullDescription = "Several thicknesses of pale cotton form a soft square. Stitches draw the layers close together along the edges, leaving the middle puffed out. A tuft of white fibre escapes at one corner.",
+		FullDescription = "Several thicknesses of pale cotton form a soft square. The edges tuck under one another, leaving the middle puffed out. A tuft of white fibre escapes at one corner.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 95.0,
@@ -1722,7 +1722,7 @@ public static partial class Historical05Stock
 		Noun = "dressing",
 		ShortDescription = "a honeyed linen wound dressing",
 		LongDescription = null,
-		FullDescription = "This folded dressing is darkened with honey and pressed into a tidy, sticky pad. A waxed wrap keeps it from smearing the healer’s pouch, and the sweet smell is obvious as soon as it is handled. The linen underneath remains visible at the corners.",
+		FullDescription = "Honey darkens the inner folds of this linen dressing. The layers cling together and give off a sweet smell when pulled apart. A narrow border of dry cloth runs along the edges.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 90.0,
@@ -1733,14 +1733,11 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Herbal Medicine",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Bandage",
-				"Functions / Medical Treatment / Antiseptic Dressing",
 				"Functions / Medical Treatment / Herbal Remedy"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Great",
 				"TopicalCream_Honey_Poultice"
 			],
 		MorphToStableReference = null,
@@ -1830,14 +1827,12 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Herbal Medicine",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Bandage",
 				"Functions / Medical Treatment / Styptic",
 				"Functions / Medical Treatment / Herbal Remedy"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Good",
 				"TopicalCream_Yarrow_Styptic"
 			],
 		MorphToStableReference = null,
@@ -1865,13 +1860,11 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Apothecary Goods",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Styptic",
-				"Functions / Medical Treatment / Bandage"
+				"Functions / Medical Treatment / Styptic"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Good",
 				"TopicalCream_Alum_Styptic"
 			],
 		MorphToStableReference = null,
@@ -1888,7 +1881,7 @@ public static partial class Historical05Stock
 		Noun = "dressing",
 		ShortDescription = "an aloe-slick burn dressing",
 		LongDescription = null,
-		FullDescription = "This dressing is folded around a cool, slick herbal salve and sealed in waxed cloth. The surface has a greenish stain where the medicine has soaked into the linen. It is shaped for laying flat over a burned patch of skin.",
+		FullDescription = "A cool, slick layer of aloe lies between folds of linen. The surface has a greenish stain where the salve has soaked through. The broad dressing lies flat against the skin.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 85.0,
@@ -1899,13 +1892,11 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Herbal Medicine",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Bandage",
 				"Functions / Medical Treatment / Herbal Remedy"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Good",
 				"TopicalCream_Aloe_Burn_Salve"
 			],
 		MorphToStableReference = null,
@@ -1922,7 +1913,7 @@ public static partial class Historical05Stock
 		Noun = "dressing",
 		ShortDescription = "a green herbal burn dressing",
 		LongDescription = null,
-		FullDescription = "A neat linen pad is filled with a soft green salve and folded into a waxed wrapper. Its smell is grassy, bitter, and faintly resinous. The cloth is broad enough to cover a palm-sized burn without being bulky.",
+		FullDescription = "A neat linen pad folds over a layer of soft green paste. Its smell is grassy, bitter and faintly resinous. The cloth is broad enough to cover a palm-sized burn.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 90.0,
@@ -1933,13 +1924,11 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Herbal Medicine",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Bandage",
 				"Functions / Medical Treatment / Herbal Remedy"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Good",
 				"TopicalCream_Herbal_Burn_Salve"
 			],
 		MorphToStableReference = null,
@@ -2019,7 +2008,7 @@ public static partial class Historical05Stock
 		Noun = "packet",
 		ShortDescription = "a field bandage packet",
 		LongDescription = null,
-		FullDescription = "A rough leather tie holds together a bandage, a small compress, and two short binding cords. The packet is compact and plain, made to fit a belt pouch or saddlebag. Dust marks on the outer cloth suggest hard campaign use.",
+		FullDescription = "A narrow linen tie holds a bandage and compress together. The cloth can be used either to bind a wound or to tend it. Opening the packet uses the whole dressing.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 180.0,
@@ -2035,8 +2024,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Simple",
-				"Tend_Single"
+				"Dressing_Bandage_Tend"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2052,7 +2040,7 @@ public static partial class Historical05Stock
 		Noun = "packet",
 		ShortDescription = "a monastic dressing packet",
 		LongDescription = null,
-		FullDescription = "A small cross in brown thread marks the corner of this white linen packet. Beneath the overlapping flaps the edges of folded pads show in a close, even row.",
+		FullDescription = "A cross marks the corner of a folded linen pad. Its clean inner face is protected by overlapping flaps. It serves once, either to clean a wound or to bind it.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 170.0,
@@ -2069,8 +2057,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Good",
-				"Clean_Single"
+				"Dressing_Bandage_Clean"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2086,7 +2073,7 @@ public static partial class Historical05Stock
 		Noun = "dressing",
 		ShortDescription = "an apothecary folded dressing",
 		LongDescription = null,
-		FullDescription = "A narrow band of paper holds this linen square in a crisp fold. Tiny green flecks show through the outer layer of cloth. The paper has a faint smell of resin and a dark spot where it overlaps.",
+		FullDescription = "A paper band holds a clean square of linen in a crisp fold. The close weave shows through at the corners. The inner face is plain and dry.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 75.0,
@@ -2097,14 +2084,12 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Apothecary Goods",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Bandage",
-				"Functions / Medical Treatment / Herbal Remedy"
+				"Functions / Medical Treatment / Bandage"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Good",
-				"TopicalCream_Honey_Poultice"
+				"Bandage_Good"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2120,7 +2105,7 @@ public static partial class Historical05Stock
 		Noun = "bandage",
 		ShortDescription = "a broad horse wound bandage",
 		LongDescription = null,
-		FullDescription = "A broad strip of strong linen is rolled around a stout wooden pin. It is wider and heavier than human dressings, with enough length to bind a leg or flank on a large animal. The cloth is plain but tough, made for stable use.",
+		FullDescription = "A broad strip of strong linen is wound into a heavy roll. It is wider and longer than a human bandage, with enough cloth to bind a leg or flank on a large animal. The loose end is tucked under the outer turn.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 260.0,
@@ -2151,7 +2136,7 @@ public static partial class Historical05Stock
 		Noun = "pad",
 		ShortDescription = "a plastered herbal poultice pad",
 		LongDescription = null,
-		FullDescription = "A thick pad of cloth is plastered with a green-brown herbal paste and folded in on itself. The paste has dried enough not to drip, but it remains pliant under the fingers. The smell is earthy, sour, and medicinal.",
+		FullDescription = "A sticky layer of honey and crushed herbs coats one side of the cloth. The pad folds inward to protect the paste. A corner of dry linen serves as a grip.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 140.0,
@@ -2162,13 +2147,11 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Herbal Medicine",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Tend Kit",
 				"Functions / Medical Treatment / Herbal Remedy"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Tend_Single",
 				"TopicalCream_Honey_Poultice"
 			],
 		MorphToStableReference = null,
@@ -2185,7 +2168,7 @@ public static partial class Historical05Stock
 		Noun = "packet",
 		ShortDescription = "a packet of linen sutures",
 		LongDescription = null,
-		FullDescription = "A slip of wood wound with waxed linen thread lies in a small square of folded cloth. The wax gives the thread a dull yellow cast. Its free end is caught in a nick in the wood.",
+		FullDescription = "A square of folded paper encloses a coil of fine linen thread. The twist of the pale fibres is just visible along each strand. A short length projects from the centre of the coil.",
 		Size = SizeCategory.Tiny,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 25.0,
@@ -2216,7 +2199,7 @@ public static partial class Historical05Stock
 		Noun = "card",
 		ShortDescription = "a card of fine silk sutures",
 		LongDescription = null,
-		FullDescription = "Fine silk thread is wrapped around a thin parchment card and secured with a careful cross-tie. The thread is smoother and more regular than ordinary linen suture, with a soft sheen in the light. A small needle is tucked under the last loop.",
+		FullDescription = "Fine silk thread winds around a card of stiff folded paper. The strands lie smooth and even, with a soft sheen in the light. The free end passes under the last loop.",
 		Size = SizeCategory.Tiny,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 18.0,
@@ -2248,7 +2231,7 @@ public static partial class Historical05Stock
 		Noun = "spool",
 		ShortDescription = "a small gut suture spool",
 		LongDescription = null,
-		FullDescription = "A pale, slightly translucent strand winds round a little bone spool. The turns lie side by side except where a thicker length of gut stands proud of the rest. A flap of linen covers one end.",
+		FullDescription = "A pale, slightly translucent strand winds round a little wooden spool. The turns lie side by side except where a thicker length of gut stands proud of the rest. A notch in the rim catches the free end.",
 		Size = SizeCategory.Tiny,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 40.0,
@@ -2289,13 +2272,11 @@ public static partial class Historical05Stock
 		Material = "bronze",
 		Tags = [
 				"Market / Medicine / Surgical Supplies",
-				"Functions / Medical Treatment / Suture Kit",
 				"Functions / Tools / Surgical Tools / Surgical Suture Needle"
 			],
 		Components = [
 				"Holdable",
-				"Destroyable_HeavyMetal",
-				"Suture_Single"
+				"Destroyable_HeavyMetal"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2321,13 +2302,11 @@ public static partial class Historical05Stock
 		Material = "bone",
 		Tags = [
 				"Market / Medicine / Surgical Supplies",
-				"Functions / Medical Treatment / Suture Kit",
 				"Functions / Tools / Surgical Tools / Surgical Suture Needle"
 			],
 		Components = [
 				"Holdable",
-				"Destroyable_Misc",
-				"Suture_Single"
+				"Destroyable_Misc"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2343,7 +2322,7 @@ public static partial class Historical05Stock
 		Noun = "pad",
 		ShortDescription = "a thick cautery dressing pad",
 		LongDescription = null,
-		FullDescription = "Linen encloses a thick layer of wool, held by several rows of long stitches. One face of the pad is marked by a brown crescent, darkest at its centre. A faint smoky smell clings to the cloth.",
+		FullDescription = "Several layers of thick wool lie folded into a palm-sized pad. The outer fold overlaps the cut edges on one side. The wool gives a little under firm pressure.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 150.0,
@@ -2371,10 +2350,10 @@ public static partial class Historical05Stock
 	public static CatalogueItemDefinition MedievalMedicalWoundCleaningKit() => new()
 	{
 		Metadata = new("medieval_medical_wound_cleaning_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1282", []),
-		Noun = "kit",
-		ShortDescription = "a wound-cleaning kit",
+		Noun = "case",
+		ShortDescription = "a wound-cleaning supplies case",
 		LongDescription = null,
-		FullDescription = "This compact kit holds folded cloths, a blunt scraper, and a small spatula inside a leather roll. The pieces are plain but tidy, meant for removing dirt and old blood before heavier treatment begins. The roll ties closed with two waxed cords.",
+		FullDescription = "Stitching divides the lining of this case into narrow pockets. A flap folds over their openings, with a short tie to hold it in place.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 520.0,
@@ -2383,13 +2362,11 @@ public static partial class Historical05Stock
 		HiddenFromPlayers = false,
 		Material = "leather",
 		Tags = [
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Wound Cleaning"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Clean_Kit",
 				"Container_Pouch"
 			],
 		MorphToStableReference = null,
@@ -2403,10 +2380,10 @@ public static partial class Historical05Stock
 	public static CatalogueItemDefinition MedievalMedicalVinegarWashKit() => new()
 	{
 		Metadata = new("medieval_medical_vinegar_wash_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1311", []),
-		Noun = "kit",
-		ShortDescription = "a vinegar wound-wash kit",
+		Noun = "case",
+		ShortDescription = "a vinegar wound-wash supplies case",
 		LongDescription = null,
-		FullDescription = "A leather pouch holds waxed cloths, wiping swabs, and space for a small sour-smelling wash vessel. Its outer flap is stained where damp cloth has rested against it. The kit is practical and compact, designed for repeated cleaning rather than display.",
+		FullDescription = "Stitching divides the lining of this case into narrow pockets. A flap folds over their openings, with a short tie to hold it in place.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 620.0,
@@ -2415,13 +2392,12 @@ public static partial class Historical05Stock
 		HiddenFromPlayers = false,
 		Material = "leather",
 		Tags = [
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Wound Cleaning"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Clean_Kit"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2434,10 +2410,10 @@ public static partial class Historical05Stock
 	public static CatalogueItemDefinition MedievalMedicalHoneyVinegarAntisepticKit() => new()
 	{
 		Metadata = new("medieval_medical_honey_vinegar_antiseptic_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1339", []),
-		Noun = "kit",
-		ShortDescription = "a honey-and-vinegar dressing kit",
+		Noun = "case",
+		ShortDescription = "a honey-and-vinegar dressing supplies case",
 		LongDescription = null,
-		FullDescription = "This kit gathers honeyed pads, vinegar cloths, and a little wooden spatula in a waxed leather wrap. The mixture of sweet and sharp smells is unmistakable. Everything is arranged to clean a wound and then cover it quickly.",
+		FullDescription = "Stitching divides the lining of this case into narrow pockets. A flap folds over their openings, with a short tie to hold it in place.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 850.0,
@@ -2447,15 +2423,12 @@ public static partial class Historical05Stock
 		Material = "leather",
 		Tags = [
 				"Market / Medicine / Herbal Medicine",
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Antiseptic Dressing",
-				"Functions / Medical Treatment / Herbal Remedy"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Antiseptic_Kit",
-				"TopicalCream_Honey_Poultice"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2471,7 +2444,7 @@ public static partial class Historical05Stock
 		Noun = "roll",
 		ShortDescription = "a plain wound-tending roll",
 		LongDescription = null,
-		FullDescription = "A roll of linen contains compresses, strips, packing cloths, and a few simple ties. It is not a surgical set, but it gives a healer enough supplies for routine tending. The outside is marked by use, with darker patches at the fold lines.",
+		FullDescription = "Short loops alternate with pockets along the inside of the roll. A broad flap folds over the openings, and long ties wind around the outside.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 540.0,
@@ -2480,13 +2453,11 @@ public static partial class Historical05Stock
 		HiddenFromPlayers = false,
 		Material = "linen",
 		Tags = [
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Tend Kit"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Tend_Kit",
 				"Container_Pouch"
 			],
 		MorphToStableReference = null,
@@ -2501,9 +2472,9 @@ public static partial class Historical05Stock
 	{
 		Metadata = new("medieval_medical_travel_tending_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1399", []),
 		Noun = "roll",
-		ShortDescription = "a travel healer’s tending roll",
+		ShortDescription = "a travel healer\u2019s tending roll",
 		LongDescription = null,
-		FullDescription = "This leather-backed roll opens to reveal folded cloths, narrow bandages, a scraping spatula, and several waxed packets. It is built to travel, with loops that keep every piece from falling out on the road. The outer hide is scuffed from saddlebag use.",
+		FullDescription = "Short loops alternate with pockets along the inside of the roll. A broad flap folds over the openings, and long ties wind around the outside.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 900.0,
@@ -2512,15 +2483,12 @@ public static partial class Historical05Stock
 		HiddenFromPlayers = false,
 		Material = "leather",
 		Tags = [
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Tend Kit",
-				"Functions / Medical Treatment / Wound Cleaning"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Tend_Kit",
-				"Clean_Kit"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2533,10 +2501,10 @@ public static partial class Historical05Stock
 	public static CatalogueItemDefinition MedievalMedicalSuturingKit() => new()
 	{
 		Metadata = new("medieval_medical_suturing_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1429", []),
-		Noun = "kit",
-		ShortDescription = "a compact suturing kit",
+		Noun = "case",
+		ShortDescription = "a compact suturing supplies case",
 		LongDescription = null,
-		FullDescription = "A small leather roll holds thread, needles, a bronze probe, and tiny wiping cloths. The needles sit in a stiffened flap and the thread is wound on bone and wood spools. It is plain but complete enough for ordinary stitching work.",
+		FullDescription = "Fine stitches hold a row of narrow loops against the leather lining. The loops are spaced for curved needles, with a flat pocket behind them for folded thread cards.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 360.0,
@@ -2545,13 +2513,11 @@ public static partial class Historical05Stock
 		HiddenFromPlayers = false,
 		Material = "leather",
 		Tags = [
-				"Market / Medicine / Surgical Supplies",
-				"Functions / Medical Treatment / Suture Kit"
+				"Market / Medicine / Surgical Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Suture_Kit",
 				"Container_Pouch"
 			],
 		MorphToStableReference = null,
@@ -2568,7 +2534,7 @@ public static partial class Historical05Stock
 		Noun = "case",
 		ShortDescription = "a fine suturing case",
 		LongDescription = null,
-		FullDescription = "This narrow case is covered in dark leather and fitted with small loops for silk, gut, and linen sutures. Bronze and bone needles sit separately so their points do not rub dull. It is a careful surgical supply, made for an infirmary or court physician.",
+		FullDescription = "Fine stitches hold a row of narrow loops against the leather lining. The loops are spaced for curved needles, with a flat pocket behind them for folded thread cards.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 420.0,
@@ -2578,13 +2544,11 @@ public static partial class Historical05Stock
 		Material = "leather",
 		Tags = [
 				"Market / Medicine / High-Quality Medicine",
-				"Market / Medicine / Surgical Supplies",
-				"Functions / Medical Treatment / Suture Kit"
+				"Market / Medicine / Surgical Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Suture_Kit_Good",
 				"Container_Pouch"
 			],
 		MorphToStableReference = null,
@@ -2599,9 +2563,9 @@ public static partial class Historical05Stock
 	{
 		Metadata = new("medieval_medical_field_surgeon_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1488", []),
 		Noun = "roll",
-		ShortDescription = "a field surgeon’s leather roll",
+		ShortDescription = "a field surgeon\u2019s leather roll",
 		LongDescription = null,
-		FullDescription = "Heavy leather folds around bandages, sutures, a probe, and small metal tools. The roll is stained and repaired, but the straps still hold the contents firmly. It is meant to be opened beside a wounded person rather than displayed on a shelf.",
+		FullDescription = "Short loops alternate with pockets along the inside of the roll. A broad flap folds over the openings, and long ties wind around the outside.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1600.0,
@@ -2611,15 +2575,12 @@ public static partial class Historical05Stock
 		Material = "leather",
 		Tags = [
 				"Market / Medicine / Surgical Supplies",
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Tend Kit",
-				"Functions / Medical Treatment / Suture Kit"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"FieldMedkit",
-				"Suture_Kit"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2632,10 +2593,10 @@ public static partial class Historical05Stock
 	public static CatalogueItemDefinition MedievalMedicalBattlefieldMedkit() => new()
 	{
 		Metadata = new("medieval_medical_battlefield_medkit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1519", []),
-		Noun = "kit",
-		ShortDescription = "a battlefield medicine kit",
+		Noun = "case",
+		ShortDescription = "a battlefield medicine supplies case",
 		LongDescription = null,
-		FullDescription = "This stout shoulder kit contains broad bandages, packed compresses, splints, sutures, and several waxed remedy packets. The leather is scuffed and darkened by travel, with a wide strap for carrying across a camp. It is built for trauma rather than household sickness.",
+		FullDescription = "Stitching divides the lining of this case into narrow pockets. A flap folds over their openings, with a short tie to hold it in place.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 2400.0,
@@ -2645,16 +2606,12 @@ public static partial class Historical05Stock
 		Material = "leather",
 		Tags = [
 				"Market / Medicine / Surgical Supplies",
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Tend Kit",
-				"Functions / Medical Treatment / Wound Cleaning"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"FieldMedkit",
-				"Clean_Kit",
-				"Tend_Kit"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2668,9 +2625,9 @@ public static partial class Historical05Stock
 	{
 		Metadata = new("medieval_medical_infirmary_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1551", []),
 		Noun = "chest",
-		ShortDescription = "a stocked infirmary medicine chest",
+		ShortDescription = "an infirmary medicine chest",
 		LongDescription = null,
-		FullDescription = "This wooden chest is divided into small compartments for bandages, thread, salve pots, and medicine vessels. The lid is plain but sturdy, with scratches from repeated opening. It is heavy enough to belong in an infirmary more than on a traveller’s belt.",
+		FullDescription = "The compartments are sized for wrapped supplies and small instruments. A raised rim keeps loose packets from sliding under the lid. The catch closes firmly.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 9500.0,
@@ -2687,7 +2644,6 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"FieldMedkit",
 				"Container_Trunk"
 			],
 		MorphToStableReference = null,
@@ -2704,7 +2660,7 @@ public static partial class Historical05Stock
 		Noun = "chest",
 		ShortDescription = "a monastic infirmary chest",
 		LongDescription = null,
-		FullDescription = "A shallow cross is cut into the pale oak of the lid. Inside, the upper edges of a row of narrow divisions are rubbed smooth, and several dark, circular stains mark the bottom of a wider compartment.",
+		FullDescription = "The compartments are sized for wrapped supplies and small instruments. A raised rim keeps loose packets from sliding under the lid. The catch closes firmly.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 11000.0,
@@ -2721,7 +2677,6 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"FieldMedkit",
 				"Container_Trunk"
 			],
 		MorphToStableReference = null,
@@ -2738,7 +2693,7 @@ public static partial class Historical05Stock
 		Noun = "case",
 		ShortDescription = "an apothecary remedy case",
 		LongDescription = null,
-		FullDescription = "This case opens into small cells for vials, paper packets, pellets, and salve pots. The inner dividers are stained by herbs and resin, and the leather outer shell has a careful flap closure. It is meant for prepared remedies rather than surgery.",
+		FullDescription = "Stitching divides the lining of this case into narrow pockets. A flap folds over their openings, with a short tie to hold it in place.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 1350.0,
@@ -2748,8 +2703,7 @@ public static partial class Historical05Stock
 		Material = "leather",
 		Tags = [
 				"Market / Medicine / Apothecary Goods",
-				"Market / Medicine / Herbal Medicine",
-				"Functions / Medical Treatment / Herbal Remedy"
+				"Market / Medicine / Herbal Medicine"
 			],
 		Components = [
 				"Holdable",
@@ -2770,7 +2724,7 @@ public static partial class Historical05Stock
 		Noun = "roll",
 		ShortDescription = "a caravan medicine roll",
 		LongDescription = null,
-		FullDescription = "A long leather roll carries compact dressings, bitter herb packets, waxed salves, and a few empty vessels. The ties are reinforced for travel, and the outside smells of dust, horse, and old spice. It is a practical kit for long roads and poor access to town healers.",
+		FullDescription = "Short loops alternate with pockets along the inside of the roll. A broad flap folds over the openings, and long ties wind around the outside.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1250.0,
@@ -2786,8 +2740,6 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Tend_Kit",
-				"Clean_Kit",
 				"Container_Pouch"
 			],
 		MorphToStableReference = null,
@@ -2804,7 +2756,7 @@ public static partial class Historical05Stock
 		Noun = "chest",
 		ShortDescription = "a shipboard wound chest",
 		LongDescription = null,
-		FullDescription = "This small chest is tar-darkened at the seams and packed with cloth rolls, cord ties, salve pots, and scraping tools. The wood is heavy for its size, made to survive damp decks. Salt marks show on the iron fittings.",
+		FullDescription = "The compartments are sized for wrapped supplies and small instruments. A raised rim keeps loose packets from sliding under the lid. The catch closes firmly.",
 		Size = SizeCategory.Large,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 7200.0,
@@ -2819,7 +2771,6 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"FieldMedkit",
 				"Container_Trunk"
 			],
 		MorphToStableReference = null,
@@ -2833,10 +2784,10 @@ public static partial class Historical05Stock
 	public static CatalogueItemDefinition MedievalMedicalHorsePhysickKit() => new()
 	{
 		Metadata = new("medieval_medical_horse_physick_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1702", []),
-		Noun = "kit",
-		ShortDescription = "a horse physick kit",
+		Noun = "case",
+		ShortDescription = "a horse physick supplies case",
 		LongDescription = null,
-		FullDescription = "Broad dressings, strong ties, hoof cloths, and large cleaning pads are packed inside this worn leather kit. It is scaled for animals rather than people, with stout thread and heavy linen. Stable smells of leather, vinegar, and horsehair cling to it.",
+		FullDescription = "Stitching divides the lining of this case into narrow pockets. A flap folds over their openings, with a short tie to hold it in place.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1800.0,
@@ -2851,8 +2802,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Tend_Kit",
-				"Bandage_Good"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2868,7 +2818,7 @@ public static partial class Historical05Stock
 		Noun = "box",
 		ShortDescription = "a burn-care dressing box",
 		LongDescription = null,
-		FullDescription = "This small wooden box carries slick salve cloths, soft pads, and waxed packets for covering burned skin. The contents smell of honey, green herbs, and beeswax. Its compartments are shallow so the dressings do not crush each other.",
+		FullDescription = "The compartments are sized for wrapped supplies and small instruments. A raised rim keeps loose packets from sliding under the lid. The catch closes firmly.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 1550.0,
@@ -2878,15 +2828,12 @@ public static partial class Historical05Stock
 		Material = "wood",
 		Tags = [
 				"Market / Medicine / Herbal Medicine",
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Tend Kit",
-				"Functions / Medical Treatment / Herbal Remedy"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"Tend_Kit",
-				"TopicalCream_Herbal_Burn_Salve"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2902,7 +2849,7 @@ public static partial class Historical05Stock
 		Noun = "box",
 		ShortDescription = "a styptic powder box",
 		LongDescription = null,
-		FullDescription = "A palm-sized wooden box contains folded pads, yarrow bundles, and pale mineral powder packets. The lid fits tightly to keep the contents dry. Everything inside is arranged for small cuts, shaving wounds, and quick pressure rather than broad nursing.",
+		FullDescription = "The compartments are sized for wrapped supplies and small instruments. A raised rim keeps loose packets from sliding under the lid. The catch closes firmly.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Good,
 		WeightInGrams = 360.0,
@@ -2912,13 +2859,12 @@ public static partial class Historical05Stock
 		Material = "wood",
 		Tags = [
 				"Market / Medicine / Apothecary Goods",
-				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Styptic"
+				"Market / Medicine / Treatment Supplies"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"TopicalCream_Yarrow_Styptic"
+				"Container_Pouch"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2950,7 +2896,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"Limb_Immobilising"
+				"Support_Limb"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -2963,25 +2909,23 @@ public static partial class Historical05Stock
 	public static CatalogueItemDefinition MedievalMedicalCuppingKit() => new()
 	{
 		Metadata = new("medieval_medical_cupping_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1820", []),
-		Noun = "kit",
-		ShortDescription = "a small cupping kit",
+		Noun = "case",
+		ShortDescription = "a small cupping supplies case",
 		LongDescription = null,
-		FullDescription = "A row of small glass cups rests in separate folds of a padded cloth. Their rounded rims project just above the edge. A broad flap wraps round the bundle, with a long cord sewn to one corner.",
+		FullDescription = "A broad flap folds across a row of padded pockets. Each is deep enough to keep a glass cup from knocking against its neighbour.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 700.0,
 		Cost = 34.0m,
 		Skinnable = true,
 		HiddenFromPlayers = false,
-		Material = "glass",
+		Material = "linen",
 		Tags = [
-				"Market / Medicine / Surgical Supplies",
-				"Market / Professional Tools / Standard Tools",
-				"Functions / Tools / Medical Tools / Cupping Vessel"
+				"Market / Medicine / Surgical Supplies"
 			],
 		Components = [
 				"Holdable",
-				"Destroyable_Glassware",
+				"Destroyable_Misc",
 				"Container_Pouch"
 			],
 		MorphToStableReference = null,
@@ -2995,10 +2939,10 @@ public static partial class Historical05Stock
 	public static CatalogueItemDefinition MedievalMedicalCauteryKit() => new()
 	{
 		Metadata = new("medieval_medical_cautery_kit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:1849", []),
-		Noun = "kit",
-		ShortDescription = "a wrapped cautery kit",
+		Noun = "case",
+		ShortDescription = "a wrapped cautery supplies case",
 		LongDescription = null,
-		FullDescription = "A narrow iron, thick pads, and a little charcoal packet are secured in a heavy leather wrap. Dark scorch marks stain the inner layer where the hot tool has been set down before. The kit looks harsh, deliberate, and practical.",
+		FullDescription = "Stitching divides the lining of this case into narrow pockets. A flap folds over their openings, with a short tie to hold it in place.",
 		Size = SizeCategory.Normal,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 1500.0,
@@ -3007,9 +2951,7 @@ public static partial class Historical05Stock
 		HiddenFromPlayers = false,
 		Material = "leather",
 		Tags = [
-				"Market / Medicine / Surgical Supplies",
-				"Market / Professional Tools / Standard Tools",
-				"Functions / Tools / Surgical Tools / Cautery Iron"
+				"Market / Medicine / Surgical Supplies"
 			],
 		Components = [
 				"Holdable",

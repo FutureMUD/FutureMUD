@@ -16,7 +16,8 @@ internal static class ItemSeederProgram
 	{
 		try
 		{
-			if (CatalogueCaptureCommand.TryHandle(args) || CatalogueInventoryExporter.TryHandle(args) ||
+			if (ItemSeeder.TryMedicalManifest(args) ||
+			    CatalogueCaptureCommand.TryHandle(args) || CatalogueInventoryExporter.TryHandle(args) ||
 			    IndustrialisedCatalogueAudit.TryHandleCommand(args) || TryCaptureItemManifest(args) ||
 			    ItemSeederManifestCatalogue.TryHandleCommand(args))
 			{

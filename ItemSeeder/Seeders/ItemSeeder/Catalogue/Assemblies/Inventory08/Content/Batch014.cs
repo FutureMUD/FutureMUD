@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch014() =>
 	[
+		new("craft", "Jewellery and devotional work/make geometric ivory ring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_plh_ring_141"], ItemSeederOwnershipPolicy.StockAggregate, "ff32123c74aa31cfbea071401ca8c5d89178b6e39148b0a04f57d2db267f22b0"),
+		new("craft", "Jewellery and devotional work/make knotted amber pendant", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_pendant_123"], ItemSeederOwnershipPolicy.StockAggregate, "c3c5409923164a87c68964551cff815f7d3c3a2fd338b5de6b9d4ad22e6ada94"),
 		new("craft", "Jewellery and devotional work/make knotted amber torc", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_scb_torc_139"], ItemSeederOwnershipPolicy.StockAggregate, "c4fcc9f673adc77bf4e9a4e17a10908eba06651ac4790f9f1ab7c6d9d0098399"),
 		new("craft", "Jewellery and devotional work/make knotted bone wreath", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_kongo_wreath_500"], ItemSeederOwnershipPolicy.StockAggregate, "e0f391b2f453442228b5ee009126eba5cf5f7325f845767f3c8a89d61994f260"),
 		new("craft", "Jewellery and devotional work/make knotted brass processional ornament", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_nac_processional_ornament_690"], ItemSeederOwnershipPolicy.StockAggregate, "3f5f517e344887bfbfaee489c9c284140bd17234107f27dceb47e8d4f330ee18"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Jewellery and devotional work/make shell pewter anklet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_mea_anklet_338"], ItemSeederOwnershipPolicy.StockAggregate, "b45dd9e8eb69f5603972b05d96e53812bdebc892b695a277ef2dc508435de1a8"),
 		new("craft", "Jewellery and devotional work/make shell quartz pin", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_kongo_pin_491"], ItemSeederOwnershipPolicy.StockAggregate, "7419b92c2050eb418debc4cd89c213670b6f4e626187162d3cca269cce235ac2"),
 		new("craft", "Jewellery and devotional work/make star coral belt ornament", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_msea_belt_ornament_436"], ItemSeederOwnershipPolicy.StockAggregate, "594e07023f33d6c9f8d1fda7537c6416814a53dc07c6b8032d20b0e069582a3c"),
-		new("craft", "Jewellery and devotional work/make star coral ring pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_ring_61"], ItemSeederOwnershipPolicy.StockAggregate, "cf7569c5f0b258b86090a9c327add21017ebd7e8326e81337166d2af9daa788f"),
-		new("craft", "Jewellery and devotional work/make star faience prayer bead strand", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_sas_prayer_beads_261"], ItemSeederOwnershipPolicy.StockAggregate, "01f00d089f4fff6f0adccf5be28d05e9c6a11f4af77f78a7e0fe0fa1486f1b1c"),
 	];
 }

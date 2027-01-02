@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_honey_press", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4d7c61ccad86d52849143b8f3616aef91d06248fb425afac0d833f73026430f"),
 		new("item", "antiquity_kushite_sand_armoured_sandals", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "054fd86720a806ffdf0c3f9a53800d3b784ce0ef104ddb0c1a302241679acadf"),
 		new("item", "antiquity_liquid_bronze_libation_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbd4a926a1ecc79f0f2bbaf3b978fe0c93eb270075e66dd6a047a5a21c1b4288"),
 		new("item", "antiquity_liquid_sealed_oil_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f27031157251d379b3979db886abb8fcd2c028be9f893f8f8ec02aa3b5ba738"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "antiquity_tall_narrow_trade_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "56f3041d2f615d3f3bf5766ac528ea4f9cf01a7e660727cf21bf78e2251a80b6"),
 		new("item", "antiquity_twine_shuttle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3480bc92585616541cf90df454137c73bb8f35c623218175abf51b65e266428c"),
 		new("item", "antiquity_weapon_common_simple_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "95e9cc840a8abde57a893180faf83885d5916892f5342cfcded022eeb3945111"),
-		new("item", "antiquity_weapon_common_staff_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "94891a090117c751947fbadaad4fea1709b30d88faa4160ac3ccbd20c9cab595"),
 	];
 }

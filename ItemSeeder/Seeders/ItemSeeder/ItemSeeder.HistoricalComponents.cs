@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using System.Xml.Linq;
+using MudSharp.Health;
 
 namespace DatabaseSeeder.Seeders;
 
@@ -10,13 +11,33 @@ public partial class ItemSeeder
 {
 	// These stock components are installed on demand for the items that use them.
 	private static bool IsHistoricalComponent(string name) =>
-		name is "Container_PreIndustrial_OpenBasket" or "PreIndustrial_Censer" or "PreIndustrial_Warmer" or "PreIndustrial_Brazier"
-			or "Dice_Pair_d6";
+		SupportLocations(name).Length > 0 || name is "Container_PreIndustrial_OpenBasket" or "PreIndustrial_Censer" or "PreIndustrial_Warmer" or "PreIndustrial_Brazier"
+			or "Dice_Pair_d6" or "Dressing_Bandage_Tend" or "Dressing_Bandage_Clean";
 
 	private void EnsureHistoricalComponent(string name)
 	{
+		if (SupportLocations(name) is { Length: > 0 } locations)
+		{
+			EnsureMedicalSupport(name, locations);
+			return;
+		}
+
 		switch (name)
 		{
+			case "Dressing_Bandage_Tend":
+			case "Dressing_Bandage_Clean":
+				if (!IsManifestAggregateRegistered("component", name))
+				{
+					var definition = new XElement("Definition",
+						new XElement("MaximumUses", 1),
+						new XElement("Refillable", false),
+						new XElement("DifficultyStages", 1),
+						new XElement("TreatmentType", (int)TreatmentType.Trauma),
+						new XElement("TreatmentType", (int)(name == "Dressing_Bandage_Tend" ? TreatmentType.Tend : TreatmentType.Clean)));
+					UpsertPreIndustrialComponent(name, "A single dressing shared between two treatment options.",
+						"Treatment", definition.ToString(SaveOptions.DisableFormatting));
+				}
+				break;
 			case "Dice_Pair_d6":
 				if (!IsManifestAggregateRegistered("component", name))
 				{

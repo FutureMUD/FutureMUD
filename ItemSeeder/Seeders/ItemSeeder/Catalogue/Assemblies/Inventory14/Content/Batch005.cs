@@ -9,7 +9,8 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch005() =>
 	[
-		new("component", "PreparedFood_Catalogue_renaissance_food_safavid_rose_almond_paste", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dbfc7a4f9ebc4c16287b1c94a9423a4e726756db11f030118900c4d66e22406b"),
+		new("component", "PreparedFood_Catalogue_renaissance_food_safavid_rose_almond_paste", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8ec4149fa52d913ae246eb4572c5ad7e8ad5d556fefdd9c4b006f47909ddeba"),
+		new("component", "Support_Limb", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bbdc025154000d2ad8ea123d9338b8b03f8e60f85df9538440c4827444e881c5"),
 		new("craft", "Agriculture, forestry and fishing/make field mild steel scrap for domestic husbandry [craft_industrial_agriculture_forestry_fishing_0001_field_scrap]", "crafts", ["industrial"], ["item:industrial_agriculture_forestry_fishing_0001_field_scrap"], ItemSeederOwnershipPolicy.StockAggregate, "8a82a5e96715037e642b91ee9fff17c6be981cd4c06d9fd5f141f9dc7eb64bd3"),
 		new("craft", "Agriculture, forestry and fishing/make reinforced mild steel scrap for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0011_reinforced_scrap]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0011_reinforced_scrap"], ItemSeederOwnershipPolicy.StockAggregate, "cb9bf02e7fff217bf60b0fdd9a23aec92b8ea262c0fb7d77e45018b2eaacc35c"),
 		new("craft", "Agriculture, forestry and fishing/make reinforced oak yoke for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0020_reinforced_yoke]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0020_reinforced_yoke"], ItemSeederOwnershipPolicy.StockAggregate, "95acea775cb1e543bcac5568e64d1a0b64f4fbf5c767792edd723d9897c03f72"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Bonecarving/make bone scarab ring", "crafts", ["antiquity"], ["item:jewellery_bone_scarab_ring"], ItemSeederOwnershipPolicy.StockAggregate, "58025dd319dfe3a612ef46b340ebce7956558fc4c44c1efcb914dc283d7f37d2"),
 		new("craft", "Candlemaking/make long-burning torch", "crafts", ["antiquity"], ["item:antiquity_long_burning_torch"], ItemSeederOwnershipPolicy.StockAggregate, "27a6a8ffaa8d229d99962703330e2512c9cdc464d6708efec72a077d661d68ad"),
 		new("craft", "Carpentry and joinery/build arched-top bulkhead-fitted oak lock-fitted drawer chest", "crafts", ["renaissance"], ["item:renaissance_furniture_mar_lock_fitted_drawer_chest_06"], ItemSeederOwnershipPolicy.StockAggregate, "d84840e961fe00942f45bf0e88faa7e4581ba9356bab8ee95e7193c329824123"),
-		new("craft", "Carpentry and joinery/build bird bronze warehouse gate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_nl_warehouse_gate_28"], ItemSeederOwnershipPolicy.StockAggregate, "fa6075f8f17dd545a7401d846f0e0593469896585baadc95cbff82bab6199351"),
 	];
 }

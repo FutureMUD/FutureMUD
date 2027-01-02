@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "medieval_domestic_fur_storage_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "054a6df8568d8ee975bf77c49020248f449259a790eebfc3bf86978c9c92ba60"),
 		new("item", "medieval_domestic_keepsake_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "075dc4484e3241d69e173e947bbbe9532398e544282c953f83e6fb7bc1c682a0"),
 		new("item", "medieval_domestic_kitchen_hutch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed54737dc2efabb7b8de3a54a2763a19ae8a99486502744dc75f0b0e6144291d"),
 		new("item", "medieval_domestic_leather_coin_purse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "250b26e0d5714bef51037e7a32818abf9d6f7eef1335d14be1cd54c6d550f422"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_food_pork_fruit_powdered_pie", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "be2cff3beaa0d92d7738f3fbd9b95eaaa6fec183c8b6e3bd2d5af4970670882a"),
 		new("item", "medieval_food_qatayif_almond_pockets", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f906685977431f21aa32df36375afdd3bf73d40e77c550cb60a484a80e2c064"),
 		new("item", "medieval_food_sanbusak_almond_sweet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "642e34b3555d74766743d7114eb6dff634e163b2336c23e31819258855b35ac3"),
-		new("item", "medieval_food_sikbaj_sweet_sour_meat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a26622cedec6783dd1d842860376da652bbe8c156d877a00b9f88ba68215f455"),
 	];
 }

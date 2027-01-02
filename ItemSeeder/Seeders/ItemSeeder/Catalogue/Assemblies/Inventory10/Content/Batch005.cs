@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch005() =>
 	[
+		new("craft", "Agriculture, forestry and fishing/make plain oak trap for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0008_plain_trap]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0008_plain_trap"], ItemSeederOwnershipPolicy.StockAggregate, "c2c40e101fe248692a734b2b93c658e0b625b11ae37c73acfb2b38de634ae156"),
 		new("craft", "Agriculture, forestry and fishing/make reinforced mild steel spade for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0015_reinforced_spade]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0015_reinforced_spade"], ItemSeederOwnershipPolicy.StockAggregate, "7ac64409ea456076ea11f051b2aae98da9eab15e92da3efb0e7ae9251f00aeaa"),
 		new("craft", "Armourcrafting/make banded iron cuirass", "crafts", ["antiquity"], ["item:antiquity_roman_lorica_segmentata_banded_cuirass"], ItemSeederOwnershipPolicy.StockAggregate, "b246373d393a6a7a1fe63bea4df2a964019e491eb891f41f4a796d5a28e214b9"),
 		new("craft", "Armourcrafting/make coloured and coloured oval shield", "crafts", ["antiquity"], ["item:antiquity_shield_celtic_long_oval_painted_shield"], ItemSeederOwnershipPolicy.StockAggregate, "f417004033a130582afbdae271a9b29a4ec8da31f100a9c65b314590319dad4b"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Carpentry and joinery/build braided wrought iron garden gate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_it_garden_gate_105"], ItemSeederOwnershipPolicy.StockAggregate, "31b13493ed297bc4c99381eb3e7deeb6ada8478505b12b5d27f42c816f08c116"),
 		new("craft", "Carpentry and joinery/build cedar apothecary-stock large trade cask", "crafts", ["renaissance"], ["item:renaissance_container_wer_trade_large_trade_cask_06"], ItemSeederOwnershipPolicy.StockAggregate, "39b160f3e6f1d60e3ac2855d9bd51f80e3831dbb441bb085ab0f0590ce0d8b68"),
 		new("craft", "Carpentry and joinery/build cedar dyestuff strong trade chest", "crafts", ["renaissance"], ["item:renaissance_container_iba_trade_strong_trade_chest_02"], ItemSeederOwnershipPolicy.StockAggregate, "8373cee15caf7c214ba988905bae1bb070045b896a6fa15507c182429d791b6f"),
-		new("craft", "Carpentry and joinery/build cedar seal-matrix sample roll case", "crafts", ["renaissance"], ["item:renaissance_container_sai_personal_sample_roll_case_01"], ItemSeederOwnershipPolicy.StockAggregate, "c1f4fd9c0b1fc4cae20a49b1fab1920914558f94fd4e591e05bd281cfc656e20"),
 	];
 }

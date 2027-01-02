@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_jewellery_mca_torc_659", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf3f09932890ce80a37e0d22f8fd80dd03920d36da4d09ba0d36d07de505ad97"),
 		new("item", "earlymodern_jewellery_ming_chain_necklace_325", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4b06083cdda117d625f29d5cf19ee9d1882c76ec2d62c4c7e062d262085ff19"),
 		new("item", "earlymodern_jewellery_ming_diadem_334", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "381c0d4038e5e2d731d2c82ccd70abca4a3cef757bf6b21dc17dc9e7557184f5"),
 		new("item", "earlymodern_jewellery_mrd_earrings_269", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8384a78841e2d124183d6620edbc62c0042969365ff576694f254a8be236ef2"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_military_accessory_repeating_crossbow_bolt_box_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c690debf7fbf765ae7dc812425ec9eabedd4e7bf48fcda1bb9ac4d1de2ee5380"),
 		new("item", "earlymodern_military_accessory_sabre_scabbard_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f429399d8c74cbaea50f951cbcba54999daaa4cb388a045cd925984f0154c07"),
 		new("item", "earlymodern_military_accessory_throwing_knife_roll_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3b79b212d55bfcbbf3445ed9a889338713dce322d76709e2a1b46c4e768d45e9"),
-		new("item", "earlymodern_military_accessory_throwing_knife_roll_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffd57f9ef0fc48d9a8c8ff3171c12564bde10d797dd022ed0d350f666c6ed2b2"),
 	];
 }

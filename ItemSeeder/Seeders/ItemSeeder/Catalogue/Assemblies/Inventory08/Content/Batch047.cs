@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_weapons_police_military_0251_portable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ae2f213be71b24b7cdcd9be63dda4deaa2316dcde55652a9f79d5d24ad99f05"),
+		new("item", "industrialised_weapons_police_military_0268_workshop_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "39b0bf2e5912a817e1fd5ead1a6e9479042091dc19c1ef33f46e561985c9303c"),
 		new("item", "jewellery_agate_bead_necklace", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "edcaab103fbd3c9855ba489047097938e87dfc102d18cc938f0205f884ef898e"),
 		new("item", "jewellery_bronze_crossbar_fibula", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "74be3f6009308e9bbaaa166cc0adcb49f4a0f7f78d331722f7dd5be13fc288fa"),
 		new("item", "jewellery_bronze_disc_earrings", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6726e40446473dcf644638a38283437b127fa60b4414ab6a2b01cc71b83f9122"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_domestic_linen_shelf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ff01a7c744addfdc3648873d31f4ce9d1e38b094c53b14d279be20739886e08d"),
 		new("item", "medieval_domestic_low_book_shelves", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5505cb905826ba64c0cac3abdb0a1b7729a9a27b89d00c3af49d71f20dcafa7"),
 		new("item", "medieval_domestic_narrow_spice_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aaf53322dedfb2422165fdd9b73f4583c7009d60547e8eb0bd6fbe15b255dd4e"),
-		new("item", "medieval_domestic_needlework_stand_drawer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "db2b061e5d8e0b56acc1d59704914422d84b8725dcdf9df4de1204244c789e7b"),
-		new("item", "medieval_domestic_pantry_satchel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b385439f1461b686562addbf55b4689d5e99d8c612ecc5b2816bc82f7e4e70da"),
 	];
 }

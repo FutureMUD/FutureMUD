@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch015() =>
 	[
+		new("craft", "Jewellery and devotional work/make shell brass badge pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_ott_badge_197"], ItemSeederOwnershipPolicy.StockAggregate, "104e299e068cfd915f44c0895af42a47958a16b39aa849619d1e7d425454e876"),
 		new("craft", "Jewellery and devotional work/make shell brass circlet", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_jewellery_circlet_33"], ItemSeederOwnershipPolicy.StockAggregate, "5032b29a59d5f5f8d34f3dadbe3c71ab99da81ea52a7f95bc16b1cebe3eaffda"),
 		new("craft", "Jewellery and devotional work/make shell carnelian devotional medal", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_col_devotional_medal_712"], ItemSeederOwnershipPolicy.StockAggregate, "419a1dcfe7d23782d32e1b84ecacce17a790789e2f9d9892dd54323d3d56c161"),
 		new("craft", "Jewellery and devotional work/make shell copper circlet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_it_circlet_113"], ItemSeederOwnershipPolicy.StockAggregate, "99b11e4594536fec488c5e045b68d0eab325313484ffb89259ccf54118100b77"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Kitchen and appliances/make compact ceramic pan for domestic cookery [craft_industrialised_kitchen_appliances_0027_compact_pan]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0027_compact_pan"], ItemSeederOwnershipPolicy.StockAggregate, "ddf4fd79688428365684f64f5cba42743aa8686e6612e58fb216f8bf4e9c2588"),
 		new("craft", "Kitchen and appliances/make compact copper kettle for domestic cookery [craft_industrialised_kitchen_appliances_0026_compact_kettle]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0026_compact_kettle"], ItemSeederOwnershipPolicy.StockAggregate, "92406fc7ad5cd70a6c49c86d8d73db2fd42e63786b68efaf6195ec34dd7e5115"),
 		new("craft", "Kitchen and appliances/make heavy-duty ceramic ladle for domestic cookery [craft_industrialised_kitchen_appliances_0043_heavy_duty_ladle]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0043_heavy_duty_ladle"], ItemSeederOwnershipPolicy.StockAggregate, "1e0f1fc96c2d01854fddf07ae13a4c7bc1addd0f32fb7f474c1f6593635efc01"),
-		new("craft", "Kitchen and appliances/make heavy-duty ceramic press for domestic cookery [craft_industrialised_kitchen_appliances_0047_heavy_duty_press]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0047_heavy_duty_press"], ItemSeederOwnershipPolicy.StockAggregate, "18ff2193075838b8aed94f184993f0bb1b1cbd509f8cfeef0e8c6cb357464040"),
 	];
 }

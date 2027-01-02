@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch016() =>
 	[
+		new("craft", "Kitchen and appliances/make heavy-duty ceramic press for domestic cookery [craft_industrialised_kitchen_appliances_0047_heavy_duty_press]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0047_heavy_duty_press"], ItemSeederOwnershipPolicy.StockAggregate, "18ff2193075838b8aed94f184993f0bb1b1cbd509f8cfeef0e8c6cb357464040"),
 		new("craft", "Kitchen and appliances/make heavy-duty mild steel strainer for domestic cookery [craft_industrialised_kitchen_appliances_0048_heavy_duty_strainer]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0048_heavy_duty_strainer"], ItemSeederOwnershipPolicy.StockAggregate, "f93a6750ab4fbfaeab8658cf00b16a8074e92e4d1ab39db1e8910602dc008ba4"),
 		new("craft", "Kitchen and appliances/make institutional cast iron toaster for workshop cookery [craft_industrial_kitchen_appliances_0008_institutional_toaster]", "crafts", ["industrial"], ["item:industrial_kitchen_appliances_0008_institutional_toaster"], ItemSeederOwnershipPolicy.StockAggregate, "bece7f47c5a4c08d2ea3f4058431062f59240100d8c687155d2d8753985f63ba"),
 		new("craft", "Kitchen and appliances/make institutional mild steel pot for domestic cookery [craft_industrialised_kitchen_appliances_0088_institutional_pot]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0088_institutional_pot"], ItemSeederOwnershipPolicy.StockAggregate, "061e2223102c3f0e5b115b724bac32478f8fb890025eea81a8ec2fa69a0aa89f"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Locksmithing/forge radiating copper winch pawl pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_jpn_portcullis_pawl_304"], ItemSeederOwnershipPolicy.StockAggregate, "b982d62cc1f56fcdd4e5a7fdb8092d05c95ee4de168dcc07bc4d0c4eb553de94"),
 		new("craft", "Locksmithing/forge reed brass hinge pair pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_aca_hinge_pair_448"], ItemSeederOwnershipPolicy.StockAggregate, "d117a2030a4795ec1f42c9d793c7a4601ec0afc4fb6b93d27504cede3bead8cd"),
 		new("craft", "Locksmithing/forge reed pewter hinge pair", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_cef_hinge_pair_140"], ItemSeederOwnershipPolicy.StockAggregate, "adbb5619ed106b46d3696686b2b4490c05a9ee1f73ac6d39e1ae550eef531fe3"),
-		new("craft", "Locksmithing/forge reed pewter keyring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_sic_keyring_280"], ItemSeederOwnershipPolicy.StockAggregate, "0d23c7e471cee7c41aa874b02cb0f037b0855fa4ec741c69d7c98d4cb87c8b90"),
 	];
 }

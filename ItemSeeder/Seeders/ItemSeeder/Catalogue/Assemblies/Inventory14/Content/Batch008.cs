@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch008() =>
 	[
+		new("craft", "Carpentry and joinery/build water-wave oak braced door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_rus_braced_door_154"], ItemSeederOwnershipPolicy.StockAggregate, "0f5f1f79772295e578ad643ffb801c8dba001d6a6642bc3af9adead9aa90581d"),
 		new("craft", "Carpentry and joinery/build water-wave oak door leaf pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_stp_panel_door_393"], ItemSeederOwnershipPolicy.StockAggregate, "414032bb49963014ae2e3c02deafe000649236e59f45176c10c3d16da5520f99"),
 		new("craft", "Carpentry and joinery/build water-wave wood braced door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_kongo_braced_door_458"], ItemSeederOwnershipPolicy.StockAggregate, "d451996cf7feb2e3878af4d1bd3513c0678c5f9038406c379eb55130f2553044"),
 		new("craft", "Carpentry and joinery/build water-wave wrought iron warehouse gate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_jos_warehouse_gate_332"], ItemSeederOwnershipPolicy.StockAggregate, "8b8ec0c92556216f1c6e39062a52895087f71d14b46e97c4906933a75291eafc"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Clothing, footwear and uniforms/make precision linen apron for domestic wear [craft_industrialised_clothing_footwear_uniforms_0152_precision_apron]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0152_precision_apron"], ItemSeederOwnershipPolicy.StockAggregate, "10396469b5661066d7afb4370952f1da401288880912d883f70fb87bd06caf0e"),
 		new("craft", "Clothing, footwear and uniforms/make precision linen dress for domestic wear [craft_industrialised_clothing_footwear_uniforms_0156_precision_dress]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0156_precision_dress"], ItemSeederOwnershipPolicy.StockAggregate, "51ad85892bc6efa39dd174d0718562896e15d75d51992ee2563625100a00fa13"),
 		new("craft", "Clothing, footwear and uniforms/make reinforced leather skirt for field wear [craft_industrial_clothing_footwear_uniforms_0026_reinforced_skirt]", "crafts", ["industrial"], ["item:industrial_clothing_footwear_uniforms_0026_reinforced_skirt"], ItemSeederOwnershipPolicy.StockAggregate, "9bfa801820dc020fceb634e7a5ed24d8b01710a5e867e6051f185c2d05fd44d6"),
-		new("craft", "Clothing, footwear and uniforms/make reinforced linen vest for domestic wear [craft_industrialised_clothing_footwear_uniforms_0028_reinforced_vest]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0028_reinforced_vest"], ItemSeederOwnershipPolicy.StockAggregate, "36df786a3aa585648001fb6700a112e3955a65d280b9fba08afbfcd753779a12"),
 	];
 }

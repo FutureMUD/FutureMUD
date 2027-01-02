@@ -2732,7 +2732,8 @@ public static partial class Recipes02Stock
 		Metadata = new("Medicine/prepare willow decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.Crafting.Antiquity.cs:140", []),
 		RequiredAnyEra = ["antiquity"],
 		IndustrialCaptureOnly = false,
-		UseExplicitStableReference = false,
+		UseExplicitStableReference = true,
+		MedicalSupply = true,
 		PreserveAuthoredText = false,
 		QualityPolicyVersion = 1,
 		Name = "prepare willow decoction-stock",
@@ -2754,17 +2755,16 @@ public static partial class Recipes02Stock
 		FailPhase = 3,
 		Interruptable = false,
 		Phases = [
-			new(30, "$0 sort|sorts the medical materials and remove|removes spoilage or grit.", "$0 sort|sorts the medical materials and remove|removes spoilage or grit.", ExertionLevel.Stasis, 0),
-			new(45, "$0 work|works the materials with $t1 into usable medical stock, using $t2 and $t3.", "$0 work|works the materials with $t1 into usable medical stock, using $t2 and $t3.", ExertionLevel.Stasis, 0),
-			new(30, "$0 finish|finishes and set|sets aside $p1.", "$0 finish|finishes badly, leaving only $f1.", ExertionLevel.Stasis, 0),
+			new(30, "$0 sort|sorts $i1 and lay|lays out the tools.", "$0 sort|sorts $i1 and lay|lays out the tools.", ExertionLevel.Stasis, 0),
+			new(45, "$0 grind|grinds the stock with $t1 and sift|sifts it through $t2.", "$0 grind|grinds the stock with $t1 and sift|sifts it through $t2.", ExertionLevel.Stasis, 0),
+			new(30, "$0 set|sets aside $p1.", "$0 discard|discards the spoiled work.", ExertionLevel.Stasis, 0),
 		],
 		Inputs = [
 			new CatalogueCommodityRecipeInput(Grams: 220.0, Material: "willow", PileTag: null, CharacteristicMode: CatalogueCharacteristicMode.Any, Characteristics: []) { Compatibility = new("220 grams of willow", []), QualityWeight = 1 },
 		],
 		Tools = [
-			new CatalogueTagRecipeTool(Tag: "Mortar and Pestle", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Mortar and Pestle tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Medicine Strainer", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Medicine Strainer tag", []), QualityWeight = 1, UseToolDuration = true },
-			new CatalogueTagRecipeTool(Tag: "Ointment Spatula", State: DesiredItemState.Held) { Compatibility = new("Held - an item with the Ointment Spatula tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Mortar and Pestle", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Mortar and Pestle tag", []), QualityWeight = 1, UseToolDuration = true },
+			new CatalogueTagRecipeTool(Tag: "Medicine Strainer", State: DesiredItemState.InRoom) { Compatibility = new("InRoom - an item with the Medicine Strainer tag", []), QualityWeight = 1, UseToolDuration = true },
 		],
 		Products = [
 			new CatalogueCommodityRecipeProduct(Grams: 180.0, Material: "willow", Tag: "Decoction Stock", Characteristics: []) { Compatibility = new("180 grams of willow commodity", ["tag Decoction Stock"]), IsFailProduct = false, MaterialDefiningInputIndex = null },

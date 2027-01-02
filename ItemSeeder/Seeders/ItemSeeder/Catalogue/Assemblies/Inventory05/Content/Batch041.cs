@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0412_stackable_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "509d5c2282b22ee2725e94bf0b4b1da426e6ca888fbe3552618c186cb8c218f3"),
 		new("item", "industrialised_food_drink_packaged_0429_field_pickle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0864d8d68f84667f11e7abe0e1ccc6882929c1c81d1427e1975b28a54aed429a"),
 		new("item", "industrialised_food_drink_packaged_0447_wall_mounted_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "229a5649d54b1635205f39959571cea98e6a3b15b350b1e3caa353e724602d46"),
 		new("item", "industrialised_food_drink_packaged_0453_wall_mounted_pickle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "52fdda16827ca9c4e5d1495da579fd306c8410b71960ebe448f938b94fb00fa2"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_household_furniture_storage_0315_workshop_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "e0537ec35898b8d2c782395f5cdc1b7898de02aafd151e92c798033ffc521bf5"),
 		new("item", "industrialised_household_furniture_storage_0316_workshop_table", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1209717452cf40a8dc0df8754d493403bfd4c6b08090825ab4741fe8e6f7eabc"),
 		new("item", "industrialised_household_furniture_storage_0330_institutional_shelf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "a6a0f69a87dc08bcc569ed4195cb6406160cfbece6b401f7b8c717435ab2a2af"),
-		new("item", "industrialised_household_furniture_storage_0370_precision_rack", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "bfea5b907f4ae873034fd364ee5a0eca368bce2a4c3494900c5d2b34c1028ef3"),
 	];
 }

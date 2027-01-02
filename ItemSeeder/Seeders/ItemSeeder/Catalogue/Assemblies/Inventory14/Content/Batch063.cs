@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_jewellery_mes_hairpin_582", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f70a07d721a87bf75ede1c9fc2cb56eb70b55482567e53d06ed738a614b6c3c"),
 		new("item", "renaissance_jewellery_msea_signet_ring_392", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "438f5067bdc8472bfba03e0322c3f351361188e555fae2b3b61aeef654e5f972"),
 		new("item", "renaissance_jewellery_msea_votive_token_415", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d178ffabb0e49df0250e9abef0915fa0826243f6c79e89be3d81f75cac3c7a51"),
 		new("item", "renaissance_jewellery_nac_devotional_medal_682", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cdc82501487a2730c0013f2aa46190e6776ab65bb7e8c25775eee8b5cd3d75fb"),
@@ -31,7 +32,7 @@ public static partial class Inventory14Stock
 		new("item", "renaissance_jewellery_wer_temple_ring_18", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "844032a2ee90ae44c28bbd7791a67215756adddd540a65367bba79a094195bf0"),
 		new("item", "renaissance_maritime_treated_canvas_cape", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6377bcd7c5064cd0ed46a441555720ff61481a5a02ffa894dd726ac5f6964aad"),
 		new("item", "renaissance_medical_adjustable_crutch", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a900db714e60dd41ed2574da2700f7691953647caf4466aa51fa73422ad11ade"),
-		new("item", "renaissance_medical_animal_splint", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dbf94b8c568ecab26360d5ca610e93e62c5fefba0556fbfca512edcc68917b1"),
+		new("item", "renaissance_medical_animal_splint", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8276904c3dd56a062c5e4e94d5cf85fca896f0dfe6e8b4dadc700466cce2e285"),
 		new("item", "renaissance_medical_astrological_diagnostic_glass", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cda0bcd18924d8c70584de38845bdaaefdd244b026a2d272d1c0c398425b8f47"),
 		new("item", "renaissance_medical_dental_forceps", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6f45eb34df2eae7626aa3457d65410de9973c8159c263b517ea42b721191a78f"),
 		new("item", "renaissance_medical_quarantine_flag", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dfe90bfbdcee8551a703c0aac311c42d16c24b690c26e007bf861792056ca9d"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "renaissance_ottoman_fitted_frontopening_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1af426e44516eef52666b9dd072706a6b9c5ce8c1257b4ca79cdb5a4c916e2a2"),
 		new("item", "renaissance_persianate_broad_skirt_courtrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0bc61f756de9248f4217345d11ba73e8b83ebc3cf2ad6f745093b410a701174"),
 		new("item", "renaissance_persianate_conical_turban", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6233a9a9f3e4294382607d89d2443cddfeb28a9b7e60e70bdf1f561462848940"),
-		new("item", "renaissance_personal_civic_guild_tally_satchel", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "28ac9d0dae655b599775e7fa2942ec2d229205dd956cc2d1677a078640d590c1"),
 	];
 }

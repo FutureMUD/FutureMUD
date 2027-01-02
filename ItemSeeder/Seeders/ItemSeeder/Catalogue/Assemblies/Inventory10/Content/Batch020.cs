@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch020() =>
 	[
+		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared sweet meat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57eb5954ce628c1c5f43a43ad290bfa481f44dbbd25eb7f0fd358bdde885352c"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared sweet vegetable catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2f49cd956027ba1bd0ced9eba0571ec149aa5162b19709dc236bc1703b4a7a0"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared sweet wheat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9c7565c4eb410b5b3119b0d075635d135dc428d97b1357e8bf423e3f2c52413"),
 		new("craft", "Pre-Industrial Foodmaking/make Renaissance Prepared shellfish fish catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:renaissance_food_iberian_escabeche_shellfish"], ItemSeederOwnershipPolicy.StockAggregate, "e3717105c15ee540ae7ab0d84f37ce9aafb899b3dc90e64c14f086ca3bf785d7"),
@@ -45,9 +46,8 @@ public static partial class Inventory10Stock
 		new("craft", "Residual Stock/prepare Byzantine spiced meat paste", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_byzantine_spiced_meat_paste"], ItemSeederOwnershipPolicy.StockAggregate, "5d449aae155f65b371ddceef288694ce05a193c69932301cd29fa41fee7ded44"),
 		new("craft", "Residual Stock/prepare Lenten almond-and-fish pottage", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_lenten_almond_fish_pottage"], ItemSeederOwnershipPolicy.StockAggregate, "798afb0796dfaf087a59d2e52e941fdc19321ef421b9274b4e2a5fa7a3b4d838"),
 		new("craft", "Residual Stock/prepare Mande smoked-fish grain balls", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_mande_smoked_fish_grain_balls"], ItemSeederOwnershipPolicy.StockAggregate, "ad8616602b453b9facf902831a5a39edf47ad10d33004cf624781d9b02c984ef"),
-		new("craft", "Residual Stock/prepare alum-dusted wool pressure pad", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_alum_wool_pressure_pad"], ItemSeederOwnershipPolicy.StockAggregate, "bd91e4039debfc5a71db303b0c8231f060864d080b390793ca5c8d7824a4b717"),
+		new("craft", "Residual Stock/prepare alum-dusted wool pressure pad", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_alum_wool_pressure_pad"], ItemSeederOwnershipPolicy.StockAggregate, "f790fb806030f7f2e4c97a3033a39738e5c5966198b69fdec6715892baa9e2fb"),
 		new("craft", "Residual Stock/prepare bamboo shoulder basket", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_bamboo_shoulder_basket"], ItemSeederOwnershipPolicy.StockAggregate, "1b60c9b96d40b722db54766e678fd7c4880edc125f441d900ba5c3442d3fbc9b"),
 		new("craft", "Residual Stock/prepare bamboo spring trough", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_water_east_asian_bamboo_spring_trough"], ItemSeederOwnershipPolicy.StockAggregate, "9b2f7ccc3a451554a79d657c3f3bcbc9376b28ea22ef8d19e788b3f54a70ee85"),
-		new("craft", "Residual Stock/prepare bazaar cash lockbox", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_trade_bazaar_cash_box"], ItemSeederOwnershipPolicy.StockAggregate, "f9d0a0ee66dfc0ce2e63c8900c87f5a7f7a35ae4a57a6e5a98a4c82980f2d667"),
 	];
 }

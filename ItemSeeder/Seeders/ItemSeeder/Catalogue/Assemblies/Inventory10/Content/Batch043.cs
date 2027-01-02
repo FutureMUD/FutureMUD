@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_kitchen_appliances_0286_heavy_duty_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9e0bb21dc1acd050d86e2495a12b1f4d5bd455fa65bb18150f441e53c639643"),
 		new("item", "industrialised_kitchen_appliances_0321_workshop_toaster", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf23d6c0484f6d47eefe89618ce03fd39a4ab7501bb1766f0e70fe2659ab18f1"),
 		new("item", "industrialised_logistics_retail_hospitality_0013_reinforced_trolley", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c8a872f8f78bcf26b30d09f3df4a2fad86d62654355bd59b36aed597d854c5cb"),
 		new("item", "industrialised_logistics_retail_hospitality_0025_compact_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "937af41745b3036cdc159e457d87f687c537d0efbdfb2000844f831fd9c2ff5a"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_office_school_mail_payment_0083_workshop_satchel", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fcfdeb967745ab65d3562253d5fc2dfc202fc791e9f3ba95500593024798ea0"),
 		new("item", "industrialised_office_school_mail_payment_0145_lined_wastepaper", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_office_school_mail_payment_0001_plain_wastepaper"], ItemSeederOwnershipPolicy.RequiredRelationship, "13b8690bea8071a8c00edb2dae8a68c40b6b2bfb540228e6fc4fe5a86767585d"),
 		new("item", "industrialised_office_school_mail_payment_0161_ventilated_folder", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "76673963aff2e8cf884d61236b2eaededa1f75e824dbe6726267dfa627326a21"),
-		new("item", "industrialised_office_school_mail_payment_0162_ventilated_stamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3c23a4c184802d6d42462392f2e3549399baa795adf1ef27d9b909a749f3f50"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
+		new("craft", "Residual Stock/prepare white linen alb", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_latin_white_alb"], ItemSeederOwnershipPolicy.StockAggregate, "f75301c405a159339bcbcbc65ad6d2f93d1282b2baf94dc343d3bd216dd2c1c2"),
+		new("craft", "Residual Stock/prepare willow-plaited floor mat", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_willow_plaited_mat"], ItemSeederOwnershipPolicy.StockAggregate, "12fe715fcc64f1c951ee3e6b25cbede098ce527fa5b3488bcec181763d9546bd"),
 		new("craft", "Residual Stock/prepare wool bench cover", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_wool_bench_cover"], ItemSeederOwnershipPolicy.StockAggregate, "6c0b666796a60679e18207c8e0cf7182ccd9e3dbe187c3d7bab6e98b77b1ddb8"),
 		new("craft", "Residual Stock/prepare wool travel pack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_wool_travel_pack"], ItemSeederOwnershipPolicy.StockAggregate, "5270862a9c96f6f35df7d183a1169e3b6a5f2c9408eef88d91f14a4227f0c5a2"),
 		new("craft", "Residual Stock/prepare wrought-iron cresset", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_western_iron_cresset"], ItemSeederOwnershipPolicy.StockAggregate, "ac803d6a989c2bc6365c69fa3ca95c8e167b0621db10ecd15ba39f0e62c20ec4"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Telecom, media and photography/make plain copper projector for domestic communication [craft_industrialised_telecom_media_photography_0008_plain_projector]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0008_plain_projector"], ItemSeederOwnershipPolicy.StockAggregate, "1032c9f945453ecaa775965cf3edf8c31dd0092edda7bb779b8e2352520a019a"),
 		new("craft", "Telecom, media and photography/make plain glass scrap for domestic communication [craft_industrialised_telecom_media_photography_0001_plain_scrap]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.StockAggregate, "0c7204ad8cf81fb546f7427265e6656bd5039bea30eae802fb8e7f40d82af92b"),
 		new("craft", "Telecom, media and photography/make portable mild steel microphone for domestic communication [craft_industrialised_telecom_media_photography_0059_portable_microphone]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0059_portable_microphone"], ItemSeederOwnershipPolicy.StockAggregate, "0ebd3c9454e0eb6500f620e88f24fb96b69eb5e81991c01d846319f31de0e658"),
-		new("craft", "Textile and leather work/tailor $colour broad sleeveless long vest", "crafts", ["renaissance"], ["item:renaissance_ottoman_broad_sleeveless_vest"], ItemSeederOwnershipPolicy.StockAggregate, "90755654c875d950686d94d3b196555318e531d0673b4e62529a6282a0e1459e"),
-		new("craft", "Textile and leather work/tailor $colour draped face veil", "crafts", ["renaissance"], ["item:renaissance_shared_clothing_face_veil"], ItemSeederOwnershipPolicy.StockAggregate, "151284ee2c88e5ad5b327e2d3d6654bbe072992b92d0d2e9e044966158a40c00"),
 	];
 }

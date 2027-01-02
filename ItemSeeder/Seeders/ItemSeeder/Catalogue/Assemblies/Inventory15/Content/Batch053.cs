@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "medieval_wool_hose", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6eb0647fc15081d733aa479060926262da675a7deac8bb297979ffb35258c9fc"),
 		new("item", "medieval_writing_block_clearing_chisel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3a0c55d85702c36db7d3c164dfcd80df11a48802ed0c3d14b102484a1cda0f01"),
 		new("item", "medieval_writing_document_bookcase_shelves", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "11a25eb1efe890d1aaf937d73da8821dd221255857a5c77d6d683c1f76489147"),
 		new("item", "medieval_writing_east_asian_sutra_book", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2e9283758129540c6304296b6722699c0fff1d3c0f3779c784b9d4966c7d077"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "preindustrial_food_cabbage_root_potage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fed026040fabae2229b3c286437fc6969ff064c79a6cbf46f072612d70c562b6"),
 		new("item", "preindustrial_food_cabbage_with_mustard_seed", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "93b30a01a4facdbfb600ac4382d06de0725ac9da46474388ef7c355645a438a0"),
 		new("item", "preindustrial_food_cacao_maize_porridge", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "14ec544e0ee96d9193733bfb4d151c055b395db071e9cc541c340fbbe432fb7d"),
-		new("item", "preindustrial_food_catalogue_liquid_amphora", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c02e7508e1a5baa4e6d366524dfa309a070caa8f9b27d992a75f7a5400808599"),
 	];
 }

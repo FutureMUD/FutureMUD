@@ -21,7 +21,7 @@ public static partial class Inventory01Stock
 		new("item", "medieval_door_shared_fur_doorway_hanging", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "06d96d759a8dc2a75319ea8aab4acd29da9d833f8803e1fdaf4b55cc550606cc"),
 		new("item", "medieval_door_shared_lockable_cart_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d6a0bfb6c6830a01d59ddaf983f8e3ca319007e36ba3d09accb4eefdfb9970c"),
 		new("item", "medieval_door_shared_window_grate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "04ce0e9c14799b3ae592199de3f59a74c3909214fe5de1dbf24ce2d38f202e12"),
-		new("item", "medieval_drug_apothecary_remedy_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "33fa2c2c63b892ac9af51bcc8e807aef7a93fb437775314a922a7a0636ea59c8"),
+		new("item", "medieval_drug_apothecary_remedy_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5467b7582e354219a7552407ea5ec535ecaef17b59e708d8f62e8a213ea10b76"),
 		new("item", "medieval_drug_foxglove_tincture_vial", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "105b218e8f1b80f130719e3df9972fdb07f59219f2dc06c999a9198409bcdc53"),
 		new("item", "medieval_drug_poppy_latex_draught_bottle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9bf2680d9c01e827017d852265f144e67636ca7dd2cbb48e2c08306ed3f0bfc"),
 		new("item", "medieval_drug_poppy_latex_resin_cake", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "418f3f806d37e713365e5702b4771fb69c2c85431da857e64c554ecda6f40c36"),

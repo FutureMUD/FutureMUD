@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_food_green_sauce_cold_fowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b2bf7a82eb2a377cf4c24f85bb9e952af7ad55e4c265f7bbb2f09952371e5b0"),
+		new("item", "medieval_food_ma_muniyya_sweet_meat_dish", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a4a5b014ec7844b0f7253724d42d38760b500c0017a6f1c48a9324d3df0ae78"),
 		new("item", "medieval_food_monastery_tofu_skin_parcel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "373f64930ca708082ae4ea3cd1039b80216dc08693e6e4b90709edcaafb94a72"),
 		new("item", "medieval_food_monastic_almond_pottage", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ae23708748e7e443d13b44152bfdf9b2c5089d05f1af9221e6790a97f8a0810"),
 		new("item", "medieval_food_new_year_crescent_jiaozi", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "47c68b222f1ed571775dae74159aa03f9e2f10b13d3672bfedc98a653ddb8cef"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_industry_stock_iron_bar", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "adae862a66de8fef86dc9295325163e758585ee423130a4ce2771b8764702d0b"),
 		new("item", "medieval_industry_stock_leather_panel", "shared-preindustrial", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "20f5f92cbc13fffa4ed5390d00290d56b8b4fd7746493d53b74b3be739749ce9"),
 		new("item", "medieval_industry_stock_rawhide_cord_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "de0ca1318c4885180aa1f919687ea37ee10e2470856fad72a796be47ca98b8ec"),
-		new("item", "medieval_japanese_kariginu", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75fa01346b613d94d3f53e266db2873228308ed7282caaa2ed69f039206aedd5"),
-		new("item", "medieval_jewellery_brooch_little_copper_dress_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "aabea27bcc2243796fd3705cfcbc6b737d6e982785a8798795401fa385a2cf26"),
 	];
 }

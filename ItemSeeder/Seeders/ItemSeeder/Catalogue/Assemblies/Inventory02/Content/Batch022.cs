@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch022() =>
 	[
+		new("craft", "Residual Stock/prepare alms pouch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_alms_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "0b523a2ef4df6de3e523d3e0604562c63612ce1c1e57e021636f16af39fdcbc9"),
 		new("craft", "Residual Stock/prepare apothecary ingredient box", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_apothecary_ingredient_box"], ItemSeederOwnershipPolicy.StockAggregate, "065be25011a772f3c76399ca6f19b1f764ae06746d9870f3e444237560a4ec2b"),
 		new("craft", "Residual Stock/prepare armourer's pliers", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_armourers_pliers"], ItemSeederOwnershipPolicy.StockAggregate, "0954781628e369a2d8e960fb19858edf325474d92da958cd116b391e56684ccd"),
 		new("craft", "Residual Stock/prepare ashwood trencher", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_ash_trencher"], ItemSeederOwnershipPolicy.StockAggregate, "81f4346fa208707156291174fc33e1b5c3a7ea05356a012562637d870873cb59"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Residual Stock/prepare fur bedding throw", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_steppe_fur_bedding_throw"], ItemSeederOwnershipPolicy.StockAggregate, "e2f403d036f615b0c82378aa9b7f725775841d61c041bd5c6ab5e5369b853494"),
 		new("craft", "Residual Stock/prepare glass beaker", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_glass_beaker"], ItemSeederOwnershipPolicy.StockAggregate, "4bea73e5b2d5c66647cc11f6b1a39ec56166a65833905a2cf58ea22a0bb9da43"),
 		new("craft", "Residual Stock/prepare glassmaker's cullet box", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_glassmaker_cullet_box"], ItemSeederOwnershipPolicy.StockAggregate, "e19d4f2aa83d95996960990064c5a35094146a4901ac41e33f39b4f766b60dc3"),
-		new("craft", "Residual Stock/prepare heraldic sugar subtlety", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_royal_heraldic_subtlety"], ItemSeederOwnershipPolicy.StockAggregate, "0a2bf1b095887982bf274875b3d0c0012d8983e4223c0b4bba1124486287c8bc"),
 	];
 }

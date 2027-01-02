@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch022() =>
 	[
+		new("craft", "Residual Stock/prepare glassworker's jacks", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_glass_jacks"], ItemSeederOwnershipPolicy.StockAggregate, "b6f8f3a356077775bd29ccfd23b1671b1e34e1fdb40cd87d3be1a3012e408e95"),
+		new("craft", "Residual Stock/prepare grey wool sister's habit", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_latin_poor_clare_grey_habit"], ItemSeederOwnershipPolicy.StockAggregate, "d2fd2ed86cd0331734263ce4c7978e60aee877bfe02355ab08fb7285fbff4ea6"),
 		new("craft", "Residual Stock/prepare hanging sanctuary lamp", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_church_sanctuary_lamp"], ItemSeederOwnershipPolicy.StockAggregate, "47f759d4f00c3eaf46781a4d108a9715575d530786c524ee23ea7dfebc8ca226"),
 		new("craft", "Residual Stock/prepare hearth-tool bin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_hearth_tool_bin"], ItemSeederOwnershipPolicy.StockAggregate, "94ce79aeacb548e98374a476b7dad23a7e5c3bc6d91d77671911216b4f365ffe"),
 		new("craft", "Residual Stock/prepare heavy $colour wool cloak", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_heavy_wool_cloak"], ItemSeederOwnershipPolicy.StockAggregate, "d15027cee4d31330e7421404941c2ab46d82bfff99474f4d42f6cb14ffcca724"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Residual Stock/prepare plain $colour market veil", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_linen_market_veil"], ItemSeederOwnershipPolicy.StockAggregate, "875e1f90540719d360020b8bc0cd513830dea41b9b9602ccd1d26b81d228d6e9"),
 		new("craft", "Residual Stock/prepare plain $colour work jeogori", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_goryeo_work_jeogori"], ItemSeederOwnershipPolicy.StockAggregate, "eb797bbafe18a28a8de54de3e6055ccc230bab5c0e0f8d40731735e8001ae68f"),
 		new("craft", "Residual Stock/prepare plain pine kitchen hutch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_plain_pine_hutch"], ItemSeederOwnershipPolicy.StockAggregate, "62d64214eadf606eb1a5668058a458ab76e13ca76b66858c2fbc79c426d0451b"),
-		new("craft", "Residual Stock/prepare pole-lathe frame", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_workshop_pole_lathe"], ItemSeederOwnershipPolicy.StockAggregate, "2c77900f9f029b74dd70cf902a14f65a5a6e8cb13d058430bcc487e0e3d41a48"),
-		new("craft", "Residual Stock/prepare polished impression spoon", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_impression_spoon"], ItemSeederOwnershipPolicy.StockAggregate, "8c6ac61df1fa148110ab462ab486fc0ffd8c361c0eadab8a4b801ce945e2b722"),
 	];
 }

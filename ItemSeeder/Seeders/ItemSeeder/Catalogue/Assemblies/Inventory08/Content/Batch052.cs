@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch052() =>
 	[
+		new("item", "medieval_tableware_brass_oil_flask", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7dfa06a6bb54fae0ebc26a1112b603c97faa24cf55adb20bd5c1b681a129e0e7"),
+		new("item", "medieval_tableware_bronze_ewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a77a7607ab34a696da0848d7cfcb7e73ec945eb31ca208895110c99be0c9c9b8"),
 		new("item", "medieval_tableware_bronze_pitcher", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b47f925995c932f4be233498e7b32b13458ce9d0be6b68959c8a39091316213"),
 		new("item", "medieval_tableware_covered_earthenware_jug", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d6ed37b9bd25a261cc7d3e707a207a88368a17273aeb82e62aa4eeeeabe56d0"),
 		new("item", "medieval_tableware_deep_eating_bowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "636b952907c6a0950944d933ea5374af2d692563ed502942159f13c48b79693f"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_writing_account_wax_tablet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "05402ac8b7e95c7a54182c246b7f6497b4dd663e540460f7deeaaf12f0d1b998"),
 		new("item", "medieval_writing_blank_paper_seal_tags", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "45a41147a5aa8e28d2cb0f83e061047210e7acbf0ce57ba710a350753908438d"),
 		new("item", "medieval_writing_book_press", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "86c476789646717947ec4eb4e4b1ddf352b94d18a38a60cd879f3dc3d519b19f"),
-		new("item", "medieval_writing_bronze_stylus", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d68f2cfe7bfd43f10c6082b9b32aa8834bde2ee7cbd5c7cda90a03b56338e736"),
-		new("item", "medieval_writing_calligrapher_tool_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb1e8a6f137a4288eab9813a9e27cf3fdc421041eb1b60c79c6d7721f4b023a0"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch015() =>
 	[
+		new("craft", "Jewellery and devotional work/make rosette shell bracelet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_bracelet_36"], ItemSeederOwnershipPolicy.StockAggregate, "be3c93f5a1ec1558faf1ea0d6ed1248c7d501560841b3e5367539906a90cd476"),
 		new("craft", "Jewellery and devotional work/make shell agate torc", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_jos_torc_359"], ItemSeederOwnershipPolicy.StockAggregate, "2184ec60d7562b9ff85d145e5960d69a010419529e555142b0957dabbae6dcd5"),
 		new("craft", "Jewellery and devotional work/make shell carnelian wreath", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_eal_wreath_290"], ItemSeederOwnershipPolicy.StockAggregate, "41cf161ce999dfe26f0170dc0f50f54bf0d510fcfdb3b51cfb617dde657680cb"),
 		new("craft", "Jewellery and devotional work/make shell glass torc", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_plh_torc_159"], ItemSeederOwnershipPolicy.StockAggregate, "40bffafda9ebaac35edb305775fe7626787a2d96042fd9c401fceed05a5f0672"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Leathermaking/cut cow hide shield facing stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f7480002e52235094a9f340d180ab0254fc4f08dc2c364b048701dbab25e638"),
 		new("craft", "Leathermaking/cut leather shield facing stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d42aa41d1542805f15fb94bb09efcdcab8ef8bdbfe5c0e4a263e3a9d36cf8f0"),
 		new("craft", "Leathermaking/make hide sleeping roll", "crafts", ["antiquity"], ["item:antiquity_hide_sleeping_roll"], ItemSeederOwnershipPolicy.StockAggregate, "901ed1939cb9a4385d1e6cda617cb53da8ffca15e4ab7e6cdd58b06e9a5242b5"),
-		new("craft", "Leathermaking/make leather dice cup", "crafts", ["antiquity"], ["item:antiquity_tavern_gambling_cup"], ItemSeederOwnershipPolicy.StockAggregate, "f3cdf8704978da1e839aafea2745e48f8f0b426fa7f3d22fa82c04ab02693a21"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("craft", "Textile and leather work/tailor $colour fur-lined leather low shoes", "crafts", ["renaissance"], ["item:renaissance_western_furlined_lowshoes"], ItemSeederOwnershipPolicy.StockAggregate, "4cc19503c541dde4dd0a996b6712c30d20fc91b3db8e6a6ff63931106a8fc821"),
 		new("craft", "Textile and leather work/tailor $colour fur-trimmed short coat", "crafts", ["renaissance"], ["item:renaissance_frontier_fur_trimmed_short_coat"], ItemSeederOwnershipPolicy.StockAggregate, "9eba2a2c354a1de1edef1aea2c80a505f1b0c3930865d841c1cc4bf10c824910"),
 		new("craft", "Textile and leather work/tailor $colour plain fitted kirtle", "crafts", ["renaissance"], ["item:renaissance_western_plain_kirtle"], ItemSeederOwnershipPolicy.StockAggregate, "7a6b782ba9e1a6100a1cbf2a168fe8952a9e0bf8429c4b0b9da1960187288287"),
 		new("craft", "Textile and leather work/tailor $colour separate cloth hood", "crafts", ["renaissance"], ["item:renaissance_shared_clothing_separate_hood"], ItemSeederOwnershipPolicy.StockAggregate, "9ada52fd92a380e9cc5d76c4029ea0756605b0c6ef5e18bd14e953218010842d"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Transport support and spares/make portable oak scrap for domestic vehicle servicing [craft_industrialised_transport_support_spares_0051_portable_scrap]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0051_portable_scrap"], ItemSeederOwnershipPolicy.StockAggregate, "d50d67215eb291791163f1cde1f5f5265c5c83c851c24d882b4fe9b3907d61e0"),
 		new("craft", "Weaponcrafting/make heavy iron javelin", "crafts", ["antiquity"], ["item:antiquity_weapon_punic_heavy_iron_javelin"], ItemSeederOwnershipPolicy.StockAggregate, "3184da97e82584b07f92d6d87cb8e6d3d956abacd6a266004c1a4ec0c53c432f"),
 		new("craft", "Weaponcrafting/make light skirmisher javelin", "crafts", ["antiquity"], ["item:antiquity_weapon_punic_light_javelin"], ItemSeederOwnershipPolicy.StockAggregate, "d62b85ce71d26b0a25aa7bf1d0e23f16c574a8f016eb8ee4296f2d2247dd2a57"),
-		new("craft", "Weaponcrafting/make recurved composite bow pattern 3", "crafts", ["antiquity"], ["item:antiquity_weapon_punic_composite_bow"], ItemSeederOwnershipPolicy.StockAggregate, "9d6f6afcb1f38031dae989908d2632645b95f97475f8aa805a8230ab341c6c82"),
 	];
 }

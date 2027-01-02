@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
+		new("craft", "General craftwork/make tall panelled chamber armoire", "crafts", ["renaissance"], ["item:renaissance_furniture_elite_household_chamber_armoire"], ItemSeederOwnershipPolicy.StockAggregate, "3c1d11276b0e6b7e1a5be2f6a6b38241d863cca2d5595fc6e857965efcb791f6"),
+		new("craft", "General craftwork/make three-pound case shot", "crafts", ["renaissance"], ["item:renaissance_military_artillery_case_shot_three_pound"], ItemSeederOwnershipPolicy.StockAggregate, "84ed44152e42f200907ed62476eccb08d01a6ca7ecf73fc414fc5adfe0cf95d3"),
 		new("craft", "General craftwork/make wide red-lacquered pine open display cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_jpn_open_display_cabinet_03"], ItemSeederOwnershipPolicy.StockAggregate, "9a307a1b709c9dc1c83eea9901a53860f6a5a04936378601be94b3a92e094047"),
 		new("craft", "Glassworking/make blue glass goblet", "crafts", ["antiquity"], ["item:antiquity_tableware_egyptian_blue_glass_goblet"], ItemSeederOwnershipPolicy.StockAggregate, "950bd66e864c3a97ef14749ea296ed2c6513e7c7f7be603ed7f9e51f17ba19e2"),
 		new("craft", "Household furniture and storage/make compact oak bench for domestic furnishing [craft_industrialised_household_furniture_storage_0036_compact_bench]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0036_compact_bench"], ItemSeederOwnershipPolicy.StockAggregate, "83d9a10767e645728879e426f0570e7c3e4a4293d3ce45b677e28f4e42847484"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Jewellery and Devotional Goods/make small gold ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ring_small_gold_ring"], ItemSeederOwnershipPolicy.StockAggregate, "75360e1efa9014dcafeac0748eb34bea078771827f2458f3474b9a316230ca9e"),
 		new("craft", "Jewellery and Devotional Goods/make small lead token badge", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_badge_small_lead_token_badge"], ItemSeederOwnershipPolicy.StockAggregate, "b511010fc595b3c6b71270f09598f57afbfe4e82a2fdcc4a68c39757536aeac1"),
 		new("craft", "Jewellery and devotional work/make bird amber ring", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_nac_ring_661"], ItemSeederOwnershipPolicy.StockAggregate, "811859e347c5d65ec296ab10fc9ae03936f9c4dbcef6a6ad2bca4f4d24a136f9"),
-		new("craft", "Jewellery and devotional work/make bird coral necklace pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_mrd_bead_necklace_264"], ItemSeederOwnershipPolicy.StockAggregate, "9e348c061dde737b2e817c928d07383362a6fdc55a7b50f28a4ea040a0d18c85"),
-		new("craft", "Jewellery and devotional work/make bird gold armlet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_cef_armlet_127"], ItemSeederOwnershipPolicy.StockAggregate, "997b08877185d5d5608aca83bc99de4d63de247a92f38f2b40338473cf3d3350"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_military_bamboo_staff_sling", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7bc7e36b984081e65a33f195201d0eed105fec4c7c36e88af73af5738a44a5e4"),
 		new("item", "medieval_military_bamboo_war_dart", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "da79204b8554970465a3d9abbb5fbe9087cf57f04c28ce03e883df3ab885cf30"),
 		new("item", "medieval_military_broad_war_sword", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d6b2bf14941943c6ce74f3d1a00f3a40cdad2ccebd59d83b6af562aeea73d46"),
 		new("item", "medieval_military_fine_bolt_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac26fa9bd45fdb5bcac0f1c9fabb88347d321503931ba3c5d1db3e4016e3261c"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "medieval_silk_hair_ribbon", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "af2c298afa23c1f536d642763e3b6b500773aafae34aa508f3a7c1ea9b835518"),
 		new("item", "medieval_song_shopkeeper_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9550bf507636ba3bf1fa40f5154d88729193b384803ca10177e0a99dccf25184"),
 		new("item", "medieval_song_trousers", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "80f90182f5175a17c09b0502aebdb583b2d096351327259d7a51a5c845dfb775"),
-		new("item", "medieval_song_work_shan_jacket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c6d50d5398a362538b52bfcf4328ca53f0fd58e629d3cb297e391f1b41af12b"),
 	];
 }

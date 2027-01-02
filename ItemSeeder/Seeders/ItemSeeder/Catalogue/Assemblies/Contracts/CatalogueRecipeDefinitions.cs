@@ -57,7 +57,10 @@ public sealed record CatalogueCookedRecipeProduct(string ItemStableReference, in
 public sealed record CatalogueProgCookedRecipeProduct(string Prog, bool RemoveDrugsAndFoodEffects,
 	IReadOnlyList<CatalogueIngredientSlot> Ingredients) : CatalogueRecipeProduct;
 public sealed record CatalogueLiquidRecipeProduct(string ItemStableReference, int Quantity, string? SkinStableReference,
-	string Liquid, double Litres) : CatalogueRecipeProduct;
+	string Liquid, double Litres) : CatalogueRecipeProduct
+{
+	public bool FillExistingVessel { get; init; }
+}
 public sealed record CatalogueVariableRecipeProduct(string ItemStableReference, int Quantity, string? SkinStableReference,
 	IReadOnlyList<CatalogueVariableInput> Variables) : CatalogueRecipeProduct;
 public sealed record CatalogueCommodityRecipeProduct(double Grams, string Material, string? Tag,
@@ -79,6 +82,9 @@ public sealed record CatalogueRecipeDefinition
 	public required IReadOnlyList<string> RequiredAnyEra { get; init; }
 	public bool IndustrialCaptureOnly { get; init; }
 	public bool UseExplicitStableReference { get; init; }
+	public bool MedicalSupply { get; init; }
+	public string? PreviousName { get; init; }
+	public string? PreviousCategory { get; init; }
 	public bool PreserveAuthoredText { get; init; }
 	// Version 1 is the original stock formula, unit weightings and practical-check policy.
 	public int QualityPolicyVersion { get; init; } = 1;

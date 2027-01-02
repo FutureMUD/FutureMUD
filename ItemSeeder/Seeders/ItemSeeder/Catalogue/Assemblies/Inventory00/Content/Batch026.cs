@@ -45,7 +45,7 @@ public static partial class Inventory00Stock
 		new("item", "antiquity_full_wool_himation", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cf268e958822753f0071449e3d0338be35cf265421106dee56c4d29fb7641a86"),
 		new("item", "antiquity_fur_lined_wool_cloak", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee6a4f89a3cfd6d36bd325a97f920800028be461cc80d1e3e1960b31eca032cc"),
 		new("item", "antiquity_henbane_fumigation_cone", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c50539f763ec0eca74e9d6d70d2225da0487c575acae5930b9d6353bea2b8719"),
-		new("item", "antiquity_honey_antiseptic_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1eb9bd43af86645d52e940d4b2e3a7848fb7e2e3dc186d4ae319e3b2db2edbd8"),
+		new("item", "antiquity_honey_antiseptic_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1f86047cef989d277a8c5d16edea80e051375ce9f37edbb184ebaf8ceb5ff7ce"),
 		new("item", "antiquity_liquid_bronze_situla_pail", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f8b99d7b2d63d5f9531d1d4ad8f39ff99efc0b09efbbd46f55773880f3f02cce"),
 		new("item", "antiquity_liquid_sailor_water_skin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d113178a5152e8810ef2e58ed562cb062fea669dbb017bd73a41f4ff7ff7a4a1"),
 		new("item", "antiquity_liquid_small_coopered_rundlet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7541b884723c31350a2730ca4335c94b21259830ecb14f121fbd1e383c938d1"),

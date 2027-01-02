@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "industrialised_transport_support_spares_0119_economy_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1359aa1074634d16b38bf9763f7168b00d8de74f9c8dc7bd26b4fcd6c2abfe26"),
 		new("item", "industrialised_transport_support_spares_0139_ventilated_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ffd654aeb9ab1d57a77f762b6a9c4689cbad8188c60f2d601ad2703b2d3cc1a"),
 		new("item", "industrialised_transport_support_spares_0199_utility_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "716c7fe2204e0062f61d0f7c3cb7478f47d6667e817ce605e7eae7548a6dbe48"),
 		new("item", "industrialised_transport_support_spares_0201_plain_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8c71a5cc0d86662463f5f84376f10ec5ed1ff100eb3070d62affb8cdf69017e"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "medieval_decor_ivory_inlay_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "84e3595e11f1a81d3efb9ec92cfe84e2c616dc785b632251de1cadc8d31605e8"),
 		new("item", "medieval_decor_polished_bronze_wall_mirror", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c10a57d2a0052c650df898bff607f30b059161ca860814e07eb83c2b8c6d8aee"),
 		new("item", "medieval_domestic_basket_backpack", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eec3ef98f3f37ac6c5d5c6528457c047c2debd82c3bddbed6d4fa24444d1c110"),
-		new("item", "medieval_domestic_bedroom_drawer_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c40548c3b2f0bc8413acac1008403efff0cb268231baf939bc2eff714c4e0d65"),
 	];
 }

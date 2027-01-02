@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch021() =>
 	[
+		new("craft", "Residual Stock/prepare book-and-tablet shelves", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_book_and_tablet_shelves"], ItemSeederOwnershipPolicy.StockAggregate, "0b0e7c57047c38580bb4027a37fd10f577e98fbb91c2aa80649b6671d26baedc"),
+		new("craft", "Residual Stock/prepare bowl of unfinished galantine base", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_galantine_sauce_base"], ItemSeederOwnershipPolicy.StockAggregate, "85d222247f8aa04cfb191a41af03c97a01fb744bcfd32f6ed84b138d996fb19e"),
 		new("craft", "Residual Stock/prepare brass chamber candlestick", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_western_chamber_candlestick"], ItemSeederOwnershipPolicy.StockAggregate, "81d9cc1f1f02ac645b382ef2b29fae35f0eb70b404a122a01ec3468b5644600b"),
 		new("craft", "Residual Stock/prepare brass courtyard latch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_islamicate_courtyard_latch"], ItemSeederOwnershipPolicy.StockAggregate, "2d9b7da2ccfe5ac5159ff5762020b81a1e88a1cc4e6afc4fdc2b0e48d00a6abc"),
 		new("craft", "Residual Stock/prepare brass table ewer", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_brass_ewer"], ItemSeederOwnershipPolicy.StockAggregate, "c879314f6c5a33d6f0d059bc9ce394efa9f773a5d09518e4ac9e352ffd3756a7"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Residual Stock/prepare fur-lined winter pack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_winter_fur_pack"], ItemSeederOwnershipPolicy.StockAggregate, "a7bfde116362e2654d43f1c4dc3ceefa98c8cf5dd6bc6768008914f7f50bff8a"),
 		new("craft", "Residual Stock/prepare fur-lined winter purse", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_rus_novgorod_winter_fur_purse"], ItemSeederOwnershipPolicy.StockAggregate, "45de97e73e4bde3b2eda519c8b5069125d96a902ad4a87be90fcf2faef265c31"),
 		new("craft", "Residual Stock/prepare garrison wheat harisa", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_garrison_wheat_harisa"], ItemSeederOwnershipPolicy.StockAggregate, "77d039c97550bb34999ab8e2b8a55d72f54d82698e72dd5c479f5d78437b21b8"),
-		new("craft", "Residual Stock/prepare glassworker's jacks", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_glass_jacks"], ItemSeederOwnershipPolicy.StockAggregate, "b6f8f3a356077775bd29ccfd23b1671b1e34e1fdb40cd87d3be1a3012e408e95"),
-		new("craft", "Residual Stock/prepare grey wool sister's habit", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_latin_poor_clare_grey_habit"], ItemSeederOwnershipPolicy.StockAggregate, "d2fd2ed86cd0331734263ce4c7978e60aee877bfe02355ab08fb7285fbff4ea6"),
 	];
 }

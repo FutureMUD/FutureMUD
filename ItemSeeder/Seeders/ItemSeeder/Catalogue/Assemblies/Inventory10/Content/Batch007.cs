@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch007() =>
 	[
+		new("craft", "Carpentry and joinery/build reed teak door leaf", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_panel_door_29"], ItemSeederOwnershipPolicy.StockAggregate, "c673855129e8abfc15f90150544f1b109d42a2386d93fe7fa703fb4ac47c49fb"),
 		new("craft", "Carpentry and joinery/build rosette cedar courtyard gate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_plh_courtyard_gate_141"], ItemSeederOwnershipPolicy.StockAggregate, "7a5e073acb9259d8e1fc7acabd2d014a31461cc2135a7a27ecc08e488a50b0c1"),
 		new("craft", "Carpentry and joinery/build rosette cedar warehouse gate", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_wer_warehouse_gate_09"], ItemSeederOwnershipPolicy.StockAggregate, "792ab640554c0c0cf9953b4904423982291f00afee00f9fec7d859f1a1de833e"),
 		new("craft", "Carpentry and joinery/build rosette pine lockable door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_sahel_lockable_door_478"], ItemSeederOwnershipPolicy.StockAggregate, "3292b595b9c6ec0f1921318bbfcf2f54e46894cc0349a31127f6ee834a367b71"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Carpentry/shape cedar weapon shaft stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e2b6dd16cfed6bd7089b1e65049bd89b9357af6af4be6c3e1ef8f12983dceff"),
 		new("craft", "Carpentry/shape wood tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3351e77187ad33957fed63a401a3e9127f5ba36a08ab61c758b8b93dccc119f"),
 		new("craft", "Carpentry/shape yew weapon shaft stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "995dbc1cf6f40255453ba4a31b1317238c336ead8aeb11d515d92d202a70299a"),
-		new("craft", "Ceramic and glass work/form dark green glass syrup bottle", "crafts", ["renaissance"], ["item:renaissance_domestic_apothecary_perfumer_syrup_bottle"], ItemSeederOwnershipPolicy.StockAggregate, "561dbb54e901a8d34c08af20a7b463fd53409dc48ef4e2f90bc598148ff5767a"),
 	];
 }

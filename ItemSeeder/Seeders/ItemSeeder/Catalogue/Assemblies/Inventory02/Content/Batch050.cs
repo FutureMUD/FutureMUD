@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_food_infirmary_almond_rice", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0033c42c340d57081757e4288c12f5b86751648e5ae3f261a83106bb056a975d"),
 		new("item", "medieval_food_japanese_bean_yokan_block", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2bd7f2efd3393f2b0f57156d91e93b66a88b85cd4151b6ee5ea0f4b5acb24e7"),
 		new("item", "medieval_food_meat_rice_muhallabiya", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "05b54cb737dfc608c69c05232f5ce51f27d7d09f29db5ad6f492d87735cded8b"),
 		new("item", "medieval_food_persianate_herb_kuku", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "87d96989f1f76aaf976577bbe2cde123e337968a780ad57ed7c8f924b4825b70"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "medieval_jewellery_head_plain_brass_circlet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf59dafb524643ae60b9812cc46a0e1276a2f9b77ff6fd1f47c1ba40e7aeda30"),
 		new("item", "medieval_jewellery_limb_coral_bead_bracelet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "36a3ccd87284f2fc11b6b719a1518fada0d0ff32aa452b783b3cd358e292338e"),
 		new("item", "medieval_jewellery_limb_silk_knot_bracelet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d635408519fc803539025c170d6668b23861252bd8753f6a37611c4676d4e9ee"),
-		new("item", "medieval_jewellery_limb_steppe_silver_arm_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "64e075f2ae362af98a9336620713c901f104bf9a04d1571822300921298b09e2"),
 	];
 }

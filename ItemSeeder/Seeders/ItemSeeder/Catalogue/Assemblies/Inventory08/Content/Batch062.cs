@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_jewellery_mes_brooch_580", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f821dd98db671084d7069e6dea31860e5723ada41824be8dee1ba209105db9b"),
+		new("item", "renaissance_jewellery_mes_offering_bowl_597", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "01c8526d4c1a209e9faead5a0f09c6bc54b30f2079a40b595e788f6a3bb55acf"),
 		new("item", "renaissance_jewellery_mes_torc_589", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e180258535d4b595db968085ffc8ac58dbe2f2c02e2c775919cd0095aa035e6"),
 		new("item", "renaissance_jewellery_msea_offering_bowl_417", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9e3adf961ab5cfabd0d9a47347593056872d2677bb80b0e2a7734c0dcc36cb69"),
 		new("item", "renaissance_jewellery_msea_processional_ornament_420", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "518d53133a11d2052e361e99c9f7f7579770d2cb43c27edd56325604b2ca3f0f"),
@@ -34,9 +36,9 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_medical_cattle_lancet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c7850fee7249981d0645e4fd74296d0099ed293e4aa46b9a08510538fe848b4a"),
 		new("item", "renaissance_medical_field_stretcher", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6b340e515c6e832433f11cce055eb19cebdcd6355fad1c8367aff0ac0093faa"),
 		new("item", "renaissance_medical_folding_lancet", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2d9c0759b37d94d5b8094b0ad871617f99f4e93ad9f420ff3bf534b3997f3e61"),
-		new("item", "renaissance_medical_herb_drying_rack", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf994e57bbac4a122b1983cf45fa92443ba93ee7a7979045139868118109aca0"),
+		new("item", "renaissance_medical_herb_drying_rack", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd9c269262a924c0b4642026e7619f44da120316970dd85a928c74424340f88a"),
 		new("item", "renaissance_medical_myrrh_resin_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba9f7871cfc5f5c0743b8fb9cfa3dd4265fed98e8826c4f5436885152f66df78"),
-		new("item", "renaissance_medical_ointment_spatula", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "649b9ddfc5b4be865224ba556b3a8bf3462c92e5175149064c5da165f94d7db4"),
+		new("item", "renaissance_medical_ointment_spatula", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "49c3d8ed2e7f12caf4034622596bcfdc1747decc51fcbaebabca1ad04c9f41a0"),
 		new("item", "renaissance_medical_plague_pomander", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "31a1eb701c7de4115c8bc31eb35cef76ecfe6502fde6da6b29a183b32ac8b118"),
 		new("item", "renaissance_medical_turpentine_resin_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "882ea57a0e928466134135fbd42dbbc0832557fdf97ef5d927aadcf73dd962da"),
 		new("item", "renaissance_medical_veterinary_drench_bottle", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f77ccb1d915be319ec22780aa3febaa92c5df2a9fff7901b0c9cbe96213d92f"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_military_jousting_grandguard", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "06db027e2baf82a6f6fde2bbda024c65c525e72feabeb22cef157fe13cd902b9"),
 		new("item", "renaissance_military_kuyak_muscovite", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "afb6bcc81dbb89ade48459b4d3906c1ea58d905711e3a5718069bd47f9d9915f"),
 		new("item", "renaissance_military_lead_ball_060", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee2d6cf3d765c251881d42847de3f8e244e392199bd677ebbbfaf647da6a1242"),
-		new("item", "renaissance_military_leather_sling", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca0b7c1310e04b76c19cbc16a4a6306e61278a96d2743e8c27e72c339a8fafa7"),
-		new("item", "renaissance_military_macuahuitl_obsidian_edge", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c312b5993fa5602524ac8de43c9678e569c99722263c864a78788a0aa1bfc4d5"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch015() =>
 	[
+		new("craft", "Jewellery and devotional work/make sunburst brass ring pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_rus_signet_ring_162"], ItemSeederOwnershipPolicy.StockAggregate, "1eab192713db6e79f3e054a74803c095336b515df04dcded53269e3ed1a29ddd"),
 		new("craft", "Jewellery and devotional work/make sunburst bronze waist chain pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_mrd_waist_chain_275"], ItemSeederOwnershipPolicy.StockAggregate, "85b39056331238a113ba65066efb984495340fe071b8b1eece16bfb20b05aa4a"),
 		new("craft", "Jewellery and devotional work/make sunburst gold badge", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_badge_137"], ItemSeederOwnershipPolicy.StockAggregate, "bbed03dcc781738f869a7b40ef36c699e993e0859c137545e75f995cc4be0c33"),
 		new("craft", "Jewellery and devotional work/make vine agate anklet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_ind_anklet_548"], ItemSeederOwnershipPolicy.StockAggregate, "a4babb3b6fc3a5b4d0978e8184069a9dba382aead28ef8b5a08dd5812fcaff98"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Locksmithing/forge braided copper iron hasp pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_sas_hasp_249"], ItemSeederOwnershipPolicy.StockAggregate, "b533acde3d52de4b2cca0d755b4f0395cbf73234b61f7ffd966c2770389be799"),
 		new("craft", "Locksmithing/forge braided pewter strike plate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_swa_strike_plate_525"], ItemSeederOwnershipPolicy.StockAggregate, "6602e2b4527c8260e6c8d81cfa5c3b81c605184f3d55683370b057c06247ffca"),
 		new("craft", "Locksmithing/forge checker brass warded key", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_msea_warded_key_418"], ItemSeederOwnershipPolicy.StockAggregate, "9afecf16bcdd6cfb139afddae8e3af0bd6c151bebdc39106c6138186e1228183"),
-		new("craft", "Locksmithing/forge checker copper keyhole escutcheon", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_saf_escutcheon_224"], ItemSeederOwnershipPolicy.StockAggregate, "d1485303b3c130c994634fa0f67c4e56478f007bf547a22bbd69b6abb12440f1"),
 	];
 }

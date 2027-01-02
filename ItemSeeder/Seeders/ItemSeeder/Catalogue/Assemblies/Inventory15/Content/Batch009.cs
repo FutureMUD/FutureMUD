@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch009() =>
 	[
+		new("craft", "Cooking/fill anatolian spiced beverage amphora", "crafts", ["antiquity"], ["item:antiquity_food_aging_spiced_wine_amphora"], ItemSeederOwnershipPolicy.StockAggregate, "47115f424bf5f7e3cd7ecb5dd955f2d163b67e01c4057b7f5991d7252792ae85"),
 		new("craft", "Cooking/fill etruscan spiced beverage amphora", "crafts", ["antiquity"], ["item:antiquity_food_aging_spiced_wine_amphora"], ItemSeederOwnershipPolicy.StockAggregate, "bff3643f33a2e51c631061f394eb9ae1922a2919c8b30d601c6bf4f6a121b8d4"),
 		new("craft", "Crafting/make double aulos", "crafts", ["antiquity"], ["item:antiquity_double_aulos"], ItemSeederOwnershipPolicy.StockAggregate, "1562f3c66c48dd8cde20114fe304cfa27a6b72910dbe12a8d4abfd129adcfed2"),
 		new("craft", "Dyeing/dye linen cloth woad blue", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7fc0a84efdd858df81717ff55be9358a3df4c8bf9a157e91a6e9d1d81415c761"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Food, drink and packaged consumables/make folding paper sweet for domestic provisioning [craft_industrialised_food_drink_packaged_0058_folding_sweet]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0058_folding_sweet"], ItemSeederOwnershipPolicy.StockAggregate, "3f001d9a61913b853505d5a3e9fa984bb2782bcecd21e9a2868149450b4faa48"),
 		new("craft", "Food, drink and packaged consumables/make lined ceramic pickle for domestic provisioning [craft_industrialised_food_drink_packaged_0153_lined_pickle]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0153_lined_pickle"], ItemSeederOwnershipPolicy.StockAggregate, "3b125f891b3c0e738603e4689bb2e7c788b4e7dd42f8b6c8afe70d4343693fa5"),
 		new("craft", "Food, drink and packaged consumables/make portable ceramic packet for domestic provisioning [craft_industrialised_food_drink_packaged_0072_portable_packet]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0072_portable_packet"], ItemSeederOwnershipPolicy.StockAggregate, "a242affbacf490eb657e6645f33fa7506f5b9117c529e187fe467d7f184bfaec"),
-		new("craft", "Food, drink and packaged consumables/make portable ceramic pickle for domestic provisioning [craft_industrialised_food_drink_packaged_0069_portable_pickle]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0069_portable_pickle"], ItemSeederOwnershipPolicy.StockAggregate, "22c1b93a7bab066310a5069d573b04d525de0694815d04d7a6f73290d6caba7a"),
 	];
 }

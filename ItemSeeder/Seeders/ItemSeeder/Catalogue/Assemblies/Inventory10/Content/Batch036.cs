@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch036() =>
 	[
+		new("item", "earlymodern_military_ranged_cane_blowgun_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a70c43738abf83af786a1ba81ebdd423eaf5a1d4ba54327faec9bc51880ea89"),
 		new("item", "earlymodern_military_ranged_chakram_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "769b4235e8ce98e3f2cfd128f4b1b164c8544f89d37b24f68acd9d9b38fd20b2"),
 		new("item", "earlymodern_military_ranged_light_composite_bow_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "39ceb0a10dd6fa70e363fc5754f4b0932c64e34e717d917f20b190b54b9f1ccc"),
 		new("item", "earlymodern_military_ranged_manchu_war_bow_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6722b03bb53bfcb5276623198cba9d45c10e320db1007ce9cf544945ba9f2bc2"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "earlymodern_swahili_noble_male_court_garment", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "17cc574bd1de56d788e875f2d9dfbda5fbbfc17f36391eff3a74202013b13106"),
 		new("item", "earlymodern_westafrican_military_short_guard_jacket", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1ae8b00e0749d4e0ba0eafc8fe526f643c0f010df0380b13c4a2c08db4dd39a4"),
 		new("item", "earlymodern_westafrican_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c70d07dd1b13ef582f0a0079dc498f17e2a2064a7795ea488adba6087c521083"),
-		new("item", "earlymodern_westcentralafrica_military_service_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6d8aabe10a8df9dc3325fbd7648fb3bba1aabdc4b86f52a0698482dd511d5c4"),
 	];
 }

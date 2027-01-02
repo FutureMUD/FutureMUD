@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_weapons_police_military_0047_folding_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0620538563ae304d8feec39b7eaa6c5424615d781ae1d3303fc308cda8a525aa"),
 		new("item", "industrialised_weapons_police_military_0049_folding_pouch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6ba3bdcb08ada0a032de292514dbb2d18effdb9028bc62750101d71f0d4531e"),
 		new("item", "industrialised_weapons_police_military_0080_institutional_signal", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_weapons_police_military_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "222b2c2e9e1542197322b91ff7b61a4b02a53937c584071ffe16dca8b4d3f152"),
 		new("item", "industrialised_weapons_police_military_0088_weatherproof_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "278f26eeac7e3e5b3b810f6d6e95243002794493bde208a8ccad62cdbb7622f0"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "medieval_decor_south_asian_bronze_mirror", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a57120eab3a1f343fab20051fadb6224ddc30eb8944b45136832ef3d22a19d92"),
 		new("item", "medieval_decor_woven_tapestry_strip", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9f3fbb1c20edb04a4fd1c4770b7fadffa7bdac53b8e7488aa4a77107f87046f"),
 		new("item", "medieval_domestic_bamboo_shoulder_basket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "efdca2478ea56b8b5cfd84c70c63e81191ff9874e3e302bb9ed2b97d52c99643"),
-		new("item", "medieval_domestic_cedar_linen_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0397fdd5ad9ad5e9562c4d627562b2b918b95b721bc3e9f7ff5db1ff3a2c250"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_logistics_retail_hospitality_0168_countertop_basket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ee0d9062441a14f7ec9cef3caa46dca50b991bf9191bc455644ac599958850f"),
 		new("item", "industrialised_logistics_retail_hospitality_0172_wall_mounted_crate", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "64957857168cb1c86a15022a3531233ddeb042819d9ba82517a0e97fbcd1acff"),
 		new("item", "industrialised_logistics_retail_hospitality_0187_travel_ticket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c5a957422c19a79c21c3aab0bf924b35d923265081abe15671d95b86f082eda8"),
 		new("item", "industrialised_logistics_retail_hospitality_0208_plain_basket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "15d1aede928d26b3db8731502be13a3d2f391e887b93ff13e40585569c61efc8"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "industrialised_ppe_ballistic_0065_workshop_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0001_plain_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "ebc0dd2c46da6effbccbc37ed34d28d6d97dd6acabfd8ac45f657c32aefcb262"),
 		new("item", "industrialised_ppe_ballistic_0079_institutional_vest", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "114fc3add067bcb0345cd97264b3aa68c68682217d1c36a3dba766737307330e"),
 		new("item", "industrialised_ppe_ballistic_0088_weatherproof_visor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffe97bf930effe330526ac6af77e7507eaedcbba84753a9a22af35d992187c1a"),
-		new("item", "industrialised_ppe_ballistic_0102_precision_apron", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b9a67b9727e67c263b64701b9ffaa9a89f668b049482f8cce3ae508cd2f9e17"),
 	];
 }

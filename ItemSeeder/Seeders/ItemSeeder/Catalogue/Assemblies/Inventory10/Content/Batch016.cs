@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch016() =>
 	[
+		new("craft", "Locksmithing/forge bird pewter strike plate pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_ott_strike_plate_195"], ItemSeederOwnershipPolicy.StockAggregate, "b1ec3837058ce06254f4a03588ec0d95d7ae52bfc31fe451933f19d7dcd69139"),
 		new("craft", "Locksmithing/forge braided brass door bar", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_door_door_bar_83"], ItemSeederOwnershipPolicy.StockAggregate, "ebd58e7ca37db77b42fdf304aa9c45335ee1526c1b406948918d678a9af1c533"),
 		new("craft", "Locksmithing/forge braided bronze door latch", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_rse_door_latch_497"], ItemSeederOwnershipPolicy.StockAggregate, "81e3cacb09b1badb92664e60a9291d1f4a19e8ddd8fad1292393406e9803160e"),
 		new("craft", "Locksmithing/forge braided wrought iron strike plate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ina_strike_plate_601"], ItemSeederOwnershipPolicy.StockAggregate, "d6948dc528354bd54d23e248037d40ed6c613379f643ee0e8763c3fa76e9fad6"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Locksmithing/forge sunburst copper master warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_car_master_warded_lock_664"], ItemSeederOwnershipPolicy.StockAggregate, "862d1bf618083a466a27a053d301a74a4e38bba03eb1ec98bc1c8a406c6f06b8"),
 		new("craft", "Locksmithing/forge water-wave bronze strike plate pattern 4", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_jpn_strike_plate_307"], ItemSeederOwnershipPolicy.StockAggregate, "d8d982b37080d39fe04be8b28defb7f665863cc7751cde9fee19f29b4a504a8a"),
 		new("craft", "Locksmithing/forge water-wave pewter door bar", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_mes_door_bar_555"], ItemSeederOwnershipPolicy.StockAggregate, "f321f4240dc4476d27f4b4894d9160d5198546172d064eba729ddcb096edcead"),
-		new("craft", "Locksmithing/forge water-wave wrought iron warded key", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_cef_warded_key_131"], ItemSeederOwnershipPolicy.StockAggregate, "2e988287978fbbc192f0c3daea47d778f030e506c93bab2d109e588a4b38e88e"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_science_education_0096_service_model", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "58d1947805818a47224b2bdda5a38a88e79539dfe915003bc19931af422a65cf"),
 		new("item", "industrialised_science_education_0136_ventilated_model", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e2a24c4fdad55c8fa4aab7f1054e0abc9272ad3e2c861e03fd61089acbebbc1"),
 		new("item", "industrialised_sports_recreation_music_0062_workshop_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "392fce3b501912f7989a375e30e1a13d2f8676aa897c1ad717ee7549a43779c6"),
 		new("item", "industrialised_sports_recreation_music_0129_lined_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e960d6ccda6e1b7b10aad0ddd2001e2216a450ca0292294fa5e203481e5bf76"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "industrialised_transport_support_spares_0075_institutional_spring", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "dfcf88079839ffe23717e49ffdf4848bfeeea537ac049c4d18c999550df508e6"),
 		new("item", "industrialised_transport_support_spares_0089_weatherproof_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2a5574f39103aebb81a91ecb3f770c4ff0a25293fc6ead4cdccaacb7f9788a48"),
 		new("item", "industrialised_transport_support_spares_0091_service_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9ce4d0f602b1bbbcf0a70887fac5260793ad02be8513f1d4df3c979273b5ab8"),
-		new("item", "industrialised_transport_support_spares_0119_economy_chain", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1359aa1074634d16b38bf9763f7168b00d8de74f9c8dc7bd26b4fcd6c2abfe26"),
 	];
 }

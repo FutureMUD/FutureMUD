@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_westcentralafrica_military_service_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6d8aabe10a8df9dc3325fbd7648fb3bba1aabdc4b86f52a0698482dd511d5c4"),
 		new("item", "earlymodern_western_military_fitted_waistcoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ed6ff2681bf1ace78f6f642b9c5b1239448727e7b157986809239e97e5b766d"),
 		new("item", "earlymodern_western_military_fur_grenadier_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a7ed063229909a9e28acd46227917bc3766e7114badfe369d2cb9da3bf1e9a02"),
 		new("item", "earlymodern_western_military_leather_neck_stock", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c02a882266ed4caed4ca5c49888f2b7b4480d1f88785f82ce09f4cc6d7bd44bb"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrial_religious_institutional_0004_weatherproof_vessel", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "c8912b88796ec23b75e4aee5ff74bcfc198cf9f9be928ac00a310acb04fa752f"),
 		new("item", "industrial_science_education_0019_field_balance", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "021e01562308ad1567dfc5bfdde77f23bfdc149c6aa75d3aeef46a7560a0d9a2"),
 		new("item", "industrial_sports_recreation_music_0006_heavy_duty_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "57127447bf2e85a4fdf20517f41eea308435f31b273151eb95afac189580e970"),
-		new("item", "industrial_telecom_media_photography_0012_heavy_duty_telephone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "6296ccf0a15b86ecefd93b79e65d19faba6f955dc2280a768265d28c065be107"),
 	];
 }

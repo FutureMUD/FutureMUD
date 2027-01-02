@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch021() =>
 	[
+		new("craft", "Residual Stock/prepare $colour stablehand's wool cap", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_stablehand_wool_cap"], ItemSeederOwnershipPolicy.StockAggregate, "77f0521b261341c374ae1d2e672ec7b237b5afc1db83c45d000b7091ebb6f637"),
 		new("craft", "Residual Stock/prepare $colour tablion cloak", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tablion_cloak"], ItemSeederOwnershipPolicy.StockAggregate, "32ca74bc8c35b910d945654d47fd6da0bd7fe9330a19f49360918e7eae46fbc5"),
 		new("craft", "Residual Stock/prepare $colour wool market headcloth", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_wool_market_headcloth"], ItemSeederOwnershipPolicy.StockAggregate, "4ad15d6eed828594d564b48c319bbfbf60e36633e66e49b83faec3155a50c9ee"),
 		new("craft", "Residual Stock/prepare $colour woven kosode sash", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_woven_kosode_sash"], ItemSeederOwnershipPolicy.StockAggregate, "1e654e049a2deab7e8158c8faacc021e86c8cafb683ce0e7e8f9cac4e972cef1"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Residual Stock/prepare fine $colour wool saya", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_fine_wool_saya"], ItemSeederOwnershipPolicy.StockAggregate, "d236d4ab8061dc2fb0d35db910126669b148384ebb73fb16774c54dc7407d85d"),
 		new("craft", "Residual Stock/prepare fine brass chamber latch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shared_fine_chamber_latch"], ItemSeederOwnershipPolicy.StockAggregate, "6e00b1a0502241290b9e76677d464ab3c4c6dc133a8769a1c5c20e7e571ef409"),
 		new("craft", "Residual Stock/prepare fine iron bone saw", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_bone_saw"], ItemSeederOwnershipPolicy.StockAggregate, "15cdd0731f12d62ad0bc0fef0f2dc33234a70f76fcbd321b01a21617052f17e5"),
-		new("craft", "Residual Stock/prepare fine silver-mounted belt", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_silver_mounted_leather_belt"], ItemSeederOwnershipPolicy.StockAggregate, "155fcd15ef0866811ae7da06e35b97ce4a174abab41d4da659cd64cae3091e3d"),
 	];
 }

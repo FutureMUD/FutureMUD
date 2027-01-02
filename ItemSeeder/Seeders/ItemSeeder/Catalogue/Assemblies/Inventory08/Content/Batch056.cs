@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch056() =>
 	[
+		new("item", "preindustrial_food_okra_and_lentil_broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "67b8b468d0f8869bd487029b5f3d664d3dfd9d2a7e2d78ffea3ba10e4bc58f1c"),
+		new("item", "preindustrial_food_onion_greens_stew", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db1f638baaf82869365f4e28560c41388f439af274600535b5e0b7a947e633f1"),
 		new("item", "preindustrial_food_pea_gruel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4482fd744a4cbb02b81bb4e9ae1b8b95b64a86cb44256c92efd9e200a33a019"),
 		new("item", "preindustrial_food_pea_meat_pot", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3211e48433fc0dc04e05efcdfd61070c59858dca52706b019e3711b69774db4"),
 		new("item", "preindustrial_food_pear_batter_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "228c68ef10c4a5b0075e68d80ae0cae0ca32eaba71d675a5da2586159e8a2410"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "preindustrial_food_steamed_mollusc_bowl", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2d900354d2b21d5570e9df2647a40003ecabaf5221db33b7dc8af02936277c4"),
 		new("item", "preindustrial_food_stuffed_bottle_gourd", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2749a22d3c89a1ae70585416e4c98689455d22508f762e8171e106ab75904fa1"),
 		new("item", "preindustrial_food_stuffed_fish_skin_roll", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4482e63b180ff61852be0d2090ab4f0a4d20cbdc3ad3ed84e2dccad0ff05568a"),
-		new("item", "preindustrial_food_stuffed_leek_rolls", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f41efcbc9b321ca2221a807be8c9fbb30da1be97527941d57429f2ca92dc015a"),
-		new("item", "preindustrial_food_sugar_almond_paste", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e60789fb18a7ada527d1d0c614e146d191e58b6bbb86843e5dfca0a9bb87a59"),
 	];
 }

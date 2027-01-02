@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrial_ppe_ballistic_0020_countertop_coat", "industrial", ["industrial"], ["item:industrial_ppe_ballistic_0001_field_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "3e8e45a92265853dbcc76162724e6fdf9bb30e7489da08563b90d9596d56f329"),
 		new("item", "industrial_ppe_ballistic_0026_wall_mounted_gaiters", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b1f2d1786afb62814827216b92b285d0f70d66575b3c4456dc61ee82ffd53495"),
 		new("item", "industrial_printed_media_signage_0003_economy_ticket", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "09d1871ab38f5fa3cf43797f59499411449f12e37a986219dd16c0d3e2296949"),
 		new("item", "industrial_raw_materials_chemicals_waste_0011_field_scrap", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "417076975fc8e2507dcc99a094ffa06203199ba7a0fd0b008147d6f306220b38"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "industrialised_cleaning_personal_care_0073_institutional_comb", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfccfd69143ee30354784aac7804919be856ba9d11faac631aebf8a8902a34b0"),
 		new("item", "industrialised_cleaning_personal_care_0080_institutional_soapdish", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_cleaning_personal_care_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "a53c7226e40ca71895b79569cd8d3640f74f61c48197c02eb02e872f0e7eca41"),
 		new("item", "industrialised_cleaning_personal_care_0094_service_razor", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9242424ca63b9434f7098076ceda2ce6b7204c0b340c8d845c49bfa014624c4"),
-		new("item", "industrialised_cleaning_personal_care_0109_precision_bucket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1a27eadc3ae89f9bdf9a2527e51d3b2bf63340d1b4c2afb5ad95ec90f375022b"),
 	];
 }

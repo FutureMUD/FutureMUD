@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch021() =>
 	[
+		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared poultry bread catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0819dc2098cff9e6847d1f63216e9af64eedfdd59b3e1773aa5d06c0609fd9a8"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared sweet honey catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "958c161d8d0572fcc8df6fd91aee8fc671643fc2e71b3cc95acc22d8f1468a71"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared sweet millet catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "889d4f3752b81d278e69de69112c29b30db67679ae5add11c231879606665de8"),
 		new("craft", "Pre-Industrial Foodmaking/make Renaissance Intermediate intermediate dough catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:renaissance_food_baklava_unbaked_layered_tray"], ItemSeederOwnershipPolicy.StockAggregate, "e321c6d2da44a5827ccb287e07c8b3ffbfc6f8154b35f23339438eae30616372"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Residual Stock/prepare Persianate fruit-filled meatballs", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_persianate_fruit_meatballs"], ItemSeederOwnershipPolicy.StockAggregate, "ce58dd10cc3dd802d2c9e767236292c12c451283938d50b96526d9b1a88ea665"),
 		new("craft", "Residual Stock/prepare Song sesame honey cake", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_song_sesame_honey_cake"], ItemSeederOwnershipPolicy.StockAggregate, "7b61172cfc9502dd122d6fd3b6caf4f3badf17a4706f66492713cd9ebaca5d2c"),
 		new("craft", "Residual Stock/prepare almond-filled qatayif pockets", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_qatayif_almond_pockets"], ItemSeederOwnershipPolicy.StockAggregate, "e7d976d59330688f7391ca5b118d31d8a747ea4bf9e96ee505ab891bd83608ca"),
-		new("craft", "Residual Stock/prepare alms pouch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_alms_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "0b523a2ef4df6de3e523d3e0604562c63612ce1c1e57e021636f16af39fdcbc9"),
 	];
 }

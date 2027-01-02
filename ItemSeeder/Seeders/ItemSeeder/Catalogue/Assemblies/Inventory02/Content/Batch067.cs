@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch067() =>
 	[
+		new("outfit", "medieval_outfit_0015", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_linen_chemise", "item:medieval_linen_veil", "item:medieval_simple_wool_mantle", "item:medieval_simple_woven_sash", "item:medieval_soft_leather_shoes", "item:medieval_straight_wool_gown"], ItemSeederOwnershipPolicy.StockAggregate, "8065822eee99410f132ae6ce063d1d0ab4016ab7c9c5b52c35406a56e1e62b02"),
 		new("outfit", "medieval_outfit_0020", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_barbette_veil", "item:medieval_fine_bliaut", "item:medieval_fine_leather_shoes", "item:medieval_fine_woven_girdle", "item:medieval_fur_trimmed_mantle", "item:medieval_linen_chainse"], ItemSeederOwnershipPolicy.StockAggregate, "42d60b567399426c05993a3636e3abdb2f80f497f264d27dd84d208a2b86b8f0"),
 		new("outfit", "medieval_outfit_0059", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_cotton_head_veil", "item:medieval_cotton_qamis", "item:medieval_cotton_sirwal", "item:medieval_linen_izar", "item:medieval_soft_leather_slippers", "item:medieval_wool_jubba"], ItemSeederOwnershipPolicy.StockAggregate, "b6010c3a98ed32a3e2d60c2f8739b084a09ae7bf11fadf7d66a6efe71ece7b77"),
 		new("outfit", "medieval_outfit_0064", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_fine_burnous", "item:medieval_fine_leather_shoes", "item:medieval_fine_silk_qamis", "item:medieval_fine_silk_sirwal", "item:medieval_fine_silk_veil", "item:medieval_fine_tiraz_robe"], ItemSeederOwnershipPolicy.StockAggregate, "9ca0b759c7418727e075b55fced337538747402adc60b3e61d2d8ffcdbb33919"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("prog", "CrApKEccSil151TSil-2450", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a000b01b6713ff2926a1207879adfc0ae4a057e061406c783cc9d89dfc4ad5ef"),
 		new("prog", "CrApKEgyTex5TTai-530", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d10ceb0c426bda1db412b06e4bab2fc418f0625e9bdb92d4bca9b16abd6dfc11"),
 		new("prog", "CrApKHelHouCra41TPot-220", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "764392a4bd59e6012557f7a7ba5ce9c3ef57099686dc287c490c6deab803d7f1"),
-		new("prog", "CrApKHelTex4TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ad13722ef59a7e957f7a84e2b7dab8372af5c776d047531b06feb24cd80a0d56"),
 	];
 }

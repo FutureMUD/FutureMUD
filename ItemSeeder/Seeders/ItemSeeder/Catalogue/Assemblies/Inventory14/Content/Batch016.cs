@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch016() =>
 	[
+		new("craft", "Leathermaking/make leather dice cup", "crafts", ["antiquity"], ["item:antiquity_tavern_gambling_cup"], ItemSeederOwnershipPolicy.StockAggregate, "f3cdf8704978da1e839aafea2745e48f8f0b426fa7f3d22fa82c04ab02693a21"),
 		new("craft", "Leathermaking/make wide leather document pouch", "crafts", ["antiquity"], ["item:antiquity_wide_belt_document_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "1f7559281d24de5f1ad81223bcec2a15677675ef3d6ed9a6c76f29732724b3c6"),
 		new("craft", "Leatherworking/assemble a decorated leather gorytos", "crafts", ["antiquity"], ["item:antiquity_accessory_persian_gorytos_quiver"], ItemSeederOwnershipPolicy.StockAggregate, "a2f2090f2b1aa079f5933b285dabc04759c998b4054e21b030f768d7cc97c4e1"),
 		new("craft", "Leatherworking/assemble a plain leather waterskin", "crafts", ["antiquity"], ["item:antiquity_liquid_plain_leather_waterskin"], ItemSeederOwnershipPolicy.StockAggregate, "62445a5a00036524132ca954f5ab9d344116ed27934f68eae6ffd51ca6764b6c"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Locksmithing/forge star copper master warded lock", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_nac_master_warded_lock_634"], ItemSeederOwnershipPolicy.StockAggregate, "1f763ad3a0307dfd4248c4eac85c055a1fe6752f5e22efe1875eba0f640f0205"),
 		new("craft", "Locksmithing/forge sunburst brass fine warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_bra_good_warded_lock_568"], ItemSeederOwnershipPolicy.StockAggregate, "06503bab7e34a0146e57abe333e851a0eb1eedf2f2cbb874853153172221718b"),
 		new("craft", "Locksmithing/forge sunburst bronze gate drop bar pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_gate_dropbar_172"], ItemSeederOwnershipPolicy.StockAggregate, "a145e5eda5b0be7d9741a4fdf91a1ecfc002cf3227285cb5c82d431bc7136a99"),
-		new("craft", "Locksmithing/forge sunburst bronze keyring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_gb_keyring_52"], ItemSeederOwnershipPolicy.StockAggregate, "0153739229df9da014bfc3a4af353d86dc45ae7f8ab4cb855b12c4348c3b6093"),
 	];
 }

@@ -118,9 +118,13 @@ Check that an item in the selected eras can supply each required tool tag. The t
 
 The historical prefixes `Residual Stock/` and `General craftwork/` remain part of the stable keys for collection membership and ownership. Keep `UseExplicitStableReference` enabled when changing the displayed category. Reinstalling updates owned stock in place and preserves builder customisations. Check workers' skills, access and available tools before upgrading a world that uses these recipes. The current Mirandola collection selects the grooved sharpening whetstone from this group. It requires Masonry, a stone chisel and a hammer.
 
+## Medical stock
+
+Use `--medical-manifest proposed.json --eras "medieval renaissance"` for a selected source graph or `--medical-manifest installed.json --installed` for a read-only world comparison. See [medical products and upgrade procedure](../Medical_Catalogue_Corrections_Proposal.md#implemented-catalogue-and-upgrade-procedure) for selection, symbolic capture IDs, live stock, shop lines and rollback. Keep existing work intact until it finishes. The installer rejects replacement of active craft inputs or products and changes to the component set of deployed medical stock.
+
 ## Inventory, distribution and verification
 
-`Seeded_Item_Manifest.json` is an inspection and provenance export. The compiled inventory spans all supported eras. It includes 44,625 identities across 23,626 items, 14,192 crafts, 2,615 components, 1,931 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
+`Seeded_Item_Manifest.json` is an inspection and provenance export. The compiled inventory spans all supported eras. It includes 44,632 identities across 23,626 items, 14,192 crafts, 2,622 components, 1,931 programs, 1,323 outfits and their supporting liquid, vehicle, knowledge, tag, material, spoilage, skin and variable records. A collection marker belongs to the installed world and is outside this inventory.
 
 Cooks and potters can light an updraft kiln through separate recipes. Both require Historic Workshop Foundations, an unlit kiln and 600 g of oak. The Cooking recipe checks Cooking (or Cookery) at 10. The Pottery recipe checks Pottery at 15. Each rolls against its own skill and returns the unlit kiln on failure.
 

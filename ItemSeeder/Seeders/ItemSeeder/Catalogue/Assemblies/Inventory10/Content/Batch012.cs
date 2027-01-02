@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
+		new("craft", "Glassworking/shape glass tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "285c564dbb7d8ea7aa6e87fc7ceed4d75fd312c7816710ea21604a3537cf5745"),
 		new("craft", "Glassworking/stoke a glassworking glory hole", "crafts", ["antiquity"], ["item:antiquity_glory_hole_furnace", "item:antiquity_lit_glory_hole_furnace"], ItemSeederOwnershipPolicy.StockAggregate, "35a8a6b9f3ad35dea0c174407a9898ef5bdb716492b545b21441f94e1643c6c1"),
 		new("craft", "Household furniture and storage/make compact cast iron cabinet for domestic furnishing [craft_industrialised_household_furniture_storage_0029_compact_cabinet]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0029_compact_cabinet"], ItemSeederOwnershipPolicy.StockAggregate, "7f185ee4228f1ced6697b35c6f220a1f90b7439cccd2a4707c16842c56cb3e25"),
 		new("craft", "Household furniture and storage/make compact mild steel rack for domestic furnishing [craft_industrialised_household_furniture_storage_0034_compact_rack]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0034_compact_rack"], ItemSeederOwnershipPolicy.StockAggregate, "4931a395d58baa25670628cad89d00b02d38db2cddc3bcc585336305e12c4175"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Jewellery and devotional work/make bird coral torc", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_jpn_torc_319"], ItemSeederOwnershipPolicy.StockAggregate, "3fa1e070a1c8c8f11f1d1e2798f4a7a7768c979df07863c94c5fa02bb0fb5109"),
 		new("craft", "Jewellery and devotional work/make bird garnet diadem", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_saf_diadem_234"], ItemSeederOwnershipPolicy.StockAggregate, "5b082e835975e860043bcbd345505379376c59d7e3354b129b9d30990a90a2c0"),
 		new("craft", "Jewellery and devotional work/make bird wood small devotional panel", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_and_portable_panel_629"], ItemSeederOwnershipPolicy.StockAggregate, "daab0e1517176ae18a7974bb37dee9f134778035f2e49c55289d8fa4fbba6d48"),
-		new("craft", "Jewellery and devotional work/make braided copper diadem", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_diadem_134"], ItemSeederOwnershipPolicy.StockAggregate, "92d562230d86a10d5611d6f195d7f64c64366f9013d4a260ad496fc6412257d4"),
 	];
 }

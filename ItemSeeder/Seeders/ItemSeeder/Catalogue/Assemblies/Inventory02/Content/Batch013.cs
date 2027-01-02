@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch013() =>
 	[
+		new("craft", "General craftwork/make lidded rattan lacquerware-sample shoulder basket", "crafts", ["renaissance"], ["item:renaissance_container_mea_personal_shoulder_basket_02"], ItemSeederOwnershipPolicy.StockAggregate, "2e74e371a131ab2333043f03fdb66fc2d384ec25f98b3026ba9229d755bb0c77"),
 		new("craft", "General craftwork/make lidded rattan rice basket", "crafts", ["renaissance"], ["item:renaissance_domestic_southeast_asian_port_rice_basket"], ItemSeederOwnershipPolicy.StockAggregate, "5574c522ad79cecf2ec05b2ca2a4c48e45396737305e4a4d68d4e6bf3a1e98e9"),
 		new("craft", "General craftwork/make low moulded walnut tall drawer cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_wer_tall_drawer_cabinet_01"], ItemSeederOwnershipPolicy.StockAggregate, "3f55d4b3b419aa65d70d98a0275282e012a48837d8c3fe3e6ba4a41b2d76ba5d"),
 		new("craft", "General craftwork/make low rattan-panelled rattan side table", "crafts", ["renaissance"], ["item:renaissance_furniture_ind_side_table_02"], ItemSeederOwnershipPolicy.StockAggregate, "14b3a7955c1efa9619aa9e354acda7b807995d1d2625350bfc45c7e4ca656ef4"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Jewellery and Devotional Goods/make child-sized copper ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ring_child_sized_copper_ring"], ItemSeederOwnershipPolicy.StockAggregate, "cc166593cf7abd9bf588ea1c5a21f9edb82e7d7dccc94cd30f513977de7e1cdd"),
 		new("craft", "Jewellery and Devotional Goods/make conch shell necklace", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_neck_conch_shell_necklace"], ItemSeederOwnershipPolicy.StockAggregate, "743995ce3f85cafc891efaff3d85595c6bdbf115024b0bd7849ac4000d3d5ff2"),
 		new("craft", "Jewellery and Devotional Goods/make coral-set armlet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_limb_coral_set_armlet"], ItemSeederOwnershipPolicy.StockAggregate, "7707bb9a87a4648da4276514e1a47cad2f1d398450b198aed92121bf015afd01"),
-		new("craft", "Jewellery and Devotional Goods/make coral-set silver ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ring_coral_set_silver_ring"], ItemSeederOwnershipPolicy.StockAggregate, "03aafb8e99bcecce7d47f5a4845a7e3a69110a900f37f3846cc1b1c6c955a2a6"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch009() =>
 	[
+		new("craft", "Carpentry/make long timber hall bench", "crafts", ["antiquity"], ["item:antiquity_long_hall_bench"], ItemSeederOwnershipPolicy.StockAggregate, "ca594f130bd815afc7ad06775cebaa751cfa5eaecdfb37ec43dfa691d1aa1b4f"),
 		new("craft", "Carpentry/make low wooden cargo sled", "crafts", ["antiquity"], ["item:antiquity_cargo_sled"], ItemSeederOwnershipPolicy.StockAggregate, "79cf55dba52b86405bd29b8c6752e8db2d655be676875ac6df1d017c5b522f19"),
 		new("craft", "Carpentry/make low-backed wooden chair", "crafts", ["antiquity"], ["item:antiquity_low_backed_chair"], ItemSeederOwnershipPolicy.StockAggregate, "cf47d313a88268d2d729100456352e6c9ba4565885a6e81625822a79ac91725a"),
 		new("craft", "Carpentry/make narrow wax-tablet locker", "crafts", ["antiquity"], ["item:antiquity_wax_tablet_locker"], ItemSeederOwnershipPolicy.StockAggregate, "6148ad46fdf75c5d44f4429ae2f8cf43af9618bd9ea45e61f4a8021358216e9b"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Clothing, footwear and uniforms/make some service cotton trousers for domestic wear [craft_industrialised_clothing_footwear_uniforms_0139_service_trousers]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0139_service_trousers"], ItemSeederOwnershipPolicy.StockAggregate, "d7804097fe406e41b03b807cb0e34bd8ff625b8ff74cff0fbd7280bd6b5d9171"),
 		new("craft", "Clothing, footwear and uniforms/make some stackable leather trousers for domestic wear [craft_industrialised_clothing_footwear_uniforms_0214_stackable_trousers]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0214_stackable_trousers"], ItemSeederOwnershipPolicy.StockAggregate, "4391c2c80778a940007e27dd06a7e38c9bf5a87a713017800e7e5f1847dccb72"),
 		new("craft", "Clothing, footwear and uniforms/make some weatherproof linen socks for domestic wear [craft_industrialised_clothing_footwear_uniforms_0132_weatherproof_socks]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0132_weatherproof_socks"], ItemSeederOwnershipPolicy.StockAggregate, "51623eeec37981a94e8b50720d8106dae14f247e8a252256a9668ce2b2c76b0b"),
-		new("craft", "Computing and networking/make heavy-duty natural rubber scrap for domestic data work [craft_industrialised_computing_networking_0031_heavy_duty_scrap]", "crafts", ["information", "modern", "nuclear"], ["item:industrialised_computing_networking_0031_heavy_duty_scrap"], ItemSeederOwnershipPolicy.StockAggregate, "c8dbe46d38fd432d18e9716b64dca85d7a7ae0b9f9ee60bd163de427150ae7a9"),
 	];
 }

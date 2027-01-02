@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch010() =>
 	[
+		new("craft", "Food and drink/prepare early Ming sweet-potato ration", "crafts", ["renaissance"], ["item:renaissance_food_ming_sweet_potato_ration"], ItemSeederOwnershipPolicy.StockAggregate, "de0fa9e2baf77f2c3b636815c3c189a54a695b23fedd0f48d8351349146c5399"),
 		new("craft", "Food and drink/prepare fish in Maya seed sauce", "crafts", ["renaissance"], ["item:renaissance_food_maya_pumpkin_seed_sauce_fish"], ItemSeederOwnershipPolicy.StockAggregate, "8f435a18cbe189f2bca9e79f3a959f1b8b56246ade4050687779c2069d3199b8"),
 		new("craft", "Food and drink/prepare moulded German Lebkuchen", "crafts", ["renaissance"], ["item:renaissance_food_german_moulded_lebkuchen"], ItemSeederOwnershipPolicy.StockAggregate, "ee8ffe3e5a4a62e3f426d8039566d232d7597437341f693514b0895c9d396c93"),
 		new("craft", "Food and drink/prepare spinach-and-curd torta", "crafts", ["renaissance"], ["item:renaissance_food_italian_spinach_ricotta_torta"], ItemSeederOwnershipPolicy.StockAggregate, "325ec1d3cc9d55f2e8eeb084504c3deea225419f4f6135bb190fc67df325261f"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Furniture and Containers/build tally-marked desk", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_tally_table_desk"], ItemSeederOwnershipPolicy.StockAggregate, "0a246ac70da505c29622f323eb72003073688c25b3a406bf9c45c1e2d0b02198"),
 		new("craft", "Furniture and Containers/build three-legged small table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_three_legged_table"], ItemSeederOwnershipPolicy.StockAggregate, "238ef79346e7fe8539f875089a6c20c1c4e87ebdb71716045b3f6d6e799b5e2c"),
 		new("craft", "Furniture and Containers/build wooden daybed seat", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_wooden_daybed_seat"], ItemSeederOwnershipPolicy.StockAggregate, "43602ffa3fd6419dc2f6cc23fe9c9347c248b51fa81284e54a54ce66cc7ef0f6"),
-		new("craft", "Gemcraft/cut carnelian jewellery setting stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a2732a36416bf3a1ad03497955dd26cec9f689932e6391e5a6fb05a319d9d6d"),
 	];
 }

@@ -26,7 +26,7 @@ public static partial class Inventory03Stock
 		new("item", "antiquity_food_punic_stuffed_flatbread", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "93087ed05b3d1b0517647bc3e21fad217a2d9542d833b3d8468975ece6afa974"),
 		new("item", "antiquity_food_scythian_sarmatian_preserved_meat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "849d78d1eab9c055a017aaad833e7553c07e37261fffded558df64b335b61668"),
 		new("item", "antiquity_food_scythian_sarmatian_spiced_meat_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8718b0760e433b9ca965ef9cfebf1a11c2d5bba0eff03daa3196b40d5ff1dde9"),
-		new("item", "antiquity_garlic_salve_pot", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d6bdc25c4eb2140e92b4f01812bb5bb4cfe387adb4a0571fbc53eaff678d5161"),
+		new("item", "antiquity_garlic_salve_pot", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f6cf404a0c16247dc26acf29854245d6190fb6d254f462cc9b00cd81c2affa8"),
 		new("item", "antiquity_germanic_broad_leather_war_belt", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1dc9fabbfa12fa222f7b304405568e589011181886033b54ae8d07794819e18d"),
 		new("item", "antiquity_heavy_wool_curtain", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "34c0021e5054e01cfdd18cb19bc21b91b2c8bd1f10023fb52c7e3be14440ad90"),
 		new("item", "antiquity_hellenic_bronze_bell_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "10921586a8181907e1a174d54611820a62dc4ebd742ce913c60cf587d4192dcf"),

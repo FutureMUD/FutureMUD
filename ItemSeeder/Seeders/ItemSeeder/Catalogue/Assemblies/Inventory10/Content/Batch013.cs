@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch013() =>
 	[
+		new("craft", "Jewellery and devotional work/make braided copper diadem", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_diadem_134"], ItemSeederOwnershipPolicy.StockAggregate, "92d562230d86a10d5611d6f195d7f64c64366f9013d4a260ad496fc6412257d4"),
 		new("craft", "Jewellery and devotional work/make braided copper necklace", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_spa_bead_necklace_564"], ItemSeederOwnershipPolicy.StockAggregate, "fa82ee96b712494a9b32743a5fa87d92f44a082084a1e49dd56202d62168d519"),
 		new("craft", "Jewellery and devotional work/make braided gold hairpin", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_mea_hairpin_342"], ItemSeederOwnershipPolicy.StockAggregate, "58a2a9d8cfdfc6e00a3dbd7e2fcca5ab7ab543cf052a6d35e9f04c44558bae6d"),
 		new("craft", "Jewellery and devotional work/make checker amber diadem", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_cef_diadem_134"], ItemSeederOwnershipPolicy.StockAggregate, "c9457ceba09af8d4931b02754aa44bdf54a3f45c3837afcf35e084912850762b"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Jewellery and devotional work/make knotted lapis lazuli pin", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ias_pin_451"], ItemSeederOwnershipPolicy.StockAggregate, "3b51c85cacc8743b5f517e55d14d64cd04a570e2a48540e8891b5c781234a070"),
 		new("craft", "Jewellery and devotional work/make knotted pearl pin", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_saf_pin_231"], ItemSeederOwnershipPolicy.StockAggregate, "750377fb04b9e4600cdb58400fda7b18a99cfc6d4e9273533681f81826befdd1"),
 		new("craft", "Jewellery and devotional work/make knotted quartz brooch pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_ott_brooch_190"], ItemSeederOwnershipPolicy.StockAggregate, "575c22e4245435878732898a086e16b62105990b06af5257463d55afe0df798a"),
-		new("craft", "Jewellery and devotional work/make knotted quartz pendant", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_msea_pendant_393"], ItemSeederOwnershipPolicy.StockAggregate, "8e1a8660ddd8acbdcf13f2b8a6e28e0854b7d7892a695786ad5eecdd38e0ad6b"),
 	];
 }

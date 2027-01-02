@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch011() =>
 	[
+		new("craft", "Food and drink/prepare fish jelly medallions", "crafts", ["renaissance"], ["item:renaissance_food_italian_fish_jelly_medallions"], ItemSeederOwnershipPolicy.StockAggregate, "f7ecd5ea4d19968eb68c77782bd0ff4a2cc63db771baf0cbdd59a85ed56ca7cd"),
 		new("craft", "Food and drink/prepare quince mostarda preserve", "crafts", ["renaissance"], ["item:renaissance_food_italian_quince_mostarda"], ItemSeederOwnershipPolicy.StockAggregate, "8e5115e8ef81c106498704b44d1ce5ea56ce61439e6bf432442f06257b8e48d1"),
 		new("craft", "Food and drink/prepare sealed uncooked Mughal rice pot", "crafts", ["renaissance"], ["item:renaissance_food_mughal_sealed_uncooked_rice_pot"], ItemSeederOwnershipPolicy.StockAggregate, "8f7a598a5cf9482c52c0bb3eaa63662aa30959a32890409f4c7110171a8841cb"),
 		new("craft", "Food and drink/prepare stamped Ming bean pastry", "crafts", ["renaissance"], ["item:renaissance_food_ming_sweet_bean_pastry"], ItemSeederOwnershipPolicy.StockAggregate, "eb433aae2e7787348f4c3e014a3d31eda106a2468d25a80c9c4d36e52c62bfd2"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Furniture and Containers/build marked games table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_games_table"], ItemSeederOwnershipPolicy.StockAggregate, "4ce509adb49ae18aa6c121217e51318617048873439c24f890aabbf58f95b1b0"),
 		new("craft", "Furniture and Containers/build massive feast table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_feast_table"], ItemSeederOwnershipPolicy.StockAggregate, "112c288be13aec1b12f9f9b62fc9855684748822ae800fa7086eab73e6a0ddd3"),
 		new("craft", "Furniture and Containers/build narrow pantry door", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_shared_pantry_door"], ItemSeederOwnershipPolicy.StockAggregate, "8ec198573b3710981e03cee0172a7f3f3f697054cb04e41b7da5be26409672a0"),
-		new("craft", "Furniture and Containers/build padded divan platform", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_islamicate_divan_platform"], ItemSeederOwnershipPolicy.StockAggregate, "1e0e1ab68792e38b3fc15d6358d9f788228b631e60bbfd7a4f92e890af3c5adf"),
 	];
 }

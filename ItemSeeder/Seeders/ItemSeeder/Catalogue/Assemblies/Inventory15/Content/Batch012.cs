@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
+		new("craft", "Jewellery and Devotional Goods/make fresh blossom anklet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_garland_fresh_blossom_anklet"], ItemSeederOwnershipPolicy.StockAggregate, "fb0bb1c432cb6c4c6e0a6ae99fe42f16846249093658f0d4a4ff55055f5bf785"),
 		new("craft", "Jewellery and Devotional Goods/make garnet earrings", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ear_pair_of_garnet_earrings"], ItemSeederOwnershipPolicy.StockAggregate, "dd0ae13cb791d052c39d8fa385e6fd57dd2d39d5129b344b428cc232ff707276"),
 		new("craft", "Jewellery and Devotional Goods/make gilded bronze neck ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_neck_gilded_bronze_neck_ring"], ItemSeederOwnershipPolicy.StockAggregate, "c7c45795f57d54ca2333d32c1e05ef7b25b158a3a51b67ebe242544a6a424135"),
 		new("craft", "Jewellery and Devotional Goods/make gold toe ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_limb_gold_toe_ring"], ItemSeederOwnershipPolicy.StockAggregate, "5bb0ec660b92a553a53e503cf66993c9f61fcd543ddb2f889f5ce10bb38ffb21"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Jewellery and devotional work/make checker quartz pin", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_bra_pin_591"], ItemSeederOwnershipPolicy.StockAggregate, "8b94031101c27bb5799da15725707ff5dce7df33f241d268ad2bff5beb01b022"),
 		new("craft", "Jewellery and devotional work/make checker turquoise badge", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_gb_badge_57"], ItemSeederOwnershipPolicy.StockAggregate, "96f506a7e711ad35c0ac5ed853c8495a13997774a1a41513155f91b9058fddce"),
 		new("craft", "Jewellery and devotional work/make cloud agate ring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ena_ring_601"], ItemSeederOwnershipPolicy.StockAggregate, "c8b395e660fc7c0654777a6b0aa29d8921179b0ebac0cb63c5aae696f276ad00"),
-		new("craft", "Jewellery and devotional work/make cloud amber wreath", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_sic_wreath_300"], ItemSeederOwnershipPolicy.StockAggregate, "517a27669858c7f648acfa8fb25644ebd5836869d70164829c5e2021ba0f57f4"),
 	];
 }

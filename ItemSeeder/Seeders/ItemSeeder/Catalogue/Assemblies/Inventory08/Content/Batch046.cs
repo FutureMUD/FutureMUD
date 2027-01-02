@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_tools_repair_machinery_0208_wall_mounted_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "cad35f637e1a448c310ff6a853585f1f0369c91bdb982c7cbaed90344e30dc0e"),
+		new("item", "industrialised_tools_repair_machinery_0232_utility_drill", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c432fee35dd53837c7cc97431c0e894c60b2a1a51338d732ab7989efaa4071d"),
 		new("item", "industrialised_tools_repair_machinery_0238_utility_gauge", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "06a841dd0546169cc481e7815bd751ebb318403df716acc94c63db31d5132a86"),
 		new("item", "industrialised_tools_repair_machinery_0242_plain_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a03b9b6a7c21961a0a965efb7effcf19128701f1d3b04ab6b7ed40e9ca8ce99f"),
 		new("item", "industrialised_tools_repair_machinery_0251_plain_anvil", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6084027a5194e7d999a4f84173d19900d6b3688368f68474af3e826fa266b31c"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_weapons_police_military_0197_utility_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "969cee05e083bf7ca1c3cd8e0521d68918def2f2d134d4fc6213bc1477254fb9"),
 		new("item", "industrialised_weapons_police_military_0232_heavy_duty_holster", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "02b42b305be22f41bce619efc341fc42c8b865bfa3251cf5d6767b73e56fae2b"),
 		new("item", "industrialised_weapons_police_military_0248_folding_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d529facdc9b379bceb0453ba46977d1266d8bf78beffa2ef960f73258b13724"),
-		new("item", "industrialised_weapons_police_military_0251_portable_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ae2f213be71b24b7cdcd9be63dda4deaa2316dcde55652a9f79d5d24ad99f05"),
-		new("item", "industrialised_weapons_police_military_0268_workshop_helmet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "39b0bf2e5912a817e1fd5ead1a6e9479042091dc19c1ef33f46e561985c9303c"),
 	];
 }

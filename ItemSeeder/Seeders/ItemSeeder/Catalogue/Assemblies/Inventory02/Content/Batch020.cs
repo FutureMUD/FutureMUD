@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch020() =>
 	[
+		new("craft", "Military Equipment/make selected sling stone", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_selected_sling_stone"], ItemSeederOwnershipPolicy.StockAggregate, "b1f7a45af208d3a0502bcc2e6cc31bcdec46edd09e1a8996cab0f7740f527e41"),
 		new("craft", "Military Equipment/make simple iron greaves", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_iron_greaves"], ItemSeederOwnershipPolicy.StockAggregate, "fade42b21c1a60dd4fcc834ec9e980687d7e665c3a9ed9642d3d7a7219775ee4"),
 		new("craft", "Military Equipment/make spiked steel flail", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_spiked_steel_flail"], ItemSeederOwnershipPolicy.StockAggregate, "b271d8d56512c673ecfd9262dec0ce6d83338ee9aa070f0618799ec9aaa789d4"),
 		new("craft", "Military Equipment/make wall-mounted spear rack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_wall_spear_rack"], ItemSeederOwnershipPolicy.StockAggregate, "5774e0b95a026936de8196849c47ae00bfed8532145be2f800744c9870606446"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Pre-Industrial Foodmaking/make EarlyModern Prepared stew meat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "69bb5a286a97392ccc294798b04c5002898d257ab50e9e1c073e82725febe94d"),
 		new("craft", "Pre-Industrial Foodmaking/make EarlyModern Prepared sweet bread catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9f96c06841309e7a1df4563954c5e6f7de3a522a506911dc2d31e6369442618"),
 		new("craft", "Pre-Industrial Foodmaking/make EarlyModern Prepared vegetable rice catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b65b91d80b60720b3ddc1f0f6f48a74753e10e0afc38f4e7b3245c238d70c624"),
-		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared poultry bread catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0819dc2098cff9e6847d1f63216e9af64eedfdd59b3e1773aa5d06c0609fd9a8"),
 	];
 }

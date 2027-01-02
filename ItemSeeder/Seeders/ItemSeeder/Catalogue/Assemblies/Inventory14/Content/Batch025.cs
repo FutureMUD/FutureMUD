@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch025() =>
 	[
+		new("craft", "Tailoring/make conical coloured felt cap", "crafts", ["antiquity"], ["item:antiquity_conical_felt_cap"], ItemSeederOwnershipPolicy.StockAggregate, "7c6cb82ddf912689d7ca7e44a2362cd8fcfff038fa7583a54cfe9b5a7e813ed9"),
 		new("craft", "Tailoring/make fine coloured headcloth", "crafts", ["antiquity"], ["item:antiquity_fine_linen_headcloth"], ItemSeederOwnershipPolicy.StockAggregate, "0c994398dfd4d1d29b1af84533da68b9483cabc14637c8a3c94da7f025d1d8e1"),
 		new("craft", "Tailoring/make fluted coloured felt hat", "crafts", ["antiquity"], ["item:antiquity_fluted_felt_hat"], ItemSeederOwnershipPolicy.StockAggregate, "e008e00735e2ecaae18730c9492af31c2026acda13b5d8782be5cac462b93620"),
 		new("craft", "Telecom, media and photography/make compact copper projector for workshop communication [craft_industrial_telecom_media_photography_0008_compact_projector]", "crafts", ["industrial"], ["item:industrial_telecom_media_photography_0008_compact_projector"], ItemSeederOwnershipPolicy.StockAggregate, "cc810ad59c35025a17f60cc5fd28122f5cf843ff4449b5fc0f06758e5d760f35"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Tools, repair and machinery/make plain oak wrench for domestic maintenance [craft_industrialised_tools_repair_machinery_0003_plain_wrench]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0003_plain_wrench"], ItemSeederOwnershipPolicy.StockAggregate, "10d89e55579458f5f061483fa596068298621981a0fc3031f48007805f570437"),
 		new("craft", "Tools, repair and machinery/make portable mild steel press for domestic maintenance [craft_industrialised_tools_repair_machinery_0069_portable_press]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0069_portable_press"], ItemSeederOwnershipPolicy.StockAggregate, "77c986b4a21b2f901eb600bfcab0361bc37c924c511c34d9aead877c7769f326"),
 		new("craft", "Tools, repair and machinery/make precision cast iron hammer for domestic maintenance [craft_industrialised_tools_repair_machinery_0122_precision_hammer]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0122_precision_hammer"], ItemSeederOwnershipPolicy.StockAggregate, "c466c34e3f30495bf33c0e3fa310a8075f6281a2a3b15cb7d804bce9c8b38a06"),
-		new("craft", "Tools, repair and machinery/make service oak wrench for domestic maintenance [craft_industrialised_tools_repair_machinery_0111_service_wrench]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0111_service_wrench"], ItemSeederOwnershipPolicy.StockAggregate, "43cdfac19487cec164f2418c80665102cc66d22ea8509a89fb4975423539d99a"),
 	];
 }

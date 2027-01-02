@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Sweet_preindustrial_food_cacao_nut_confection", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "413200d0c5701e7bcc2428338ae2aaaaa67d0675f46562569afff01feb0e0093"),
+		new("tag", "Eras", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ade95a902d6e9ce5aaff06a4952b335f1315d986a2c30fc7e1db78fdbea66465"),
 		new("tag", "Food and Drink", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b724dc9fdf9fca46984da85d01e39cb7c4c1dee8117fd287a09c63a5fcbefbaf"),
 		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Condiment", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a97edca02ce934d4ed76796c6879fd99ee33f2d28e4ec377bf4ea78acc11bdd6"),
 		new("tag", "Food and Drink / Food Liquids / Pre-Industrial Catalogue / Family / Sauce", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b43c881590614bbdb9f3d85eb706a3df03297b8c568e89ebd0c859e74c101742"),

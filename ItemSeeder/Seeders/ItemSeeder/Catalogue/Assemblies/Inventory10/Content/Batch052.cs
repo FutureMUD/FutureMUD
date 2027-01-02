@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch052() =>
 	[
+		new("item", "medieval_tableware_shot_sized_medicinal_cup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "219fed60094e19ce0b19c0aa0a9ab24ad36829494c6be9cfb0e856cd2ce449b2"),
 		new("item", "medieval_tableware_small_glass_goblet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2948597c58cfdb18dff53ceb3ca4a4266908e3cbe86d0cac057b22c81ae33a14"),
 		new("item", "medieval_tableware_small_taster_cup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ed3cd682b0af0ba0037b996b681efdd9a4dd14f686c4c5df1434ae21b9760b02"),
 		new("item", "medieval_tableware_vinegar_cruet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1dfb24c731b223ef33702ce4883a9f088e2704e6705bc73dac58e523d8acfb0"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_writing_pounce_bag", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "997166bdc09b70373305599365661f2c60d2cb7a31820529a29f2d624cf433b5"),
 		new("item", "medieval_writing_rag_beating_trough", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f02f769bfe82363bf4529d6f04cfb503c37980243dd06df63556caf5b5e68783"),
 		new("item", "medieval_writing_slate_inkstone", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "36a3ea19984672ac9cf215affcd1c45a7735a3f8e566e5d6bc2f83cf39a57ca2"),
-		new("item", "medieval_writing_tablet_wrap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0306efc1755086af35c719bbf89f47ba0ad798dd1e5a60b30a3b98f982eac4d7"),
 	];
 }

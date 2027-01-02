@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
+		new("craft", "Residual Stock/prepare wax-tablet shipping box", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_wax_tablet_shipping_box"], ItemSeederOwnershipPolicy.StockAggregate, "76d5be496b7a8ef6215ddfd62c6b996fc362f128efb22bdffbeeae7caec7bedc"),
 		new("craft", "Residual Stock/prepare whitewood offering stand", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shinto_offering_stand"], ItemSeederOwnershipPolicy.StockAggregate, "9413d268d7bc2ac39df31b1c4312845d781252073766ab788e8fa89148f21e8a"),
 		new("craft", "Residual Stock/prepare wide-mouthed water jar", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_wide_mouthed_water_jar"], ItemSeederOwnershipPolicy.StockAggregate, "179b0e91a81bcfa09e69a742d8b0112ba7295327143785de2c8837c57e2fabdc"),
 		new("craft", "Residual Stock/prepare wooden Torah ark", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_jewish_torah_ark_chest"], ItemSeederOwnershipPolicy.StockAggregate, "2e47923af2bb330693e64c44ce42452004502326191ccad1ba5e496367a74b5e"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Tailoring/assemble a woolly skin cape", "crafts", ["antiquity"], ["item:antiquity_woolly_skin_cape"], ItemSeederOwnershipPolicy.StockAggregate, "867109b04acd7f1676303a0f5755f97d18091b0fb2f0ce71059c90d153aa4e8d"),
 		new("craft", "Tailoring/make coloured and coloured checked pouch", "crafts", ["antiquity"], ["item:antiquity_checked_wool_belt_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "89ad6d99c9333361683572d1330a990d2b69697a77a2d5c2b8996ab2af79a142"),
 		new("craft", "Tailoring/make coloured wool sling bundle", "crafts", ["antiquity"], ["item:antiquity_wool_sling_bundle"], ItemSeederOwnershipPolicy.StockAggregate, "4b50be466ad142d3f0a78cdd2c01770a7937b92cf952037d5fa14becb837bf50"),
-		new("craft", "Tailoring/make conical coloured felt cap", "crafts", ["antiquity"], ["item:antiquity_conical_felt_cap"], ItemSeederOwnershipPolicy.StockAggregate, "7c6cb82ddf912689d7ca7e44a2362cd8fcfff038fa7583a54cfe9b5a7e813ed9"),
 	];
 }

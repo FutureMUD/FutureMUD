@@ -24,7 +24,7 @@ public static partial class Inventory01Stock
 		new("item", "medieval_locking_trade_dockside_bond_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c67fc8622b28347c7c25a5b7ed7b6b38ba61a97480aba2dbd76ca375b37f2d1"),
 		new("item", "medieval_locking_trade_teak_spice_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b747d80e38d8c9d51acf75776da7a9807a5a2d6cb3bcbfbf90c134cc497b7e2a"),
 		new("item", "medieval_locking_trade_weights_lockbox", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "44ca2620deb44a4a87188549e60f3268c12142a3f20dd6944f1d1d28c42373b2"),
-		new("item", "medieval_medical_battlefield_medkit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9745980f3f272da5d68bb64309984657e6923de9e104434d1120dc9dd43e44ec"),
+		new("item", "medieval_medical_battlefield_medkit", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "58f89e931b11ae511102dd3762087bfb2fc4212b008170591aee3ae4cb5f18bd"),
 		new("item", "medieval_medical_bronze_forceps", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d3857f12a754bf4e720554f0e3c960e83b278b3fd37618be80cfb0028b136475"),
 		new("item", "medieval_medical_clay_cupping_cup", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e0096a205bc2e72de7dc1083e4ba41fff8528ed6f1d1b931c550cb79f203e44"),
 		new("item", "medieval_military_cavalry_adarga", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7dadcce28dba922658fa010ce29932f2d600f39fe818dd4f66ba84e5a05cf6c2"),

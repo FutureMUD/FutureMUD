@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch011() =>
 	[
+		new("craft", "General craftwork/make fitted sandalwood perfume case", "crafts", ["renaissance"], ["item:renaissance_personal_persianate_court_perfume_case"], ItemSeederOwnershipPolicy.StockAggregate, "3a5e2fa5f8e28d20b148aa6beb5b510be4d62cfd492b2001581df006cc338e8e"),
 		new("craft", "General craftwork/make fluted vambraces", "crafts", ["renaissance"], ["item:renaissance_military_vambraces_fluted"], ItemSeederOwnershipPolicy.StockAggregate, "fc6e49458a330e3df6fff0ef32584ea1f970be2723475c52f0310e6f3f8c8bb4"),
 		new("craft", "General craftwork/make glazed oil merchant's jar", "crafts", ["renaissance"], ["item:renaissance_trade_ottoman_bazaar_oil_merchants_jar"], ItemSeederOwnershipPolicy.StockAggregate, "85cd2eee33162a417a12f6e02eba33254ec797fd76c4eae183fda8c38bc5c937"),
 		new("craft", "General craftwork/make great lidded woven storage hamper", "crafts", ["renaissance"], ["item:renaissance_furniture_west_african_court_storage_hamper"], ItemSeederOwnershipPolicy.StockAggregate, "45cb5ed3915d338823a0c4722ab33fd5b2ca3df47db246a257b1fd953248e889"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Jewellery and Devotional Goods/make brass merchant waist chain", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_waist_brass_merchant_waist_chain"], ItemSeederOwnershipPolicy.StockAggregate, "8df1a747faa64483b220417821ac068aa2f79aee462ce0cb25fe1fbd96f883ff"),
 		new("craft", "Jewellery and Devotional Goods/make court crown", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_head_court_crown"], ItemSeederOwnershipPolicy.StockAggregate, "e8ab70bc8c710f0ff379663782effbacd79a0f0b737e53f161175ec3f6b89dca"),
 		new("craft", "Jewellery and Devotional Goods/make fine gold court brooch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_brooch_fine_gold_court_brooch"], ItemSeederOwnershipPolicy.StockAggregate, "341783806790509da4ae09f1e86352f247cdf461986aa13b15bd9f839d52f483"),
-		new("craft", "Jewellery and Devotional Goods/make fresh blossom anklet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_garland_fresh_blossom_anklet"], ItemSeederOwnershipPolicy.StockAggregate, "fb0bb1c432cb6c4c6e0a6ae99fe42f16846249093658f0d4a4ff55055f5bf785"),
 	];
 }

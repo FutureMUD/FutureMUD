@@ -24,7 +24,7 @@ public static partial class Inventory13Stock
 		new("item", "antiquity_rope_corded_trade_bundle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bd0a3c405f4fc24aea1529151aeea505099be1533933c53faff928feeef362ed"),
 		new("item", "antiquity_shield_roman_round_clipeus", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bc527f35902440706da8957fae8c9be95c0384439b7e7d11b4a8a1fb2c47c28f"),
 		new("item", "antiquity_sleeved_common_wool_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "03f424c2497340f269926b944391070bf640748583d0437a2378925094bcb10f"),
-		new("item", "antiquity_suturing_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0385d2bf0d2b631118eab0e33845a14d6ccb39abee61c88948c15913d32d0a8"),
+		new("item", "antiquity_suturing_kit", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0068fbe28188004078dd8a04b37221533368b33f3afb07bb89a10687a8a02260"),
 		new("item", "antiquity_tableware_etruscan_bucchero_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce32c3614c5aa5b8d07161a64543a2ee04d30623034c4d68dac02482b7fb8eea"),
 		new("item", "antiquity_tableware_germanic_wooden_beaker", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fd763148a4c8337ce5b73b419e7f271ef7c6739a94a145ae9138f0a93c2b1f50"),
 		new("item", "antiquity_tableware_hellenic_kantharos", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2547bba5b21d754eb185544bde282674a5c7983fb14be10b3e09221e4ea314c1"),

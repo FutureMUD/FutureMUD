@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch014() =>
 	[
+		new("craft", "Jewellery and devotional work/make flower-head faience anklet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ina_anklet_628"], ItemSeederOwnershipPolicy.StockAggregate, "26b7f1979afec799e21626626831f39ce4bbc8d79a9ea853d96f3b45334b5164"),
 		new("craft", "Jewellery and devotional work/make flower-head garnet earrings", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ming_earrings_329"], ItemSeederOwnershipPolicy.StockAggregate, "0fc257b512ac6a853136adcbce5bee7d034846001bcbbd477917a051a816d14f"),
 		new("craft", "Jewellery and devotional work/make flower-head ivory temple ring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_edo_temple_ring_378"], ItemSeederOwnershipPolicy.StockAggregate, "c07cc764f6a72df6dfc44f5f2f57fccb27545ba8d6e63e868227cc8429ebce6a"),
 		new("craft", "Jewellery and devotional work/make geometric bone prayer bead strand", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_wer_prayer_beads_21"], ItemSeederOwnershipPolicy.StockAggregate, "1979aada9b45a1b732ac83fc6b6de1edcf226d367772464e218c5194055c0e5b"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Jewellery and devotional work/make rosette ivory badge", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_cen_badge_77"], ItemSeederOwnershipPolicy.StockAggregate, "6864f1aaed9f6ce7bc9a7d9ac3d25973d4fa830edfb3e85cd47e007d1df6aaa8"),
 		new("craft", "Jewellery and devotional work/make rosette jade necklace", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_bead_necklace_04"], ItemSeederOwnershipPolicy.StockAggregate, "2cb58fb243cc6411ecc3278001e660df7fea2b1a9960643a38f4fdab1057125d"),
 		new("craft", "Jewellery and devotional work/make rosette pewter incense holder pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_sas_incense_holder_268"], ItemSeederOwnershipPolicy.StockAggregate, "4e4bdd8e56f4249b562a816ce644d6ad34126836767a1aa3c2466023542b3959"),
-		new("craft", "Jewellery and devotional work/make rosette shell bracelet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_bracelet_36"], ItemSeederOwnershipPolicy.StockAggregate, "be3c93f5a1ec1558faf1ea0d6ed1248c7d501560841b3e5367539906a90cd476"),
 	];
 }

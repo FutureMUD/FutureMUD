@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Grain_medieval_food_ethiopian_royal_layered_injera", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "11ce79abc9c882e4d7a6e33d38873c45d3bdf202417c8b8f4ea552cdca3f56c4"),
 		new("prog", "ItemSeederPreIndustrialFood_Medieval_Prepared_Vegetable_medieval_food_buddhist_mock_duck_roll", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b894c80862747fc5ce9e7f1578394f6fc682a0d95940bee87ea5e956e6af732"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_brining_cheese_wheel", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8e3b1787a3a0ab090ce19fb864e4ee2a208f57bb593892e3c222ffdb8d5ff65"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Intermediate_Intermediate_preindustrial_food_maize_dumpling_dough", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "412122584b59c70c5052d0181acfc17bb61dc954d16d5c9f28a76dfb9616c8bf"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("tag", "Materials / Natural Materials / Food / Fruit Must Crop", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e65060a65997963e183f83a814d4812399d7517f1a1fdba3feb1a3dc463630cf"),
 		new("tag", "Materials / Natural Materials / Food / Pulse Crop", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5905a6f8e6f816729e6fe29df8b1a001babae1c91686a5d2ea013ec6e598d69"),
 		new("vehicle", "vehicle_revolution_delivery_tricycle", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "01f5944f033cf0508e89b9db6e1421fadfe6e1f4efa769dda8efb215d4bb374d"),
-		new("vehicle", "vehicle_revolution_hearse", "vehicles", ["revolution"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c5ceb18da332c0afeee95dcb905d92ac65c8872616b036f1f6cafe02d1a1286"),
 	];
 }

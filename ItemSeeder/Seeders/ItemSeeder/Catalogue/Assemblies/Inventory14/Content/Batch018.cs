@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch018() =>
 	[
+		new("craft", "Military Equipment/make $colour painted adarga", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_painted_adarga"], ItemSeederOwnershipPolicy.StockAggregate, "24c08f4672e99b100d8970c78564924933cc0d46aea25d30050c1b2b06f43b49"),
 		new("craft", "Military Equipment/make $colour1 and $colour2 painted heater shield", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_painted_heater_shield"], ItemSeederOwnershipPolicy.StockAggregate, "4ecc8b96b9da98e3943b44dfb235359ad4bf4bf749129ecda7735ea69544322c"),
 		new("craft", "Military Equipment/make bamboo war dart", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_bamboo_war_dart"], ItemSeederOwnershipPolicy.StockAggregate, "3970943e8ff924889ec1dc0f86f06cf9276b3966133c63bbe8e0138ed6a28829"),
 		new("craft", "Military Equipment/make blunted training mattock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_training_mattock"], ItemSeederOwnershipPolicy.StockAggregate, "efca230f49a849fb05c512b463ececa0aba87f963bab9f8be369d58e2279745a"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Pottery/throw fired clay wet vessel blank", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "520b6822c01af8de5cf664fa36f57da5f4a3d095f640efc86110c23430103464"),
 		new("craft", "Pre-Industrial Foodmaking/fill catalogue liquid earlymodern_food_liquid_company_tamarind_punch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_ewer"], ItemSeederOwnershipPolicy.StockAggregate, "cdddd6239ab49cf97d908feae40b43c123fa60982a055af1338ff65bef713b82"),
 		new("craft", "Pre-Industrial Foodmaking/fill catalogue liquid earlymodern_food_liquid_cream_mushroom_sauce", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_sauce_jar"], ItemSeederOwnershipPolicy.StockAggregate, "408158200e7ed8d00c4422478944076fed7943855656220a9bc86661be2c5cff"),
-		new("craft", "Pre-Industrial Foodmaking/fill catalogue liquid earlymodern_food_liquid_tokugawa_roasted_twig_tea", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_ewer"], ItemSeederOwnershipPolicy.StockAggregate, "d04c1c173ea23b19dfb3abf76fddcb7919d12c5fcb1064504d8a33737a91da9f"),
 	];
 }

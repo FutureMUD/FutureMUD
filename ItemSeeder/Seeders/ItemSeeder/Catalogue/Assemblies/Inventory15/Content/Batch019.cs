@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch019() =>
 	[
+		new("craft", "Pottery/make painted red table cup", "crafts", ["antiquity"], ["item:antiquity_liquid_painted_punic_cup"], ItemSeederOwnershipPolicy.StockAggregate, "ea1ccbbaf5054017c760649d97ccaa18c8daaa0f5e2bfc795d9fbc82265da3a8"),
 		new("craft", "Pottery/make plain earthenware plate", "crafts", ["antiquity"], ["item:antiquity_tableware_italic_plain_earthenware_plate"], ItemSeederOwnershipPolicy.StockAggregate, "a7f7a29d3ad4775701024ddcfd0fa9f4f29247f8fe049458b63048b577a6e261"),
 		new("craft", "Pottery/make sealable grain amphora", "crafts", ["antiquity"], ["item:antiquity_grain_amphora_seal"], ItemSeederOwnershipPolicy.StockAggregate, "8eb6c9aafa938ce0b30b6b22b289ee9a60315d2aeae46f28537fd7f78368d2a4"),
 		new("craft", "Pottery/make unlit clay smelting furnace", "crafts", ["antiquity"], ["item:antiquity_clay_smelting_furnace"], ItemSeederOwnershipPolicy.StockAggregate, "a4e1a3f5bbdd4de3f46504500e6af127e7b387fd1ec5609ddc5cbd14c0c547fc"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Primary Production / Pigment/grind ochre pigment", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b20e4cea2448eb62a713f80e09be778617c75292745e44f77b5b3db4af792e24"),
 		new("craft", "Primary Production / Regional Stone/quarry obsidian blade cores", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6886785733ce867949cc26b6a2ffb79312c413f06b3ef7907fe5e63cc77ce2db"),
 		new("craft", "Printed media and signage/make compact cotton ticket for domestic public display [craft_industrialised_printed_media_signage_0028_compact_ticket]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_printed_media_signage_0028_compact_ticket"], ItemSeederOwnershipPolicy.StockAggregate, "2d4ba2f7bf87bcc42ec88592fde28874040dbd21ab57663407f18cab07954d42"),
-		new("craft", "Printed media and signage/make compact paper pamphlet for domestic public display [craft_industrialised_printed_media_signage_0027_compact_pamphlet]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_printed_media_signage_0027_compact_pamphlet"], ItemSeederOwnershipPolicy.StockAggregate, "24c5098bc06066bc8d56b37bd53fa298f67897d4e2cb9515f80d1785b08fba27"),
 	];
 }

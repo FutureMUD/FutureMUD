@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch013() =>
 	[
+		new("craft", "Jewellery and Devotional Goods/make gold household badge", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_badge_gold_household_badge"], ItemSeederOwnershipPolicy.StockAggregate, "e6db4e2404d9c5558f9f92a490bdf4de74837d6303ed60eb09c2b8487ade1c16"),
 		new("craft", "Jewellery and Devotional Goods/make gold temple-ring set", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_elite_gold_temple_ring_set"], ItemSeederOwnershipPolicy.StockAggregate, "33f1ecd034a8212a64bb3e682f0a7235242db07e6d8715003c981887e8b58b15"),
 		new("craft", "Jewellery and Devotional Goods/make horn cloak brooch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_brooch_horn_cloak_brooch"], ItemSeederOwnershipPolicy.StockAggregate, "5ef944e6a3826cb18c411705015ab878d981041a10d1fa8d1824385d1e934b0f"),
 		new("craft", "Jewellery and Devotional Goods/make knotted wool wristband", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_common_knotted_wool_wristband"], ItemSeederOwnershipPolicy.StockAggregate, "f72445e3a15bb88bb5c8b9d528676e17821cc451ca7049f6e5a0609599f19cb1"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Jewellery and devotional work/make flower-head ivory diadem", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_eal_diadem_284"], ItemSeederOwnershipPolicy.StockAggregate, "d9dfc2460520cde60932b7e5afe4fdb76a6189b17762ccc819dbcb5cd41aa891"),
 		new("craft", "Jewellery and devotional work/make flower-head pewter processional ornament pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_eal_processional_ornament_300"], ItemSeederOwnershipPolicy.StockAggregate, "e713ab11aabff440d8f6db1993b6c62c15f81508d891dde07ddb7a403cab7aaa"),
 		new("craft", "Jewellery and devotional work/make flower-head shell anklet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_gb_anklet_48"], ItemSeederOwnershipPolicy.StockAggregate, "28a59f03bea138fd3539fea3c4b3347ef8b3d71d3cf401c7bb30296eb986520e"),
-		new("craft", "Jewellery and devotional work/make flower-head turquoise necklace pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_sea_chain_necklace_405"], ItemSeederOwnershipPolicy.StockAggregate, "f19c2cdd613a620d4e6ea7b01255819daac1f40b19d643e31d3067cac15367c7"),
 	];
 }

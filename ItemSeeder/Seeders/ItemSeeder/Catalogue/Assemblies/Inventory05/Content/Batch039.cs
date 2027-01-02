@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch039() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0375_folding_smock", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "51fbf4abee7d626c6a1af8b6cfdaa32dc251289a473ac7fef3249c08d04ad9ef"),
 		new("item", "industrialised_clothing_footwear_uniforms_0406_institutional_rag", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fed101547d780ff66d456c5759bd4b21b881a922b65be96fcbfa0155447a08e3"),
 		new("item", "industrialised_clothing_footwear_uniforms_0426_weatherproof_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e980bd6eef48fd4f872ee52dce9859550552f4b69b222ba9473e3da7d54791b8"),
 		new("item", "industrialised_clothing_footwear_uniforms_0428_weatherproof_hat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "20b37503ebdd39568abab97b29ef399668bbc28a6d1efcf5b3bc4d0f2bebf899"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_electrical_power_lighting_0152_field_lamp", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce5845b0c7749cab479ddc8dfd4926c63c8d0aa71f126fb5c6370868036be0cc"),
 		new("item", "industrialised_electrical_power_lighting_0156_field_lantern", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f7a130019465122cda7753c7fd05b6378ebd7c7790b8cd88bd93cf99dd5e7ba"),
 		new("item", "industrialised_electrical_power_lighting_0161_countertop_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5be94216fc2ee706aab95bf98cec9992932c8fe8c039e48dcb8507fe702bd992"),
-		new("item", "industrialised_electrical_power_lighting_0177_wall_mounted_lead", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4791c71fde2291373b031c51fcf242102d72c724f8af879e1811a803afb61579"),
 	];
 }

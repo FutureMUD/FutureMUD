@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_reed_flute", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fac6b05e284e7c594289501408a005cfd2e11a3085628c596f228505c4370976"),
 		new("item", "antiquity_reed_stylus", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "af7ae688ec7065ac1601ae67d43ef40d6b47a5971888b8f1a0b88fe255444424"),
 		new("item", "antiquity_retting_trough", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e73eee5e12319956feb1891b69571198348e49e8afe6f00bfd9f18c72ace4aed"),
 		new("item", "antiquity_roman_bronze_muscle_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f57790e41acf5da73376f341a5f3da2445732b0654de1dbb4a21d7be67a0b6fa"),
@@ -24,7 +25,7 @@ public static partial class Inventory14Stock
 		new("item", "antiquity_small_earthenware_amphoriskos", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a3608e7c4af5991da293ce1a039d85b19df2354d1ba6ea16985747cebbb1226f"),
 		new("item", "antiquity_smoothed_wooden_writing_block", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c066361909de8fe8dc7bc66169d90cc8864f43d0d7fda9124d17de146958859"),
 		new("item", "antiquity_studded_plank_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a63f7c0e23d331dc36608fc61a9a3675dd879244635d3100017bde2cb8335448"),
-		new("item", "antiquity_surgical_tool_roll", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1db38f805440afa8e56e1c9fa238e7280e43d6395b9b4a121925e4affd1af3b2"),
+		new("item", "antiquity_surgical_tool_roll", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7c3c1f5f994894d8112e382172b814b2b8e2c76a340494442f750dc71f753db"),
 		new("item", "antiquity_tableware_celtic_bronze_serving_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "abaec54e511a9500a9eed18e83b51732504d7c4a97c393cbb8567d6c4ec65349"),
 		new("item", "antiquity_tableware_egyptian_alabaster_serving_stand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "19d272cab208874f0772efb92fb95cc97fad8e5f8892f5e636313fbe3ab6af5e"),
 		new("item", "antiquity_tableware_egyptian_bread_plate", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5590b81d49407f03e526912aad813e6c7d08f26b2ee56478eb3ef2affba04bb1"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "antiquity_wrapped_linen_headcloth", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ebbf0410507a2e93c0cd30db04ba44ed8a98477fb3c8cf3ca24a8b1e1a5ee6d"),
 		new("item", "earlymodern_british_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f422db1706b370bef95e775e1c9be67101839a936abae43d53ea7cd39c84435"),
 		new("item", "earlymodern_caribbean_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7af9bd4c443c368a206f1c39381676c1488909772a248193fa91cf3eb2afe5f5"),
-		new("item", "earlymodern_colonial_clothing_cotton_headwrap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cb2264ae9c8bee3acf384ce3f146504f90d20606dc3e649c4869649b66b13d70"),
 	];
 }

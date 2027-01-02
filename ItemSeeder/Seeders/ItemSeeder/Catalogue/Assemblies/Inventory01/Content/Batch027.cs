@@ -42,7 +42,7 @@ public static partial class Inventory01Stock
 		new("item", "antiquity_cypress_shrine_door", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2e3fa33f11b200bad2ffef9dbcd920758d93f75be9c40e6cd2a30115ebf9026a"),
 		new("item", "antiquity_document_shelves", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebf7bf62c9885cb0e62dfb38f4cf23c4619775d50dac1875b3199ef4204cea46"),
 		new("item", "antiquity_egyptian_bronze_scale_cuirass", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d1e306baea0380f23ff6db3c51e9bc89513ae1150cc5b2d1254f6fb684db0703"),
-		new("item", "antiquity_ephedra_brew_packets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "003d4ea7c9888af6151e0854075cfff7c57e400b313a1557425d9d57438ba722"),
+		new("item", "antiquity_ephedra_brew_packets", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "88bd1b3d9bd937e1fddee4421540eddd23b6a59e5787ae0a4db5d9cab96d91bc"),
 		new("item", "antiquity_fine_bordered_wool_tunic", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0fc64216f4af5aa1bb7d0fbf246ce29ee65fe5d3218c2220880c2f55e0f4dc6"),
 		new("item", "antiquity_fine_front_knotted_girdle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4bb62953e16ddee657ece6efa8054b68fb8d285efd1e1dffc22ef357e735359"),
 		new("item", "antiquity_fine_papyrus_sandals", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ecadf1c1565587a83c5f1e2de737b9378a03fb8560555b272e24b518e6ff9968"),

@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "Writing and Administration/make stiff labeling brush", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_labeling_brush"], ItemSeederOwnershipPolicy.StockAggregate, "02b27ae933e4e948fd4f64a716d9284a54b25cc943f872c2bdb0eb05b3188191"),
 		new("craft", "Writing and Administration/make temple palm-leaf bundle", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_temple_palm_leaf_bundle"], ItemSeederOwnershipPolicy.StockAggregate, "0ba5bac47cf650ad63053f36d8e1e65c82da4b33ee8f2f9d2ada31d8218e37fd"),
 		new("craft", "Writing and administration/bind hard leather courier document pouch", "crafts", ["renaissance"], ["item:renaissance_personal_steppe_caravan_document_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "eb96b9ae19a30481260154c95946f0c4010f61ec2391b738ffd51509948a28f2"),
 		new("craft", "Writing and administration/bind openwork bamboo writing table", "crafts", ["renaissance"], ["item:renaissance_furniture_sem_writing_table_01"], ItemSeederOwnershipPolicy.StockAggregate, "bad0bd8256d99f349378f9ea496e21270bd60315f2a70ac61c93910b4dbfb54c"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "antiquity_liquid_cedar_stoppered_merchant_jar", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "38b413bb0bcbd6deb1f0d093e2587bed9e89f689e7bdca8f25e845f02c27fdea"),
 		new("item", "antiquity_liquid_oinochoe_wine_jug", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5df8a8a85dd00ac9bb5f6dd2207b459c5cda0a00ac020afdbb3c7df6097bb537"),
 		new("item", "antiquity_liquid_painted_kushite_libation_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d9abfad5c196bad43cb63e38c1fb28a168ceb1d70064f0241c1268dd312695d"),
-		new("item", "antiquity_liquid_slender_alabastron", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a44ea37909ea7335ddb23760eecbeae70d87f4f3f28c835329888c9c39ded73e"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch067() =>
 	[
+		new("prog", "CrApKAncScrImp28TBla-420", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ba4c48fb32adae7c6ef2214dfb081f1f7ef79c73dc3623201f0bed995521bfbd"),
+		new("prog", "CrApKAncScrImp28TTai-520", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "db30d810964341639a1c6fefb92d0c58af941fa14b19fcb476848a1bab521604"),
 		new("prog", "CrApKAncSurIns33TBla-420", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d772ccbe751d75bf5dca2b116acf06fa731792ed2aed33e3470bd707004174ca"),
 		new("prog", "CrApKAncTabMak26TCar-320", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e82c7354ea8e145106ed217ea60895048ff34440c3cf32b6f3427361f5bf433d"),
 		new("prog", "CrApKAncToo17TBon-2215", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d5cefe05bf106383d73311f6363dbb5053e419dc1901f91baa751bd685f580fb"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("prog", "CrUseKCelTex7TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b9ce41bac82b400c6a06b6f40cedb0d86839cdf9bea6a9d534dd8cb06c3d578"),
 		new("prog", "CrUseKDevBea150TGem-2535", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3bfcda5f7921c6b5380bc92672064a13590e97464af5a5ff6acf65e9122237a4"),
 		new("prog", "CrUseKEccSil151TSil-2425", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "54fcd0d98d35119430a032db75a883612d082e2bfad153100913f2346c9f1cb4"),
-		new("prog", "CrUseKEccSil151TSil-2450", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "354701449d6746d87b6680b21ab36b018fc2e085f8737a95020a080e0c1e39a7"),
-		new("prog", "CrUseKEgyTex5TTai-530", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fc6b9fa5601d0ab13994ad98c5ffc28f8477bb869cfaa550a41f8d2c013c40b"),
 	];
 }

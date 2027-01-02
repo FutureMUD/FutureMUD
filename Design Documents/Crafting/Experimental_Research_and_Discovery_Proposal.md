@@ -4,7 +4,7 @@
 
 ## An experiment a builder can try
 
-Give two lookalike inert test materials the same ordinary description. One produces a blue mark on an authored test card. A second experiment distinguishes it from a similar material. A collector gives two samples to a researcher. The researcher consumes one portion in each experiment and sees a description of the actual mark. A failed comparison can leave an inconclusive result. After both required observations, the researcher can learn to recognise the material. A third knowledge can govern manufacturing with it.
+Give two lookalike inert test materials the same ordinary description. One produces a blue mark on an authored test card. A second experiment distinguishes it from a similar material. A collector gives two samples to a researcher. The researcher consumes one portion in each experiment and sees a description of the actual mark. A failed comparison can leave an inconclusive result. After both required observations, the researcher can learn to recognise the material. A separate knowledge can govern manufacturing with it.
 
 The collector can see the card, discuss it, trade another specimen and later reach the same conclusion independently. Neither transfer nor presence in the room gives anyone the researcher's progress. A builder can open a previously unavailable line of study through a world condition without granting its discovery to everyone.
 
@@ -21,7 +21,7 @@ The missing capability is a durable, personal record of distinct findings tied t
 
 Attach a success product to a revisioned craft. It identifies an authored subject and method, one or more contributing input positions, an observation key, viewer-safe outcome text, a repeat rule and an optional conclusion. Select the subject from the reserved inputs, never from a typed name or an observer's label. A comparison can require two different inputs. Reject invalid positions, unsupported sample forms, cyclic prerequisites, duplicate keys or a missing knowledge before approval.
 
-A builder might configure the following through the craft editor. This table describes proposed fields, not command syntax.
+The proposed craft editor would present these fields.
 
 | Test | Evidence source | Credited result | Conclusion |
 | --- | --- | --- | --- |

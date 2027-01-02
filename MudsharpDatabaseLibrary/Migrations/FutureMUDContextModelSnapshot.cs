@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101212254_ObserverRecognition";
+    public override string LastMigrationId => "20270102070631_BedsideTreatments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3382,6 +3382,80 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CharacterId");
 
                 b.ToTable("BankManagerAuditLogs");
+            });
+
+        modelBuilder.Entity("MudSharp.Models.BedsideTreatment", b =>
+            {
+                b.Property<Guid>("ActionId")
+                    .HasColumnType("char(36)");
+
+                b.Property<int>("Step")
+                    .HasColumnType("int");
+
+                b.Property<long>("BodyId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("BodypartId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("ComponentId")
+                    .HasColumnType("bigint");
+
+                b.Property<double?>("ContactGrams")
+                    .HasColumnType("double");
+
+                b.Property<int>("Difficulty")
+                    .HasColumnType("int");
+
+                b.Property<int>("Disposition")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.Property<long?>("DrugId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("HospitalRequestId")
+                    .HasColumnType("bigint");
+
+                b.Property<long?>("ItemId")
+                    .HasColumnType("bigint");
+
+                b.Property<long>("OperatorId")
+                    .HasColumnType("bigint");
+
+                b.Property<int?>("Outcome")
+                    .HasColumnType("int");
+
+                b.Property<long>("PatientId")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("RawDifficulty")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("StartedUtc")
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int>("TreatmentType")
+                    .HasColumnType("int");
+
+                b.Property<int?>("UsesAfter")
+                    .HasColumnType("int");
+
+                b.Property<int?>("UsesBefore")
+                    .HasColumnType("int");
+
+                b.Property<long>("WoundId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("ActionId", "Step");
+
+                b.HasIndex("ComponentId", "Disposition");
+
+                b.HasIndex("HospitalRequestId", "TreatmentType");
+
+                b.HasIndex("WoundId", "Disposition");
+
+                b.ToTable("BedsideTreatments");
             });
 
         modelBuilder.Entity("MudSharp.Models.BloodModel", b =>

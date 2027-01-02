@@ -311,6 +311,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
     {
         _overridingWoundBehaviourComponent = _components.OfType<IOverrideItemWoundBehaviour>().FirstOrDefault();
         if (components.Count == 0) return;
+        TreatmentGameItemComponent.EmptyAddedMedication(components);
         _loadTimeTasksFinalised = false;
         if (!_active) return;
         FinaliseLoadTimeTasks();

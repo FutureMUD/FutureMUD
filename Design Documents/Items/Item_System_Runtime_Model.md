@@ -215,6 +215,10 @@ Runtime item behaviour is usually discovered by interface lookup on components. 
 - does this item have an `IContainer`?
 - does this item have an `IProduceLight`?
 
+### Treatment stock
+
+`ITreatment` exposes remaining uses, capacity, whether the stock can be verified and whether a clinician must select the item. Bedside care checks every treatment component on a legacy item. `TreatmentGameItemComponent` saves `UsesRemaining` and, for a linked supply, a copy of its action, drug ID and allocation. Missing or conflicting evidence blocks use. Ordinary unlimited stock uses −1. A linked copy or replacement starts empty. Changing the medication or adding a linked component to an existing item cannot replenish medicine. Refill saves both compatible balances together. See the [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md) for treatment receipts and recovery.
+
 ### Crew-served ranged platforms and weapon retention
 
 `IRangedWeaponPlatform` is the shared load, ready, aim, fire, and ammunition-containment contract. Handheld launchers continue to implement `IRangedWeapon : IRangedWeaponPlatform, IWieldable`; a crew-served `IArtilleryPiece` implements the platform directly and is found in the local cell rather than a character's hands. Its mutable XML records the loading drill, loaded ammunition or removable chamber, emplacement/readied state, and an optional spatial firing solution. Crew assignments are intentionally transient: they are released when a crew member leaves the cell, becomes unable, logs out, or the piece is limbered.

@@ -306,6 +306,9 @@ Auction houses need:
 So they are practical only once the seeding workflow can reference world-specific cells safely. A bank account is no longer mandatory, but stock content still should not guess where an auction house physically belongs.
 
 ### Hospitals
+
+Existing treatment components remain unmedicated on upgrade. Stock automated services with plain supplies that have one treatment pool. The [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md) lists seeded stage values and explains the compatibility setting.
+
 Hospitals need:
 
 - real waiting-room cells, and optionally operating-theatre, recovery-room, and supply-area cells

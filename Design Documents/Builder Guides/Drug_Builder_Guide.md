@@ -30,7 +30,7 @@ Build drug content in this order:
 | `Ingested` | Pills, teas, draughts, tinctures, edible poison, medicated food, drinkable liquids | `Pill`, `PreparedFood`, drinkable `ILiquid`, feed/drink flows | Slowest absorption. Drinking applies only if the drug has this vector. |
 | `Injected` | Syringes, IV medication, venom fangs, poisoned weapon wounds, injected spells | `Syringe`, `IVBag`, `EnvenomingAttack`, weapon poison coating, spell poison | Fast absorption. Injected-liquid health strategies do not enforce the vector, so authoring discipline matters. |
 | `Inhaled` | Smoke, vapour, anesthetic gas, inhalers, incense/fumigation | `Smokeable`, `IncenseBurner`, inhaler gas canisters, gas materials | Fast absorption. Smokeable, incense, and inhaler runtime paths check this vector. |
-| `Touched` | Salves, poultices, contact poison, topical anesthetic | `TopicalCream`, contact weapon poison | Slow topical absorption. Ordinary wetness alone does not dose drugs. |
+| `Touched` | Salves, poultices, contact poison, topical anesthetic | `TopicalCream`, linked `Treatment`, contact weapon poison | Slow topical absorption. Ordinary wetness alone does not dose drugs. |
 
 ## Creating A Drug
 Use the `drug` builder command.
@@ -307,6 +307,8 @@ Runtime dose is:
 `amount applied * grams per gram * absorption fraction`
 
 Topical application requires access to the target bodypart. Blocking worn items can prevent application.
+
+For a dressing that should automatically deliver one fixed contact application when a chosen wound action spends a use, follow the [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md). Use `component set medication trauma <drug> <grams>` on a finite Trauma component. Leave `TopicalCream` off that item. A separate cream can still be applied in portions.
 
 ## Smokeables
 Use `Smokeable` for a held item that must be lit and smoked by the user.

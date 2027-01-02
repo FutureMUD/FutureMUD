@@ -140,7 +140,7 @@ Stock item content uses the `GameItem` health strategy seeded in `CoreDataSeeder
 ### Health-adjacent item component families
 | Interface or component | Role in health play |
 | --- | --- |
-| `ITreatment` and `TreatmentGameItemComponent` | Lets an item function as a bandage, suture kit, cleaning tool, or other wound-treatment tool |
+| `ITreatment` and `TreatmentGameItemComponent` | Reports actions, difficulty, capacity and remaining stock. A [linked treatment](Medical_Supplies_and_Medicated_Treatments.md) delivers one contact dose with a configured bedside action |
 | `ICorpse` and `CorpseGameItemComponent` | Turns items into corpses and severed remains with owner and decay context |
 | `ICannula` and `CannulaGameItemComponent` | Supports vascular access and cannulation procedures |
 | `IVBagGameItemComponent` | Supports infused liquids and IV-style medical logistics |

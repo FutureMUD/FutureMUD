@@ -81,6 +81,8 @@ The generic currency pile prototype remains an empty, system-created pile. A sys
 
 ### Commercial appraisal and false quality
 
+Public appraisal of a treatment sample reads the remaining uses and original capacity from one verifiable pool. This read does not run treatment recognition, inspect the medication or change the valuation rules. Unlimited, stacked, multi-pool and unverified supplies have no certifiable finite balance.
+
 [Commercial appraisal](../Builder%20Guides/Commercial_Appraisal_Builder_Guide.md) is opt-in. Commercial check 247 values the selected quantity or weight using a global reference, apparent grade, condition and the observer's currency. The older physical check remains available for seal impressions and calibration. A quick evaluation reuses a remembered assessment. Only deliberate inspection rolls for fresh information. Visible contents count once, with unknown prices omitted from totals.
 
 The saved `AppraisalJudgement` holds a sample, outcome, bias and UTC expiry. A persistent `FalseQuality` effect holds the impression identity, apparent grade, difficulty, creator, time, optional skin revisions and purchase evidence. `RecognisedQuality` records a character's discovery of that impression. These records contain no room references. Functional item quality and ordinary skins continue to govern performance. A configured buyer may adjust its buyback by perceived workmanship before deal and haggling adjustments. An authorised inspector's later discovery of an undisclosed overstatement can invoke a sale-specific callback. Acknowledgement and duplicate suppression use the original purchase reference.
@@ -532,6 +534,8 @@ Stable and hospital location ownership integrate with property. A stable inside 
 
 ### Hospitals and Medical Services
 Hospitals are persisted economy venues for paid medical work, rather than a shop subclass. They expose a shop-like player surface while creating unified employment tasks for NPC medical workers.
+
+Automated bedside selection excludes medicated treatments and items with several independent treatment pools. A delayed action must still belong to the assigned worker, request and active phase. Organic wound applications record the hospital request on the same durable step used for player care. See the [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md) for stock, difficulty and recovery rules.
 
 Verified current hospital entities include:
 

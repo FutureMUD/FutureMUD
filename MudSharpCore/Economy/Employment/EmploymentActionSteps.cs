@@ -5017,7 +5017,7 @@ public sealed partial class HospitalSupplyPreparationActionStep : EmploymentActi
 
 		return (!service.RequiredEquipment.Any() || RequirementsSatisfiedByItems(available, service.RequiredEquipment)) &&
 		       (!treatmentTypes.Any() || treatmentTypes.All(type => available.Any(item =>
-			       item.GetItemType<ITreatment>() is { } treatment && treatment.IsTreatmentType(type)))) &&
+			       BedsideSupplies.Supports(item, type)))) &&
 		       (!requiresIvSupplies || TryFindImplicitBloodSupplyItems(available, hospital, service, patient,
 			       out _, ivSite));
 	}
@@ -5312,9 +5312,7 @@ public sealed partial class HospitalSupplyPreparationActionStep : EmploymentActi
 		if (treatmentTypes.Any())
 		{
 			var treatments = available
-			                 .Select(x => x.GetItemType<ITreatment>())
-			                 .Where(x => x is not null)
-			                 .Cast<ITreatment>()
+			                 .SelectMany(BedsideSupplies.Automatic)
 			                 .ToList();
 			treatmentSuppliesReady = treatmentTypes.All(type => treatments.Any(treatment => treatment.IsTreatmentType(type)));
 		}
@@ -5493,8 +5491,7 @@ public sealed partial class HospitalSupplyPreparationActionStep : EmploymentActi
 			{
 				var item = available.FirstOrDefault(x =>
 					!used.Contains(x.Id) &&
-					x.GetItemType<ITreatment>() is { } treatment &&
-					treatment.IsTreatmentType(treatmentType));
+					BedsideSupplies.Supports(x, treatmentType));
 				if (item is null)
 				{
 					continue;
@@ -5880,9 +5877,7 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 		                      .Concat(CurrentTreatmentRoomItems(actor))
 		                      .DistinctBy(x => x.Id)
 		                      .Where(x => HospitalTreatmentSupplies.CanStage(Hospital, x))
-		                      .Select(x => x.GetItemType<ITreatment>())
-		                      .Where(x => x is not null)
-		                      .Cast<ITreatment>()
+		                      .SelectMany(BedsideSupplies.Automatic)
 		                      .ToList();
 		return treatmentTypes
 		       .Where(type => supplies.All(supply => !supply.IsTreatmentType(type)))
@@ -5936,8 +5931,7 @@ public sealed class HospitalServiceActionStep : EmploymentActionStepBase, IEmplo
 			{
 				var item = available.FirstOrDefault(x =>
 					!used.Contains(x.Id) &&
-					x.GetItemType<ITreatment>() is { } treatment &&
-					treatment.IsTreatmentType(treatmentType));
+					BedsideSupplies.Supports(x, treatmentType));
 				if (item is null)
 				{
 					continue;

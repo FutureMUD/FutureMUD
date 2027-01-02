@@ -1810,23 +1810,38 @@ public partial class Body
         SpellOriginFormula = row.SpellOriginFormula
     };
 
+	// Project the same latent addition as Dose, without mutating the live body,
+	// starting a heartbeat or invoking any drug callbacks before stock commits.
+	internal static void StageContactDose(ICollection<BodyDrugDose> rows, IBody recipient, IDrug drug, double grams)
+	{
+		if (!DrugDosePolicy.CanAccept(recipient, drug) ||
+		    drug.DrugTypes.Contains(DrugType.Infection) && drug.DrugTypes.All(x => x == DrugType.Infection))
+			return;
+
+		var latent = recipient.LatentDrugDosages.ToList();
+		var existing = latent.FirstOrDefault(x => x.Drug == drug && x.OriginalVector == DrugVector.Touched &&
+			SameDoseOrigin(x, null, null));
+		if (existing is not null) latent.Remove(existing);
+		latent.Add(new DrugDosage
+		{
+			Drug = drug, OriginalVector = DrugVector.Touched,
+			Grams = (existing?.Grams ?? 0.0) + DrugDosePolicy.Normalise(drug, grams)
+		});
+		ReconcileDrugDoseRows(rows, recipient.ActiveDrugDosages, latent);
+	}
+
     internal static void ReconcileDrugDoseRows(ICollection<BodyDrugDose> rows,
         IEnumerable<DrugDosage> active, IEnumerable<DrugDosage> latent)
     {
         var desired = active.Select(x => (Dose: x, Active: true))
             .Concat(latent.Select(x => (Dose: x, Active: false))).ToArray();
-        List<BodyDrugDose> drugsToDelete =
-            rows.Where(x => !desired.Any(y => y.Dose.Drug.Id == x.DrugId && y.Active == x.Active &&
-                y.Dose.SpellOriginId == x.SpellOriginId)).ToList();
-        foreach (BodyDrugDose drug in drugsToDelete)
-        {
-            rows.Remove(drug);
-        }
-
+        // Runtime sources can differ even when the route and saved spell origin
+        // agree. Match each saved row at most once so one dose cannot replace another.
+        var unmatched = rows.ToList();
         foreach (var (item, isActive) in desired)
         {
-            BodyDrugDose dbitem = rows.FirstOrDefault(x => x.Active == isActive && x.DrugId == item.Drug.Id &&
-                x.SpellOriginId == item.SpellOriginId);
+            BodyDrugDose dbitem = unmatched.FirstOrDefault(x => x.Active == isActive && x.DrugId == item.Drug.Id &&
+                x.SpellOriginId == item.SpellOriginId && (isActive || x.OriginalVector == (int)item.OriginalVector));
             if (dbitem == null)
             {
                 dbitem = new Models.BodyDrugDose
@@ -1840,11 +1855,20 @@ public partial class Body
                 };
                 rows.Add(dbitem);
             }
+            else
+            {
+                unmatched.Remove(dbitem);
+            }
 
             dbitem.Grams = item.Grams;
             dbitem.OriginalVector = (int)item.OriginalVector;
             dbitem.SpellOriginFamily = item.SpellOriginFamily;
             dbitem.SpellOriginFormula = item.SpellOriginFormula;
+        }
+
+        foreach (var stale in unmatched)
+        {
+            rows.Remove(stale);
         }
     }
 

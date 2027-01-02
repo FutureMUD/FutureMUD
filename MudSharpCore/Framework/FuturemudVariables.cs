@@ -958,91 +958,23 @@ public sealed partial class Futuremud : IDisposable
 
     private IInventoryPlanTemplate _bindInventoryPlanTemplate;
 
-    public IInventoryPlanTemplate BindInventoryPlanTemplate => _bindInventoryPlanTemplate ??= new InventoryPlanTemplate(this, new[]
-            {
-                new InventoryPlanPhaseTemplate(1, new[]
-                {
-                    InventoryPlanAction.LoadAction(this,
-                        DesiredItemState.Held,
-                        0,
-                        0,
-                        item => item.GetItemType<ITreatment>()?.IsTreatmentType(TreatmentType.Trauma) ?? false,
-                        null,
-                        fitnessscorer: item =>
-                            (int)item.GetItemType<ITreatment>().GetTreatmentDifficulty(Difficulty.Normal),
-                        originalReference: "treatment")
-                })
-            });
+    public IInventoryPlanTemplate BindInventoryPlanTemplate => _bindInventoryPlanTemplate ??=
+        BedsideSupplies.Template(this, TreatmentType.Trauma);
 
     private IInventoryPlanTemplate _cleanWoundInventoryPlanTemplate;
 
-    public IInventoryPlanTemplate CleanWoundInventoryPlanTemplate => _cleanWoundInventoryPlanTemplate ??= new InventoryPlanTemplate(this, new[]
-            {
-                new InventoryPlanPhaseTemplate(1, new[]
-                {
-                    InventoryPlanAction.LoadAction(this,
-                        DesiredItemState.Held,
-                        0,
-                        0,
-                        item =>
-                            (item.GetItemType<ITreatment>()?.IsTreatmentType(TreatmentType.Clean) ?? false) ||
-                            (item.GetItemType<ITreatment>()?.IsTreatmentType(TreatmentType.Antiseptic) ?? false),
-                        null,
-                        fitnessscorer: item =>
-                            item.GetItemType<ITreatment>() is ITreatment tr
-                                ? (tr.IsTreatmentType(TreatmentType.Antiseptic) ? 100.0 : 1.0) *
-                                  (int)tr.GetTreatmentDifficulty(Difficulty.Normal)
-                                : 0.0,
-                        originalReference: "treatment")
-                })
-            });
+    public IInventoryPlanTemplate CleanWoundInventoryPlanTemplate => _cleanWoundInventoryPlanTemplate ??=
+        BedsideSupplies.Template(this, TreatmentType.Antiseptic, TreatmentType.Clean);
 
     private IInventoryPlanTemplate _sutureInventoryPlanTemplate;
 
-    public IInventoryPlanTemplate SutureInventoryPlanTemplate => _sutureInventoryPlanTemplate ??= new InventoryPlanTemplate(this, new[]
-            {
-                new InventoryPlanPhaseTemplate(1, new[]
-                {
-                    InventoryPlanAction.LoadAction(this,
-                        DesiredItemState.Held,
-                        0,
-                        0,
-                        item => item.GetItemType<ITreatment>()
-                                    ?.IsTreatmentType(TreatmentType.Close) ??
-                                false,
-                        null,
-                        fitnessscorer: item =>
-                            (int)item.GetItemType<ITreatment>()
-                                     .GetTreatmentDifficulty(Difficulty.Normal),
-                        originalReference: "treatment")
-                })
-            });
+    public IInventoryPlanTemplate SutureInventoryPlanTemplate => _sutureInventoryPlanTemplate ??=
+        BedsideSupplies.Template(this, TreatmentType.Close);
 
     private IInventoryPlanTemplate _tendInventoryPlanTemplate;
 
-    public IInventoryPlanTemplate TendInventoryPlanTemplate => _tendInventoryPlanTemplate ??= new InventoryPlanTemplate(this, new[]
-            {
-                new InventoryPlanPhaseTemplate(1, new[]
-                {
-                    InventoryPlanAction.LoadAction(this,
-                        DesiredItemState.Held,
-                        0,
-                        0,
-                        item =>
-                        {
-                            ITreatment treatment = item.GetItemType<ITreatment>();
-                            return treatment?.IsTreatmentType(TreatmentType.Tend) == true ||
-                                   treatment?.IsTreatmentType(TreatmentType.AntiInflammatory) == true;
-                        },
-                        null,
-                        fitnessscorer: item =>
-                            item.GetItemType<ITreatment>() is ITreatment tr
-                                ? (tr.IsTreatmentType(TreatmentType.Tend) ? 100.0 : 1.0) *
-                                  (int)tr.GetTreatmentDifficulty(Difficulty.Normal)
-                                : 0.0,
-                        originalReference: "treatment")
-                })
-            });
+    public IInventoryPlanTemplate TendInventoryPlanTemplate => _tendInventoryPlanTemplate ??=
+        BedsideSupplies.Template(this, TreatmentType.Tend, TreatmentType.AntiInflammatory);
 
     #endregion
 

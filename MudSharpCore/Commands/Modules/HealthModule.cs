@@ -414,51 +414,11 @@ The syntax is:
     [NoMovementCommand]
     [HelpInfo("bind", @"The #3bind#0 command applies immediate bandaging to visible bleeding wounds. With no target it treats your own wounds; treating a conscious patient may require consent and suitable bandages.
 
-The syntax is:
+    #3bind [<target>] [using <held item>|noitems]#0
 
-	#3bind [<target>]#0", AutoHelp.HelpArg)]
-    protected static void Bind(ICharacter actor, string command)
-    {
-        if (!actor.CanPerformManualAction(out var manualReason))
-        {
-            actor.Send(manualReason);
-            return;
-        }
-
-        StringStack ss = new(command.RemoveFirstWord());
-        ICharacter target = null;
-        target = ss.IsFinished ? actor : actor.TargetActor(ss.PopSpeech());
-
-        if (target == null)
-        {
-            actor.Send("You do not see anyone like that whose wounds you can bind.");
-            return;
-        }
-
-        if (target.Movement != null)
-        {
-            actor.Send("There is no way to bind somebody's wounds while they are moving.");
-            return;
-        }
-
-        if (target.Combat != null && target.MeleeRange)
-        {
-            actor.Send("You cannot bind someone's wounds while they are still in melee combat.");
-            return;
-        }
-
-        if (target.VisibleWounds(actor, WoundExaminationType.Examination)
-                  .All(x => x.BleedStatus != BleedStatus.Bleeding))
-        {
-            actor.OutputHandler.Send(
-                new EmoteOutput(new Emote("$0 $0|are|is not bleeding, to the best of your knowledge.", actor, target)));
-            return;
-        }
-
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins tending to $1=0's bleeding wounds.", actor, actor,
-            target)));
-        actor.AddEffect(new Binding(actor, target), Binding.DurationFor(actor.Gameworld));
-    }
+Choose one held supply with #3using#0, for example #3bind self using 2.bandage#0. Linked supplies require an explicit choice. Use #3noitems#0 to work without supplies. Use #3refillkit#0 to transfer uses between compatible kits.", AutoHelp.HelpArg)]
+    protected static void Bind(ICharacter actor, string command) =>
+        StartBedsideCare(actor, command, TreatmentType.Trauma);
 
     [PlayerCommand("CleanWounds", "cleanwounds")]
     [DelayBlock("general", "You must first stop {0} before you can do that.")]
@@ -474,169 +434,11 @@ Cleaning is only effective at preventing infection; once an infection has taken 
 
 You can only clean wounds that you can see, so you may need people to remove clothing and armour to get at them.
 
-The syntax for this command is as follows:
+    #3cleanwounds [<target>] [severity] [using <held item>|noitems]#0
 
-	#3cleanwounds#0 - start cleaning your own wounds
-	#3cleanwound <target> [noitems] [severity]#0 - start cleaning all the wounds of your target
-
-Options:
-
-	#6noitems#0 to avoid using consumable items
-	#6severity#0 to specify a minimum severity of wound to treat", AutoHelp.HelpArg)]
-    protected static void CleanWounds(ICharacter actor, string command)
-    {
-        if (!actor.CanPerformManualAction(out var manualReason))
-        {
-            actor.Send(manualReason);
-            return;
-        }
-
-        StringStack ss = new(command.RemoveFirstWord());
-        ICharacter target = null;
-        target = ss.IsFinished ? actor : actor.TargetActor(ss.PopSpeech());
-
-        if (target == null)
-        {
-            actor.Send("You do not see anyone like that whose wounds you can clean.");
-            return;
-        }
-
-        if (target.Movement != null)
-        {
-            actor.Send("There is no way to clean somebody's wounds while they are moving.");
-            return;
-        }
-
-        if (target.Combat != null && target.MeleeRange)
-        {
-            actor.Send("You cannot clean someone's wounds while they are still in melee combat.");
-            return;
-        }
-
-        WoundSeverity severity = WoundSeverity.None;
-        bool useItems = true;
-        while (!ss.IsFinished)
-        {
-            string cmd = ss.PopSpeech();
-            if (cmd.EqualTo("noitems"))
-            {
-                useItems = false;
-                continue;
-            }
-
-            if (!cmd.TryParseEnum(out severity))
-            {
-                actor.OutputHandler.Send($"The text {cmd.ColourCommand()} is now a valid wound severity.");
-                return;
-            }
-        }
-
-        (bool canClean, CleaningWounds.PeekCanCleanReason reason) = CleaningWounds.PeekCanClean(actor, target, severity, useItems);
-        if (canClean)
-        {
-            if (!CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, target) && !target.WillingToPermitMedicalIntervention(actor))
-            {
-                target.AddEffect(new Accept(target, new GenericProposal
-                {
-                    AcceptAction = text =>
-                    {
-                        if (!actor.ColocatedWith(target))
-                        {
-                            target.OutputHandler.Send("They are no longer there.");
-                            return;
-                        }
-
-                        if (!CharacterState.Able.HasFlag(actor.State))
-                        {
-                            target.OutputHandler.Send("They are no longer in a position to assist you.");
-                            return;
-                        }
-
-                        if (actor.IsEngagedInMelee)
-                        {
-                            target.OutputHandler.Send("They are too busy fighting to aide you.");
-                            return;
-                        }
-
-                        if (actor.Movement != null)
-                        {
-                            target.OutputHandler.Send("They are too busy moving to aide you.");
-                            return;
-                        }
-
-                        if (actor.Effects.Any(x => x.IsBlockingEffect("general")))
-                        {
-                            actor.OutputHandler.Send(
-                                $"You must first stop {actor.Effects.First(x => x.IsBlockingEffect("general")).BlockingDescription("general", actor)} before you can clean any wounds.");
-                            return;
-                        }
-
-                        if (target.Movement != null)
-                        {
-                            actor.Send("There is no way to clean somebody's wounds while they are moving.");
-                            return;
-                        }
-
-                        if (target.Combat != null && target.MeleeRange)
-                        {
-                            actor.Send("You cannot clean someone's wounds while they are still in melee combat.");
-                            return;
-                        }
-
-                        (bool canStillClean, CleaningWounds.PeekCanCleanReason stillReason) = CleaningWounds.PeekCanClean(actor, target, severity, useItems);
-                        if (canStillClean)
-                        {
-                            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins cleaning $1=0's wounds.",
-                                actor, actor, target)));
-                            actor.AddEffect(new CleaningWounds(actor, target, severity, useItems), CleaningWounds.EffectDuration);
-                            return;
-                        }
-
-                        if (stillReason == CleaningWounds.PeekCanCleanReason.AntisepticWoundsNoTreatment)
-                        {
-                            actor.Send(
-                                $"You need antiseptics to clean any of {target.HowSeen(actor, type: DescriptionType.Possessive)} wounds any further.");
-                            return;
-                        }
-
-                        actor.Send(
-                            $"You can't see any of {target.HowSeen(actor, type: DescriptionType.Possessive)} wounds that would benefit from further cleaning.");
-                    },
-                    ExpireAction = () =>
-                    {
-                        target.OutputHandler.Handle(new EmoteOutput(
-                            new Emote("@ decline|declines $0's offer to clean &0's wounds.", target, actor)));
-                    },
-                    RejectAction = text =>
-                    {
-                        target.OutputHandler.Handle(new EmoteOutput(
-                            new Emote("@ decline|declines $0's offer to clean &0's wounds.", target, actor)));
-                    },
-                    DescriptionString = "an offer to clean wounds"
-                }), TimeSpan.FromSeconds(120));
-                actor.OutputHandler.Handle(
-                    new EmoteOutput(new Emote("@ are|is proposing to clean $0's wounds.", actor, target)));
-                target.Send(
-                    $"Use the command {"accept".Colour(Telnet.Yellow)} to accept or {"decline".Colour(Telnet.Yellow)} to cancel.");
-                return;
-            }
-
-            actor.OutputHandler.Handle(
-                new EmoteOutput(new Emote("@ begin|begins cleaning $1=0's wounds.", actor, actor, target)));
-            actor.AddEffect(new CleaningWounds(actor, target, severity, useItems), CleaningWounds.EffectDuration);
-            return;
-        }
-
-        if (reason == CleaningWounds.PeekCanCleanReason.AntisepticWoundsNoTreatment)
-        {
-            actor.Send(
-                $"You need antiseptics to clean any of {target.HowSeen(actor, type: DescriptionType.Possessive)} wounds any further.");
-            return;
-        }
-
-        actor.Send(
-            $"You can't see any of {target.HowSeen(actor, type: DescriptionType.Possessive)} wounds that would benefit from further cleaning.");
-    }
+Choose one held supply with #3using#0, for example #3cleanwounds self using 2.bandage#0. Linked supplies require an explicit choice. Severity sets the least serious wound to clean. Use #3noitems#0 to work without supplies. Use #3refillkit#0 to transfer uses between compatible kits.", AutoHelp.HelpArg)]
+    protected static void CleanWounds(ICharacter actor, string command) =>
+        StartBedsideCare(actor, command, TreatmentType.Clean);
 
     [PlayerCommand("Suture", "suture")]
     [DelayBlock("general", "You must first stop {0} before you can do that.")]
@@ -646,158 +448,11 @@ Options:
     [NoMeleeCombatCommand]
     [HelpInfo("suture", @"The #3suture#0 command stitches suitable wounds to reduce their chance of reopening. With no target it treats your own wounds; treating a conscious patient may require consent and appropriate equipment.
 
-The syntax is:
+    #3suture [<target>] [using <held item>]#0
 
-	#3suture [<target>]#0", AutoHelp.HelpArg)]
-    protected static void Suture(ICharacter actor, string command)
-    {
-        if (!actor.CanPerformManualAction(out var manualReason))
-        {
-            actor.Send(manualReason);
-            return;
-        }
-
-        StringStack ss = new(command.RemoveFirstWord());
-        ICharacter target = null;
-        target = ss.IsFinished ? actor : actor.TargetActor(ss.PopSpeech());
-
-        if (target == null)
-        {
-            actor.Send("You do not see anyone like that whose wounds you can suture.");
-            return;
-        }
-
-        if (target.Movement != null)
-        {
-            actor.Send("There is no way to suture somebody's wounds while they are moving.");
-            return;
-        }
-
-        if (target.Combat != null && target.MeleeRange)
-        {
-            actor.Send("You cannot suture someone's wounds while they are still in melee combat.");
-            return;
-        }
-
-        if (target.VisibleWounds(actor, WoundExaminationType.Examination)
-                  .All(x => x.CanBeTreated(TreatmentType.Close) == Difficulty.Impossible))
-        {
-            actor.OutputHandler.Send(new EmoteOutput(new Emote("$0 $0|have|has no wounds that can be sutured by you.",
-                actor, target)));
-            return;
-        }
-
-        IInventoryPlan inventoryPlan = WoundCareAction.CreateTreatmentPlan(actor.Gameworld.SutureInventoryPlanTemplate,
-            actor, WoundCareAction.HospitalFor(actor, target));
-        switch (inventoryPlan.PlanIsFeasible())
-        {
-            case InventoryPlanFeasibility.NotFeasibleNotEnoughHands:
-                actor.Send("You can't suture because you are unable to pick up the suturing equipment.");
-                return;
-            case InventoryPlanFeasibility.NotFeasibleNotEnoughWielders:
-                actor.Send("You can't suture because you are unable to pick up the suturing equipment.");
-                return;
-            case InventoryPlanFeasibility.NotFeasibleMissingItems:
-                actor.Send("You don't have the necessary equipment to suture wounds.");
-                return;
-        }
-
-        if (!CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, target) && !target.WillingToPermitMedicalIntervention(actor))
-        {
-            target.AddEffect(new Accept(target, new GenericProposal
-            {
-                AcceptAction = text =>
-                {
-                    if (!actor.ColocatedWith(target))
-                    {
-                        target.OutputHandler.Send("They are no longer there.");
-                        return;
-                    }
-
-                    if (!CharacterState.Able.HasFlag(actor.State))
-                    {
-                        target.OutputHandler.Send("They are no longer in a position to assist you.");
-                        return;
-                    }
-
-                    if (actor.IsEngagedInMelee)
-                    {
-                        target.OutputHandler.Send("They are too busy fighting to aide you.");
-                        return;
-                    }
-
-                    if (actor.Movement != null)
-                    {
-                        target.OutputHandler.Send("They are too busy moving to aide you.");
-                        return;
-                    }
-
-                    if (actor.Effects.Any(x => x.IsBlockingEffect("general")))
-                    {
-                        actor.OutputHandler.Send(
-                            $"You must first stop {actor.Effects.First(x => x.IsBlockingEffect("general")).BlockingDescription("general", actor)} before you can suture any wounds.");
-                        return;
-                    }
-
-                    if (target.Movement != null)
-                    {
-                        actor.Send("There is no way to suture somebody's wounds while they are moving.");
-                        return;
-                    }
-
-                    if (target.Combat != null && target.MeleeRange)
-                    {
-                        actor.Send("You cannot suture someone's wounds while they are still in melee combat.");
-                        return;
-                    }
-
-                    if (target.VisibleWounds(actor, WoundExaminationType.Examination).All(x =>
-                            x.CanBeTreated(TreatmentType.Close) == Difficulty.Impossible))
-                    {
-                        actor.OutputHandler.Send(new EmoteOutput(
-                            new Emote("$0 $0|have|has no wounds that can be sutured by you.", actor, target)));
-                        return;
-                    }
-
-                    switch (inventoryPlan.PlanIsFeasible())
-                    {
-                        case InventoryPlanFeasibility.NotFeasibleNotEnoughHands:
-                            actor.Send("You can't suture because you are unable to pick up the suturing equipment.");
-                            return;
-                        case InventoryPlanFeasibility.NotFeasibleNotEnoughWielders:
-                            actor.Send("You can't suture because you are unable to pick up the suturing equipment.");
-                            return;
-                        case InventoryPlanFeasibility.NotFeasibleMissingItems:
-                            actor.Send("You don't have the necessary equipment to suture wounds.");
-                            return;
-                    }
-
-                    actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins suturing $1=0's wounds.", actor, actor,
-                        target)));
-                    actor.AddEffect(new Suturing(actor, target), Suturing.EffectDuration);
-                },
-                ExpireAction = () =>
-                {
-                    target.OutputHandler.Handle(new EmoteOutput(
-                        new Emote("@ decline|declines $0's offer to clean &0's wounds.", target, actor)));
-                },
-                RejectAction = text =>
-                {
-                    target.OutputHandler.Handle(new EmoteOutput(
-                        new Emote("@ decline|declines $0's offer to clean &0's wounds.", target, actor)));
-                },
-                DescriptionString = "an offer to clean wounds"
-            }), TimeSpan.FromSeconds(120));
-            actor.OutputHandler.Handle(
-                new EmoteOutput(new Emote("@ are|is proposing to suture $0's wounds.", actor, target)));
-            target.Send(
-                $"Use the command {"accept".Colour(Telnet.Yellow)} to accept or {"decline".Colour(Telnet.Yellow)} to cancel.");
-            return;
-        }
-
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins suturing $1=0's wounds.", actor, actor, target)));
-        actor.AddEffect(new Suturing(actor, target), Suturing.EffectDuration);
-    }
+Choose one held supply with #3using#0, for example #3suture self using 2.bandage#0. Linked supplies require an explicit choice. Use #3refillkit#0 to transfer uses between compatible kits.", AutoHelp.HelpArg)]
+    protected static void Suture(ICharacter actor, string command) =>
+        StartBedsideCare(actor, command, TreatmentType.Close);
 
     [PlayerCommand("Tend", "tend")]
     [DelayBlock("general", "You must first stop {0} before you can do that.")]
@@ -807,99 +462,240 @@ The syntax is:
     [NoMovementCommand]
     [HelpInfo("tend", @"The #3tend#0 command provides general wound care, improving recovery or reducing pain where the patient's wounds can benefit. With no target it tends your own wounds; treating a conscious patient may require consent.
 
-The syntax is:
+    #3tend [<target>] [using <held item>]#0
 
-	#3tend [<target>]#0", AutoHelp.HelpArg)]
-    protected static void Tend(ICharacter actor, string command)
-    {
-        if (!actor.CanPerformManualAction(out var manualReason))
-        {
-            actor.Send(manualReason);
-            return;
-        }
+Choose one held supply with #3using#0, for example #3tend self using 2.bandage#0. Linked supplies require an explicit choice. Use #3refillkit#0 to transfer uses between compatible kits.", AutoHelp.HelpArg)]
+    protected static void Tend(ICharacter actor, string command) =>
+        StartBedsideCare(actor, command, TreatmentType.Tend);
 
-        StringStack ss = new(command.RemoveFirstWord());
-        ICharacter target = null;
-        target = ss.IsFinished ? actor : actor.TargetActor(ss.PopSpeech());
+	private static IGameItem SelectHeldSupply(ICharacter actor, string token, Func<IGameItem, bool> eligible)
+	{
+		if (string.IsNullOrWhiteSpace(token)) return null;
+		var item = actor.TargetHeldItem(token);
+		if (item is null || !eligible(item)) return null;
+		var dot = token.IndexOf('.');
+		if (token.StartsWith('#') || dot > 0 && int.TryParse(token[..dot], out _))
+			return item;
 
-        if (target == null)
-        {
-            actor.Send("You do not see anyone like that whose wounds you can tend to.");
-            return;
-        }
+		// Do not infer a choice from the first match, or expose hidden ingredients.
+		return actor.Body.ItemsInHands.Where(x => !ReferenceEquals(x, item) && actor.CanSee(x) && eligible(x))
+			.GetFromItemListByKeyword(token, actor) is null ? item : null;
+	}
 
-        if (target.Movement != null)
-        {
-            actor.Send("There is no way to tend to somebody's wounds while they are moving.");
-            return;
-        }
+	private static void StartBedsideCare(ICharacter actor, string command, TreatmentType action)
+	{
+		if (!actor.CanPerformManualAction(out var reason))
+		{
+			actor.Send(reason);
+			return;
+		}
 
-        if (target.Combat != null && target.MeleeRange)
-        {
-            actor.Send("You cannot tend to someone's wounds while they are still in melee combat.");
-            return;
-        }
+		var args = new StringStack(command.RemoveFirstWord());
+		var patient = args.IsFinished || args.Peek().EqualTo("using") || args.Peek().EqualTo("noitems")
+			? actor : actor.TargetActor(args.PopSpeech());
+		if (patient is null)
+		{
+			actor.Send("You do not see anyone like that to treat.");
+			return;
+		}
 
-        if (target.VisibleWounds(actor, WoundExaminationType.Examination)
-                  .All(x => x.CanBeTreated(TreatmentType.Tend) == Difficulty.Impossible &&
-                            x.CanBeTreated(TreatmentType.AntiInflammatory) == Difficulty.Impossible))
-        {
-            actor.OutputHandler.Send(new EmoteOutput(new Emote(
-                "$0 $0|have|has no wounds that can benefit from tending or anti-inflammatory care by you.",
-                actor, target)));
-            return;
-        }
+		var severity = WoundSeverity.None;
+		var useItems = true;
+		IGameItem selected = null;
+		var hospital = WoundCareAction.HospitalFor(actor, patient);
+		TreatmentType[] types = action switch
+		{
+			TreatmentType.Tend => [TreatmentType.Tend, TreatmentType.AntiInflammatory],
+			TreatmentType.Clean => [TreatmentType.Clean, TreatmentType.Antiseptic],
+			_ => [action]
+		};
 
-        IInventoryPlan inventoryPlan = WoundCareAction.CreateTreatmentPlan(actor.Gameworld.TendInventoryPlanTemplate,
-            actor, WoundCareAction.HospitalFor(actor, target));
-        switch (inventoryPlan.PlanIsFeasible())
-        {
-            case InventoryPlanFeasibility.NotFeasibleNotEnoughHands:
-                actor.Send("You can't tend because you are unable to pick up the tending equipment.");
-                return;
-            case InventoryPlanFeasibility.NotFeasibleNotEnoughWielders:
-                actor.Send("You can't tend because you are unable to pick up the tending equipment.");
-                return;
-            case InventoryPlanFeasibility.NotFeasibleMissingItems:
-                actor.Send("You don't have the necessary equipment to tend to wounds.");
-                return;
-        }
+		bool Eligible(IGameItem item) => !item.Deleted && !item.Destroyed && !item.IsInProtectedCustody &&
+			BedsideSupplies.Components(item).Any(x => types.Any(x.IsTreatmentType));
 
-        if (!target.WillingToPermitMedicalIntervention(actor))
-        {
-            actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ offer|offers to tend to $1's wounds.", actor, actor,
-                target)));
-            target.OutputHandler.Send(Accept.StandardAcceptPhrasing);
+		void ShowChoices()
+		{
+			var choices = actor.Body.ItemsInHands.Where(x => actor.CanSee(x))
+				.Select((item, index) => (item, index)).Where(x => Eligible(x.item))
+				.Select(x => $"{"using #".ColourCommand()}{(x.index + 1).ToString("F0", actor).ColourCommand()} {x.item.HowSeen(actor)}")
+				.ToList();
+			actor.Send(choices.Count == 0 ? "Hold a suitable supply first." :
+				$"Choose the supply you intend to use.\n{string.Join("\n", choices)}");
+		}
 
-            target.AddEffect(new Accept(target, new GenericProposal
-            {
-                AcceptAction = text =>
-                {
-                    actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ begin|begins tending to $1=0's wounds.",
-                        actor, actor, target)));
-                    actor.AddEffect(new TendingWounds(actor, target), TendingWounds.EffectDuration);
-                },
-                RejectAction = text =>
-                {
-                    target.OutputHandler.Handle(new EmoteOutput(
-                        new Emote("@ decline|declines $1's offer to tend to &0's wounds.", target, target, actor)));
-                },
-                ExpireAction = () =>
-                {
-                    target.OutputHandler.Handle(new EmoteOutput(
-                        new Emote("@ decline|declines $1's offer to tend to &0's wounds.", target, target, actor)));
-                },
-                DescriptionString = "An offer to tend to your wounds",
-                Keywords = new List<string> { "tend", "wounds" }
-            }), TimeSpan.FromSeconds(120));
-            return;
-        }
+		while (!args.IsFinished)
+		{
+			var option = args.PopSpeech();
+			if (useItems && selected is null && option.EqualTo("noitems") &&
+			    action is TreatmentType.Clean or TreatmentType.Trauma && hospital is null)
+			{
+				useItems = false;
+				continue;
+			}
 
-        actor.OutputHandler.Handle(new EmoteOutput(new Emote(
-            "@ begin|begins tending to $1=0's wounds.",
-            actor, actor, target)));
-        actor.AddEffect(new TendingWounds(actor, target), TendingWounds.EffectDuration);
-    }
+			if (useItems && selected is null && option.EqualTo("using") && hospital is null)
+			{
+				selected = SelectHeldSupply(actor, args.PopSpeech(), Eligible);
+				if (selected is null)
+				{
+					ShowChoices();
+					return;
+				}
+				continue;
+			}
+
+			if (action == TreatmentType.Clean && WoundExtensions.TryParseWoundSeverity(option, out severity)) continue;
+			actor.Send($"You cannot use {option.ColourCommand()} as a treatment option.");
+			return;
+		}
+
+		var medicBody = actor.Body;
+		var patientBody = patient.Body;
+		bool Ready()
+		{
+			if (!ReferenceEquals(actor.Body, medicBody) || !ReferenceEquals(patient.Body, patientBody) ||
+			    !BedsideCareAction.InReach(actor, patient) || !actor.CanPerformManualAction(out _) ||
+			    actor.Effects.Any(x => x.IsBlockingEffect("general")) ||
+			    action == TreatmentType.Tend && actor.Combat is not null)
+			{
+				actor.Send("You are no longer in a position to provide this treatment.");
+				return false;
+			}
+
+			if (selected is not null && (!actor.Body.ItemsInHands.Contains(selected) || !Eligible(selected) ||
+			    !ItemManipulationGuard.CanManipulate(actor, out _, selected)))
+			{
+				actor.Send("You can no longer use that supply.");
+				return false;
+			}
+
+			var wounds = patient.VisibleWounds(actor, WoundExaminationType.Examination)
+				.Where(x => BedsideSupplies.CanReachSite(patientBody, x, selected))
+				.Where(x => x.Severity >= severity && (action != TreatmentType.Trauma || x.BleedStatus == BleedStatus.Bleeding) &&
+					(action != TreatmentType.Close || x.BleedStatus == BleedStatus.TraumaControlled))
+				.Where(x => types.Any(type => x.CanBeTreated(type) != Difficulty.Impossible &&
+					(selected is null || BedsideSupplies.Components(selected).Any(s => s.IsTreatmentType(type)))))
+				.ToList();
+			if (wounds.Count == 0)
+			{
+				actor.Send("You cannot see any wounds that would benefit from this treatment.");
+				return false;
+			}
+
+			if (useItems && selected is null && hospital is null && actor.Body.ItemsInHands.Any(item =>
+				    actor.CanSee(item) && Eligible(item) && BedsideSupplies.Components(item).Any(x => x.RequiresExplicitSelection)))
+			{
+				ShowChoices();
+				return false;
+			}
+
+			if (action == TreatmentType.Clean &&
+			    !CleaningWounds.PeekCanClean(actor, patient, severity, useItems, hospital, selected).Success)
+			{
+				actor.Send("You need suitable antiseptic supplies to clean those wounds.");
+				return false;
+			}
+
+			if (selected is null && action is TreatmentType.Close or TreatmentType.Tend)
+			{
+				var template = action == TreatmentType.Close ? actor.Gameworld.SutureInventoryPlanTemplate :
+					actor.Gameworld.TendInventoryPlanTemplate;
+				if (WoundCareAction.CreateTreatmentPlan(template, actor, hospital).PlanIsFeasible() != InventoryPlanFeasibility.Feasible)
+				{
+					actor.Send("You cannot get the equipment needed for this treatment.");
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		var verb = action switch
+		{
+			TreatmentType.Trauma => "bind", TreatmentType.Clean => "clean",
+			TreatmentType.Close => "suture", _ => "tend to"
+		};
+		void Begin(bool accepted)
+		{
+			if (!Ready()) return;
+			var emote = action switch
+			{
+				TreatmentType.Trauma => "@ begin|begins tending to $1=0's bleeding wounds.",
+				TreatmentType.Clean => "@ begin|begins cleaning $1=0's wounds.",
+				TreatmentType.Close => "@ begin|begins suturing $1=0's wounds.",
+				_ => "@ begin|begins tending to $1=0's wounds."
+			};
+			actor.OutputHandler.Handle(new EmoteOutput(new Emote(emote, actor, actor, patient)));
+			switch (action)
+			{
+				case TreatmentType.Trauma:
+					actor.AddEffect(new Binding(actor, patient, selected, useItems, accepted), Binding.DurationFor(actor.Gameworld));
+					break;
+				case TreatmentType.Clean:
+					actor.AddEffect(new CleaningWounds(actor, patient, severity, useItems, selected, accepted), CleaningWounds.DurationFor(actor.Gameworld));
+					break;
+				case TreatmentType.Close:
+					actor.AddEffect(new Suturing(actor, patient, selected, accepted), Suturing.DurationFor(actor.Gameworld));
+					break;
+				default:
+					actor.AddEffect(new TendingWounds(actor, patient, selected, accepted), TendingWounds.DurationFor(actor.Gameworld));
+					break;
+			}
+		}
+
+		if (CharacterInstanceIdentityComparer.SamePhysicalInstance(actor, patient) || patient.WillingToPermitMedicalIntervention(actor))
+		{
+			Begin(false);
+			return;
+		}
+
+		if (hospital is not null || !Ready()) return;
+		void Decline() => patient.OutputHandler.Handle(new EmoteOutput(
+			new Emote($"@ decline|declines $1's offer to {verb} &0's wounds.", patient, patient, actor)));
+		patient.AddEffect(new Accept(patient, new GenericProposal
+		{
+			AcceptAction = _ => Begin(true),
+			RejectAction = _ => Decline(),
+			ExpireAction = Decline,
+			DescriptionString = $"an offer to {verb} your wounds",
+			Keywords = [action == TreatmentType.Tend ? "tend" : verb, "wounds"]
+		}), TimeSpan.FromSeconds(120));
+		actor.OutputHandler.Handle(new EmoteOutput(new Emote(selected is null
+			? $"@ offer|offers to {verb} $1's wounds."
+			: $"@ offer|offers to {verb} $1's wounds with $2.", actor, actor, patient, selected)));
+		patient.OutputHandler.Send(Accept.StandardAcceptPhrasing);
+	}
+
+	[PlayerCommand("RefillKit", "refillkit")]
+	[DelayBlock("general", "You must first stop {0} before you can do that.")]
+	[RequiredCharacterState(CharacterState.Able)]
+	[NoMeleeCombatCommand]
+	[NoMovementCommand]
+	[HelpInfo("refillkit", @"Transfer whole uses from one held treatment supply to another. Both must have the same component revision and the receiving kit must be refillable. Omitting the count transfers as much as will fit.
+
+	#3refillkit <kit> from <supply> [uses]#0", AutoHelp.HelpArg)]
+	protected static void RefillKit(ICharacter actor, string command)
+	{
+		var args = new StringStack(command.RemoveFirstWord());
+		static bool IsSupply(IGameItem item) => BedsideSupplies.Components(item).Any();
+		var kit = SelectHeldSupply(actor, args.PopSpeech(), IsSupply);
+		var donor = args.PopSpeech().EqualTo("from") ? SelectHeldSupply(actor, args.PopSpeech(), IsSupply) : null;
+		var count = 0;
+		if (kit is null || donor is null || !args.IsFinished &&
+		    (!int.TryParse(args.SafeRemainingArgument, out count) || count <= 0))
+		{
+			actor.Send("Use " + "refillkit <kit> from <supply> [uses]".ColourCommand() + " with two held supplies. To distinguish similar items, use " + "refillkit #1 from #2".ColourCommand() + ".");
+			return;
+		}
+
+		if (!TreatmentRefill.TryTransfer(actor, kit, donor, count, out var units))
+		{
+			actor.Send("You cannot transfer those uses. Check the items, their capacity and the amount available.");
+			return;
+		}
+
+		actor.Send($"You transfer {units.ToString("N0", actor).ColourValue()} {"use".Pluralise(units != 1)} to {kit.HowSeen(actor)}.");
+	}
 
     [PlayerCommand("Repair", "repair")]
     [DelayBlock("general", "You must first stop {0} before you can do that.")]

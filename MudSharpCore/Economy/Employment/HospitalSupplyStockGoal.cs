@@ -678,8 +678,7 @@ internal static class HospitalTheatreStockGoalPlanner
 		}
 
 		return requirement.TreatmentType is { } treatmentType &&
-		       item.GetItemType<ITreatment>() is { } treatment &&
-		       treatment.IsTreatmentType(treatmentType) ||
+		       BedsideSupplies.Supports(item, treatmentType) ||
 		       requirement.BloodRequirement is { } bloodRequirement &&
 		       MatchesBloodRequirement(item, bloodRequirement);
 	}

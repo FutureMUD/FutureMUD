@@ -38,7 +38,7 @@ public class BeingBound : Effect, IAffectProximity
     }
 }
 
-public class Binding : WoundCareAction, IAffectProximity
+public class Binding : BedsideCareAction, IAffectProximity
 {
     public static TimeSpan EffectDuration => DurationFor(Futuremud.Games.First());
 
@@ -68,7 +68,10 @@ public class Binding : WoundCareAction, IAffectProximity
 
     #endregion
 
-    public Binding(ICharacter owner, ICharacter target) : base(owner, target)
+    protected override IInventoryPlanTemplate Template => Gameworld.BindInventoryPlanTemplate;
+
+    public Binding(ICharacter owner, ICharacter target, MudSharp.GameItems.IGameItem selected = null,
+        bool useItems = true, bool accepted = false) : base(owner, target, selected, useItems, accepted)
     {
         WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is binding $1=0's wounds.";
         CancelEmoteString = "@ $0|stop|stops binding $1=0's wounds.";
@@ -83,7 +86,7 @@ public class Binding : WoundCareAction, IAffectProximity
     }
 
     private List<IWound> TreatableWounds() =>
-        TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
+        AccessibleWounds()
                        .Where(x => x.BleedStatus == BleedStatus.Bleeding &&
                                    x.CanBeTreated(TreatmentType.Trauma) != Difficulty.Impossible)
                        .ToList();
@@ -95,73 +98,35 @@ public class Binding : WoundCareAction, IAffectProximity
     /// </summary>
     public override void RemovalEffect()
     {
-        OriginalInventoryPlan?.FinalisePlan();
-        ReleaseEventHandlers();
+        base.RemovalEffect();
         Target.RemoveEffect(TargetEffect);
     }
 
     #endregion
 
-    private void BeginInventoryPlan()
+    protected override void AdvanceCare()
     {
-        OriginalInventoryPlan ??= CreateTreatmentPlan(Gameworld.BindInventoryPlanTemplate, CharacterOwner, TreatmentHospital);
-        if (OriginalInventoryPlan.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
-        {
-            OriginalInventoryPlan.ExecuteWholePlan();
-        }
-    }
-
-    protected virtual bool MayContinue() => true;
-
-    private bool CheckContinuation()
-    {
-        if (MayContinue()) return true;
-        Owner.RemoveEffect(this, true);
-        return false;
-    }
-
-    public override void ExpireEffect()
-    {
-        if (!CharacterOwner.CanPerformManualAction(out var manualReason))
-        {
-            CharacterOwner.Send(manualReason);
-            Owner.RemoveEffect(this, true);
-            return;
-        }
-
         var wounds = TreatableWounds();
+        if (!PrepareStep(wounds.Count != 0)) return;
         if (wounds.Count == 0)
         {
             FinishBinding();
             return;
         }
 
-        BeginInventoryPlan();
-        if (!CheckContinuation()) return;
-        Difficulty maxDifficulty = wounds.Max(x => x.CanBeTreated(TreatmentType.Trauma));
-        ITreatment treatmentItem =
-            HeldSupplies.SelectNotNull(x => x.GetItemType<ITreatment>())
-                          .Where(x => x.IsTreatmentType(TreatmentType.Trauma))
-                          .FirstMin(x => x.GetTreatmentDifficulty(maxDifficulty));
-        treatmentItem = SelectPlannedSupply(TreatmentType.Trauma, treatmentItem);
-
-        if (HospitalRequestId is not null && treatmentItem is null)
-        {
-            Owner.RemoveEffect(this, true);
-            return;
-        }
-
-        ICheck bindCheck = Gameworld.GetCheck(CheckType.BindWoundCheck);
         var worstWound = wounds.FirstMax(x => x.Severity);
-        var outcome = bindCheck.Check(CharacterOwner, worstWound.CanBeTreated(TreatmentType.Trauma));
-        if (!CheckContinuation()) return;
-        worstWound.Treat(CharacterOwner, TreatmentType.Trauma, treatmentItem, outcome, false);
-        ReleaseDepletedSupply(treatmentItem);
-        if (!CheckContinuation()) return;
+        if (!Resolve(worstWound, TreatmentType.Trauma, CheckType.BindWoundCheck,
+                Choose(worstWound, TreatmentType.Trauma))) return;
 
         wounds = TreatableWounds();
         if (wounds.Any())
         {
+            if (!SupportsSelection(TreatmentType.Trauma))
+            {
+                StopCare("You need another suitable supply to bind the remaining wounds.");
+                return;
+            }
+
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
                 "@ continue|continues &0's medical efforts, as $1 $1|are|is still bleeding.", CharacterOwner,
                 CharacterOwner, TargetCharacter)));

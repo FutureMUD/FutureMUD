@@ -4,6 +4,7 @@ using MudSharp.Effects.Concrete;
 using MudSharp.GameItems;
 using MudSharp.GameItems.Inventory;
 using MudSharp.GameItems.Inventory.Plans;
+using MudSharp.Health;
 
 namespace MudSharp.Economy.Hospitals;
 
@@ -15,10 +16,14 @@ internal static class HospitalTreatmentSupplies
 {
 	internal static bool CanUse(IHospital hospital, IGameItem item)
 	{
+		// Reservations identify an item, not an independent pool within it.
+		// No existing service authorises unattended medication.
+		var pools = BedsideSupplies.Components(item).Take(2).ToList();
+		if (pools.Count > 1 || pools.Any(x => x.RequiresExplicitSelection)) return false;
 		HashSet<IGameItem>? containers = null;
 		for (var current = item; current is not null; current = current.ContainedIn)
 		{
-			if (current.Deleted || current.Destroyed || current.AffectedBy<ItemOnDisplayInShop>() ||
+			if (current.Deleted || current.Destroyed || current.IsInProtectedCustody || current.AffectedBy<ItemOnDisplayInShop>() ||
 			    current.HasOwner && !current.IsOwnedBy(hospital))
 			{
 				return false;

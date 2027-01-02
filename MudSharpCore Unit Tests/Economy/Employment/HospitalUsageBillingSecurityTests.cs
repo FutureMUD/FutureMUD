@@ -94,6 +94,8 @@ public partial class UnifiedEmploymentDispatchTests
 			Doctor.SetupGet(x => x.Location).Returns(room.Object);
 			Patient.SetupGet(x => x.Location).Returns(room.Object);
 			Doctor.Setup(x => x.ColocatedWith(Patient.Object)).Returns(true);
+			Doctor.Setup(x => x.CanSee(Patient.Object)).Returns(true);
+			Hospital.Setup(x => x.HasAuthority(Doctor.Object, EmploymentAuthority.PerformMedicalServices)).Returns(true);
 			Supplies.Add(CareItem(410, room.Object, TreatmentType.Trauma, TreatmentType.Close,
 				TreatmentType.Clean, TreatmentType.Tend, TreatmentType.AntiInflammatory));
 			room.SetupGet(x => x.GameItems).Returns(() => Supplies);

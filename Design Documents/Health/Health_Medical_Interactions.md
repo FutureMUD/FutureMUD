@@ -34,18 +34,19 @@ The `HealthModule` command set is the main interaction layer for live medical pl
 ### Core model
 Treatments are not hard-coded to individual items. Instead, items expose treatment behavior through `ITreatment` and `TreatmentGameItemComponent`.
 
-At runtime, a treatment item answers three questions:
+The [bedside supply guide](Medical_Supplies_and_Medicated_Treatments.md) includes the player commands, a builder example, a stage comparison and the recovery procedure. At runtime a treatment item answers these questions.
 
 - does it support a given `TreatmentType`
 - how does it modify the base difficulty
-- how many uses remain
+- how many applications remain and how many the component can hold
+- whether using this item requires an explicit choice
 
 That allows the same wound logic to work with many item definitions, while builders can vary quality and available treatment modes through component prototypes.
 
 ### Treatment matrix
 | Treatment type | Supported wound families | Typical player surface | Typical check or item support | Notes |
 | --- | --- | --- | --- | --- |
-| `Trauma` | `SimpleOrganicWound`, `RobotWound` | `bind`, trauma-oriented procedures | Treatment-capable bandages, tourniquets, trauma kits, `TraumaControlCheck` in stock skill data | Controls bleeding or fluid leakage |
+| `Trauma` | `SimpleOrganicWound`, `RobotWound` | `bind`, trauma-oriented procedures | Treatment-capable bandages, tourniquets, trauma kits, `BindWoundCheck` for bedside binding | Controls bleeding or fluid leakage |
 | `Clean` | `SimpleOrganicWound` | `cleanwounds` | Cleaning-capable treatment items, `CleanWoundCheck` in stock skill data | Usually blocked while the wound is still bleeding |
 | `Antiseptic` | `SimpleOrganicWound` | `cleanwounds` or antiseptic item use | Antiseptic-capable treatment items | Adds antiseptic protection after cleaning succeeds |
 | `Close` | `SimpleOrganicWound`, `RobotWound` | `suture`, some surgery phases | Suture items, sealing tools, `SutureWoundCheck` for organic closure | Requires prior stabilization |
@@ -86,11 +87,17 @@ Common robot sequence:
 
 That sequencing is one of the main gameplay-design choices in the subsystem.
 
-The delayed `bind`, `suture`, `tend`, and item-using `cleanwounds` flows execute their inventory plan when the action begins and again before each delayed wound step. If the needed treatment item is already held or wielded the per-step execution is a no-op; if a consumable was used up, the next step can pick up a replacement before treating the next wound. Health status recalculation evaluates wounds, updates bodypart and organ damage effects, and then rechecks consciousness and other character state so newly critical organ function is reflected immediately.
+### Timed bedside actions
+
+Use `using <held item>` with `bind`, `cleanwounds`, `suture` or `tend` to choose a supply. `bind` and `cleanwounds` also accept `noitems`. Ordinary plans can gather replacement supplies between wounds. A specific selection stays pinned to that item. The action rechecks manual ability, authority, patient, site and item access at the bedside and again after the check. A raw `Impossible` never participates. The best compatible adjusted difficulty for that wound enters the ordinary check once. `UseLegacyBedsideTreatmentDifficulty` restores the raw check for tuning.
+
+For a simple organic wound, `BedsideTreatmentStep` records an attempt before rolling. The wound decides whether material was applied. A major failure to bind or close spends nothing, while failed cleaning spends the applied charge. Only contact with the configured action of an explicitly selected linked supply delivers its `Touched` dose. The stock, wound data, disposition and dose are committed together before callbacks or deletion. `refillkit` moves whole uses between compatible supplies. Standalone creams, surgery, fractures and mechanical repair retain their own consumption paths.
+
+Health status recalculation evaluates wounds, updates bodypart and organ damage effects, and then rechecks consciousness and other character state so newly critical organ function is reflected immediately.
 
 ### Economy-mediated hospital requests
 
-At a shared counter, automatic wound care uses eligible unowned treatment supplies or ones owned by the hospital. A dressing on sale, one a customer has bought, or one inside a customer's bag cannot satisfy a hospital supply check. The same rule applies when counting supplies, staging a delivery, choosing from held items and repeating a delayed application. The native action retains the hospital identity for supply selection after its temporary patient permission expires. Player-initiated wound care keeps the ordinary inventory plan.
+At a shared counter, automatic wound care uses eligible unowned treatment supplies or ones owned by the hospital. A dressing on sale, one a customer has bought, or one inside a customer's bag cannot satisfy a hospital supply check. The same rule applies when counting supplies, staging a delivery, choosing from held items and repeating a delayed application. The native action retains the hospital identity for supply selection after its temporary patient permission expires. Automated phases exclude linked supplies and items with ambiguous pools. The worker must retain medical authority, the assigned task and its active treatment phase until completion. A reserved supply grants no consent.
 The `hospital` command lives on the economy command surface, but it deliberately reuses the health runtime instead of defining a separate medical model. Hospital services can queue employment tasks for binding, wound cleaning, wound closing, tending, bone relocation, bone setting, configured surgical procedures, configured implant procedures, surgical-family procedure services, blood donation, blood transfusion, and automatically maintained stabilisation and full-treatment requests.
 
 Hospital services have an offering mode. Standalone-capable services appear in player service lists and can be requested directly. Combined-only services stay hidden from ordinary patient lists but remain visible to hospital managers and can be used as component services for stabilisation or full-treatment planning and usage billing. Standalone-and-combined services do both. Explicit surgical-family services mirror `SurgicalProcedureType` families such as triage, detailed examination, exploratory surgery, trauma control, organ stabilisation/extraction/transplant, amputation, replantation, surgical bone setting, cannulation, decannulation, invasive finalisation, implant procedures, and prosthetic fitting. These service rows do not need one hand-authored service per organ or bodypart. If no specific procedure is configured, the hospital runner resolves a matching procedure for the patient's body prototype and the doctor's ability, then uses request-specific `hospital request <service> params <target>` arguments or automatic bodypart/organ defaults where possible.

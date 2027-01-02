@@ -351,6 +351,7 @@ public static class DefaultStaticSettings
             { "DiscordBotPort", "4001" },
             { "UseDiscordBot", "false" },
             { "BindingEffectDurationDiceExpression", "1d5+10" },
+            { "UseLegacyBedsideTreatmentDifficulty", "false" },
             { "SuturingEffectDurationDiceExpression", "1d10+35" },
             { "TendingEffectDurationDiceExpression", "1d20+35" },
             { "CleanWoundsEffectDurationDiceExpression", "1d5+20" },

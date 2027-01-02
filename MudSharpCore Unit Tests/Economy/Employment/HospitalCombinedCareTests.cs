@@ -713,4 +713,37 @@ public partial class UnifiedEmploymentDispatchTests
 		Assert.AreEqual(12.5M, visit.Account.Balance);
 		Assert.HasCount(1, visit.CommandsRun);
 	}
+
+	[TestMethod]
+	[DataRow("rights")]
+	[DataRow("released")]
+	[DataRow("replacement")]
+	[DataRow("blocked")]
+	[DataRow("request")]
+	public void HospitalCombinedCare_DelayedAuthorisationBelongsToTheCurrentWorkerAndPhase(string change)
+	{
+		using var scope = new HospitalBillingTestDbScope();
+		var visit = new HospitalBillingFixture(scope.Database, HospitalServiceType.Stabilisation) { StartCommand = true };
+		ConfigureCombinedCare(visit.Hospital, visit.Service);
+		Assert.IsTrue(visit.Execute().Success);
+		var active = visit.Actions.Single();
+		Assert.IsEmpty(visit.Permissions);
+		Assert.IsTrue(active.HospitalAuthorised!());
+		switch (change)
+		{
+			case "rights":
+				visit.Hospital.Setup(x => x.HasAuthority(visit.Doctor.Object, EmploymentAuthority.PerformMedicalServices)).Returns(false);
+				break;
+			case "released": visit.Task.ReleaseAssignment("released"); break;
+			case "replacement": visit.Task.Assign(visit.Patient.Object); break;
+			case "blocked": visit.Task.Block("work suspended"); break;
+			case "request": active.HospitalRequestId = 999; break;
+		}
+
+		Assert.IsFalse(active.HospitalAuthorised());
+		visit.Finish();
+		var stored = scope.Database.EmploymentActiveTaskStepStates.AsNoTracking().Single().OperationalPayload!;
+		Assert.IsFalse(stored.Contains("done=bind"));
+		Assert.AreEqual(7M, visit.Request.DebtCharged);
+	}
 }

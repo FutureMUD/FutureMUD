@@ -1793,14 +1793,18 @@ You can also type 'forage' on its own to see what kinds of yields you can search
                                 .Where(x => ForageResults.MatchesYield(x, forageType))
                                 .Where(x => x.ForageDifficulty != Difficulty.Impossible)
                                 .ToList();
+        // Configured results must be searched using the same appearance the
+        // forager can see. Internal result and tag names can reveal identity.
         List<IForagable> matches;
         if (long.TryParse(targetText, out var id))
         {
-            matches = candidates.Where(x => x.Id == id).ToList();
+            matches = candidates.Where(x => x.Id == id && CanShowForageId(x, actor)).ToList();
         }
         else
         {
-            matches = candidates.Where(x =>
+            matches = candidates.Where(x => HasForageRecognition(x)
+                ? VisibleForageTerms(x, actor).Any(term => MatchesVisibleForageTerm(term, targetText))
+                :
                                   x.Name.EqualTo(targetText) ||
                                   x.Name.StartsWith(targetText, StringComparison.InvariantCultureIgnoreCase) ||
                                   (x.ItemProto?.Name.EqualTo(targetText) ?? false) ||
@@ -1826,12 +1830,55 @@ You can also type 'forage' on its own to see what kinds of yields you can search
         if (matches.Count > 1)
         {
             actor.Send("That matched more than one foragable result: {0}.",
-                matches.Select(x => $"{x.Name.ColourName()} (#{x.Id.ToString("N0", actor)})").ListToString());
+                matches.Select(x => CanShowForageId(x, actor)
+                    ? $"{ForageResultLabel(x, actor).ColourName()} (#{x.Id.ToString("N0", actor)})"
+                    : ForageResultLabel(x, actor).ColourName()).ListToString());
             return null;
         }
 
         return matches.Single();
     }
+
+    private static bool HasForageRecognition(IForagable result) =>
+        result.ItemProto?.Recognition != null || result.ItemProto?.Material?.Recognition != null ||
+        result.CommodityMaterial?.Recognition != null;
+
+    private static bool MatchesVisibleForageTerm(string term, string target)
+    {
+        if (string.IsNullOrWhiteSpace(term) || string.IsNullOrWhiteSpace(target))
+        {
+            return false;
+        }
+
+        // Match a word or a phrase at a word boundary, including when the article is omitted.
+        return term.StartsWith(target, StringComparison.InvariantCultureIgnoreCase) ||
+               term.Contains($" {target}", StringComparison.InvariantCultureIgnoreCase);
+    }
+
+    private static bool CanShowForageId(IForagable result, ICharacter actor) =>
+        (result.ItemProto?.Recognition?.Recognises(actor) ?? true) &&
+        (result.ItemProto?.Material?.Recognition?.Recognises(actor) ?? true) &&
+        (result.CommodityMaterial?.Recognition?.Recognises(actor) ?? true);
+
+    private static IEnumerable<string> VisibleForageTerms(IForagable result, ICharacter actor)
+    {
+        if (result.ItemProto is { } proto)
+        {
+            var text = proto.VisibleShort(actor);
+            if (!string.IsNullOrWhiteSpace(text)) yield return text;
+        }
+
+        if (result.CommodityMaterial is { } material)
+        {
+            yield return material.VisibleName(actor);
+            yield return material.VisibleDescription(actor);
+        }
+    }
+
+    private static string ForageResultLabel(IForagable result, ICharacter actor) =>
+        HasForageRecognition(result)
+            ? VisibleForageTerms(result, actor).FirstOrDefault() ?? "an unknown result"
+            : result.Name;
 
 	[PlayerCommand("Implant", "implant")]
 	[RequiredCharacterState(CharacterState.Conscious)]

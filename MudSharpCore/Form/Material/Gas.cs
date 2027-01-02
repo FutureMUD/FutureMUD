@@ -78,7 +78,8 @@ public partial class Gas : Fluid, IGas
             Models.Gas dbitem = new()
             {
                 Name = Name,
-                Description = Name,
+                RecognitionData = _recognition?.Save(),
+                Description = MaterialDescription,
                 Density = Density,
                 ThermalConductivity = ThermalConductivity,
                 ElectricalConductivity = ElectricalConductivity,
@@ -360,6 +361,7 @@ public partial class Gas : Fluid, IGas
 		dbitem.SurfaceReactionInfo = SaveExposureReactions();
         dbitem.Organic = Organic;
         dbitem.Description = MaterialDescription;
+        dbitem.RecognitionData = _recognition?.Save();
         dbitem.SpecificHeatCapacity = SpecificHeatCapacity;
         dbitem.ElectricalConductivity = ElectricalConductivity;
         dbitem.ThermalConductivity = ThermalConductivity;
@@ -590,6 +592,7 @@ public partial class Gas : Fluid, IGas
         StringBuilder sb = new();
         sb.Append($"Gas #{Id.ToString("N0", actor)}".Colour(Telnet.BoldYellow));
         sb.AppendLine($" - {Name.Colour(DisplayColour)}");
+        if (_recognition is not null) sb.AppendLine(_recognition.Show(actor));
         sb.AppendLineFormat(actor, "Description: {0}", MaterialDescription.Colour(DisplayColour));
         sb.AppendLine();
         sb.AppendLine("Material Properties".GetLineWithTitle(actor.LineFormatLength, actor.Account.UseUnicode,

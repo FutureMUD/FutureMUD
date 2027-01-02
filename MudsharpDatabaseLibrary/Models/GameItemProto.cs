@@ -5,6 +5,7 @@ namespace MudSharp.Models
 {
     public partial class GameItemProto
     {
+        public string RecognitionData { get; set; }
         public GameItemProto()
         {
             Appointments = new HashSet<Appointment>();

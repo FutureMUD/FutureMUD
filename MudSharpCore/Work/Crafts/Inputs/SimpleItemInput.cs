@@ -246,7 +246,8 @@ public class SimpleItemInput : BaseInput, ICraftInputConsumesGameItemGroup
 
     public override string HowSeen(IPerceiver voyeur)
     {
-        return
-            $"{Quantity}x {Gameworld.ItemProtos.Get(TargetItemId)?.ShortDescription ?? "an unspecified item".Colour(Telnet.Red)} (#{TargetItemId.ToString("N0", voyeur)}){Requirement}";
+		var (text, showId) = DescribeInputPrototype(TargetItemId, voyeur, "an unspecified item".ColourError());
+		var id = showId ? $" (#{TargetItemId.ToString("N0", voyeur)})" : string.Empty;
+		return $"{Quantity}x {text}{id}{Requirement}";
     }
 }

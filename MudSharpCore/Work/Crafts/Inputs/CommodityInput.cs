@@ -148,8 +148,8 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
 
 	public override bool RefersToItemProto(long id) => PortionItem != 0 && id == PortionItem;
 
-	private string PortionDescription => PortionItem == 0 ? "" :
-		$" or a weighed portion of {Gameworld.ItemProtos.Get(PortionItem)?.ShortDescription ?? "an unspecified food"}";
+	private string PortionDescription(IPerceiver viewer) => PortionItem == 0 ? "" :
+		$" or a weighed portion of {DescribeInputPrototype(PortionItem, viewer, "an unspecified food").Text}";
 
     public override string WhyNotValid()
     {
@@ -178,7 +178,7 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
             }
 
             return
-                $"{Gameworld.UnitManager.DescribeExact(Weight, Framework.Units.UnitType.Mass, DummyAccount.Instance).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(CommodityPileTag is not null ? $" {CommodityPileTag.Name.Pluralise().ColourName()}" : "")} {CharacteristicRequirements.Describe()}{PortionDescription}";
+                $"{Gameworld.UnitManager.DescribeExact(Weight, Framework.Units.UnitType.Mass, DummyAccount.Instance).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(CommodityPileTag is not null ? $" {CommodityPileTag.Name.Pluralise().ColourName()}" : "")} {CharacteristicRequirements.Describe()}{PortionDescription(null)}";
         }
     }
 
@@ -190,7 +190,7 @@ public class CommodityInput : BaseInput, ICraftInputConsumesGameItem, IVariableI
         }
 
         return
-            $"{Gameworld.UnitManager.DescribeExact(Weight, Framework.Units.UnitType.Mass, voyeur).Colour(Telnet.Green)} of {Material.Name.Colour(Material.ResidueColour)}{(CommodityPileTag is not null ? $" {CommodityPileTag.Name.Pluralise().ColourName()}" : "")} {CharacteristicRequirements.Describe()}{PortionDescription}";
+            $"{Gameworld.UnitManager.DescribeExact(Weight, Framework.Units.UnitType.Mass, voyeur).Colour(Telnet.Green)} of {Material.VisibleName(voyeur).Colour(Material.ResidueColour)}{(CommodityPileTag is not null ? $" {CommodityPileTag.Name.Pluralise().ColourName()}" : "")} {CharacteristicRequirements.Describe()}{PortionDescription(voyeur)}";
     }
 
     private bool MatchesCommodityTag(ICommodity item)

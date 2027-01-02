@@ -16,7 +16,7 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231001523_MarketScoutingTicks";
+    public override string LastMigrationId => "20270101212254_ObserverRecognition";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -14014,6 +14014,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bit(1)")
                     .HasDefaultValueSql("b'0'");
 
+                b.Property<string>("RecognitionData")
+                    .HasColumnType("text");
+
                 b.Property<ulong>("RefrigerationSensitive")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("bit(1)")
@@ -14968,6 +14971,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<long?>("PrecipitateId")
                     .HasColumnType("bigint(20)");
+
+                b.Property<string>("RecognitionData")
+                    .HasColumnType("text");
 
                 b.Property<double>("SmellIntensity")
                     .HasColumnType("double");
@@ -17628,6 +17634,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bit(1)")
                     .HasDefaultValueSql("b'0'");
 
+                b.Property<string>("RecognitionData")
+                    .HasColumnType("text");
+
                 b.Property<double>("RelativeEnthalpy")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("double")
@@ -19162,6 +19171,9 @@ partial class FutureMUDContextModelSnapshot : ModelSnapshot
 
                 b.Property<ulong>("Organic")
                     .HasColumnType("bit(1)");
+
+                b.Property<string>("RecognitionData")
+                    .HasColumnType("text");
 
                 var residueColour = b.Property<string>("ResidueColour")
                     .ValueGeneratedOnAdd()

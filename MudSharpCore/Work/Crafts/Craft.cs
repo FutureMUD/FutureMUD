@@ -894,6 +894,13 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 
 	private static bool CanReserve(ICharacter actor, ICraftInput input, IPerceivable target, Guid? taskId)
 	{
+		if (input is LiquidTagUseInput tagged && target is IPerceivableGroup vessels)
+			return tagged.HasEnough(vessels, actor);
+		static bool Recognised(ICraftInput candidate, IPerceivable value, ICharacter viewer) =>
+			value is IPerceivableGroup group
+				? group.Members.All(x => Recognised(candidate, x, viewer))
+				: candidate.IsRecognisedFor(value, viewer);
+		if (!Recognised(input, target, actor)) return false;
 		if (input is not (SimpleItemInput { RequiresInspection: true } or CommodityInput { PortionItem: > 0 }))
 			return true;
 		if (target is FoodRemnants remnants)
@@ -1594,8 +1601,9 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
             {
                 character.OutputHandler.Handle(new EmoteOutput(
                     new Emote(
-                        $"@ stop|stops {ActionDescription} because #0 cannot find some or all of {missing.Select(x => x.HowSeen(character).Colour(Telnet.Yellow)).ListToString()}.",
-                        character, character)));
+                        $"@ stop|stops {ActionDescription} because #0 cannot find some or all of $1.",
+                        character, character, new DummyPerceivable(viewer =>
+                            missing.Select(x => x.HowSeen(viewer).ColourCommand()).ListToString()))));
             }
             else
             {
@@ -1721,11 +1729,11 @@ public partial class Craft : Framework.Revision.EditableItem, ICraft
 					}
 					else
 					{
-						component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target, component.CraftArguments));
+						component.ConsumedInputs[input.Value] = (target, input.Value.ReserveInput(target, component.CraftArguments, character));
 					}
 					if (component is ActiveCraftGameItemComponent workpiece) workpiece.Changed = true;
 				}
-				catch (InvalidOperationException e) when (input.Value is GraveInput or GravePlotInput or BlankPaperInput or SimpleItemInput or CommodityInput or CommodityTagInput)
+				catch (InvalidOperationException e) when (input.Value is GraveInput or GravePlotInput or BlankPaperInput or SimpleItemInput or CommodityInput or CommodityTagInput or LiquidTagUseInput)
 				{
 					character.Send(input.Value switch
 					{

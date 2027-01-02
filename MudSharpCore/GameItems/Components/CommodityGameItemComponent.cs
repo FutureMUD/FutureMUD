@@ -271,13 +271,13 @@ public class CommodityGameItemComponent : GameItemComponent, ICommodity
         return "a miniscule quantity of ";
     }
 
-    private string CharacteristicMaterialDescription => _characteristics.Count == 0
-        ? Material.MaterialDescription
-        : $"{string.Join(" ", _characteristics.OrderBy(x => x.Key.Name).ThenBy(x => x.Key.Id).Select(x => x.Value.GetValue.ToLowerInvariant()))} {Material.MaterialDescription}";
+    private string CharacteristicMaterialDescription(IPerceiver voyeur) => _characteristics.Count == 0
+        ? Material.VisibleDescription(voyeur)
+        : $"{string.Join(" ", _characteristics.OrderBy(x => x.Key.Name).ThenBy(x => x.Key.Id).Select(x => x.Value.GetValue.ToLowerInvariant()))} {Material.VisibleDescription(voyeur)}";
 
-    private string CharacteristicMaterialName => _characteristics.Count == 0
-        ? Material.Name
-        : $"{string.Join(" ", _characteristics.OrderBy(x => x.Key.Name).ThenBy(x => x.Key.Id).Select(x => x.Value.GetValue.ToLowerInvariant()))} {Material.Name}";
+    private string CharacteristicMaterialName(IPerceiver voyeur) => _characteristics.Count == 0
+        ? Material.VisibleName(voyeur)
+        : $"{string.Join(" ", _characteristics.OrderBy(x => x.Key.Name).ThenBy(x => x.Key.Id).Select(x => x.Value.GetValue.ToLowerInvariant()))} {Material.VisibleName(voyeur)}";
 
     internal static string DescribeTaggedCommodity(string materialDescription, string tagName)
     {
@@ -305,28 +305,28 @@ public class CommodityGameItemComponent : GameItemComponent, ICommodity
                 {
                     if (ShowCommodityTag(voyeur))
                     {
-                        return $"{QuantityDescription(Weight)}{DescribeTaggedCommodity(CharacteristicMaterialDescription, Tag.Name)}".Colour(Material.ResidueColour);
+                        return $"{QuantityDescription(Weight)}{DescribeTaggedCommodity(CharacteristicMaterialDescription(voyeur), Tag.Name)}".Colour(Material.ResidueColour);
                     }
 
-                    return $"{QuantityDescription(Weight)}{CharacteristicMaterialDescription}".Colour(Material.ResidueColour);
+                    return $"{QuantityDescription(Weight)}{CharacteristicMaterialDescription(voyeur)}".Colour(Material.ResidueColour);
                 }
 
                 if (ShowCommodityTag(voyeur))
                 {
                     return
-                        $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, voyeur)} of {DescribeTaggedCommodity(CharacteristicMaterialDescription, Tag.Name)}".Colour(Material.ResidueColour);
+                        $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, voyeur)} of {DescribeTaggedCommodity(CharacteristicMaterialDescription(voyeur), Tag.Name)}".Colour(Material.ResidueColour);
                 }
 
                 return
-                    $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, voyeur)} of {CharacteristicMaterialDescription}".Colour(Material.ResidueColour);
+                    $"{Gameworld.UnitManager.DescribeMostSignificantExact(Weight, Framework.Units.UnitType.Mass, voyeur)} of {CharacteristicMaterialDescription(voyeur)}".Colour(Material.ResidueColour);
             case DescriptionType.Full:
                 if (ShowCommodityTag(voyeur))
                 {
                     return
-                        $"This is a commoditised form of {DescribeTaggedCommodity(CharacteristicMaterialName, Tag.Name).Colour(Material.ResidueColour)}.";
+                        $"This is a commoditised form of {DescribeTaggedCommodity(CharacteristicMaterialName(voyeur), Tag.Name).Colour(Material.ResidueColour)}.";
                 }
 
-                return $"This is a commoditised form of the {CharacteristicMaterialName.Colour(Material.ResidueColour)} material.";
+                return $"This is a commoditised form of the {CharacteristicMaterialName(voyeur).Colour(Material.ResidueColour)} material.";
         }
 
         return base.Decorate(voyeur, name, description, type, colour, flags);

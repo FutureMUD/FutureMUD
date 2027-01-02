@@ -14,6 +14,10 @@ namespace MudSharp.Work.Crafts
         IEnumerable<IPerceivable> ScoutInput(ICharacter character);
 		IEnumerable<IPerceivable> ScoutInput(ICharacter character, IReadOnlyDictionary<string, CraftArgumentValue> arguments) => ScoutInput(character);
         bool IsInput(IPerceivable item);
+        // Recognition is checked separately from physical input requirements.
+        bool IsRecognisedFor(IPerceivable item, ICharacter actor) => true;
+        bool IsInputForActor(IPerceivable item, ICharacter actor) => IsInput(item) && IsRecognisedFor(item, actor);
+        ICraftInputData ReserveInput(IPerceivable input, IReadOnlyDictionary<string, CraftArgumentValue> arguments, ICharacter actor) => ReserveInput(input, arguments);
         void UseInput(IPerceivable item, ICraftInputData data);
         ICraftInputData ReserveInput(IPerceivable input);
 		ICraftInputData ReserveInput(IPerceivable input, IReadOnlyDictionary<string, CraftArgumentValue> arguments) => ReserveInput(input);

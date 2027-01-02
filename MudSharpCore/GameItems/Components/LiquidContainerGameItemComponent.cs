@@ -179,13 +179,13 @@ internal class LiquidContainerGameItemComponent : GameItemComponent, IPreparedLi
                     if (voyeur is ICharacter ch && ch.IsAdministrator())
                     {
                         return
-                            $"It is {(LiquidMixture.TotalVolume / LiquidCapacity).ToString("P2", ch)} full of {LiquidMixture.ColouredLiquidLongDescription}";
+                            $"It is {(LiquidMixture.TotalVolume / LiquidCapacity).ToString("P2", ch)} full of {LiquidMixture.Describe(voyeur, longDescription: true)}";
                     }
                     else
                     {
                         return string.Format(voyeur, "\n\nIt is approximately {0:P0} full of {1}.",
                             Math.Round(20 * LiquidMixture.TotalVolume / LiquidCapacity) / 20,
-                            LiquidMixture.ColouredLiquidLongDescription);
+                            LiquidMixture.Describe(voyeur, longDescription: true));
                     }
                 }
 
@@ -193,7 +193,7 @@ internal class LiquidContainerGameItemComponent : GameItemComponent, IPreparedLi
             case DescriptionType.Short:
                 if (LiquidMixture?.IsEmpty == false && !flags.HasFlag(PerceiveIgnoreFlags.IgnoreLiquidsAndFlags))
                 {
-                    return $"{description} filled with {LiquidMixture.ColouredLiquidDescription}";
+                    return $"{description} filled with {LiquidMixture.Describe(voyeur)}";
                 }
 
                 return description;

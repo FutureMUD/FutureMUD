@@ -334,6 +334,7 @@
     "20261229043401_CommercialCommissionsAndAgreements.Designer.cs": "Batch0025",
     "20261229193533_ManagedTableHandling.Designer.cs": "Batch0025",
     "20261230205345_PerishableStock.Designer.cs": "Batch0025",
-    "20261231001523_MarketScoutingTicks.Designer.cs": "Batch0025"
+    "20261231001523_MarketScoutingTicks.Designer.cs": "Batch0025",
+    "20270101212254_ObserverRecognition.Designer.cs": "Batch0025"
   }
 }

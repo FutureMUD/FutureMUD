@@ -1,5 +1,9 @@
 # FutureMUD Crafting System: Runtime and Extensibility
 
+## Observer-dependent inputs
+
+[Recognition rules](../Drugs/Ingredient_Recognition_Proposal.md) can change the set of tags a maker accepts. Use `IsInputForActor` for player lookups and the actor-aware reservation path for tagged liquids. Scouting and reservation must agree on eligible instances and volume. Retain `IsInput` for physical queries. Never rewrite stored tags, change a recipe gate or infer product identity from a description.
+
 ## Scope
 This document explains the verified current implementation of the FutureMUD crafting subsystem.
 

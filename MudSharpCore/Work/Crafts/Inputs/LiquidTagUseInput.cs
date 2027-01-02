@@ -41,35 +41,39 @@ public class LiquidTagUseInput : BaseInput, ICraftInputConsumeLiquid
 
 	internal IEnumerable<IPerceivable> ScoutInput(ICharacter character, Func<IGameItem, bool> eligible)
     {
-        List<(ILiquidContainer Container, bool CountsAs)> items = character.ContextualItems
-                             .SelectNotNull(x => x.GetItemType<ILiquidContainer>())
-                             .Where(x => eligible(x.Parent))
-                             .Select(x => (Container: x,
-                                 CountsAs: x.LiquidMixture?.Instances.Any(y => y.Liquid.IsA(TargetTag)) ?? default))
-                             .Where(x => x.Container.IsOpen && x.CountsAs)
-                             .OrderByDescending(x => x.Container.Parent.InInventoryOf == character.Body)
-                             .ToList();
+		var vessels = character.ContextualItems
+			.SelectNotNull(x => x.GetItemType<ILiquidContainer>())
+			.Where(x => x.IsOpen && eligible(x.Parent))
+			.OrderByDescending(x => x.Parent.InInventoryOf == character.Body);
+		var selected = new List<IGameItem>();
+		var sum = 0.0;
+		foreach (var vessel in vessels)
+		{
+			var available = Available(vessel, character);
+			if (available <= 0.0) continue;
+			selected.Add(vessel.Parent);
+			sum += available;
+			if (sum >= TargetLiquidAmount) return [new PerceivableGroup(selected)];
+		}
 
-        if (items.Sum(x => x.Container.LiquidMixture.Instances.Where(y => y.Liquid.IsA(TargetTag)).Sum(y => y.Amount)) <
-            TargetLiquidAmount)
-        {
-            return Enumerable.Empty<IPerceivable>();
-        }
+		return [];
+	}
 
-        double sum = 0.0;
-        List<IGameItem> finalItems = new();
-        foreach ((ILiquidContainer Container, bool CountsAs) item in items)
-        {
-            sum += item.Container.LiquidMixture.Instances.Where(y => y.Liquid.IsA(TargetTag)).Sum(y => y.Amount);
-            finalItems.Add(item.Container.Parent);
-            if (sum >= TargetLiquidAmount)
-            {
-                break;
-            }
-        }
+	private double Available(ILiquidContainer vessel, ICharacter actor) =>
+		vessel?.IsOpen == true
+			? vessel.LiquidMixture?.Instances.Where(x => x.Liquid.IsCraftTag(actor, TargetTag)).Sum(x => x.Amount) ?? 0.0
+			: 0.0;
 
-        return new[] { new PerceivableGroup(finalItems) };
-    }
+	public override bool IsRecognisedFor(IPerceivable item, ICharacter actor) =>
+		item is IGameItem gi && Available(gi.GetItemType<ILiquidContainer>(), actor) > 0.0;
+
+	internal bool HasEnough(IPerceivableGroup group, ICharacter actor) =>
+		group.Members.OfType<IGameItem>().Sum(x => Available(x.GetItemType<ILiquidContainer>(), actor)) >= TargetLiquidAmount;
+
+    public ICraftInputData ReserveInput(IPerceivable input, IReadOnlyDictionary<string, CraftArgumentValue> arguments, ICharacter actor) =>
+        new LiquidUseInputData(input, TargetTag, TargetLiquidAmount, Gameworld, actor);
+
+    public override bool IsInputForActor(IPerceivable item, ICharacter actor) => IsRecognisedFor(item, actor);
 
     public override bool IsInput(IPerceivable item)
     {
@@ -241,15 +245,15 @@ public class LiquidTagUseInput : BaseInput, ICraftInputConsumeLiquid
 
     internal class LiquidUseInputData : ICraftInputConsumeLiquidData
     {
-        public LiquidUseInputData(IPerceivable group, ITag target, double amount, IFuturemud gameworld)
+        public LiquidUseInputData(IPerceivable group, ITag target, double amount, IFuturemud gameworld, ICharacter actor = null)
         {
             Gameworld = gameworld;
             OriginalItems = ((PerceivableGroup)group).Members.OfType<IGameItem>().ToList();
             Target = target;
             Amount = amount;
-            ConsumeInput();
-            _perceivable = new DummyPerceivable(ConsumedMixture.ColouredLiquidDescription,
-                ConsumedMixture.LiquidDescription);
+            ConsumeInput(actor);
+            _perceivable = new DummyPerceivable(viewer => ConsumedMixture.Describe(viewer),
+                viewer => ConsumedMixture.Describe(viewer, coloured: false));
         }
 
         public LiquidUseInputData(XElement root, IFuturemud gameworld)
@@ -267,8 +271,8 @@ public class LiquidTagUseInput : BaseInput, ICraftInputConsumeLiquid
                     OriginalItems.Add(gitem);
                 }
             }
-            _perceivable = new DummyPerceivable(ConsumedMixture.ColouredLiquidDescription,
-                ConsumedMixture.LiquidDescription);
+            _perceivable = new DummyPerceivable(viewer => ConsumedMixture.Describe(viewer),
+                viewer => ConsumedMixture.Describe(viewer, coloured: false));
         }
 
         public XElement SaveToXml()
@@ -283,43 +287,36 @@ public class LiquidTagUseInput : BaseInput, ICraftInputConsumeLiquid
             );
         }
 
-        public void ConsumeInput()
+        public void ConsumeInput(ICharacter actor = null)
         {
             double target = Amount;
             List<(ItemQuality Quality, double Weight)> qualities = new();
             List<LiquidInstance> takenInstances = new();
-            foreach (IGameItem container in OriginalItems)
-            {
-                ILiquidContainer lcontainer = container.GetItemType<ILiquidContainer>();
-                List<LiquidInstance> instances = lcontainer.LiquidMixture.Instances
-                                          .Where(x => x.Liquid.IsA(Target))
-                                          .ToList();
-                foreach (LiquidInstance instance in instances)
-                {
-                    LiquidInstance newInstance;
-                    if (instance.Amount > target)
-                    {
-                        newInstance = instance.Copy();
-                        newInstance.Amount = target;
-                        takenInstances.Add(newInstance);
-                        qualities.Add((instance.Liquid.LiquidCountsAsQuality(instance.Liquid), target));
-                        lcontainer.LiquidMixture.RemoveLiquidVolume(instance, target);
-                        target = 0;
-                        break;
-                    }
+			// Recheck the complete dose before removing anything. Learning a tag between
+			// scouting and reservation can leave a still-open vessel with too little eligible liquid.
+			var portions = OriginalItems.Distinct()
+				.Select(x => x.GetItemType<ILiquidContainer>())
+				.Where(x => x?.IsOpen == true && x.LiquidMixture is not null)
+				.SelectMany(x => x.LiquidMixture.Instances
+					.Where(instance => actor is null ? instance.Liquid.IsA(Target) : instance.Liquid.IsCraftTag(actor, Target))
+					.Select(instance => (Mixture: x.LiquidMixture, Instance: instance)))
+				.ToList();
+			if (portions.Sum(x => x.Instance.Amount) < target)
+			{
+				throw new InvalidOperationException("There is no longer enough matching liquid.");
+			}
 
-                    target -= instance.Amount;
-                    newInstance = instance.Copy();
-                    takenInstances.Add(newInstance);
-                    qualities.Add((instance.Liquid.LiquidCountsAsQuality(instance.Liquid), instance.Amount));
-                    lcontainer.LiquidMixture.RemoveLiquidInstance(instance);
-                }
-
-                if (target <= 0)
-                {
-                    break;
-                }
-            }
+			foreach (var (mixture, instance) in portions)
+			{
+				var amount = Math.Min(instance.Amount, target);
+				var taken = instance.Copy();
+				taken.Amount = amount;
+				takenInstances.Add(taken);
+				qualities.Add((instance.Liquid.LiquidCountsAsQuality(instance.Liquid), amount));
+				mixture.RemoveLiquidVolume(instance, amount);
+				target -= amount;
+				if (target <= 0.0) break;
+			}
 
             Quality = qualities.GetNetQuality();
             ConsumedMixture = new LiquidMixture(takenInstances, OriginalItems.First().Gameworld);

@@ -5,10 +5,14 @@ namespace MudSharp.Form.Material;
 
 public abstract class Material : SaveableItem, IMaterial
 {
+	private protected RecognitionRule _recognition;
+	public IRecognitionRule Recognition => _recognition;
+
     protected Material(MudSharp.Models.Material material, IFuturemud gameworld)
     {
         Gameworld = gameworld;
         _id = material.Id;
+        _recognition = RecognitionRule.Load(gameworld, material.RecognitionData);
         _name = material.Name;
         MaterialDescription = material.MaterialDescription;
         Density = material.Density;
@@ -28,6 +32,7 @@ public abstract class Material : SaveableItem, IMaterial
     {
         Gameworld = gameworld;
         _id = material.Id;
+        _recognition = RecognitionRule.Load(gameworld, material.RecognitionData);
         _name = material.Name;
         MaterialDescription = material.Description;
         Density = material.Density;
@@ -47,6 +52,7 @@ public abstract class Material : SaveableItem, IMaterial
     {
         Gameworld = gameworld;
         _id = material.Id;
+        _recognition = RecognitionRule.Load(gameworld, material.RecognitionData);
         _name = material.Name;
         MaterialDescription = material.Description;
         Density = material.Density;
@@ -68,6 +74,7 @@ public abstract class Material : SaveableItem, IMaterial
         BehaviourType = behaviourType;
         Gameworld = rhs.Gameworld;
         MaterialDescription = rhs.MaterialDescription;
+        _recognition = RecognitionRule.Load(Gameworld, rhs._recognition?.Save());
         ElectricalConductivity = rhs.ElectricalConductivity;
         ThermalConductivity = rhs.ThermalConductivity;
         Organic = rhs.Organic;
@@ -296,6 +303,7 @@ public abstract class Material : SaveableItem, IMaterial
 
     protected virtual string HelpText => $@"You can use the following options with this {MaterialNoun}:
 
+	{RecognitionRule.Help}
 	#3name <name>#0 - renames this material
 	#3organic#0 - toggles counting as organic
 	#3description <description>#0 - sets the description
@@ -310,6 +318,12 @@ public abstract class Material : SaveableItem, IMaterial
     {
         switch (command.PopForSwitch())
         {
+			case "recognition":
+				return RecognitionRule.Edit(actor, command, _recognition, rule =>
+				{
+					_recognition = rule;
+					Changed = true;
+				}, item: false, liquid: this is ILiquid);
             case "name":
                 return BuildingCommandName(actor, command);
             case "organic":

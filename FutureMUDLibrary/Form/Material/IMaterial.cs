@@ -2,6 +2,8 @@
 using MudSharp.Framework.Revision;
 using MudSharp.FutureProg;
 
+#nullable enable
+
 namespace MudSharp.Form.Material
 {
     public interface IMaterial : IHaveTags, IProgVariable, IEditableItem
@@ -33,5 +35,7 @@ namespace MudSharp.Form.Material
         double SpecificHeatCapacity { get; }
 
         string MaterialDescription { get; }
+
+        IRecognitionRule? Recognition => null;
     }
 }

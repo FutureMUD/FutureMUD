@@ -49,12 +49,8 @@ public class LiquidUseInput : BaseInput, ICraftInputConsumeLiquid
             OriginalItems = ((PerceivableGroup)group).Members.OfType<IGameItem>().ToList();
             Liquid = target;
             Amount = amount;
-            _perceivable = new DummyPerceivable(
-                voyeur =>
-                    $"{voyeur.Gameworld.UnitManager.DescribeMostSignificantExact(Amount, UnitType.FluidVolume, voyeur)} of {Liquid.Name}",
-                voyeur =>
-                    $"{voyeur.Gameworld.UnitManager.DescribeMostSignificantExact(Amount, UnitType.FluidVolume, voyeur)} of {Liquid.Name}");
             ConsumeInput();
+            _perceivable = new DummyPerceivable(DescribeDose, DescribeDose);
         }
 
         public LiquidUseInputData(XElement root, IFuturemud gameworld)
@@ -72,11 +68,16 @@ public class LiquidUseInput : BaseInput, ICraftInputConsumeLiquid
                     OriginalItems.Add(gitem);
                 }
             }
-            _perceivable = new DummyPerceivable(
-                voyeur =>
-                    $"{voyeur.Gameworld.UnitManager.DescribeMostSignificantExact(Amount, UnitType.FluidVolume, voyeur)} of {Liquid.Name}",
-                voyeur =>
-                    $"{voyeur.Gameworld.UnitManager.DescribeMostSignificantExact(Amount, UnitType.FluidVolume, voyeur)} of {Liquid.Name}");
+            _perceivable = new DummyPerceivable(DescribeDose, DescribeDose);
+        }
+
+		private string DescribeDose(IPerceiver viewer)
+		{
+			var volume = Gameworld.UnitManager.DescribeMostSignificantExact(Amount, UnitType.FluidVolume, viewer);
+			var description = Liquid.Recognition is not null || ConsumedMixture.Instances.Any(x => x.Liquid.Recognition is not null)
+				? ConsumedMixture.Describe(viewer, coloured: false)
+				: Liquid.Name;
+			return $"{volume} of {description}";
         }
 
         public XElement SaveToXml()
@@ -126,7 +127,7 @@ public class LiquidUseInput : BaseInput, ICraftInputConsumeLiquid
         public ItemQuality Quality { get; set; }
         public LiquidMixture ConsumedMixture { get; set; }
 
-        private IPerceivable _perceivable;
+        private readonly IPerceivable _perceivable;
         public IPerceivable Perceivable => _perceivable;
         public ItemQuality InputQuality => Quality;
 
@@ -331,8 +332,12 @@ public class LiquidUseInput : BaseInput, ICraftInputConsumeLiquid
             return "An unspecified liquid";
         }
 
-        return
-            $"{Gameworld.UnitManager.DescribeMostSignificantExact(TargetLiquidAmount, UnitType.FluidVolume, DummyAccount.Instance)} of {TargetLiquid.Name}"
-                .Colour(TargetLiquid.DisplayColour);
+		if (TargetLiquid.Recognition is null) return Name;
+		// No instance has been selected yet, so the hint cannot promise a particular colour.
+		var volume = voyeur is null
+			? Gameworld.UnitManager.DescribeMostSignificantExact(TargetLiquidAmount, UnitType.FluidVolume, DummyAccount.Instance)
+			: Gameworld.UnitManager.DescribeMostSignificantExact(TargetLiquidAmount, UnitType.FluidVolume, voyeur);
+		var text = TargetLiquid.VisibleName(voyeur).Replace("{0}", "coloured");
+		return $"{volume} of {text}".Colour(TargetLiquid.DisplayColour);
     }
 }

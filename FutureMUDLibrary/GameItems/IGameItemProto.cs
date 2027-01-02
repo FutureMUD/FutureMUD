@@ -16,6 +16,7 @@ namespace MudSharp.GameItems
 {
     public interface IGameItemProto : IEditableRevisableItem, IHaveTags, IHavePlanarPresence, IProgVariable
     {
+        IRecognitionRule? Recognition => null;
         IHealthStrategy HealthStrategy { get; }
         string? UniqueName { get; }
         string? BuilderNotes { get; }

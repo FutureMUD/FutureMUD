@@ -42,6 +42,18 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
 
     public abstract string HowSeen(IPerceiver voyeur);
 
+	// A recipe can require an exact prototype even when the viewer has not identified it.
+	protected (string Text, bool ShowId) DescribeInputPrototype(long id, IPerceiver viewer, string fallback)
+	{
+		var proto = Gameworld.ItemProtos.Get(id);
+		if (proto?.Recognition is null && proto?.Material?.Recognition is null)
+			return (proto?.ShortDescription ?? fallback, true);
+
+		var known = (proto.Recognition?.Recognises(viewer) ?? true) &&
+		            (proto.Material?.Recognition?.Recognises(viewer) ?? true);
+		return (proto.VisibleShort(viewer), known);
+	}
+
     public abstract double ScoreInputDesirability(IPerceivable item);
 
     public abstract IEnumerable<IPerceivable> ScoutInput(ICharacter character);
@@ -51,6 +63,9 @@ public abstract class BaseInput : LateInitialisingItem, ICraftInput
 
 
     public abstract bool IsInput(IPerceivable item);
+
+    public virtual bool IsRecognisedFor(IPerceivable item, ICharacter actor) => true;
+    public virtual bool IsInputForActor(IPerceivable item, ICharacter actor) => IsInput(item) && IsRecognisedFor(item, actor);
 
     public abstract void UseInput(IPerceivable item, ICraftInputData data);
 

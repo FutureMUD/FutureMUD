@@ -250,7 +250,7 @@ public class BodyLiquidContamination : Effect, ILiquidContaminationEffect, IDesc
         }
 
         string partDescription = BodyOwner.DescribeBodypartGroup(Bodyparts);
-        return $"{BodyOwner.ApparentGender(voyeur).Possessive(true)} {partDescription} {(partDescription.ContainsPlural() ? "are" : "is")} {saturation.DescribeEnum()} with {(colour ? ContaminatingLiquid.ColouredLiquidDescription : ContaminatingLiquid.LiquidDescription)}.";
+        return $"{BodyOwner.ApparentGender(voyeur).Possessive(true)} {partDescription} {(partDescription.ContainsPlural() ? "are" : "is")} {saturation.DescribeEnum()} with {ContaminatingLiquid.Describe(voyeur, coloured: colour)}.";
     }
     #endregion
 
@@ -362,8 +362,8 @@ public class BodyLiquidContamination : Effect, ILiquidContaminationEffect, IDesc
 
                     BodyOwner.Actor.OutputHandler.Handle(new EmoteOutput(
                         new Emote(
-                            $"{amount} {ContaminatingLiquid.ColouredLiquidDescription} {verb} $0's {BodyOwner.DescribeBodypartGroup(Bodyparts)} and onto the ground.",
-                            BodyOwner.Actor, BodyOwner.Actor), style: OutputStyle.NoNewLine,
+                            $"{amount} $1 {verb} $0's {BodyOwner.DescribeBodypartGroup(Bodyparts)} and onto the ground.",
+                            BodyOwner.Actor, BodyOwner.Actor, DummyPerceivable.ForLiquid(ContaminatingLiquid)), style: OutputStyle.NoNewLine,
                         flags: OutputFlags.NoticeCheckRequired | OutputFlags.Insigificant));
                 }
 

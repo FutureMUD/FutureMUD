@@ -402,20 +402,20 @@ namespace MudSharp.GameItems.Components
                             double totalEvaporation = EvaporationRatePerSecond(LiquidVolume, LiquidMixture.RelativeEnthalpy, ambientTemperature, weather?.Precipitation ?? Climate.PrecipitationLevel.Parched, weather?.Wind ?? Climate.WindLevel.None);
                             return $@"It is a puddle of liquid spilled on the ground.
 
-It is best described as {PuddleDescription(LiquidMixture.TotalVolume).A_An()} containing {Gameworld.UnitManager.DescribeExact(LiquidMixture.TotalVolume, Framework.Units.UnitType.FluidVolume, ch).ColourValue()} of {LiquidMixture.ColouredLiquidLongDescription}.
+It is best described as {PuddleDescription(LiquidMixture.TotalVolume).A_An()} containing {Gameworld.UnitManager.DescribeExact(LiquidMixture.TotalVolume, Framework.Units.UnitType.FluidVolume, ch).ColourValue()} of {LiquidMixture.Describe(voyeur, longDescription: true)}.
 
 It evaporates at a rate of {Gameworld.UnitManager.DescribeDecimal(totalEvaporation, UnitType.FluidVolume, ch).ColourValue()} per second.";
                         }
 
                         return @$"It is a puddle of liquid spilled on the ground.
 
-It is best described as {PuddleDescription(LiquidMixture.TotalVolume).A_An()} containing approximately {Gameworld.UnitManager.DescribeMostSignificant(LiquidMixture.TotalVolume, Framework.Units.UnitType.FluidVolume, voyeur).ColourValue()} of {LiquidMixture.ColouredLiquidDescription}.";
+It is best described as {PuddleDescription(LiquidMixture.TotalVolume).A_An()} containing approximately {Gameworld.UnitManager.DescribeMostSignificant(LiquidMixture.TotalVolume, Framework.Units.UnitType.FluidVolume, voyeur).ColourValue()} of {LiquidMixture.Describe(voyeur)}.";
                     }
                     return "It is an empty puddle, whatever that may be.";
                 case DescriptionType.Short:
                     if (LiquidMixture?.IsEmpty == false && !flags.HasFlag(PerceiveIgnoreFlags.IgnoreLiquidsAndFlags))
                     {
-                        return $"{PuddleDescription(LiquidMixture.TotalVolume).A_An()} of {LiquidMixture.LiquidDescription}".Colour(LiquidMixture.LiquidColour);
+                        return $"{PuddleDescription(LiquidMixture.TotalVolume).A_An()} of {LiquidMixture.Describe(voyeur, coloured: false)}".Colour(LiquidMixture.LiquidColour);
                     }
                     return description;
 

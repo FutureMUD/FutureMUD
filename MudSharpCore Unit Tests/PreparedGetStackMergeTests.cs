@@ -28,6 +28,27 @@ namespace MudSharp_Unit_Tests;
 public class PreparedGetStackMergeTests
 {
 	[TestMethod]
+	public void Recognition_LookalikesKeepPhysicalMaterialAndQuantityAcrossStackOperations()
+	{
+		var (first, second, _) = Pair(4, 2);
+		var rule = Mock.Of<IRecognitionRule>();
+		var a = Mock.Of<ISolid>(x => x.Recognition == rule && x.MaterialDescription == "grey");
+		var b = Mock.Of<ISolid>(x => x.Recognition == rule && x.MaterialDescription == "grey");
+		first.Material = a;
+		second.Material = b;
+		Assert.IsFalse(first.CanMerge(second));
+		Assert.IsFalse(second.CanMerge(first));
+		second.Material = a;
+		Assert.IsTrue(first.CanMerge(second));
+		first.Merge(second);
+		Assert.AreEqual(6, first.Quantity);
+		var split = first.GetItemType<IStackable>()!.Split(2);
+		Assert.AreSame(a, split.Material);
+		Assert.AreEqual(2, split.Quantity);
+		Assert.AreEqual(4, first.Quantity);
+	}
+
+	[TestMethod]
 	public void EmploymentTransfer_OnlyPreventsMergingDuringTheTaskMove()
 	{
 		var (personal, product, _) = Pair(4, 2);

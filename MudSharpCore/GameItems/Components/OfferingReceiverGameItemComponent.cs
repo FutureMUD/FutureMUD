@@ -549,7 +549,7 @@ public class OfferingReceiverGameItemComponent : GameItemComponent, IOfferingRec
 		var mixture = new LiquidMixture(container.LiquidMixture, amount);
 		if (!LiquidTagRulesAccept(mixture))
 		{
-			return $"{mixture.ColouredLiquidDescription} is not an acceptable libation for {Parent.HowSeen(actor)}.";
+			return $"{mixture.Describe(actor)} is not an acceptable libation for {Parent.HowSeen(actor)}.";
 		}
 
 		if (_prototype.CanOfferLiquidProg?.ExecuteBool(false, actor, Parent, source, mixture, amount) == false)
@@ -599,10 +599,9 @@ public class OfferingReceiverGameItemComponent : GameItemComponent, IOfferingRec
 		Changed = true;
 		if (dedication is not null) actor.OutputHandler.Send(dedication.Message);
 
-		var echo = _prototype.LiquidAcceptEcho.Replace("{0}", offered.ColouredLiquidDescription,
-			StringComparison.Ordinal);
+		var echo = _prototype.LiquidAcceptEcho.Replace("{0}", "$3", StringComparison.Ordinal);
 		actor.OutputHandler.Handle(
-			new MixedEmoteOutput(new Emote(echo, actor, actor, source, Parent)).Append(playerEmote));
+			new MixedEmoteOutput(new Emote(echo, actor, actor, source, Parent, DummyPerceivable.ForLiquid(offered))).Append(playerEmote));
 		_prototype.OnOfferLiquidProg?.Execute(actor, Parent, source, offered, offered.TotalVolume);
 		var oracleResponse =
 			_prototype.OracleResponseProg?.ExecuteString(actor, Parent, source, offered, offered.TotalVolume);

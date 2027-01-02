@@ -518,6 +518,34 @@ public class CommodityCharacteristicRequirementTests
 	}
 
 	[TestMethod]
+	public void CommodityComponent_Recognition_UsesOrdinaryMaterialUntilRecognised()
+	{
+		var material = Material(100, "internal");
+		var expert = Mock.Of<ICharacter>();
+		var novice = Mock.Of<ICharacter>();
+		var rule = new Mock<IRecognitionRule>();
+		rule.SetupGet(x => x.Short).Returns("dusk dust");
+		rule.Setup(x => x.Recognises(expert)).Returns(true);
+		Mock.Get(material).SetupGet(x => x.Recognition).Returns(rule.Object);
+		Mock.Get(material).SetupGet(x => x.MaterialDescription).Returns("grey dust");
+		var world = ComponentGameworld(material, [], []);
+		var component = new CommodityGameItemComponent(CommodityProto(world), Parent(world), true)
+		{
+			Material = material, Weight = 100.0, UseIndirectQuantityDescription = true
+		};
+		foreach (var type in new[] { DescriptionType.Short, DescriptionType.Full })
+		{
+			string Describe(IPerceiver who) => component.Decorate(who, "", "", type, false, PerceiveIgnoreFlags.None);
+			StringAssert.Contains(Describe(novice), "grey dust");
+			StringAssert.Contains(Describe(expert), "dusk dust");
+			Assert.IsFalse(Describe(novice).Contains("internal"));
+		}
+
+		Assert.AreSame(material, component.Material);
+		Assert.AreEqual(100.0, component.Weight);
+	}
+
+	[TestMethod]
 	public void CommodityComponent_Decorate_RespectsTagVisibilityWithoutChangingTheCommodity()
 	{
 		var material = Material(100, "salt");

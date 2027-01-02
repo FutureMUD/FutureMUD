@@ -141,8 +141,8 @@ public class LiquidContamination : Effect, ILiquidContaminationEffect, IDescript
 
                     ownerItem.OutputHandler.Handle(new EmoteOutput(
                         new Emote(
-                            $"{amount} {ContaminatingLiquid.ColouredLiquidDescription} {verb} $0 and onto the ground.",
-                            ownerItem, ownerItem), style: OutputStyle.NoNewLine,
+                            $"{amount} $1 {verb} $0 and onto the ground.",
+                            ownerItem, ownerItem, DummyPerceivable.ForLiquid(ContaminatingLiquid)), style: OutputStyle.NoNewLine,
                         flags: OutputFlags.NoticeCheckRequired | OutputFlags.Insigificant));
                 }
 

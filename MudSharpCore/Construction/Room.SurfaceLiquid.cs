@@ -70,14 +70,14 @@ public partial class Room
 			if (state.LiquidVolume >= Gameworld.GetStaticDouble("SplashLiquidQuantity"))
 			{
 				var text = DescribeSurfaceLiquidRoomLine(PuddleDescription(state.LiquidVolume),
-					state.ContaminatingLiquid.LiquidDescription);
+					state.ContaminatingLiquid.Describe(voyeur, coloured: false));
 				sb.AppendLine(colour ? text.Colour(state.ContaminatingLiquid.LiquidColour) : text);
 			}
 
 			foreach (var residue in state.Residues.Where(x => x.Weight > 0.0))
 			{
 				var text = string.IsNullOrWhiteSpace(residue.Material.ResidueDesc)
-					? $"There are traces of {residue.Material.MaterialDescription.ToLowerInvariant()} here."
+					? $"There are traces of {residue.Material.VisibleDescription(voyeur).ToLowerInvariant()} here."
 					: string.Format(residue.Material.ResidueDesc, "some");
 				sb.AppendLine(colour && residue.Material.ResidueColour is not null
 					? text.Colour(residue.Material.ResidueColour)

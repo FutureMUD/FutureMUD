@@ -5,6 +5,7 @@ namespace MudSharp.Models
 {
     public partial class Gas
     {
+        public string RecognitionData { get; set; }
         public Gas()
         {
             GasesTags = new HashSet<GasesTags>();

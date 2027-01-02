@@ -605,18 +605,29 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
 			? null
 			: EffectsOfType<IFalseQuality>().FirstOrDefault()?.PresentationFor(voyeur)) ?? Skin;
 
+	private ICharacter? DescriptionCharacter(IPerceiver viewer) =>
+		Prototype.Recognition is null ? viewer as ICharacter : viewer.RecognitionObserver();
+
+	private string FullTextFor(ICharacter viewer) =>
+		RecognisedBy(viewer)?.Full ?? Prototype.ExtraDescriptions
+			.FirstOrDefault(x => !string.IsNullOrEmpty(x.FullDescription) && x.Prog?.Execute<bool?>(viewer) == true)
+			.FullDescription ?? Prototype.FullDescription;
+
+	private IRecognitionRule RecognisedBy(IPerceiver viewer) =>
+		Prototype.Recognition is { } rule && rule.Recognises(viewer) ? rule : null;
+
     private string LongDescription(IPerceiver voyeur, bool proper, bool colour, PerceiveIgnoreFlags flags)
     {
         var ignorePosition = flags.HasFlag(PerceiveIgnoreFlags.IgnorePositionInformationForLongDesc);
         var appearance = Presentation(voyeur, flags);
         var custom = appearance is { } skin ? skin.LongDescription :
-            Prototype.OverridesLongDescription ? Prototype.LongDescription : null;
+            RecognisedBy(voyeur)?.Long ?? (Prototype.OverridesLongDescription ? Prototype.LongDescription : null);
         if (custom != null && PositionTarget == null && PositionEmote == null)
         {
             custom = ItemMaterialRegex.Replace(custom,
                 match => match.Groups["which"].Value.Equals("material")
-                    ? Material.Name.ToLowerInvariant()
-                    : Material.MaterialDescription.ToLowerInvariant());
+                    ? Material.VisibleName(voyeur).ToLowerInvariant()
+                    : Material.VisibleDescription(voyeur).ToLowerInvariant());
             custom = ((IHaveCharacteristics)this)
                 .ParseCharacteristics(custom.SubstituteCheckTrait(voyeur, Gameworld), voyeur)
                 .AppendRemoteObservationTag(voyeur, this, colour, flags);
@@ -646,14 +657,9 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         var appearance = Presentation(voyeur, flags);
         string description = (appearance != Skin ? appearance?.ShortDescription : null) ?? OverrideSdesc ??
 			appearance?.ShortDescription ?? Prototype.ShortDescription;
-        if (OverrideSdesc is null && appearance?.ShortDescription is null && voyeur is ICharacter ch)
+        if (OverrideSdesc is null && appearance?.ShortDescription is null && DescriptionCharacter(voyeur) is { } ch)
         {
-            (FutureProg.IFutureProg Prog, string ShortDescription, string FullDescription, string FullDescriptionAddendum) descValue = Prototype.ExtraDescriptions.Where(x => !string.IsNullOrEmpty(x.ShortDescription))
-                                     .FirstOrDefault(x => x.Prog.Execute<bool?>(ch) == true);
-            if (descValue.Prog != null)
-            {
-                description = descValue.ShortDescription;
-            }
+            description = Prototype.ShortFor(ch);
         }
 
         description = description.SubstituteANSIColour();
@@ -766,21 +772,15 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         string description = (appearance != Skin ? appearance?.FullDescription : null) ?? OverrideDesc ??
 			appearance?.FullDescription ?? Prototype.FullDescription;
 
-        if (voyeur is ICharacter ch)
+        if (DescriptionCharacter(voyeur) is { } ch)
         {
             if (OverrideDesc is null && appearance?.FullDescription is null)
             {
-                var descValue = Prototype.ExtraDescriptions
-                    .Where(x => !string.IsNullOrEmpty(x.FullDescription))
-                    .FirstOrDefault(x => x.Prog.Execute<bool?>(ch) == true);
-                if (descValue.Prog != null)
-                {
-                    description = descValue.FullDescription;
-                }
+                description = FullTextFor(ch);
             }
 
             (FutureProg.IFutureProg Prog, string ShortDescription, string FullDescription, string FullDescriptionAddendum) addendumValue = Prototype.ExtraDescriptions.Where(x => !string.IsNullOrEmpty(x.FullDescriptionAddendum))
-                                         .FirstOrDefault(x => x.Prog.Execute<bool?>(ch) == true);
+                                         .FirstOrDefault(x => x.Prog?.Execute<bool?>(ch) == true);
             if (addendumValue.Prog != null)
             {
                 description = $"{description}\n\n{addendumValue.FullDescriptionAddendum}";
@@ -832,8 +832,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         input = ItemMaterialRegex.Replace(
             input,
             match => match.Groups["which"].Value.Equals("material")
-                ? Material.Name.ToLowerInvariant()
-                : Material.MaterialDescription.ToLowerInvariant());
+                ? Material.VisibleName(voyeur).ToLowerInvariant()
+                : Material.VisibleDescription(voyeur).ToLowerInvariant());
         if (excludeComponents)
         {
             return input;
@@ -866,8 +866,8 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         input = ItemMaterialRegex.Replace(
             input,
             match => match.Groups["which"].Value.Equals("material")
-                ? Material.Name.ToLowerInvariant()
-                : Material.MaterialDescription.ToLowerInvariant());
+                ? Material.VisibleName(voyeur).ToLowerInvariant()
+                : Material.VisibleDescription(voyeur).ToLowerInvariant());
         if (excludeComponents)
         {
             return input;
@@ -886,14 +886,9 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         var appearance = Presentation(voyeur, flags);
         string description = (appearance != Skin ? appearance?.FullDescription : null) ?? OverrideDesc ??
 			appearance?.FullDescription ?? Prototype.FullDescription;
-        if (OverrideDesc is null && appearance?.FullDescription is null && voyeur is ICharacter ch)
+        if (OverrideDesc is null && appearance?.FullDescription is null && DescriptionCharacter(voyeur) is { } ch)
         {
-            (FutureProg.IFutureProg Prog, string ShortDescription, string FullDescription, string FullDescriptionAddendum) descValue = Prototype.ExtraDescriptions.Where(x => !string.IsNullOrEmpty(x.FullDescription))
-                                     .FirstOrDefault(x => x.Prog.Execute<bool?>(ch) == true);
-            if (descValue.Prog != null)
-            {
-                description = descValue.FullDescription;
-            }
+            description = FullTextFor(ch);
         }
 
         description = description.SubstituteANSIColour().Append("\n");
@@ -2604,7 +2599,7 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         sb.AppendLine($"Its quality is {this.ApparentQuality(actor).Describe().ColourValue()}.");
         sb.AppendLine($"It weighs {actor.Gameworld.UnitManager.Describe(Weight, UnitType.Mass, actor).ColourValue()}.");
         sb.AppendLine($"It is {Size.Describe().Colour(Telnet.Green)} in size.");
-        sb.AppendLine($"It is made primarily out of {Material?.MaterialDescription.Colour(Telnet.Green) ?? "an unknown material".Colour(Telnet.Red)}.");
+        sb.AppendLine($"It is made primarily out of {Material?.VisibleDescription(actor).Colour(Telnet.Green) ?? "an unknown material".Colour(Telnet.Red)}.");
         sb.AppendLine($"It is at {Condition.ToString("P0", actor).ColourValue()} condition.");
         double percentage = 1.0 - DamageCondition;
         ANSIColour colour = Telnet.Green;
@@ -2796,6 +2791,13 @@ public partial class GameItem : PerceiverItem, IGameItem, IDisposable, IPostChar
         }
 
         if (otherItem.Prototype != Prototype)
+        {
+            return false;
+        }
+
+        // An instance material override can distinguish two otherwise identical stackable prototypes.
+        if ((Material?.Recognition is not null || otherItem.Material?.Recognition is not null) &&
+            Material != otherItem.Material)
         {
             return false;
         }

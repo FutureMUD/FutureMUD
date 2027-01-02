@@ -292,7 +292,7 @@ public class WashingMachineGameItemComponent : GameItemComponent, ILiquidContain
                     {
                         return string.Format(voyeur, "\n\nIt is approximately {0:P0} full of {1}.",
                             Math.Round(20 * LiquidMixture.TotalVolume / LiquidCapacity) / 20,
-                            LiquidMixture.ColouredLiquidDescription);
+                            LiquidMixture.Describe(voyeur));
                     }
                     else
                     {

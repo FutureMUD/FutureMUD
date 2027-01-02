@@ -95,6 +95,10 @@ public class TagVariableInput : TagInput, IVariableInput
             (craft, game) => new TagVariableInput(craft, game));
     }
 
+    public override bool IsInputForActor(IPerceivable item, ICharacter actor) =>
+        IsRecognisedFor(item, actor) && item is IGameItem gi &&
+        Characteristics.All(x => gi.CharacteristicDefinitions.Contains(x));
+
     public override bool IsInput(IPerceivable item)
     {
         return item is IGameItem gi &&
@@ -108,7 +112,7 @@ public class TagVariableInput : TagInput, IVariableInput
         List<IGameItem> foundItems = new();
         List<IPerceivable> returnItems = new();
         foreach (IGameItem item in ConsumableItems(character)
-                                      .Where(x => x.Tags.Any(y => y.IsA(TargetTag)) &&
+                                      .Where(x => x.IsCraftTag(character, TargetTag) &&
                                                   Characteristics.All(y => x.CharacteristicDefinitions.Contains(y))))
         {
             foundItems.Add(item);

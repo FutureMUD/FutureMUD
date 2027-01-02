@@ -432,7 +432,7 @@ The full list of filters for craft list is below:
                          : actor.Gameworld.Crafts.Where(x => x.AppearInCraftsList(actor)))
                      .Where(x => x.Status == RevisionStatus.Current)
                      .Where(x =>
-                         x.Inputs.Any(y => y.IsInput(item)) ||
+                         x.Inputs.Any(y => y.IsInputForActor(item, actor)) ||
                          x.Products.Any(y => y.IsItem(item)) ||
                          x.FailProducts.Any(y => y.IsItem(item)) ||
                          x.Tools.Any(y => y.IsTool(item))

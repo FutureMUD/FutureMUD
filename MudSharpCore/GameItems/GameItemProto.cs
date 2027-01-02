@@ -221,6 +221,9 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
             });
     }
 
+	private RecognitionRule _recognition;
+	public IRecognitionRule Recognition => _recognition;
+
     public override string Show(ICharacter actor)
     {
         StringBuilder sb = new();
@@ -230,6 +233,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
         sb.AppendLine($"Unique Name: {(string.IsNullOrEmpty(UniqueName) ? "None".ColourCommand() : UniqueName.ColourValue())}");
         sb.AppendLine($"Noun: {Name.Proper().ColourValue()}");
         sb.AppendLine($"Short Description: {ShortDescription.ColourObject()}");
+        if (_recognition is not null) sb.AppendLine(_recognition.Show(actor));
         if (OverridesLongDescription)
         {
             sb.AppendLineFormat(actor, "Long Description: {0}", LongDescription.Proper().ColourObject());
@@ -567,6 +571,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
                 CostInBaseCurrency = CostInBaseCurrency,
                 IsHiddenFromPlayers = IsHiddenFromPlayers,
                 PreserveRegisterVariables = PreserveRegisterVariables,
+                RecognitionData = _recognition?.Save(),
                 PlanarData = BasePlanarPresence.SaveToXml().ToString()
             };
 
@@ -680,6 +685,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
                 CostInBaseCurrency = CostInBaseCurrency,
                 IsHiddenFromPlayers = IsHiddenFromPlayers,
                 PreserveRegisterVariables = PreserveRegisterVariables,
+                RecognitionData = _recognition?.Save(),
                 PlanarData = BasePlanarPresence.SaveToXml().ToString()
             };
 
@@ -868,6 +874,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
         CostInBaseCurrency = proto.CostInBaseCurrency;
         IsHiddenFromPlayers = proto.IsHiddenFromPlayers;
         PreserveRegisterVariables = proto.PreserveRegisterVariables;
+        _recognition = RecognitionRule.Load(Gameworld, proto.RecognitionData);
         BasePlanarPresence = PlanarPresenceDefinition.FromXml(proto.PlanarData, Gameworld);
         _onDestroyedGameItemProto = proto.OnDestroyedGameItemProtoId ?? 0;
         _healthStrategy = Gameworld.HealthStrategies.Get(proto.HealthStrategyId ?? 0) ??
@@ -937,6 +944,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
             dbproto.CostInBaseCurrency = CostInBaseCurrency;
             dbproto.IsHiddenFromPlayers = IsHiddenFromPlayers;
             dbproto.PreserveRegisterVariables = PreserveRegisterVariables;
+            dbproto.RecognitionData = _recognition?.Save();
             dbproto.PlanarData = BasePlanarPresence.SaveToXml().ToString();
             dbproto.OnDestroyedGameItemProtoId = _onDestroyedGameItemProto != 0
                 ? _onDestroyedGameItemProto
@@ -1232,6 +1240,12 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
         string subCommand = command.PopForSwitch();
         switch (subCommand)
         {
+			case "recognition":
+				return RecognitionRule.Edit(actor, command, _recognition, rule =>
+				{
+					_recognition = rule;
+					Changed = true;
+				}, item: true);
             case "hidden":
                 return BuildingCommandHidden(actor);
             case "skinnable":
@@ -1360,6 +1374,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
 	#3destroyed none#0 - clears a destroyed item setting
 	#3strategy <id|name>#0 - sets a custom health strategy for this item
 	#3strategy none#0 - sets the item to use the default item health strategy
+	#3recognition#0 - configure recognition conditions, descriptions and craft tags (type recognition for help)
 	#3extra add <prog>#0 - adds a new extra description slot with a specified prog
 	#3extra remove <which##>#0 - removes the specified numbered extra description
 	#3extra swap <first##> <second##>#0 - swaps the evaluation order of two extra descriptions

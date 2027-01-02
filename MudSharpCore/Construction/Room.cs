@@ -1,4 +1,3 @@
-using Dapper;
 using ExpressionEngine;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -288,6 +287,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
     #endregion
 
     protected List<IMovement> Movements { get; set; }
+	public IEnumerable<IMovement> RegisteredMovements => Movements;
     public override string FrameworkItemType => "Room";
 
     public override IRoom Location
@@ -2191,32 +2191,49 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
 			throw new InvalidOperationException("Spell-owned rooms retire through their exact shelter manifest.");
 		if (Gameworld.SpellOwnedGates?.OwnsRoom(Id) == true)
 			throw new InvalidOperationException("Nilaz rooms retire through their exact gate manifest.");
-        _noSave = true;
-        RoomRequestsDeletion?.Invoke(this, EventArgs.Empty);
+		if (fallbackRoom == null || fallbackRoom.Id == Id)
+			throw new ArgumentException("A deleted room needs a distinct destination.", nameof(fallbackRoom));
+		var fallbackLayer = fallbackRoom.Terrain(null).TerrainLayers.ClosestLayer(RoomLayer.GroundLevel);
+		var travellers = RoomRemoval.LoadedOccupantsAndTravellers(this);
+		RoomRemoval.Interrupt(travellers.Select(x => x.Movement).OfType<IMovement>()
+			.Concat(Movements)
+			.Concat(Gameworld.ExitManager.GetAllExits(this)
+				.SelectMany(x => x.Destination.RegisteredMovements)
+				.Where(x => RoomRemoval.Touches(x, this))));
+		_noSave = true;
+		RoomRequestsDeletion?.Invoke(this, EventArgs.Empty);
+		InvalidatePositionTargets();
         foreach (IGameItem item in _gameItems.ToList())
         {
             Extract(item);
             fallbackRoom.Insert(item, true);
         }
 
-        foreach (ICharacter ch in _characters.ToList())
-        {
-            ch.Combat?.EndCombat(true);
-            ch.Movement?.Cancel();
-            ch.Movement = null;
-            Leave(ch);
-            fallbackRoom.Enter(ch);
-        }
+		foreach (var ch in _characters.ToArray())
+		{
+			ch.Combat?.EndCombat(true);
+			Leave(ch);
+			if (ReferenceEquals(ch.Location, this)) fallbackRoom.Enter(ch, roomLayer: fallbackLayer);
+		}
 
-        Gameworld.SaveManager.Abort(this);
-        Gameworld.Destroy(this);
-        Gameworld.EffectScheduler.Destroy(this);
-        Gameworld.ExitManager.DeleteRoom(this);
-        return () =>
-        {
-            EffectHandler.RemoveAllEffects();
-            FMDB.Connection.Query($"UPDATE characters SET location = {fallbackRoom.Id} WHERE location = {Id}");
-        };
+		// A recently logged-out character may still be cached. Update the object
+		// without logging it in or running entry hooks for an absent occupant.
+		foreach (var ch in travellers.Where(x => ReferenceEquals(x.Location, this)))
+		{
+			ch.MoveTo(fallbackRoom, fallbackLayer, noSave: true);
+		}
+
+		Gameworld.SaveManager.Abort(this);
+		Gameworld.EffectScheduler.Destroy(this);
+		Gameworld.Scheduler.Destroy(this);
+		Gameworld.ExitManager.DeleteRoom(this);
+		ReleaseEvents();
+		Dispose();
+		return () =>
+		{
+			EffectHandler.RemoveAllEffects();
+			RoomRemoval.RelocatePersisted(FMDB.Context, Id, fallbackRoom, fallbackLayer);
+		};
     }
 
     public bool CanGet(IGameItem item, ICharacter getter)

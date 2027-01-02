@@ -168,6 +168,17 @@ FROM GameItemComponents WHERE GameItemId = @item_id;
 
 If the evidence establishes a consistent pre-delete graph, restore that graph before returning it to service. If it establishes completed teardown, the completed checkpoint allows the normal boot transaction to finish. Keep the hold when either conclusion would require guessing about a child or an external side effect.
 
+### Private dwelling rooms
+
+The [packed tent guide](../Builder%20Guides/Packed_Tents_Builder_Guide.md) uses a portable item and a separate fixed Dwelling. Deployment and packing are opt-in command hooks. The two items have different identities. Ordinary indoor room, sleep, logout and link-loss rules apply.
+
+- [`canpackdwelling(item)`](../../MudSharpCore/FutureProg/Functions/GameItem/CanPackDwellingFunction.cs) is a read-only Boolean query. It requires a directly placed private dwelling, the expected entrance and an empty interior. Shared geography, missing rooms, extra external links, installed doors, loose gear, occupants and relevant crossings block packing. Movement on unrelated exits outside does not. Check the actor, site and access in the calling prog. Recheck just before deletion, including after delays or item creation.
+- The [component](../../MudSharpCore/GameItems/Components/DwellingGameItemComponent.cs) retains `EntranceCell`, `InstanceRooms` and `LastExteriorRoom` in its XML. Both private template modes now save their exact room IDs and the ID and revision of their `GeneratedPackage`. Older definitions that lack a room list use bounded discovery within the entrance package. Shared rooms stay in the world.
+- [Teardown](../../MudSharpCore/GameItems/Components/DwellingGameItemComponent.Lifecycle.cs) reclaims only the empty generated revision and its unshared metadata. A package name alone never establishes ownership. A different active entrance overlay blocks voluntary packing. Forced removal still looks up the original recorded revision.
+- [Room removal](../../MudSharpCore/Construction/RoomRemoval.cs) cancels approaching and departing movement, clears queued steps and evacuates occupants and gear to the fallback. Cached characters move without logging in. Both `Characters.Location` and `CharacterInstances.LocationId` are checked independently so a secondary body elsewhere stays there. Someone who quit in a tent that has since been packed resumes outside at the same site. Removing a shared entrance interrupts only its own crossing.
+
+See [dwelling lifecycle tests](../../MudSharpCore%20Unit%20Tests/DwellingLifecycleTests.cs) and [room template tests](../../MudSharpCore%20Unit%20Tests/RoomTemplateInstanceTests.cs). On a disposable world, compare room, exit, package and editable-item counts before and after repeated packing. Force removal during an inbound walk and let the original timer expire. Check that no one arrives in a deleted room. Pack with a logged-out occupant, check both saved locations before login and cold-start to verify their return.
+
 ## Implementing a lifecycle-bearing component
 
 1. **Write down what it owns.** For each child, peer, listener or registration, identify the durable key, its ID namespace, the owning end, how the reverse reference is rebuilt and who releases it. A socket peer, lock item and grid have different deletion policies.

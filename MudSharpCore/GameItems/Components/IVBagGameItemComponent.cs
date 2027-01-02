@@ -399,14 +399,14 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
                 {
                     return string.Format(voyeur, "\n\nIt is approximately {0:P0} full of {1}.",
                         Math.Round(20 * LiquidMixture.TotalVolume / LiquidCapacity) / 20,
-                        LiquidMixture.ColouredLiquidLongDescription);
+                        LiquidMixture.Describe(voyeur, longDescription: true));
                 }
 
                 return description + "\n\nIt is currently empty.";
             case DescriptionType.Short:
                 if (LiquidMixture?.IsEmpty == false && !flags.HasFlag(PerceiveIgnoreFlags.IgnoreLiquidsAndFlags))
                 {
-                    return $"{description} filled with {LiquidMixture.ColouredLiquidDescription}";
+                    return $"{description} filled with {LiquidMixture.Describe(voyeur)}";
                 }
 
                 return description;
@@ -442,7 +442,7 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
                 {
                     sb.AppendLine(string.Format(voyeur, "It is approximately {0:P0} full of {1}.",
                         Math.Round(20 * LiquidMixture.TotalVolume / LiquidCapacity) / 20,
-                        LiquidMixture.ColouredLiquidDescription));
+                        LiquidMixture.Describe(voyeur, longDescription: true)));
                 }
 
                 return sb.ToString();
@@ -899,8 +899,8 @@ public class IVBagGameItemComponent : GameItemComponent, ILiquidContainer, ISwit
                     LiquidMixture.CanMerge(tch.Body.BloodLiquid))
                 {
                     tch.OutputHandler.Handle(new EmoteOutput(new Emote(
-                        $"{LiquidMixture.ColouredLiquidDescription} begins to flow into @ via $0 from $1.",
-                        tch, cannula.Parent, Parent)));
+                        "$2 begins to flow into @ via $0 from $1.",
+                        tch, cannula.Parent, Parent, DummyPerceivable.ForLiquid(LiquidMixture))));
                     _initialMessageSent = true;
                 }
             }

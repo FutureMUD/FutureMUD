@@ -2,10 +2,13 @@
 
 using System;
 using System.Reflection;
+using System.Linq;
+using MudSharp.RPG.Knowledge;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using MudSharp.Body;
 using MudSharp.Body.Position.PositionStates;
 using MudSharp.Body.Traits;
 using MudSharp.Character;
@@ -137,7 +140,10 @@ public class GameItemDescriptionOverrideTests
 		viewerTraits.Setup(x => x.TraitValue(appraisal, TraitBonusContext.None)).Returns(35);
 		Assert.AreEqual("A maker's mark is visible.", Describe(item, viewer.Object, type));
 
+		viewer.SetupGet(x => x.Gameworld).Returns(item.Gameworld);
+		Assert.AreEqual("A maker's mark is visible.", proto.Object.VisibleShort(viewer.Object));
 		viewerTraits.Setup(x => x.TraitValue(appraisal, TraitBonusContext.None)).Returns(34);
+		Assert.AreEqual("There is an unfamiliar stamp.", proto.Object.VisibleShort(viewer.Object));
 		Assert.AreEqual("There is an unfamiliar stamp.", Describe(item, viewer.Object, type));
 	}
 
@@ -289,7 +295,163 @@ public class GameItemDescriptionOverrideTests
 		Assert.AreEqual(expected, item.CanMerge(other.Object));
 	}
 
-	private static string Describe(GameItem item, ICharacter viewer, DescriptionType type) =>
+	[TestMethod]
+	public void Recognition_LearningLosingAndPassingSample_ReevaluatesTextAndKeywords()
+	{
+		var (item, proto, skin, viewer) = CreateItem();
+		var (_, _, _, other) = CreateItem();
+		var world = Mock.Get(item.Gameworld);
+		var lore = Mock.Of<IKnowledge>(x => x.Id == 7);
+		world.Setup(x => x.Knowledges.Get(7)).Returns(lore);
+		proto.SetupGet(x => x.CustomColour).Returns(Telnet.Green);
+		var known = false;
+		viewer.SetupGet(x => x.Knowledges).Returns(() => known ? [lore] : []);
+		proto.SetupGet(x => x.OverridesLongDescription).Returns(true);
+		proto.SetupGet(x => x.LongDescription).Returns("A plain token lies here.");
+		var rule = RecognitionRule.Load(item.Gameworld,
+			"""{"Knowledge":7,"Short":"a dusk token","Long":"A dusk token lies here.","Full":"This token bears the dusk mark."}""")!;
+		proto.SetupGet(x => x.Recognition).Returns(RecognitionRule.Load(item.Gameworld, rule.Save()));
+		foreach (var learned in new[] { false, true, false, true })
+		{
+			known = learned;
+			Assert.AreEqual(known ? "a dusk token" : "a plain token", Describe(item, viewer.Object, DescriptionType.Short));
+			Assert.AreEqual(known ? "A dusk token lies here." : "A plain token lies here.", Describe(item, viewer.Object, DescriptionType.Long));
+			foreach (var type in new[] { DescriptionType.Full, DescriptionType.Contents })
+			{
+				Assert.AreEqual(known ? "This token bears the dusk mark." : "A plain token.", Describe(item, viewer.Object, type));
+			}
+
+			Assert.AreEqual("a plain token", Describe(item, other.Object, DescriptionType.Short));
+			Assert.AreEqual(known, item.GetKeywordsFor(viewer.Object).Contains("dusk"));
+			Assert.IsTrue(item.GetKeywordsFor(other.Object).Contains("token"));
+			Assert.IsFalse(item.GetKeywordsFor(other.Object).Contains("dusk"));
+		}
+
+		item.Skin = skin.Object;
+		Assert.AreEqual("a painted token", Describe(item, viewer.Object, DescriptionType.Short));
+		item.OverrideDesc = "A label.";
+		Assert.AreEqual("A label.", Describe(item, viewer.Object, DescriptionType.Full));
+		Assert.IsFalse(rule.Recognises(null));
+		world.Setup(x => x.Knowledges.Get(7)).Returns((IKnowledge)null!);
+		Assert.IsFalse(rule.Recognises(viewer.Object));
+	}
+
+	[TestMethod]
+	public void Recognition_InventoryBody_UsesCurrentObserversKnowledgeForItemsAndMaterials()
+	{
+		var (item, proto, _, viewer) = CreateItem();
+		var body = new Mock<IBody> { DefaultValue = DefaultValue.Mock };
+		body.SetupGet(x => x.Actor).Returns(viewer.Object);
+		body.SetupGet(x => x.InnerLineFormatLength).Returns(120);
+		body.Setup(x => x.CanSee(It.IsAny<IPerceivable>(), It.IsAny<PerceiveIgnoreFlags>())).Returns(true);
+		var lore = Mock.Of<IKnowledge>(x => x.Id == 7);
+		Mock.Get(item.Gameworld).Setup(x => x.Knowledges.Get(7)).Returns(lore);
+		var rule = RecognitionRule.Load(item.Gameworld, """{"Knowledge":7,"Short":"a dusk token","Full":"The dusk mark."}""");
+		proto.SetupGet(x => x.Recognition).Returns(rule);
+		var material = Mock.Get(proto.Object.Material);
+		material.SetupGet(x => x.MaterialDescription).Returns("grey");
+		material.SetupGet(x => x.Recognition).Returns(RecognitionRule.Load(item.Gameworld, """{"Knowledge":7,"Short":"silver"}"""));
+
+		viewer.SetupGet(x => x.Knowledges).Returns([lore]);
+		Assert.AreEqual("a dusk token", Describe(item, body.Object, DescriptionType.Short));
+		Assert.AreEqual("The dusk mark.", Describe(item, body.Object, DescriptionType.Full));
+		Assert.AreEqual("silver", material.Object.VisibleName(body.Object));
+		viewer.SetupGet(x => x.Knowledges).Returns([]);
+		Assert.AreEqual("a plain token", Describe(item, body.Object, DescriptionType.Short));
+		Assert.AreEqual("grey", material.Object.VisibleName(body.Object));
+	}
+
+	[TestMethod]
+	public void Recognition_MaterialSubstitutionsAndUnavailableProgs_FailClosed()
+	{
+		var (item, proto, _, viewer) = CreateItem();
+		var material = Mock.Get(proto.Object.Material);
+		material.SetupGet(x => x.Name).Returns("Hidden");
+		material.SetupGet(x => x.MaterialDescription).Returns("grey");
+		var world = Mock.Get(item.Gameworld);
+		var prog = new Mock<IFutureProg>();
+		prog.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		prog.SetupGet(x => x.Parameters).Returns([ProgVariableTypes.Character]);
+		world.Setup(x => x.FutureProgs.Get(9)).Returns(prog.Object);
+		var rule = RecognitionRule.Load(item.Gameworld, """{"Prog":9,"Short":"silver"}""")!;
+		material.SetupGet(x => x.Recognition).Returns(rule);
+		item.OverrideSdesc = "a @material token";
+		item.OverrideDesc = "A @matdesc token.";
+		prog.Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Returns(true);
+		Assert.AreEqual("a silver token", Describe(item, viewer.Object, DescriptionType.Short));
+		Assert.AreEqual("A silver token.", Describe(item, viewer.Object, DescriptionType.Full));
+		prog.Setup(x => x.Execute<bool?>(It.IsAny<object[]>())).Throws<InvalidOperationException>();
+		Assert.AreEqual("a grey token", Describe(item, viewer.Object, DescriptionType.Short));
+		world.Setup(x => x.FutureProgs.Get(9)).Returns((IFutureProg)null!);
+		Assert.AreEqual("A grey token.", Describe(item, viewer.Object, DescriptionType.Full));
+		var broken = RecognitionRule.Load(item.Gameworld, "{invalid")!;
+		Assert.IsFalse(broken.Recognises(viewer.Object));
+		Assert.AreEqual("{invalid", broken.Save());
+	}
+
+	[TestMethod]
+	public void Recognition_CombinedGates_ReevaluateBothAndRejectCachedOrInvalidPredicates()
+	{
+		var (item, _, _, viewer) = CreateItem();
+		var world = Mock.Get(item.Gameworld);
+		var lore = Mock.Of<IKnowledge>(x => x.Id == 7);
+		world.Setup(x => x.Knowledges.Get(7)).Returns(lore);
+		var prog = new Mock<IFutureProg>();
+		prog.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		prog.SetupGet(x => x.Parameters).Returns([ProgVariableTypes.Character]);
+		world.Setup(x => x.FutureProgs.Get(9)).Returns(prog.Object);
+		var rule = RecognitionRule.Load(item.Gameworld, """{"Knowledge":7,"Prog":9,"Short":"a dusk token"}""")!;
+		viewer.SetupGet(x => x.Knowledges).Returns([]);
+		Assert.IsFalse(rule.Recognises(viewer.Object));
+		prog.Verify(x => x.Execute<bool?>(It.IsAny<object[]>()), Times.Never);
+
+		viewer.SetupGet(x => x.Knowledges).Returns([lore]);
+		prog.SetupSequence(x => x.Execute<bool?>(viewer.Object)).Returns(false).Returns((bool?)null).Returns(true);
+		Assert.IsFalse(rule.Recognises(viewer.Object));
+		Assert.IsFalse(rule.Recognises(viewer.Object));
+		Assert.IsTrue(rule.Recognises(viewer.Object));
+		prog.SetupGet(x => x.StaticType).Returns(FutureProgStaticType.StaticByParameters);
+		Assert.IsFalse(rule.Recognises(viewer.Object));
+		prog.SetupGet(x => x.StaticType).Returns(FutureProgStaticType.NotStatic);
+		prog.SetupGet(x => x.CompileError).Returns("missing dependency");
+		Assert.IsFalse(rule.Recognises(viewer.Object));
+		prog.Verify(x => x.Execute<bool?>(viewer.Object), Times.Exactly(3));
+	}
+
+	[TestMethod]
+	public void Recognition_BuilderEdits_RoundTripWithoutChangingOrdinaryPrototype()
+	{
+		var (item, _, _, viewer) = CreateItem();
+		var world = Mock.Get(item.Gameworld);
+		viewer.SetupGet(x => x.Gameworld).Returns(world.Object);
+		var lore = Mock.Of<IKnowledge>(x => x.Id == 7);
+		world.Setup(x => x.Knowledges.GetByIdOrName("7", true)).Returns(lore);
+		world.Setup(x => x.Knowledges.Get(7)).Returns(lore);
+		viewer.SetupGet(x => x.Knowledges).Returns([lore]);
+		var row = new MudSharp.Models.GameItemProto
+		{
+			EditableItem = new MudSharp.Models.EditableItem(), ShortDescription = "a plain token"
+		};
+		var proto = new GameItemProto(row, world.Object);
+		bool Set(string command) => proto.BuildingCommand(viewer.Object, new StringStack("recognition " + command));
+		Assert.IsFalse(Set("short a dusk token"));
+		Assert.IsTrue(Set("knowledge 7"));
+		Assert.IsTrue(Set("short a dusk token"));
+		Assert.IsTrue(Set("long A dusk token lies here."));
+		Assert.IsTrue(Set("full This is a dusk token."));
+		row.RecognitionData = ((RecognitionRule)proto.Recognition).Save();
+		var loaded = new GameItemProto(row, world.Object);
+		Assert.IsTrue(loaded.Recognition.Recognises(viewer.Object));
+		Assert.AreEqual("a dusk token", loaded.Recognition.Short);
+		Assert.AreEqual("A dusk token lies here.", loaded.Recognition.Long);
+		Assert.AreEqual("This is a dusk token.", loaded.Recognition.Full);
+		Assert.AreEqual("a plain token", loaded.ShortDescription);
+		Assert.IsTrue(Set("clear"));
+		Assert.IsNull(proto.Recognition);
+		Assert.IsNotNull(loaded.Recognition);
+	}
+
+	private static string Describe(GameItem item, IPerceiver viewer, DescriptionType type) =>
 		item.HowSeen(viewer, false, type, false,
 			PerceiveIgnoreFlags.IgnoreLiquidsAndFlags | PerceiveIgnoreFlags.IgnorePlanes).Trim();
 
@@ -305,6 +467,8 @@ public class GameItemDescriptionOverrideTests
 		var gameworld = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };
 		var proto = new Mock<IGameItemProto> { DefaultValue = DefaultValue.Mock };
 		proto.SetupGet(x => x.Id).Returns(1L);
+		proto.SetupGet(x => x.Recognition).Returns((IRecognitionRule?)null);
+		Mock.Get(proto.Object.Material).SetupGet(x => x.Recognition).Returns((IRecognitionRule?)null);
 		proto.SetupGet(x => x.Name).Returns("token");
 		proto.SetupGet(x => x.Gameworld).Returns(gameworld.Object);
 		proto.SetupGet(x => x.ShortDescription).Returns("a plain token");

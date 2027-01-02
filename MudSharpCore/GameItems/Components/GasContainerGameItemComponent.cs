@@ -179,6 +179,11 @@ public class GasContainerGameItemComponent : GameItemComponent, IGasSupply, ICon
                     {
                         sb.AppendLine(
                             $"It is currently {(GasVolumeAtOneAtmosphere / _prototype.MaximumGasCapacity).ToString("P2", voyeur).ColourValue()} full.");
+                        if (Gas.Recognition is { } recognition && recognition.Recognises(voyeur) &&
+                            !string.IsNullOrWhiteSpace(recognition.Short))
+                        {
+                            sb.AppendLine(recognition.Short);
+                        }
                     }
                 }
             }

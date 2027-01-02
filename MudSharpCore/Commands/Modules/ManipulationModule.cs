@@ -2095,13 +2095,13 @@ The syntax is as follows:
 
         var outcome = character.Gameworld.GetCheck(CheckType.ApplyPoisonToWeapon)
                                .Check(character, Difficulty.Normal, target);
-        var liquidDescription = sourceContainer.LiquidMixture.ColouredLiquidDescription;
+        var sample = DummyPerceivable.ForLiquid(sourceContainer.LiquidMixture);
         var removedLiquid = sourceContainer.RemoveLiquidAmount(amount, character, "apply poison");
         if (outcome.IsFail())
         {
             character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-                $"@ slip|slips while applying {liquidDescription} from $1 to $2, wasting the dose.",
-                character, character, source, target), style: OutputStyle.IgnoreLiquidsAndFlags).Append(options.Emote));
+                "@ slip|slips while applying $3 from $1 to $2, wasting the dose.",
+                character, character, source, target, sample), style: OutputStyle.IgnoreLiquidsAndFlags).Append(options.Emote));
             HandleWeaponPoisonMishap(character, source, target, removedLiquid);
             return;
         }
@@ -2109,8 +2109,8 @@ The syntax is as follows:
         var finalTarget = SplitPoisonTargetIfRequired(character, target, quantity);
         WeaponPoisonDeliveryHelper.AddPoisonCoating(finalTarget, removedLiquid);
         character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-            $"@ carefully coat|coats $2 with {liquidDescription} from $1.",
-            character, character, source, finalTarget), style: OutputStyle.IgnoreLiquidsAndFlags).Append(options.Emote));
+            "@ carefully coat|coats $2 with $3 from $1.",
+            character, character, source, finalTarget, sample), style: OutputStyle.IgnoreLiquidsAndFlags).Append(options.Emote));
     }
 
     private static void DipPoisonWeapon(ICharacter character, IGameItem source, string targetText, WeaponPoisonOptions options)
@@ -2151,13 +2151,13 @@ The syntax is as follows:
         var outcome = character.Gameworld.GetCheck(CheckType.ApplyPoisonToWeapon)
                                .Check(character, WeaponPoisonDeliveryHelper.DipDifficulty(character.Gameworld, Difficulty.Normal),
                                    target);
-        var liquidDescription = sourceContainer.LiquidMixture.ColouredLiquidDescription;
+        var sample = DummyPerceivable.ForLiquid(sourceContainer.LiquidMixture);
         var removedLiquid = sourceContainer.RemoveLiquidAmount(remainingCapacity, character, "dip poison");
         if (outcome.IsFail())
         {
             character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-                $"@ fail|fails to get {liquidDescription} from $1 to adhere properly to $2.",
-                character, character, source, target), style: OutputStyle.IgnoreLiquidsAndFlags).Append(options.Emote));
+                "@ fail|fails to get $3 from $1 to adhere properly to $2.",
+                character, character, source, target, sample), style: OutputStyle.IgnoreLiquidsAndFlags).Append(options.Emote));
             if (outcome.Outcome == Outcome.MajorFail)
             {
                 HandleWeaponPoisonMishap(character, source, target, removedLiquid);
@@ -2169,8 +2169,8 @@ The syntax is as follows:
         var finalTarget = SplitPoisonTargetIfRequired(character, target, quantity);
         WeaponPoisonDeliveryHelper.AddPoisonCoating(finalTarget, removedLiquid);
         character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-            $"@ dip|dips $2 in {liquidDescription} from $1.",
-            character, character, source, finalTarget), style: OutputStyle.IgnoreLiquidsAndFlags).Append(options.Emote));
+            "@ dip|dips $2 in $3 from $1.",
+            character, character, source, finalTarget, sample), style: OutputStyle.IgnoreLiquidsAndFlags).Append(options.Emote));
     }
 
     private static bool TryParseWeaponPoisonOptions(ICharacter character, string text, bool allowCount,
@@ -2739,13 +2739,12 @@ You can use the following syntaxes with this command:
                 character.OutputHandler.Handle(
                     new MixedEmoteOutput(new Emote("@ force|forces $0 to drink from $1", character, target,
                         container)).Append(emote));
-                LiquidMixture liquid = liquidContainer.LiquidMixture;
+                var liquid = DummyPerceivable.ForLiquid(liquidContainer.LiquidMixture);
                 if (!target.SilentDrink(liquidContainer, Math.Min(0.03, liquidContainer.LiquidMixture.TotalVolume)))
                 {
                     target.OutputHandler.Handle(
                         new EmoteOutput(
-                            new Emote($"{liquid.LiquidDescription.Proper()} dribbles out of $0's mouth.", target,
-                                target)));
+                            new Emote("$1 dribbles out of $0's mouth.", target, target, liquid)));
                 }
             }
 
@@ -3609,17 +3608,17 @@ The syntax to use this command is as follows:
         if (containerOwner == null)
         {
             character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-                    $"@ fill|fills $0 from $1 with {containerAsContainer.LiquidMixture.ColouredLiquidDescription}",
+                    "@ fill|fills $0 from $1 with $2",
                     character, target,
-                    container), flags: OutputFlags.SuppressObscured, style: OutputStyle.IgnoreLiquidsAndFlags)
+                    container, DummyPerceivable.ForLiquid(containerAsContainer.LiquidMixture)), flags: OutputFlags.SuppressObscured, style: OutputStyle.IgnoreLiquidsAndFlags)
                 .Append(emote));
         }
         else
         {
             character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-                    $"@ fill|fills $0 from $2's $1 with {containerAsContainer.LiquidMixture.ColouredLiquidDescription}",
+                    "@ fill|fills $0 from $2's $1 with $3",
                     character, target,
-                    container, containerOwner), flags: OutputFlags.SuppressObscured,
+                    container, containerOwner, DummyPerceivable.ForLiquid(containerAsContainer.LiquidMixture)), flags: OutputFlags.SuppressObscured,
                 style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
         }
 
@@ -3829,7 +3828,7 @@ The syntax is as follows:
             amount = Math.Min(liquidContainer.LiquidMixture.TotalVolume, amount);
 
             actor.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-                    $"@ pour|pours {liquidContainer.LiquidMixture.ColouredLiquidDescription} out of $0", actor, target),
+                    "@ pour|pours $1 out of $0", actor, target, DummyPerceivable.ForLiquid(liquidContainer.LiquidMixture)),
                 flags: OutputFlags.SuppressObscured, style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
             LiquidMixture mixture = new(liquidContainer.LiquidMixture);
             mixture.SetLiquidVolume(amount);
@@ -4025,15 +4024,15 @@ The syntax is as follows:
             actor.OutputHandler.Handle(
                 new MixedEmoteOutput(
                     new Emote(
-                        $"@ pour|pours {fromItemContainer.LiquidMixture.ColouredLiquidDescription} from $1 into $2",
-                        actor, actor, fromItem, intoItem), style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
+                        "@ pour|pours $3 from $1 into $2",
+                        actor, actor, fromItem, intoItem, DummyPerceivable.ForLiquid(fromItemContainer.LiquidMixture)), style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
         }
         else
         {
             actor.OutputHandler.Handle(new MixedEmoteOutput(
                     new Emote(
-                        $"@ pour|pours {fromItemContainer.LiquidMixture.ColouredLiquidDescription} from $1 into $3's $2",
-                        actor, actor, fromItem, intoItem, intoCharacter), style: OutputStyle.IgnoreLiquidsAndFlags)
+                        "@ pour|pours $4 from $1 into $3's $2",
+                        actor, actor, fromItem, intoItem, intoCharacter, DummyPerceivable.ForLiquid(fromItemContainer.LiquidMixture)), style: OutputStyle.IgnoreLiquidsAndFlags)
                 .Append(emote));
         }
 
@@ -4180,8 +4179,8 @@ A rinse can displace liquid clinging to you. Clothing may block it. The liquid y
 			}
 
 			character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-				$"@ spill|spills {mixture.ColouredLiquidDescription} from $0 over %1.",
-				character, vessel, character), style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
+				"@ spill|spills $2 from $0 over %1.",
+				character, vessel, character, DummyPerceivable.ForLiquid(mixture)), style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
 			using var delivery = new ExposureDeliveryScope(mixture.TotalVolume, sourceVessel: vessel);
 			body.ExposeToLiquid(mixture, parts, LiquidExposureDirection.Irrelevant);
 			return;
@@ -4209,8 +4208,8 @@ A rinse can displace liquid clinging to you. Clothing may block it. The liquid y
             {
                 character.OutputHandler.Handle(new MixedEmoteOutput(
                         new Emote(
-                            $"@ try|tries to spill {vesselContainer.LiquidMixture.ColouredLiquidDescription} from $0 on $2's !1, but #2 %2|are|is able to avoid it.",
-                            character, vessel, target, charTarget), style: OutputStyle.IgnoreLiquidsAndFlags)
+                            "@ try|tries to spill $3 from $0 on $2's !1, but #2 %2|are|is able to avoid it.",
+                            character, vessel, target, charTarget, DummyPerceivable.ForLiquid(vesselContainer.LiquidMixture)), style: OutputStyle.IgnoreLiquidsAndFlags)
                     .Append(emote));
                 vesselContainer.LiquidMixture.RemoveLiquidVolume(amount);
                 return;
@@ -4218,8 +4217,8 @@ A rinse can displace liquid clinging to you. Clothing may block it. The liquid y
         }
 
         character.OutputHandler.Handle(new MixedEmoteOutput(new Emote(
-            $"@ spill|spills {vesselContainer.LiquidMixture.ColouredLiquidDescription} from $0 on {(charTarget != null ? "$2's !1" : "$1")}",
-            character, vessel, target, charTarget), style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
+            $"@ spill|spills $3 from $0 on {(charTarget != null ? "$2's !1" : "$1")}",
+            character, vessel, target, charTarget, DummyPerceivable.ForLiquid(vesselContainer.LiquidMixture)), style: OutputStyle.IgnoreLiquidsAndFlags).Append(emote));
         target.ExposeToLiquid(new LiquidMixture(vesselContainer.LiquidMixture.RemoveLiquidVolume(amount)), null,
             LiquidExposureDirection.FromOnTop);
     }

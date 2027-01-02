@@ -1,5 +1,9 @@
 # FutureMUD Item System Overview
 
+## Observer recognition
+
+Use [recognition](../Drugs/Ingredient_Recognition_Proposal.md) on an item prototype revision for conditional short, room and full text, or on the material when commodity and vessel components own the wording. The same observer supplies target keywords and craft input tags. Keep the ordinary description useful and a shared noun in both views. Recognition never substitutes a different prototype or changes the contents of a stack.
+
 ## Vancian magical writing
 
 `spellbook` holds structured formulae on each physical instance. `spellscroll` holds one prepaid stored spell, with creator numerical potency and reader-owned activation. Prototypes configure capacity, usability and production; they never provide free formulae or charges. See [Vancian player workflows](../Magic/Vancian_Magic_Player_Guide.md) and [component authoring](../Builder%20Guides/Vancian_Magic_Builder_Guide.md).

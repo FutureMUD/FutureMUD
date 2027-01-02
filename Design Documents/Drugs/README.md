@@ -6,9 +6,6 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 - [FutureMUD Drug System Design](Drug_System_Design.md)
 - [FutureMUD Drug Builder Guide](../Builder%20Guides/Drug_Builder_Guide.md)
-
-## Proposed designs
-
-- [Recognising ingredients and preparations](Ingredient_Recognition_Proposal.md)
+- [Recognising items, materials and preparations](Ingredient_Recognition_Proposal.md)
 
 [Documentation home](../README.md) · [Document roles and naming](../Documentation_Guide.md)

@@ -144,14 +144,14 @@ public class SyringeGameItemComponent : GameItemComponent, ILiquidContainer, IIn
                 {
                     return string.Format(voyeur, "\n\nIt is approximately {0:P0} full of {1}.",
                         Math.Round(20 * LiquidMixture.TotalVolume / LiquidCapacity) / 20,
-                        LiquidMixture.ColouredLiquidLongDescription);
+                        LiquidMixture.Describe(voyeur, longDescription: true));
                 }
 
                 return description + "\n\nIt is currently empty.";
             case DescriptionType.Short:
                 if (LiquidMixture?.IsEmpty == false && !flags.HasFlag(PerceiveIgnoreFlags.IgnoreLiquidsAndFlags))
                 {
-                    return $"{description} filled with {LiquidMixture.ColouredLiquidDescription}";
+                    return $"{description} filled with {LiquidMixture.Describe(voyeur)}";
                 }
 
                 return description;

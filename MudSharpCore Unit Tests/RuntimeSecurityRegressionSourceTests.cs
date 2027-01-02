@@ -31,7 +31,8 @@ public class RuntimeSecurityRegressionSourceTests
 		StringAssert.Contains(prototypeSource,
 			"text.Replace(\"{0}\", \"some liquid\", StringComparison.Ordinal)");
 		StringAssert.Contains(runtimeSource,
-			"_prototype.LiquidAcceptEcho.Replace(\"{0}\", offered.ColouredLiquidDescription");
+			"_prototype.LiquidAcceptEcho.Replace(\"{0}\", \"$3\", StringComparison.Ordinal)");
+		StringAssert.Contains(runtimeSource, "source, Parent, DummyPerceivable.ForLiquid(offered)");
 		Assert.IsFalse(prototypeSource.Contains("string.Format(System.Globalization.CultureInfo.InvariantCulture, text",
 			StringComparison.Ordinal));
 		Assert.IsFalse(runtimeSource.Contains("string.Format(System.Globalization.CultureInfo.InvariantCulture, _prototype.LiquidAcceptEcho",

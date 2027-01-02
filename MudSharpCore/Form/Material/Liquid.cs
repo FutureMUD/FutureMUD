@@ -35,6 +35,7 @@ public class Liquid : Fluid, ILiquid
 
     public Liquid(Liquid rhs, string newName) : base(rhs, newName, MaterialBehaviourType.Liquid)
     {
+		Description = rhs.Description;
 		EntryWarning = rhs.EntryWarning;
         HazardPersistence = rhs.HazardPersistence;
         _countsAsId = rhs._countsAsId;
@@ -71,6 +72,7 @@ public class Liquid : Fluid, ILiquid
             Models.Liquid dbitem = new()
             {
                 Name = Name,
+                RecognitionData = _recognition?.Save(),
                 Description = MaterialDescription,
                 LongDescription = Description,
                 TasteText = TasteText,
@@ -135,6 +137,7 @@ public class Liquid : Fluid, ILiquid
 
     public Liquid(string name, IFuturemud gameworld) : base(name, MaterialBehaviourType.Liquid, gameworld)
     {
+        DisplayColour = Telnet.Cyan;
         Description = "a clear liquid";
         TasteText = "It doesn't really taste like anything.";
         VagueTasteText = "It doesn't really taste like anything.";
@@ -180,7 +183,7 @@ public class Liquid : Fluid, ILiquid
                 SolventId = _solventId,
                 CountAsId = _countsAsId,
                 CountAsQuality = (int)CountsAsQuality,
-                DisplayColour = DisplayColour?.Name,
+                DisplayColour = DisplayColour.Name,
                 DampDescription = DampDescription,
                 WetDescription = WetDescription,
                 DrenchedDescription = DrenchedDescription,
@@ -629,6 +632,7 @@ public class Liquid : Fluid, ILiquid
         StringBuilder sb = new();
         sb.Append($"Liquid #{Id.ToString("N0", actor)}".Colour(Telnet.BoldYellow));
         sb.AppendLine($" - {Name.Colour(DisplayColour)}");
+        if (_recognition is not null) sb.AppendLine(_recognition.Show(actor));
         sb.AppendLineFormat(actor, "Description: {0}", MaterialDescription.Colour(DisplayColour));
         sb.AppendLineFormat(actor, "Long Description: {0}", Description.Colour(DisplayColour));
         sb.AppendLine();
@@ -1560,6 +1564,7 @@ public class Liquid : Fluid, ILiquid
         Models.Liquid dbitem = FMDB.Context.Liquids.Find(Id);
         dbitem.Organic = Organic;
         dbitem.Description = MaterialDescription;
+        dbitem.RecognitionData = _recognition?.Save();
         dbitem.LongDescription = Description;
         dbitem.SpecificHeatCapacity = SpecificHeatCapacity;
         dbitem.ElectricalConductivity = ElectricalConductivity;

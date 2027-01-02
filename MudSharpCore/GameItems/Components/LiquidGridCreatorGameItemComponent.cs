@@ -99,7 +99,7 @@ public class LiquidGridCreatorGameItemComponent : GameItemComponent
         return string.Join("\n",
             description,
             "",
-            $"The grid is currently storing {Grid.TotalLiquidVolume.ToString("N2", voyeur).ColourValue()} volume units of {(mixture.IsEmpty ? "nothing".ColourError() : mixture.ColouredLiquidLongDescription)}."
+            $"The grid is currently storing {Grid.TotalLiquidVolume.ToString("N2", voyeur).ColourValue()} volume units of {(mixture.IsEmpty ? "nothing".ColourError() : mixture.Describe(voyeur, longDescription: true))}."
         );
     }
 

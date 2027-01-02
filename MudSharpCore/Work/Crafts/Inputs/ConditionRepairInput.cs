@@ -176,11 +176,22 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
         return $"{RepairAmount.ToString("P2").ColourValue()} repair of an item with the {TargetTag.FullName.Colour(Telnet.Cyan)} tag" + PrototypeDescription(voyeur);
     }
 
-	private string PrototypeDescription(IPerceiver voyeur) => TargetItemId is not { } id ? string.Empty :
-		$" ({Gameworld.ItemProtos.Get(id)?.ShortDescription ?? "unknown prototype"} #{id.ToString("N0", voyeur)})";
+	private string PrototypeDescription(IPerceiver voyeur)
+	{
+		if (TargetItemId is not { } id) return string.Empty;
+		var (text, showId) = DescribeInputPrototype(id, voyeur, "unknown prototype");
+		return showId ? $" ({text} #{id.ToString("N0", voyeur)})" : $" ({text})";
+	}
 
 	public override IEnumerable<IPerceivable> ScoutInput(ICharacter character) =>
-		character.DeepContextualItems.Except(character.Body.WornItems).Where(IsInput).ToList();
+		character.DeepContextualItems.Except(character.Body.WornItems).Where(x => IsInputForActor(x, character)).ToList();
+
+    public override bool IsRecognisedFor(IPerceivable item, ICharacter actor) =>
+        item is IGameItem gi && gi.IsCraftTag(actor, TargetTag);
+
+    public override bool IsInputForActor(IPerceivable item, ICharacter actor) =>
+        IsRecognisedFor(item, actor) && item is IGameItem gi &&
+        (!TargetItemId.HasValue || gi.Prototype.Id == TargetItemId) && gi.Condition < 1.0;
 
     public override bool IsInput(IPerceivable item)
     {
@@ -261,7 +272,7 @@ public class ConditionRepairInput : BaseInput, ICraftInputOnSuccessfulCompletion
 		internal bool Available(ICharacter actor, ICraftInput input, CraftEmploymentSelection selection) =>
 			Target is { Deleted: false, Destroyed: false } target && EmploymentEquipmentRegister.Registered(target) &&
 			CraftEmploymentSelection.PermitsInput(actor, input, target, selection) &&
-			(Applied || input.IsInput(target));
+			(Applied || input.IsInputForActor(target, actor));
 
 		internal void Apply(double amount)
 		{

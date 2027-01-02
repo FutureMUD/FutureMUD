@@ -352,7 +352,7 @@ public class LiquidConsumingPropGameItemComponent : GameItemComponent, ILiquidCo
             case DescriptionType.Contents:
                 if (LiquidMixture?.IsEmpty == false)
                 {
-                    return $"It is currently filled with {LiquidMixture.ColouredLiquidLongDescription}.";
+                    return $"It is currently filled with {LiquidMixture.Describe(voyeur, longDescription: true)}.";
                 }
 
                 return $"{description}\n\nIt is currently empty.";
@@ -367,7 +367,7 @@ public class LiquidConsumingPropGameItemComponent : GameItemComponent, ILiquidCo
                     $"It is {(Transparent ? "transparent".ColourValue() : "not transparent".ColourError())} and can {(CanBeEmptiedWhenInRoom ? "" : "not ")}be emptied when in the room.");
                 if (LiquidMixture?.IsEmpty == false)
                 {
-                    sb.AppendLine($"It currently contains {LiquidMixture.ColouredLiquidLongDescription}.");
+                    sb.AppendLine($"It currently contains {LiquidMixture.Describe(voyeur, longDescription: true)}.");
                 }
 
                 if (ConnectedItems.Any())

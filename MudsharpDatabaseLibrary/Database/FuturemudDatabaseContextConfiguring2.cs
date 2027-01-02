@@ -3121,6 +3121,7 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<GameItemProto>(entity =>
             {
+                entity.Property(e => e.RecognitionData).HasColumnType("text").IsRequired(false);
                 entity.HasKey(e => new { e.Id, e.RevisionNumber })
                     .HasName("PRIMARY");
 
@@ -3580,6 +3581,7 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<Gas>(entity =>
             {
+                entity.Property(e => e.RecognitionData).HasColumnType("text").IsRequired(false);
 				entity.Property(e => e.SurfaceReactionInfo).HasColumnType("mediumtext").IsRequired(false);
                 entity.HasIndex(e => e.CountAsId)
                     .HasDatabaseName("FK_Gases_Gases_idx");
@@ -4830,6 +4832,7 @@ namespace MudSharp.Database
 
             modelBuilder.Entity<Liquid>(entity =>
             {
+                entity.Property(e => e.RecognitionData).HasColumnType("text").IsRequired(false);
                 entity.HasIndex(e => e.CountAsId)
                     .HasDatabaseName("FK_Liquids_Liquids_CountasAs_idx");
 

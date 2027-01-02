@@ -109,6 +109,7 @@ The valid sub-commands and their syntaxes are as follows:
 	#3item set destroyed none#0 - clears a destroyed item setting
 	#3item set strategy <id|name>#0 - sets a custom health strategy for this item
 	#3item set strategy none#0 - sets the item to use the default item health strategy
+	#3item set recognition#0 - show how to configure observer knowledge, wording and craft tags
 	#3item set extra add <prog>#0 - adds a new extra description slot with a specified prog
 	#3item set extra remove <which##>#0 - removes the specified numbered extra description
 	#3item set extra swap <first##> <second##>#0 - swaps the evaluation order of two extra descriptions

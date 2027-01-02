@@ -5,6 +5,7 @@ namespace MudSharp.Models
 {
     public partial class Material
     {
+        public string RecognitionData { get; set; }
         public Material()
         {
             BodypartProto = new HashSet<BodypartProto>();

@@ -28,6 +28,66 @@ namespace MudSharp_Unit_Tests.Commands;
 public class ForageAuditTests
 {
 	[TestMethod]
+	[DataRow("a silver-veined sprig", "sprig", true)]
+	[DataRow("a silver-veined sprig", "silver", true)]
+	[DataRow("a silver-veined sprig", "a silver", true)]
+	[DataRow("a silver-veined sprig", "silver-veined sprig", true)]
+	[DataRow("a silver-veined sprig", "ilver", false)]
+	[DataRow("a silver-veined sprig", "secret", false)]
+	[DataRow("a silver-veined sprig", "", false)]
+	public void VisibleForageTerm_MatchesOnlyVisibleWords(string appearance, string target, bool expected)
+	{
+		var method = typeof(GameModule).GetMethod("MatchesVisibleForageTerm",
+			BindingFlags.NonPublic | BindingFlags.Static)!;
+		Assert.AreEqual(expected, (bool)method.Invoke(null, [appearance, target])!);
+	}
+
+	[TestMethod]
+	public void SpecificForage_UsesObserverAppearanceAndProtectsIds()
+	{
+		var world = BuilderWorkflowRegressionTests.World();
+		var novice = BuilderWorkflowRegressionTests.Actor(world.Object).Object;
+		var expert = BuilderWorkflowRegressionTests.Actor(world.Object).Object;
+		var recognition = new Mock<IRecognitionRule>();
+		recognition.Setup(x => x.Recognises(expert)).Returns(true);
+		recognition.SetupGet(x => x.Short).Returns("a marked sample");
+		var proto = new Mock<IGameItemProto>();
+		proto.SetupGet(x => x.Recognition).Returns(recognition.Object);
+		proto.SetupGet(x => x.ShortDescription).Returns("a silver sprig");
+		var result = new Mock<IForagable>();
+		result.SetupGet(x => x.Id).Returns(42);
+		result.SetupGet(x => x.Name).Returns("Hidden result");
+		result.SetupGet(x => x.ItemProto).Returns(proto.Object);
+		result.SetupGet(x => x.ForagableTypes).Returns(["food"]);
+		result.SetupGet(x => x.ForageDifficulty).Returns(Difficulty.Normal);
+		var profile = new Mock<IForagableProfile>();
+		profile.SetupGet(x => x.Foragables).Returns([result.Object]);
+		var resolve = typeof(GameModule).GetMethod("ResolveSpecificForagable",
+			BindingFlags.NonPublic | BindingFlags.Static)!;
+
+		Assert.AreSame(result.Object, resolve.Invoke(null, [novice, profile.Object, "food", "sprig"]));
+		Assert.IsNull(resolve.Invoke(null, [novice, profile.Object, "food", "marked"]));
+		Assert.IsNull(resolve.Invoke(null, [novice, profile.Object, "food", "42"]));
+		Assert.IsNull(resolve.Invoke(null, [novice, profile.Object, "food", "Hidden result"]));
+		Assert.AreSame(result.Object, resolve.Invoke(null, [expert, profile.Object, "food", "marked"]));
+		Assert.AreSame(result.Object, resolve.Invoke(null, [expert, profile.Object, "food", "42"]));
+		var second = new Mock<IForagable>();
+		second.SetupGet(x => x.Id).Returns(43);
+		second.SetupGet(x => x.Name).Returns("Another secret");
+		second.SetupGet(x => x.ItemProto).Returns(proto.Object);
+		second.SetupGet(x => x.ForagableTypes).Returns(["food"]);
+		second.SetupGet(x => x.ForageDifficulty).Returns(Difficulty.Normal);
+		profile.SetupGet(x => x.Foragables).Returns([result.Object, second.Object]);
+		var output = new List<string>();
+		Mock.Get(novice.OutputHandler).Setup(x => x.Send(It.IsAny<string>(), true, false))
+			.Callback<string, bool, bool>((text, _, _) => output.Add(text.StripANSIColour()));
+		Assert.IsNull(resolve.Invoke(null, [novice, profile.Object, "food", "sprig"]));
+		StringAssert.Contains(output.Single(), "a silver sprig");
+		Assert.IsFalse(output.Single().Contains("#42") || output.Single().Contains("#43") ||
+		               output.Single().Contains("Hidden") || output.Single().Contains("secret"));
+	}
+
+	[TestMethod]
 	public void ProfilePreview_SamplesOnlyUngatedMatchingFindsWithoutChangingStock()
 	{
 		var world = BuilderWorkflowRegressionTests.World();

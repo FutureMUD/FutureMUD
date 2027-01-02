@@ -8,6 +8,10 @@ summary: Configure room-based wild forage stocks, weighted item and commodity fi
 
 This guide builds a woodland forage system from its resource pool to the output a character carries away. Start by deciding what is renewable and what the player should find. A profile describes rules that several rooms can share. Each room keeps its own stock. A foragable describes one possible item or commodity output, and several finds can draw on the same resource pool.
 
+## Lookalike results
+
+For [protected results](../Drugs/Ingredient_Recognition_Proposal.md), choose a plain, searchable short description with a shared noun. Specific requests use visible terms. Unrecognised results omit internal names and numeric IDs from matching and ambiguity messages. If two samples look identical, try a generic request for the yield. Usual gathering permissions and stock checks still apply.
+
 ## Concepts before commands
 
 ### The profile owns the room's resource pools

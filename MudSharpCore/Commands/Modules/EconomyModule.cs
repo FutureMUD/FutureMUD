@@ -1594,7 +1594,7 @@ The syntax is as follows:
                          : actor.Gameworld.Crafts.Where(x => x.AppearInCraftsList(actor)))
                      .Where(x => x.Status == RevisionStatus.Current)
                      .Where(x =>
-                         x.Inputs.Any(y => y.IsInput(citem)) ||
+                         x.Inputs.Any(y => y.IsInputForActor(citem, actor)) ||
                          x.Products.Any(y => y.IsItem(citem)) ||
                          x.FailProducts.Any(y => y.IsItem(citem)) ||
                          x.Tools.Any(y => y.IsTool(citem))

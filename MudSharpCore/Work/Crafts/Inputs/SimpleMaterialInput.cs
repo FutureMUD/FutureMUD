@@ -40,7 +40,7 @@ public class SimpleMaterialInput : BaseInput, ICraftInputConsumesGameItemGroup
                                       x.IsItemType<IHoldable>() &&
                                       x.GetItemType<IHoldable>().IsHoldable &&
                                       (TargetMaterial == null || x.Material == TargetMaterial) &&
-                                      (TargetMaterialTag == null || x.Material.IsA(TargetMaterialTag))))
+                                      (TargetMaterialTag == null || x.Material.IsCraftTag(character, TargetMaterialTag))))
         {
             foundItems.Add(item);
             if ((foundQuantity += item.Quantity) >= Quantity)
@@ -53,6 +53,14 @@ public class SimpleMaterialInput : BaseInput, ICraftInputConsumesGameItemGroup
 
         return returnItems;
     }
+
+    public override bool IsRecognisedFor(IPerceivable item, ICharacter actor) =>
+        item is IGameItem gi && (TargetMaterialTag == null || gi.Material?.IsCraftTag(actor, TargetMaterialTag) == true);
+
+    public override bool IsInputForActor(IPerceivable item, ICharacter actor) =>
+        IsRecognisedFor(item, actor) && item is IGameItem gi && gi.IsItemType<IHoldable>() &&
+        gi.GetItemType<IHoldable>().IsHoldable && gi.Quantity >= Quantity &&
+        (TargetMaterial == null || gi.Material == TargetMaterial);
 
     public override bool IsInput(IPerceivable item)
     {
@@ -233,7 +241,7 @@ public class SimpleMaterialInput : BaseInput, ICraftInputConsumesGameItemGroup
     {
         if (TargetMaterial != null)
         {
-            return $"{Quantity}x an item made of {TargetMaterial.Name.Colour(TargetMaterial.ResidueColour)}";
+            return $"{Quantity}x an item made of {TargetMaterial.VisibleName(voyeur).Colour(TargetMaterial.ResidueColour)}";
         }
 
         if (TargetMaterialTag != null)

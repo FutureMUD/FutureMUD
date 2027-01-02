@@ -149,7 +149,7 @@ public class GridLiquidSourceGameItemComponent : GameItemComponent, ILiquidConta
             case DescriptionType.Contents:
                 if (mixture?.IsEmpty == false)
                 {
-                    return $"It is currently supplying {mixture.ColouredLiquidLongDescription}.";
+                    return $"It is currently supplying {mixture.Describe(voyeur, longDescription: true)}.";
                 }
 
                 return $"{description}\n\nIt is currently dry.";
@@ -166,7 +166,7 @@ public class GridLiquidSourceGameItemComponent : GameItemComponent, ILiquidConta
                     $"It is connected to {(LiquidGrid == null ? "no liquid grid".ColourError() : $"liquid grid #{LiquidGrid.Id.ToString("N0", voyeur)}".ColourValue())}.");
                 if (mixture?.IsEmpty == false)
                 {
-                    sb.AppendLine($"It is currently supplying {mixture.ColouredLiquidLongDescription}.");
+                    sb.AppendLine($"It is currently supplying {mixture.Describe(voyeur, longDescription: true)}.");
                 }
 
                 return sb.ToString();

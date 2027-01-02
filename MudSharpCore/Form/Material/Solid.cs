@@ -270,6 +270,7 @@ public partial class Solid : Material, ISolid
             dbnew.ImpactStrainAtYield = ImpactStrainAtYield;
             dbnew.ImpactYield = ImpactYield;
             dbnew.MaterialDescription = newDescription;
+            dbnew.RecognitionData = _recognition?.Save();
             dbnew.MeltingPoint = MeltingPoint;
             dbnew.Name = newName;
             dbnew.Organic = Organic;
@@ -349,6 +350,7 @@ public partial class Solid : Material, ISolid
         StringBuilder sb = new();
         sb.Append($"Material #{Id.ToString("N0", actor)}".Colour(Telnet.BoldYellow));
         sb.AppendLine($" - {Name.Colour(ResidueColour)}");
+        if (_recognition is not null) sb.AppendLine(_recognition.Show(actor));
         sb.AppendLine($"Description: {MaterialDescription.ColourValue()}");
         sb.AppendLine(
             $"Aliases: {(Aliases.Any() ? Aliases.Select(x => x.ColourName()).ListToString() : "None".Colour(Telnet.Red))}");
@@ -960,6 +962,7 @@ public partial class Solid : Material, ISolid
         dbitem.Name = Name;
         dbitem.Organic = Organic;
         dbitem.MaterialDescription = MaterialDescription;
+        dbitem.RecognitionData = _recognition?.Save();
         dbitem.SpecificHeatCapacity = SpecificHeatCapacity;
         dbitem.ElectricalConductivity = ElectricalConductivity;
         dbitem.ThermalConductivity = ThermalConductivity;

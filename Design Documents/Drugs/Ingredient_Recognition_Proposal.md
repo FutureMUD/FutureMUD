@@ -1,55 +1,94 @@
-# Recognising ingredients and preparations
+# Recognising items, materials and preparations
 
-**Proposed engine investigation · 1 January 2027.** Establish how builders can let trained observers recognise a few natural ingredients and their preparations, including fictional poisons, while other observers can still see, carry and exchange them. Prove the existing configuration path first. Implement a generic extension only for a gap demonstrated by the trial.
+Recognition changes what a particular observer calls a sample and which **tagged craft inputs** they will accept. The item, its composition and its owner are unchanged. This works for ordinary goods, lookalike commodities and preparations. All examples below use inert test content. No knowledge, tag, recipe or setting content is installed.
 
-## What players should be able to do
+## Choose the smallest configuration
 
-Two characters inspect the same sample. One sees “a sprig with silver veins”. A character with the relevant knowledge sees “a silver-veined dusk sprig” and a short note explaining what they recognise. Either character can point to the sprig, put it in a bag or hand it over. Their views change immediately if they learn the relevant knowledge. Trading the sample does not transfer expertise.
+For an extra line of detail or a conditional short or full description alone, use the existing ordered item extras. Give the prototype a neutral description and a common noun, then use `item set extra add <boolean character prog>`, `item set extra 1 sdesc <text>` and `item set extra 1 addendum <text>` on an otherwise empty list. The first matching nonempty entry for each field wins. Extras do not replace a fixed room sentence, change how a commodity names its material, follow a poured liquid or change recipe input selection.
 
-A second knowledge can permit a character to make a preparation from the sample. A third character can recognise the finished preparation without knowing its recipe. Demonstrate those distinctions with inert test objects, a harmless coloured liquid and a test craft. No setting catalogue, real substances, production recipes or balance values belong in this work.
+For those cases, use `recognition` on the definition that owns the information. No separate hidden switch is required. The ordinary view is always the normal authored text. The existing item `hidden` flag has a different purpose and does not select this view.
 
-| Question | Owner |
+## A minimal builder trial
+
+Start with two editable prototypes whose ordinary noun is `sprig`. Give both a neutral short, long and full description and the same ordinary tag, here called `Silver Sprig`. The ordinary descriptions should make sense on their own, including in room lists. On the lookalike, with the example knowledge and tags already defined, run the following.
+
+```text
+item set recognition knowledge Field Botany
+item set recognition short a silver-veined dusk sprig
+item set recognition long A silver-veined dusk sprig lies here.
+item set recognition full The forked veins identify this as a dusk sprig.
+item set recognition remove Silver Sprig
+item set recognition add Dusk Sprig
+```
+
+Leave the genuine sample's common tag in place. Choose unrelated tag branches if the lookalike must cease matching the common tag. Submit and approve the item revision normally. On a test craft with no existing inputs, use the following commands with your own visibility and permission progs.
+
+```text
+craft set appear KnowsDyeRecipe
+craft set canuse MayPrepareDye
+craft set input add tag
+craft set input 1 tag Silver Sprig
+craft set input 1 quantity 1
+```
+
+Give the finished product its own rule. For an existing inert liquid use the following while editing it.
+
+```text
+liquid set description violet fluid
+liquid set longdescription a pale violet fluid
+liquid set recognition knowledge Dye Lore
+liquid set recognition short violet dusk dye
+liquid set recognition long a sample of violet dusk dye
+```
+
+New liquids start with cyan display text. Use `liquid set colour <ansi>` to change it. Use `{0}` for the colour name when authoring a colour-variable liquid. An exact-liquid recipe hint uses “coloured” before selection. A reserved sample uses its actual colour, including on resume. A fixed bottle label remains a label. Transfer the fluid into another open vessel and look inside both as each observer. A closed opaque vessel still hides its contents.
+
+| Observer | Lookalike and targeting | Silver Sprig input | Recipe and preparation |
+| --- | --- | --- | --- |
+| No relevant knowledge | Ordinary sprig, target by `sprig` | Accepted | Hidden if the appearance prog denies it |
+| Field Botany only | Dusk sprig, target by `dusk` or `sprig` | Rejected, Dusk Sprig accepted | No automatic access |
+| Recipe only | Ordinary sprig | Accepted, including the lookalike | Can attempt if use and all other requirements pass |
+| Dye Lore only | Ordinary sprig | Accepted | Sees the dye in a visible vessel without learning its recipe |
+| Unconfigured control | Existing descriptions and keywords | Original tag rules | Existing recipe and handling checks |
+
+**A mistaken choice still runs the authored craft.** A fixed product remains fixed. To make the wrong ingredient yield a different product, configure an input-dependent product or an appropriate recipe check. Recognition does not invent a failed outcome.
+
+## Command reference and precedence
+
+Use `item set`, `material set`, `liquid set` or `gas set` followed by the options below. Use the corresponding show command to inspect the rule.
+
+- `recognition knowledge <id or name>` requires a current effective knowledge. Suppression counts as absence. This is the simplest option.
+- `recognition prog <id or name>` requires a compiled non-static Boolean prog with exactly one character argument. With both conditions present **both must pass**. Use a stable, read-only test. These are trusted builder progs, potentially called repeatedly for keywords, displays and craft scouting. Never roll a check, train a trait, change state or award knowledge from one.
+- `recognition short <text>` sets the identified wording. Items also support `long` and `full`. Liquids also support `long`. For a solid, use a short noun phrase. The ordinary material description substitutes for the internal name in protected item material tokens, commodity text and evaluation. A recognised solid defaults to its name if no alternative is given. Gas containers show the recognised short detail only where gas levels are visible. Existing staff diagnostics retain the true gas name.
+- `recognition add <tag>` and `recognition remove <tag>` toggle additions and removals for recognised craft matching. Choosing the opposite action moves a tag. Use `recognition add clear` or `recognition remove clear` to empty the corresponding list, including references to deleted tags. Removal filters the named branch of the original tags. Other branches and added tags can still match their ancestors. Ordinary item tags and material tags are separate, as are a commodity's pile tag and the material it contains.
+- Supply `clear` instead of a field value to unset it. Keep at least one condition or use `recognition clear` to remove the whole rule. Clearing protection can expose internal material names and restore ID searches.
+
+[Item rendering](../../MudSharpCore/GameItems/GameItem.cs) retains visibility checks, effect presentation, skins and instance text. Recognised text takes precedence over ordinary extras for the same prototype field. Existing full addenda still apply. A position emote or target can replace a fixed long sentence. Components may decorate or replace text, so configure the substance for a commodity or the contents of a vessel. Retain a shared targeting word in both short descriptions. Handing the item to another character transfers no expertise.
+
+[Specific foraging](../../MudSharpCore/Commands/Modules/GameModule.cs) searches protected results by visible prototype short text or material wording. It resolves trait, writing and material substitutions without creating a live item. Use plain definition-level text for these results. Instance characteristics, skins and component output cannot be predicted at search time. A guessed result ID is unavailable until applicable rules pass. Ambiguity lists omit protected IDs. Generic gathering and [eligibility](../../MudSharpCore/Work/Foraging/Foragable.cs) retain their ordinary yield and outcome checks.
+
+[Liquid mixtures](../../FutureMUDLibrary/Form/Material/LiquidMixture.cs) render each visible component independently, retaining the existing five percent cutoff, fallback, colour, grouping and freshness stage. The observer is never stored in the mixture. Filling, pouring, spilling, coating and liquid offering messages describe the sample per recipient. Room spills and wet body parts also use the observer’s wording. Stored offering history and internal calculations keep the ordinary representation.
+
+## Boundaries and recovery
+
+- Matching affects tagged item, variable item, repair, material, commodity material and liquid inputs. For an exact item input, the hint uses the observer’s description and omits an unrecognised prototype number. The server rechecks selection before reservation. A reserved dose keeps its actual composition. Exact identities, tool requirements, recipe visibility, use permission and [analysis](../../MudSharpCore/Work/Crafts/CraftAnalysis.cs) remain independent. Analysis lists eligible possible recipes, without revealing manufacture history.
+- Two similar piles can fail to merge. That hints at a physical difference but cannot reveal a name or grant knowledge. Never merge by visible text. Equivalent stacks can still split and merge. Material identity, quality, spoilage, characteristics, tags, labels and other component constraints can distinguish goods. A concealed ingredient cannot be made interchangeable just by naming it differently.
+- This is selective presentation. Physical probes, exact-input previews, tag names, known recipes, shop listings and prices, appraisal, staff tools, game-specific progs, authored labels, sensory cues, residues and symptoms may still give clues. Check independent commodity tag visibility and any authored extras. Recognition grants no possession rights, safety or resistance. Weapon application and dipping still use `ApplyPoisonToWeapon` and the existing mishap path. [Drug delivery and resistance](Drug_System_Design.md) operate on the actual dose.
+- Migration `20270101212254_ObserverRecognition` adds nullable JSON text `RecognitionData` to item prototype revisions, materials, liquids and gases. Null leaves the definition unconfigured. Copies and revisions carry the rule. No player or item-instance knowledge is saved. Missing references, malformed rule data, absence of an eligible viewer or a failed predicate select ordinary wording and tags. Repair invalid references with the builder commands. Invalid JSON survives unrelated saves. Rebuild the rule from its conditions or clear it deliberately.
+
+## What the trial verified
+
+On a disposable server, two characters passed the same approved sample back and forth. This trial used shorter wording than the example above. The first character learned, lost and relearned the test knowledge. The second was an NPC controlled for the handoff.
+
+| In-game step | Observed result |
 | --- | --- |
-| Can the observer identify this material or prepared product? | Authored appearance, character knowledge and an optional recognition predicate. |
-| Can they gather a specimen? | Existing yield, outcome and gathering eligibility. |
-| Can they see or attempt a recipe? | Craft list visibility, use permission, tools, inputs and skill requirements. |
-| How well do they prepare or handle it? | The configured craft and handling checks. |
-| What happens on exposure? | Existing item, liquid, [drug](Drug_System_Design.md) and resistance mechanics. |
+| Before learning | Inventory and evaluation showed “a silver sprig”. `look sprig` showed “A plain sprig with pale veins.” and `look dusk` found nothing. |
+| After learning | Inventory and evaluation showed “a dusk sprig”. The room showed “A dusk sprig lies here.” and `look dusk` showed “The forked veins identify a dusk sprig.” |
+| After saving and restarting | The trained character could still target `dusk`. Removing the knowledge immediately restored the ordinary wording and targeting. |
+| After learning again and giving the sample | The giver saw “a dusk sprig”. The recipient held and returned “a silver sprig” and could only target the ordinary wording. The giver recognised it again on return. |
 
-A single knowledge need not answer every question. Do not create a universal skill, automatically grant recipes, confer resistance, identify every ingredient in a mixture or change anyone's existing check bindings.
+The automated checks below cover the separate recipe, material, liquid and gas cases.
 
-## First prove the native path
+## Verification map
 
-1. **Choose the ordinary appearance first.** Use a neutral visible short, long and full description on a generic item prototype. Add a trained observer's conditional short and full description or addendum using [GameItemProto](../../MudSharpCore/GameItems/GameItemProto.cs). Have the Boolean character prog consult the character's effective knowledges or an authored skill threshold. Use a stable predicate. Repeated looks and keyword searches must not roll checks, improve skills or teach knowledge.
-2. **Test what each viewer can actually target.** [GameItem.HowSeen and GetKeywordsFor](../../MudSharpCore/GameItems/GameItem.cs) use viewer-dependent descriptions, but skins, long overrides, material substitutions, components and contents have distinct paths. Verify first matching descriptions, full addenda, `look`, `evaluate`, inventory, room display, containers, giving and getting. Ensure each view includes a usable shared noun. Do not make identification depend on guessing an internal prototype name.
-3. **Keep recipe access explicit.** Use [craft visibility and CanUseProg](../../MudSharpCore/Work/Crafts/Craft.cs) independently of appearance. Verify the list, direct use by name or ID, missing-input messages and failure reasons. [CraftAnalysis](../../MudSharpCore/Work/Crafts/CraftAnalysis.cs) reports possible known recipes for an output and has its own eligibility checks. Preserve that meaning of `analyse`. It should neither teach a recipe nor become a general chemical identification command.
-4. **Verify the handoff to existing effects.** Use the [drug builder guide](../Builder%20Guides/Drug_Builder_Guide.md) and [craft runtime](../Crafting/Crafting_System_Runtime_and_Extensibility.md) to trace a configured preparation from successful craft to its ordinary item or liquid representation. Establish which handling check and failure path the existing engine uses. Confirm an observer's different wording cannot change composition, potency, spoilage, consumption or the result of an exposure. Use existing automated fixtures for effect and resistance behaviour.
-
-If those cases meet the intended presentation with existing tools, return a tested builder pattern and its limits. An implementation thread can finish without adding a new recognition subsystem.
-
-## Where existing descriptions may be insufficient
-
-### Requests for a particular gatherable result
-
-[ResolveSpecificForagable](../../MudSharpCore/Commands/Modules/GameModule.cs) currently matches numeric IDs, result, prototype, material and tag names and can list ambiguous candidates with IDs. [CanForage](../../MudSharpCore/Work/Foraging/Foragable.cs) checks the outcome and optional eligibility prog separately. A gate applied only after matching cannot govern what those candidate messages reveal.
-
-Test a generic result request and a specific request with two similar candidates. Prefer neutral authored result names where sufficient. If the builder needs different searchable labels, confine any change to opted-in results. Match and disambiguate by the requesting character's visible terms. A hidden name or guessed internal ID must not confirm a protected identity. Keep generic gathering of unknown samples possible and keep the normal eligibility check authoritative. Do not roll a harvest, consume a yield or construct temporary live items merely to list matches. No change to resource ecology, depletion or regional setup is required.
-
-### Prepared liquids
-
-[LiquidMixture](../../FutureMUDLibrary/Form/Material/LiquidMixture.cs) builds descriptions from liquid instances without an observer. The [container component](../../MudSharpCore/GameItems/Components/LiquidContainerGameItemComponent.cs) can therefore expose text independently of the vessel's description. Cover an opened container, a transfer to another vessel and a mixture. A special label on the original bottle cannot follow its contents.
-
-First test a neutral liquid description with an authored trained detail. If that fails, propose the smallest viewer-aware rendering path for opted-in liquid definitions. Keep the identity on the underlying definition and pass the viewer through relevant player-facing calls. Preserve ordinary colour, volume, proportions, component selection and physical characteristics. Keep existing defaults for unconfigured liquids and internal computation. Never cache a viewer's result on a shared mixture. An opaque container must remain opaque.
-
-## Constraints on any extension
-
-- Use the narrowest owner of the missing behaviour. Reuse ordered extra descriptions, knowledge and permission progs where possible. A recognition predicate is distinct from permission to possess, use or administer the item.
-- Require explicit opt-in with a useful ordinary description. With no eligible viewer, suppressed knowledge, missing references or a failed predicate, use that ordinary appearance. Keep existing builder diagnostics and authoritative identities available to authorised staff. A bad reference must not reveal privileged wording or disable unrelated items.
-- Apply the same decision to matching and presentation on the supported surfaces. List any other surfaces that still disclose identity, including shops, craft hints and effects, before describing the feature as concealment. Do not promise perfect secrecy or silently redesign appraisal, trade, magic, law, medical diagnosis or player-authored labels.
-- Preserve revisions, clones, reload and stock behaviour. If extra persisted data is genuinely required, set out the owner, compatibility defaults, migration and recovery before widening the work. Keep game-specific grants, names and policy outside the engine.
-
-## Acceptance and return
-
-Use two observers, an observer with recipe access only and an ordinary unconfigured control. Include knowledge gained and lost, repeated viewing in alternating order, an unavailable predicate, deliberate lookups by ID, ambiguous candidates, splitting and merging equivalent stacks, passing a sample, pouring, restart and an unauthorised recipe attempt. Verify unchanged physical quantities, targeting, visibility, actual recipe gates and independent effect checks. Distinguish observer knowledge from labels deliberately written on the vessel.
-
-Start with [item description tests](../../MudSharpCore%20Unit%20Tests/GameItemDescriptionOverrideTests.cs), [craft access tests](../../MudSharpCore%20Unit%20Tests/Crafts/CraftAccessTests.cs) and [forage audit tests](../../MudSharpCore%20Unit%20Tests/Commands/ForageAuditTests.cs). Add observer-specific regressions only where needed. Return a table of observed outputs and allowed actions, a minimal builder recipe for configuration, any engine changes, the tests actually run and remaining limitations. Update the relevant [item](../Items/Item_System_Overview.md), [foraging](../Builder%20Guides/Foraging_and_Renewable_Harvesting_Builder_Guide.md) or drug documentation for delivered behaviour.
+[Item tests](../../MudSharpCore%20Unit%20Tests/GameItemDescriptionOverrideTests.cs) exercise changing knowledge, skin and instance precedence, keywords, missing predicates and reload. [Craft tests](../../MudSharpCore%20Unit%20Tests/Crafts/CraftRecognitionTests.cs) cover independent recipe lookup, apparent tags and measured consumption. [Forage tests](../../MudSharpCore%20Unit%20Tests/Commands/ForageAuditTests.cs) cover hidden IDs, ambiguity and ordinary lookup. [Persistence tests](../../MudSharpCore%20Unit%20Tests/RecognitionPersistenceTests.cs) use builder commands and reload all four definition types after saving, cloning and revising. [Vessel tests](../../MudSharpCore%20Unit%20Tests/LiquidRecognitionTests.cs) cover transfers, coloured mixtures, room spills and gas gauges. The [stack tests](../../MudSharpCore%20Unit%20Tests/PreparedGetStackMergeTests.cs) exercise physical identity and quantity across a split and merge.

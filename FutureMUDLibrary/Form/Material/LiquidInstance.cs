@@ -23,6 +23,22 @@ namespace MudSharp.Form.Material
         public virtual string LiquidDescription => Liquid.MaterialDescription;
         public virtual string LiquidLongDescription => Liquid.Description;
 
+        /// <summary>Returns the appearance of this instance for a particular observer.</summary>
+        public virtual string Describe(IPerceiver voyeur, bool longDescription = false)
+        {
+            var recognition = Liquid?.Recognition;
+            if (recognition?.Recognises(voyeur) == true)
+            {
+                var description = longDescription ? recognition.Long : recognition.Short;
+                if (!string.IsNullOrWhiteSpace(description))
+                {
+                    return description;
+                }
+            }
+
+            return longDescription ? LiquidLongDescription : LiquidDescription;
+        }
+
         private ILiquid _originLiquid;
 
         /// <summary>The stable liquid lineage used for freshness and merging.</summary>

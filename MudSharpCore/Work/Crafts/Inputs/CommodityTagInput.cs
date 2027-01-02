@@ -102,8 +102,17 @@ public class CommodityTagInput : BaseInput, ICraftInputConsumesGameItem, IVariab
 
     public override IEnumerable<IPerceivable> ScoutInput(ICharacter character)
     {
-        return ConsumableItems(character).Where(IsInput).ToList();
+        return ConsumableItems(character).Where(x => IsInputForActor(x, character)).ToList();
     }
+
+    public override bool IsRecognisedFor(IPerceivable item, ICharacter actor) =>
+        item is IGameItem gi && gi.GetItemType<ICommodity>() is ICommodity commodity &&
+        commodity.Material?.IsCraftTag(actor, MaterialTag) == true;
+
+    public override bool IsInputForActor(IPerceivable item, ICharacter actor) =>
+        IsRecognisedFor(item, actor) && item is IGameItem gi &&
+        gi.GetItemType<ICommodity>() is ICommodity ic && MatchesCommodityTag(ic) &&
+        CharacteristicRequirements.Matches(ic) && ic.Weight >= Weight && GameItem.CanTransferWeight(ic.Weight, Weight);
 
     public override bool IsInput(IPerceivable item)
     {

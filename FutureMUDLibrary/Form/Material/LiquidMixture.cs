@@ -405,25 +405,33 @@ namespace MudSharp.Form.Material
             ContentsUpdated();
         }
 
-        public string LiquidDescription
+        /// <summary>Renders visible components for this observer without changing the mixture.</summary>
+        public string Describe(IPerceiver voyeur, bool longDescription = false, bool coloured = true)
         {
-            get
+            if (_instances.Count == 0)
             {
-                // TODO - special override descriptions
-                if (_instances.Count == 1)
-                {
-                    return _instances[0].LiquidDescription;
-                }
-
-                List<string> descriptions = _instances
-                    .Where(x => (x.Amount / (TotalVolume != 0.0 ? TotalVolume : 1.0)) >= 0.05)
-                    .DefaultIfEmpty(_instances.First())
-                    .Select(x => x.LiquidDescription)
-                    .Distinct()
-                    .ToList();
-                return descriptions.Count == 1 ? descriptions[0] : "a mixture of " + descriptions.ListToString();
+                return "nothing";
             }
-        }
+
+			string Render(LiquidInstance instance)
+			{
+				var text = voyeur is null
+					? longDescription ? instance.LiquidLongDescription : instance.LiquidDescription
+					: instance.Describe(voyeur, longDescription);
+				return coloured ? text.Colour(instance.Liquid.DisplayColour) : text;
+			}
+
+			if (_instances.Count == 1) return Render(_instances[0]);
+			var descriptions = _instances
+				.Where(x => x.Amount / (TotalVolume != 0.0 ? TotalVolume : 1.0) >= 0.05)
+				.DefaultIfEmpty(_instances[0])
+				.Select(Render)
+				.Distinct()
+				.ToList();
+			return descriptions.Count == 1 ? descriptions[0] : "a mixture of " + descriptions.ListToString();
+		}
+
+		public string LiquidDescription => Describe(null, coloured: false);
 
         public ANSIColour LiquidColour
         {
@@ -443,43 +451,9 @@ namespace MudSharp.Form.Material
             }
         }
 
-        public string ColouredLiquidDescription
-        {
-            get
-            {
-                if (_instances.Count == 1)
-                {
-                    return _instances[0].LiquidDescription.Colour(_instances[0].Liquid.DisplayColour);
-                }
+		public string ColouredLiquidDescription => Describe(null);
 
-                List<string> descriptions = _instances
-                    .Where(x => (x.Amount / (TotalVolume != 0.0 ? TotalVolume : 1.0)) >= 0.05)
-                    .DefaultIfEmpty(_instances.First())
-                    .Select(x => x.LiquidDescription.Colour(x.Liquid.DisplayColour))
-                    .Distinct()
-                    .ToList();
-                return descriptions.Count == 1 ? descriptions[0] : "a mixture of " + descriptions.ListToString();
-            }
-        }
-
-        public string ColouredLiquidLongDescription
-        {
-            get
-            {
-                if (_instances.Count == 1)
-                {
-                    return _instances[0].LiquidLongDescription.Colour(_instances[0].Liquid.DisplayColour);
-                }
-
-                List<string> descriptions = _instances
-                    .Where(x => (x.Amount / (TotalVolume != 0.0 ? TotalVolume : 1.0)) >= 0.05)
-                    .DefaultIfEmpty(_instances.First())
-                    .Select(x => x.LiquidLongDescription.Colour(x.Liquid.DisplayColour))
-                    .Distinct()
-                    .ToList();
-                return descriptions.Count == 1 ? descriptions[0] : "a mixture of " + descriptions.ListToString();
-            }
-        }
+		public string ColouredLiquidLongDescription => Describe(null, longDescription: true);
 
         public INeedFulfiller GetNeedFulfiller()
         {

@@ -229,13 +229,13 @@ public class LanternGameItemComponent : GameItemComponent, ILiquidContainer, ILo
                     if (voyeur is ICharacter ch && ch.IsAdministrator())
                     {
                         return
-                            $"It is {(LiquidMixture.TotalVolume / LiquidCapacity).ToString("P2", ch)} full of {LiquidMixture.ColouredLiquidLongDescription}";
+                            $"It is {(LiquidMixture.TotalVolume / LiquidCapacity).ToString("P2", ch)} full of {LiquidMixture.Describe(voyeur, longDescription: true)}";
                     }
                     else
                     {
                         return string.Format(voyeur, "\n\nIt is approximately {0:P0} full of {1}.",
                             Math.Round(20 * LiquidMixture.TotalVolume / LiquidCapacity) / 20,
-                            LiquidMixture.ColouredLiquidLongDescription);
+                            LiquidMixture.Describe(voyeur, longDescription: true));
                     }
                 }
 

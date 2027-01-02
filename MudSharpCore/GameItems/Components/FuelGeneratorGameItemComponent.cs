@@ -200,7 +200,7 @@ public class FuelGeneratorGameItemComponent : GameItemComponent, IProducePower, 
                 {
                     return string.Format(voyeur, "\n\nIt is approximately {0:P0} full of {1}.",
                         Math.Round(20 * LiquidMixture.TotalVolume / LiquidCapacity) / 20,
-                        LiquidMixture.ColouredLiquidDescription);
+                        LiquidMixture.Describe(voyeur));
                 }
 
                 return description + "\n\nIt is currently empty.";

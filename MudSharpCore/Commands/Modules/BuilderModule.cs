@@ -2286,6 +2286,7 @@ The syntax for this command is as follows:
 	#3gas clone <which> <new name> <new description>#0 - clones a gas
 	#3gas new <name>#0 - creates a new gas
 	#3gas set organic#0 - toggles counting as organic
+	#3gas set recognition#0 - show how to configure observer knowledge, wording and craft tags
 	#3gas set description <description>#0 - sets the description
 	#3gas set density <value>#0 - sets density in kg/m3
 	#3gas set electrical <value>#0 - sets electrical conductivity in siemens
@@ -2537,6 +2538,7 @@ The syntax for this command is as follows:
 	#3liquid clone <which> <new name> <new description>#0 - clones a liquid
 	#3liquid new <name>#0 - creates a new liquid
 	#3liquid set organic#0 - toggles counting as organic
+	#3liquid set recognition#0 - show how to configure observer knowledge, wording and craft tags
 	#3liquid set description <description>#0 - sets the description
 	#3liquid set density <value>#0 - sets density in kg/m3
 	#3liquid set electrical <value>#0 - sets electrical conductivity in siemens
@@ -2823,6 +2825,7 @@ The syntax for this command is as follows:
 	#3material clone <which> <new name> <new description>#0 - clones a material
 	#3material new <type> <name>#0 - creates a new material of the specified type
 	#3material set organic#0 - toggles counting as organic
+	#3material set recognition#0 - show how to configure observer knowledge, wording and craft tags
 	#3material set description <description>#0 - sets the description
 	#3material set density <value>#0 - sets density in kg/m3
 	#3material set electrical <value>#0 - sets electrical conductivity in siemens

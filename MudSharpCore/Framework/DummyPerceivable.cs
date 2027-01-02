@@ -1,9 +1,18 @@
 ﻿using MudSharp.Construction;
+using MudSharp.Form.Material;
 
 namespace MudSharp.Framework;
 
 public class DummyPerceivable : TemporaryPerceivable
 {
+	// Emotes can be parsed after the source has been emptied. Snapshot composition, never a viewer's wording.
+	public static DummyPerceivable ForLiquid(LiquidMixture source)
+	{
+		var sample = new LiquidMixture(source);
+		return new DummyPerceivable(viewer => sample.Describe(viewer),
+			viewer => sample.Describe(viewer, longDescription: true));
+	}
+
     public string SDesc { get; set; }
     public string FDesc { get; set; }
     public Func<IPerceiver, string> SDescFunc { get; set; }

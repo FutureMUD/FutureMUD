@@ -54,6 +54,17 @@ namespace MudSharp.Form.Material
             return root;
         }
 
+        public override string Describe(IPerceiver voyeur, bool longDescription = false)
+        {
+            var recognition = Liquid?.Recognition;
+            var description = recognition?.Recognises(voyeur) == true
+                ? (longDescription ? recognition.Long : recognition.Short)
+                : null;
+            return string.IsNullOrWhiteSpace(description)
+                ? (longDescription ? LiquidLongDescription : LiquidDescription)
+                : description.Replace("{0}", Colour.Name);
+        }
+
         public override string LiquidDescription => string.Format(Liquid.MaterialDescription, Colour.Name);
         public override string LiquidLongDescription => string.Format(Liquid.Description, Colour.Name);
     }

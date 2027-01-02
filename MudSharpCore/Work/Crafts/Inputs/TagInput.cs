@@ -150,7 +150,7 @@ public class TagInput : BaseInput, ICraftInputConsumesGameItemGroup
         List<IGameItem> foundItems = new();
         List<IPerceivable> returnItems = new();
         foreach (IGameItem item in ConsumableItems(character)
-                                      .Where(x => x.Tags.Any(y => y.IsA(TargetTag))))
+                                      .Where(x => x.IsCraftTag(character, TargetTag)))
         {
             foundItems.Add(item);
             if ((foundQuantity += item.Quantity) >= Quantity)
@@ -163,6 +163,11 @@ public class TagInput : BaseInput, ICraftInputConsumesGameItemGroup
 
         return returnItems;
     }
+
+    public override bool IsRecognisedFor(IPerceivable item, ICharacter actor) =>
+        item is IGameItem gi && gi.IsCraftTag(actor, TargetTag);
+
+    public override bool IsInputForActor(IPerceivable item, ICharacter actor) => IsRecognisedFor(item, actor);
 
     public override bool IsInput(IPerceivable item)
     {

@@ -36,7 +36,8 @@ public sealed class DressingInput : BaseInput, ICraftInputOnSuccessfulCompletion
 	public override string WhyNotValid() => "Set the workpiece prototype and a valid counterfeit finish.";
 	public override string Name => Gameworld.ItemProtos.Get(_prototype)?.ShortDescription ?? "an unspecified workpiece";
 	public override string HowSeen(IPerceiver voyeur) => voyeur is ICharacter actor && actor.IsAdministrator() && _finish is not null
-		? $"{Name}, {_finish.Describe(voyeur)}" : Name;
+		? $"{Name}, {_finish.Describe(voyeur)}"
+		: DescribeInputPrototype(_prototype, voyeur, "an unspecified workpiece").Text;
 	protected override string SaveDefinition() => new XElement("Definition", new XElement("Prototype", _prototype), _finish?.Save()).ToString();
 	protected override string BuildingHelpString => @"#3prototype <id or name>#0 - choose the original item
 	#3counterfeit <quality> <difficulty> [<outward skin id> [<revealed skin id>]]#0 - select the finish

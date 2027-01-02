@@ -33,7 +33,7 @@ On disconnect, logout, contract expiry, patient departure, revocation, staff dis
 
 ## Supply and follow-up care
 
-Begin with a manager report split by service and stores. Show usable unreserved applications, reserved stock, other confirmed incoming purchases, requested work and unmet need. Count a multi-purpose kit once across competing uses. Keep reusable equipment in a separate availability column. An empty case contributes zero applications. Partially used stock may remain useful internally even where [purchasing terms](../Economy/Commercial_Acceptance_of_Consumables_Proposal.md) require full incoming stock.
+Begin with a manager report split by service and stores. Show usable unreserved applications, reserved stock, other confirmed incoming purchases, requested work and unmet need. Count a multi-purpose kit once across competing uses. Keep reusable equipment in a separate availability column. An empty case contributes zero applications. Partially used stock may remain useful internally even where [purchasing terms](../Economy/Commercial_Goods_Acceptance_Requirements_Proposal.md) require full incoming stock.
 
 For example, a target of twelve uncommitted applications with five free, two already reserved for an unrelated visit and four guaranteed incoming leaves a deficit of three. The reserved two were already excluded from the five. A manager can authorise an order for one three-use pack if an approved supplier, budget, receipt standard and storage route exist. Round up to purchasable units only after combining overlapping demand. Reconcile reservations, delivery and stock consumption before ordering again.
 

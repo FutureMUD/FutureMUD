@@ -100,7 +100,7 @@ A new authored supply starts at its configured capacity. A refillable kit remain
 
 Legacy plain components keep their counts, including −1 for unlimited supplies. The engine can select a second compatible plain component on an old item. Exhausting one pool leaves other usable treatment pools intact. A separate cream still has its own consumable balance and parent lifetime. Avoid creating more mixed items. The [catalogue review](../Seeding/Medical_Catalogue_Corrections_Proposal.md) remains separate.
 
-Commercial inspection can read capacity and remaining uses without executing treatment recognition or disclosing the ingredient. An unlimited, stacked, ambiguous or unverified balance cannot be certified as finite stock.
+Commercial inspection can read capacity and remaining uses without executing treatment recognition or disclosing the ingredient. An unlimited, stacked, ambiguous or unverified balance cannot be certified as finite stock. Rules for accepting a kit at sale or handover are covered by the separate [Commercial Goods Acceptance Requirements proposal](../Economy/Commercial_Goods_Acceptance_Requirements_Proposal.md).
 
 ## Investigate an interrupted step
 

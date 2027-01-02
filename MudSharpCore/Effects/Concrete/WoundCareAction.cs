@@ -86,29 +86,7 @@ public abstract class WoundCareAction : CharacterActionWithTarget
 		return null;
 	}
 
-	protected ITreatment? SelectPlannedSupply(TreatmentType type, ITreatment? held)
-	{
-		if (PlannedUses is null ||
-		    AlternativeSupply(held?.Parent.Id ?? 0, held?.UsesRemaining ?? 0, type) is not { } id)
-		{
-			return held;
-		}
-
-		OriginalInventoryPlan?.FinalisePlan();
-		OriginalInventoryPlan = new InventoryPlanTemplate(Gameworld,
-			new InventoryPlanActionHold(Gameworld, 0, 0, item => item.Id == id && CanUseSupply(item), null)).CreatePlan(CharacterOwner);
-		if (OriginalInventoryPlan.PlanIsFeasible() != InventoryPlanFeasibility.Feasible)
-		{
-			return null;
-		}
-
-		OriginalInventoryPlan.ExecuteWholePlan();
-		var item = HeldSupplies.FirstOrDefault(x => x.Id == id)?.GetItemType<ITreatment>();
-		return item is not null && (item.IsTreatmentType(type) ||
-		                           type == TreatmentType.Clean && item.IsTreatmentType(TreatmentType.Antiseptic))
-			? item
-			: null;
-	}
+	internal Func<bool>? HospitalAuthorised { get; set; }
 
 	internal long? HospitalRequestId { get; set; }
 	internal Action? OnTreatmentFinished { get; set; }

@@ -46,6 +46,8 @@ A quick survey and a normal preview neither roll nor train. Only a deliberate si
 
 Direct inspection of seals and calibration retains the world's physical check (`AppraiseItemCheck`, 162). A trained examiner receives up to 10 extra points plus relevant expertise. An ordinary evaluation gives a cue to inspect. Seal forgery difficulty, exact drift and deliberate bias are staff information. Comparing marks remains deterministic.
 
+For a public treatment sample, look for a line such as `Treatment stock 2 of 3 uses.` It gives the remaining and maximum uses without a treatment recognition check. It does not identify ingredients or certify a price. An unlimited supply, stack, item with multiple treatment pools or uncertain saved balance cannot show a verified finite count. See the [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md).
+
 ## Configure value and expertise
 
 The following example uses illustrative local IDs. Prices use **global base currency units**. Mass uses the game's base mass units. A currency conversion of two global units per local unit halves the displayed amounts.

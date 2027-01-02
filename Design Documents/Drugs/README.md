@@ -7,14 +7,14 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [FutureMUD Drug System Design](Drug_System_Design.md)
 - [FutureMUD Drug Builder Guide](../Builder%20Guides/Drug_Builder_Guide.md)
 - [Recognising items, materials and preparations](Ingredient_Recognition_Proposal.md)
+- [Medical supplies and medicated treatments](../Health/Medical_Supplies_and_Medicated_Treatments.md)
 
 ## Proposed work on preparations and their use
 
-The first three proposals can be investigated independently. Agree on how to report remaining uses and compare liquid contents before sharing those checks across systems.
+The first two proposals can be investigated independently. Agree on how to report remaining uses and compare liquid contents before sharing those checks across systems.
 
 | Start with | First question to resolve |
 | --- | --- |
-| [Medical supplies and medicated treatments](../Health/Medical_Supplies_and_Medicated_Treatments_Proposal.md) | When does an action spend a use and deliver medicine? |
 | [Commercial acceptance of consumables](../Economy/Commercial_Acceptance_of_Consumables_Proposal.md) | Does the actual item meet the buyer's terms at handover? |
 | [Medical catalogue corrections for ItemSeeder](../Seeding/Medical_Catalogue_Corrections_Proposal.md) | Can a worker make and use what the product describes? |
 

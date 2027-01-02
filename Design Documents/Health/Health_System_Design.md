@@ -14,6 +14,7 @@ This is the head document for the health system set:
 - [Damage System Design](./Damage_System_Design.md) covers end-to-end damage flow, seeded damage formulas, armour layering, bodypart and internal routing, and worked examples.
 - [Health Core Runtime](./Health_Core_Runtime.md) covers `IBody`, biology, health strategies, wounds, infections, and health-related merits.
 - [Health Medical Interactions](./Health_Medical_Interactions.md) covers bedside treatment, surgery, CPR, defibrillation, drugs, and the main command surface.
+- [Medical supplies and medicated treatments](Medical_Supplies_and_Medicated_Treatments.md) covers live supply selection, quality, contact doses, refill and recovery.
 - [Health Adjacencies and Items](./Health_Adjacencies_and_Items.md) covers breathing, needs, corpses, severed bodyparts, implants, artificial organs, rebreathers, cannulae, prosthetics, and cross-cutting effects.
 - [Health Seeder State and Gaps](./Health_Seeder_State_and_Gaps.md) covers how stock content is currently seeded and where the current implementation is partial, broader than the stock data, or a natural extension point.
 - [Drug System Design](../Drugs/Drug_System_Design.md) and [Drug Builder Guide](../Builder%20Guides/Drug_Builder_Guide.md) cover the dedicated drug implementation and content-authoring workflow.

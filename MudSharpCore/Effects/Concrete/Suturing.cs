@@ -6,26 +6,12 @@ using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
 
-public class Suturing : WoundCareAction, IAffectProximity
+public class Suturing : BedsideCareAction, IAffectProximity
 {
-    private static string _effectDurationDiceExpression;
+    public static TimeSpan EffectDuration => DurationFor(Futuremud.Games.First());
 
-    private static string EffectDurationDiceExpression
-    {
-        get
-        {
-            if (_effectDurationDiceExpression == null)
-            {
-                _effectDurationDiceExpression = Futuremud.Games.First()
-                                                         .GetStaticConfiguration(
-                                                             "SuturingEffectDurationDiceExpression");
-            }
-
-            return _effectDurationDiceExpression;
-        }
-    }
-
-    public static TimeSpan EffectDuration => TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression));
+    internal static TimeSpan DurationFor(IFuturemud gameworld) =>
+        TimeSpan.FromSeconds(Dice.Roll(gameworld.GetStaticConfiguration("SuturingEffectDurationDiceExpression")));
 
     #region Overrides of Effect
 
@@ -38,7 +24,10 @@ public class Suturing : WoundCareAction, IAffectProximity
 
     #endregion
 
-    public Suturing(ICharacter owner, ICharacter target) : base(owner, target)
+    protected override IInventoryPlanTemplate Template => Gameworld.SutureInventoryPlanTemplate;
+
+    public Suturing(ICharacter owner, ICharacter target, MudSharp.GameItems.IGameItem selected = null,
+        bool accepted = false) : base(owner, target, selected, true, accepted)
     {
         WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is suturing $1=0's wounds.";
         CancelEmoteString = "@ $0|stop|stops suturing $1=0's wounds.";
@@ -59,41 +48,13 @@ public class Suturing : WoundCareAction, IAffectProximity
         return (false, Proximity.Unapproximable);
     }
 
-    #region Overrides of TargetedBlockingDelayedAction
-
-    /// <summary>
-    ///     Fires when an effect is removed, including a matured scheduled effect
-    /// </summary>
-    public override void RemovalEffect()
+    protected override void AdvanceCare()
     {
-        OriginalInventoryPlan?.FinalisePlan();
-        ReleaseEventHandlers();
-    }
-
-    #endregion
-
-    private void BeginInventoryPlan()
-    {
-        OriginalInventoryPlan ??= CreateTreatmentPlan(Gameworld.SutureInventoryPlanTemplate, CharacterOwner, TreatmentHospital);
-        if (OriginalInventoryPlan.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
-        {
-            OriginalInventoryPlan.ExecuteWholePlan();
-        }
-    }
-
-    public override void ExpireEffect()
-    {
-        if (!CharacterOwner.CanPerformManualAction(out var manualReason))
-        {
-            CharacterOwner.Send(manualReason);
-            Owner.RemoveEffect(this, true);
-            return;
-        }
-
-        List<IWound> wounds = TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
+        List<IWound> wounds = AccessibleWounds()
                                     .Where(x => x.BleedStatus == BleedStatus.TraumaControlled &&
                                                 x.CanBeTreated(TreatmentType.Close) != Difficulty.Impossible)
                                     .ToList();
+        if (!PrepareStep(wounds.Count != 0)) return;
         if (!wounds.Any())
         {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
@@ -103,41 +64,24 @@ public class Suturing : WoundCareAction, IAffectProximity
             return;
         }
 
-        BeginInventoryPlan();
-        Difficulty maxDifficulty = wounds.Select(x => x.CanBeTreated(TreatmentType.Close))
-                                  .Where(x => x != Difficulty.Impossible)
-                                  .DefaultIfEmpty()
-                                  .Max();
-        ITreatment treatmentItem =
-            HeldSupplies.SelectNotNull(x => x.GetItemType<ITreatment>())
-                          .Where(x => x.IsTreatmentType(TreatmentType.Close))
-                          .FirstMin(x => x.GetTreatmentDifficulty(maxDifficulty));
-        treatmentItem = SelectPlannedSupply(TreatmentType.Close, treatmentItem);
+        var worstWound = wounds.FirstMax(x => x.Severity);
+        if (!Resolve(worstWound, TreatmentType.Close, CheckType.SutureWoundCheck,
+                Choose(worstWound, TreatmentType.Close))) return;
 
-        if (treatmentItem == null)
+        if (AccessibleWounds()
+                           .Any(x => x.BleedStatus == BleedStatus.TraumaControlled &&
+                                     x.CanBeTreated(TreatmentType.Close) != Difficulty.Impossible))
         {
-            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                "@ stop|stops suturing $1=0's wounds because #0 no longer have|has the correct tools.", CharacterOwner,
-                CharacterOwner, TargetCharacter)));
-            Owner.RemoveEffect(this, true);
-            return;
-        }
+            if (!SupportsSelection(TreatmentType.Close))
+            {
+                StopCare("You need another suitable supply to suture the remaining wounds.");
+                return;
+            }
 
-        ICheck sutureCheck = Gameworld.GetCheck(CheckType.SutureWoundCheck);
-        IWound worstWound =
-            wounds.Where(x => x.CanBeTreated(TreatmentType.Close) != Difficulty.Impossible)
-                  .FirstMax(x => x.Severity);
-        worstWound.Treat(CharacterOwner, TreatmentType.Close, treatmentItem,
-            sutureCheck.Check(CharacterOwner, worstWound.CanBeTreated(TreatmentType.Close)), false);
-        ReleaseDepletedSupply(treatmentItem);
-
-        if (TargetCharacter.VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
-                           .Any(x => x.BleedStatus == BleedStatus.TraumaControlled))
-        {
             CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
                 "@ continue|continues &0's medical efforts, as $1 still $1|have|has wounds that need suturing.",
                 CharacterOwner, CharacterOwner, TargetCharacter)));
-            CharacterOwner.Reschedule(this, TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression)));
+            if (CheckContinuation()) CharacterOwner.Reschedule(this, DurationFor(Gameworld));
             return;
         }
 

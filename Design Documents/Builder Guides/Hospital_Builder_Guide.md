@@ -589,6 +589,8 @@ Wait for the manager's normal checks or use `shop goals evaluate` as an authoris
 
 ### Check sales and hospital supplies together
 
+Choose plain dressings for automatic wound care. A single component may support multiple actions. A dressing with a medication link requires an explicit choice by a clinician, and the hospital cannot reserve it for automatic treatment. Keep separate supplies for independent actions. The [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md) shows how to check the remaining uses and compare treatment difficulty.
+
 1. Record stock, the customer's coins, register contents and both shops' purchasing balances. Save and restart. Wait for another manager check. Verify that the same items remain for sale and the order was paid once. Cancel the craft goal with `shop goals cancel <craft-goal-id>`.
 2. To test a shortfall with an empty purchasing ledger and no linked bank funds, buy one remedy for 6d. Leave the purchase goal running for another check. The goal should report insufficient funds. The sale adds 6d to the till, but the supplier should still have three remedies and there should be no new task. Use `shop goals cancel <purchase-goal-id>` before selling the rest.
 3. As a customer with a free hand, use `list` and `buy salve`. Apply part with `apply salve self <bodypart> 1g`. A new 10g jar should have 9g left. Verify a bought remedy with `swallow remedy` on a test character affected by the fictional Mothberry Blight. Check the symptom after absorption. Check item identities if older stock sells first.

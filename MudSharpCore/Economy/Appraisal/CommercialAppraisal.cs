@@ -253,6 +253,10 @@ internal static class CommercialAppraisal
 			if ((!publicSample || depth > 0) && !actor.CanSee(item) || !seen.Add(item)) return;
 			var flags = publicSample && depth == 0 ? PerceiveIgnoreFlags.IgnoreLoadThings | PerceiveIgnoreFlags.IgnoreCanSee : PerceiveIgnoreFlags.None;
 			sb.Append(' ', depth * 2).AppendLine(item.HowSeen(actor, flags: flags).Fullstop());
+			if (publicSample && depth == 0 && item.GetItemType<ITreatment>() is { } treatment)
+			{
+				sb.AppendLine(TreatmentStock(item, treatment, actor));
+			}
 			if (WriteEstimate(sb, actor, item, deliberate && depth == 0, mass) is { } estimate)
 			{
 				subtotal += estimate;
@@ -270,5 +274,14 @@ internal static class CommercialAppraisal
 		if (!deliberate) sb.AppendLine("Use " + "appraise <item>".ColourCommand() + " to examine one item more closely.");
 		sb.AppendLine("These are estimates of ordinary worth. A buyer may offer different terms.");
 		return sb.ToString();
+	}
+
+	internal static string TreatmentStock(IGameItem item, ITreatment supply, IPerceiver voyeur)
+	{
+		if (!supply.IsValidStock || item.GetItemType<IStackable>() is not null ||
+		    item.GetItemTypes<ITreatment>().Skip(1).Any() ||
+		    supply.MaximumUses <= 0 || supply.UsesRemaining < 0 || supply.UsesRemaining > supply.MaximumUses)
+			return "A finite treatment balance cannot be verified.";
+		return $"Treatment stock {supply.UsesRemaining.ToString("N0", voyeur).ColourValue()} of {supply.MaximumUses.ToString("N0", voyeur).ColourValue()} uses.";
 	}
 }

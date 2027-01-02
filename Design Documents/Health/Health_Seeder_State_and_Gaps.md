@@ -8,6 +8,10 @@ This document explains two things:
 
 This document is intentionally split into verified current-state observations and inferred extension candidates.
 
+## Treatment supplies
+
+The [supply inventory and rollout table](Medical_Supplies_and_Medicated_Treatments.md#compare-stages-before-rollout) covers the 17 seeded treatment prototypes. Existing stage values affect bedside rolls by default. The upgrade leaves ordinary and unlimited stock in place and creates no drug links. Review mixed treatment packets and separate cream balances before changing catalogue definitions.
+
 ## Seeder Map
 The health system is not seeded from only one place.
 

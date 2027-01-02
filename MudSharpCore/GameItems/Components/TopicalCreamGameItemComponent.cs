@@ -87,6 +87,12 @@ public class TopicalCreamGameItemComponent : GameItemComponent, IApply, IArmaged
 
     public WhyCannotApply CanApply(IBody target, IBodypart part)
     {
+        // A conflicting prototype revision must not make a linked charge independently applicable.
+        if (BedsideSupplies.Components(Parent).Any(x => x.RequiresExplicitSelection))
+        {
+            return WhyCannotApply.CannotApplyEmpty;
+        }
+
         if (GramsRemaining <= 0.0)
         {
             Parent.Delete();

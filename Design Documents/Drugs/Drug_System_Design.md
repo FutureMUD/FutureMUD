@@ -13,7 +13,7 @@ The content-facing companion is [Drug Builder Guide](../Builder%20Guides/Drug_Bu
 | Concrete editable item | `MudSharpCore/Health/Drug.cs` |
 | Persistence | `Drugs`, `DrugsIntensities`, `BodiesDrugDoses`, `Liquids.DrugId`, `Liquids.DrugGramsPerUnitVolume`, `Gases.DrugId`, `Gases.DrugGramsPerUnitVolume` |
 | Material payloads | `IFluid`, `ILiquid`, `IGas`, `LiquidMixture`, `LiquidInstance` |
-| Item delivery | `Pill`, `PreparedFood`, `TopicalCream`, `Smokeable`, `IncenseBurner`, `Syringe`, `IVBag`, inhaler components |
+| Item delivery | `Pill`, `PreparedFood`, `TopicalCream`, linked `Treatment`, `Smokeable`, `IncenseBurner`, `Syringe`, `IVBag`, inhaler components |
 | Combat delivery | `EnvenomingAttack`, `WeaponPoisonDeliveryHelper`, `WeaponPoisonCoating` |
 | Magic delivery | `PoisonEffect`, `RemovePoisonEffect`, `SpellPoisonEffect` |
 | FutureProg | `todrug`, `drugintensity`, `drugeffectintensity`, drug dot references, character drug collections |
@@ -254,11 +254,12 @@ Entry points include:
 Smokeable and incense-burner prototypes validate that the drug supports `DrugVector.Inhaled`. Inhaler components also check the gas drug's inhaled flag before dosing. Gas material authoring itself does not enforce the flag.
 
 ### Touched
-Touched dosing is used by topical creams and contact weapon poison delivery.
+Touched dosing is used by topical creams, linked bedside treatments and contact weapon poison delivery. See the [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md) for action matching, finite doses, resistance and recovery.
 
 Entry points include:
 
 - `TopicalCreamGameItemComponent.Apply(...)`
+- `BedsideTreatmentStep` commits a contact allocation with the treatment debit and stages the latent dose before calling `Body.Dose`. Saved latent doses for different routes stay separate. Each live dose matches at most one saved row. This preserves both amounts when an earlier exposure came from a different runtime source with no persistent spell identity.
 - `WeaponPoisonDeliveryHelper.DoseContact(...)`
 - `PoisonEffect` / `SpellPoisonEffect`
 

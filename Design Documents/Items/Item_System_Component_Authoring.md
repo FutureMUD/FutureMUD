@@ -36,6 +36,10 @@ Use `ItemManipulationGuard.CanManipulate` in actorful feasibility, diagnostic an
 
 A null actor retains system/load/morph operations. Raw transfer and signal primitives remain available to those operations. Telekinesis supplies an internal actor-specific eligibility scope and revalidates on execution; body inventory requirements still apply. Neural control of internal implants installed in the actor remains non-manual; external endpoints are not exempt. Configured zero-hand instruments, scans of the actor's configured biometric part, projectile resolution and breath-operated blowgun firing use their own capability rules. See [the audit ledger](Physical_Manipulation_Audit.md).
 
+## Treatment supplies
+
+Use a single `Treatment` component when several actions share one balance. Set `treatment`, `uses`, `stages` and optionally `refill`. To link one action to a fixed contact dose, use `medication <action> <drug> <grams>`. A linked supply requires finite uses and cannot share its item with another treatment, an `IApplyPrototype` or an `IStackablePrototype`. For independent applications put separate items in a container. The [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md) includes a tested builder sequence and a comparison of stage values.
+
 ## Playing cards
 
 Attach one `PlayingCardPack` to a single holdable, non-stackable item. The [card guide](Playing_Cards_Proposal.md#building-a-pack) covers templates, copies, individual ranks, suits, artwork, wear and the disconnect timer. The component and the seeder share [PlayingCardPattern](../../FutureMUDLibrary/GameItems/Prototypes/PlayingCardPattern.cs). The printing supplies new packs only. Physical copies of a closed pack receive fresh identities for the cards actually present, retaining wear and shortages.

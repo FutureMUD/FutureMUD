@@ -2140,6 +2140,16 @@ namespace MudSharp.Database
                     .HasConstraintName("FK_WitnessProfiles_IgnoredVictimClasses_WitnessProfiles");
             });
 
+            modelBuilder.Entity<BedsideTreatment>(entity =>
+            {
+                entity.HasKey(e => new { e.ActionId, e.Step });
+                entity.Property(e => e.ActionId).HasColumnType("char(36)");
+                entity.Property(e => e.Disposition).IsConcurrencyToken();
+                entity.HasIndex(e => new { e.WoundId, e.Disposition });
+                entity.HasIndex(e => new { e.ComponentId, e.Disposition });
+                entity.HasIndex(e => new { e.HospitalRequestId, e.TreatmentType });
+            });
+
             modelBuilder.Entity<Wound>(entity =>
             {
                 entity.HasIndex(e => e.ActorOriginId)

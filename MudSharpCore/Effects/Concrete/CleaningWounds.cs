@@ -2,25 +2,20 @@
 using MudSharp.Construction;
 using MudSharp.Character;
 using MudSharp.Economy;
-using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Inventory;
-using MudSharp.GameItems.Inventory.Plans;
 using MudSharp.Health;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Effects.Concrete;
 
-public class CleaningWounds : WoundCareAction, IAffectProximity
+public class CleaningWounds : BedsideCareAction, IAffectProximity
 {
-    private static string _effectDurationDiceExpression;
+    public static TimeSpan EffectDuration => DurationFor(Futuremud.Games.First());
 
-    private static string EffectDurationDiceExpression =>
-        _effectDurationDiceExpression ?? (_effectDurationDiceExpression = Futuremud.Games.First()
-            .GetStaticConfiguration("CleanWoundsEffectDurationDiceExpression"));
+    internal static TimeSpan DurationFor(IFuturemud gameworld) =>
+        TimeSpan.FromSeconds(Dice.Roll(gameworld.GetStaticConfiguration("CleanWoundsEffectDurationDiceExpression")));
 
-    public static TimeSpan EffectDuration => TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression));
-
-    public bool UseItems { get; set; }
+    protected override IInventoryPlanTemplate Template => Gameworld.CleanWoundInventoryPlanTemplate;
 
     private readonly HashSet<IWound> _hospitalCleaned = new();
     public WoundSeverity MinimumSeverity { get; set; }
@@ -36,7 +31,8 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
 
     #endregion
 
-    public CleaningWounds(ICharacter owner, ICharacter target, WoundSeverity severity, bool useItems) : base(owner, target)
+    public CleaningWounds(ICharacter owner, ICharacter target, WoundSeverity severity, bool useItems,
+        MudSharp.GameItems.IGameItem selected = null, bool accepted = false) : base(owner, target, selected, useItems, accepted)
     {
         WhyCannotMoveEmoteString = "@ cannot move because $0 $0|are|is cleaning $1=0's wounds.";
         CancelEmoteString = "@ $0|stop|stops cleaning $1=0's wounds.";
@@ -44,64 +40,8 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
         ActionDescription = "cleaning $1=0's wounds";
         _blocks.Add("general");
         _blocks.Add("movement");
-        UseItems = useItems;
         MinimumSeverity = severity;
         BeginInventoryPlan();
-    }
-
-    #region Overrides of TargetedBlockingDelayedAction
-
-    /// <summary>
-    ///     Fires when an effect is removed, including a matured scheduled effect
-    /// </summary>
-    public override void RemovalEffect()
-    {
-        OriginalInventoryPlan?.FinalisePlan();
-        ReleaseEventHandlers();
-    }
-
-    #endregion
-
-    private void CleanAntiseptic(IEnumerable<IWound> wounds, ITreatment treatmentItem, ICheck check)
-    {
-        List<IWound> antisepticWounds = wounds.Where(x => x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible)
-                                     .ToList();
-        // Use the limited antiseptic on a wound which cannot be cleaned
-        // normally before using it on a wound that accepts either supply.
-        IWound worstWound = (HospitalRequestId is null ? null : antisepticWounds
-            .Where(x => x.CanBeTreated(TreatmentType.Clean) == Difficulty.Impossible)
-            .FirstMax(x => x.Severity)) ?? antisepticWounds.FirstMax(x => x.Severity);
-        if (worstWound is null)
-        {
-            CharacterOwner.OutputHandler.Send(new EmoteOutput(new Emote("@ $0|have|has no more wounds that can be treated with antiseptic, but still $0|have|has wounds that could benefit from regular cleaning.", TargetCharacter, TargetCharacter)));
-            return;
-        }
-        worstWound.Treat(CharacterOwner, TreatmentType.Antiseptic, treatmentItem,
-            check.Check(CharacterOwner, worstWound.CanBeTreated(TreatmentType.Antiseptic)), false);
-        ReleaseDepletedSupply(treatmentItem);
-        if (HospitalRequestId is not null)
-        {
-            _hospitalCleaned.Add(worstWound);
-        }
-    }
-
-    private void CleanNormal(IEnumerable<IWound> wounds, ITreatment treatmentItem, ICheck check)
-    {
-        List<IWound> cleanWounds = wounds.Where(x => x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible)
-                                .ToList();
-        IWound worstWound = cleanWounds.FirstMax(x => x.Severity);
-        if (worstWound is null)
-        {
-            CharacterOwner.OutputHandler.Send(new EmoteOutput(new Emote("@ $0|have|has no more wounds that can benefit from cleaning, but still $0|have|has wounds that could benefit from antiseptic treatment.", TargetCharacter, TargetCharacter)));
-            return;
-        }
-        worstWound.Treat(CharacterOwner, TreatmentType.Clean, treatmentItem,
-            check.Check(CharacterOwner, worstWound.CanBeTreated(TreatmentType.Clean)), false);
-        ReleaseDepletedSupply(treatmentItem);
-        if (HospitalRequestId is not null)
-        {
-            _hospitalCleaned.Add(worstWound);
-        }
     }
 
     public (bool Affects, Proximity Proximity) GetProximityFor(IPerceivable thing)
@@ -121,158 +61,87 @@ public class CleaningWounds : WoundCareAction, IAffectProximity
         AntisepticWoundsNoTreatment
     }
 
-    public static (bool Success, PeekCanCleanReason Reason) PeekCanClean(ICharacter ch, ICharacter tch, WoundSeverity severity, bool useItems, IHospital hospital = null)
+    public static (bool Success, PeekCanCleanReason Reason) PeekCanClean(ICharacter ch, ICharacter tch,
+        WoundSeverity severity, bool useItems, IHospital hospital = null, MudSharp.GameItems.IGameItem selected = null)
     {
-        List<IWound> wounds = tch
-                     .VisibleWounds(ch, WoundExaminationType.Examination)
-                     .Where(x => x.Severity >= severity)
-                     .ToList();
-        List<IWound> cleanWounds = wounds.Where(x => x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible).ToList();
-        List<IWound> antisepticWounds = wounds.Where(x => x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible)
-                                     .ToList();
+        var wounds = tch.VisibleWounds(ch, WoundExaminationType.Examination)
+            .Where(x => x.Severity >= severity && BedsideSupplies.CanReachSite(tch.Body, x, selected)).ToList();
+        if (wounds.Any(x => x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible) &&
+            (selected is null || BedsideSupplies.Components(selected).Any(x => x.IsTreatmentType(TreatmentType.Clean))))
+            return (true, PeekCanCleanReason.CanClean);
 
-        if (!cleanWounds.Any() && !antisepticWounds.Any())
-        {
+        if (!wounds.Any(x => x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible))
             return (false, PeekCanCleanReason.NoWounds);
-        }
 
-        IInventoryPlan plan = useItems ?
-            CreateTreatmentPlan(ch.Gameworld.CleanWoundInventoryPlanTemplate, ch, hospital ?? HospitalFor(ch, tch)) :
-            null;
-        ITreatment treatmentItem = null;
-        if (plan?.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
-        {
-            treatmentItem = plan.PeekPlanResults()
-                                .FirstOrDefault(x => x.OriginalReference?.ToString() == "treatment")
-                                ?.PrimaryTarget?.GetItemType<ITreatment>();
-        }
-
-        if (treatmentItem?.IsTreatmentType(TreatmentType.Antiseptic) != true && !cleanWounds.Any() &&
-            antisepticWounds.Any())
-        {
-            return (false, PeekCanCleanReason.AntisepticWoundsNoTreatment);
-        }
-
-        return (true, PeekCanCleanReason.CanClean);
+        var available = useItems && (selected is not null
+            ? ch.Body.HeldOrWieldedItems.Contains(selected) &&
+              BedsideSupplies.Components(selected).Any(x => x.IsTreatmentType(TreatmentType.Antiseptic))
+            : CreateTreatmentPlan(BedsideSupplies.Template(ch.Gameworld, TreatmentType.Antiseptic),
+                ch, hospital ?? HospitalFor(ch, tch)).PlanIsFeasible() == InventoryPlanFeasibility.Feasible);
+        return available ? (true, PeekCanCleanReason.CanClean) : (false, PeekCanCleanReason.AntisepticWoundsNoTreatment);
     }
 
-    private void BeginInventoryPlan()
+    private List<IWound> Pending() => AccessibleWounds()
+        .Where(x => !_hospitalCleaned.Contains(x) && x.Severity >= MinimumSeverity)
+        .Where(x => x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible ||
+                    x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible)
+        .OrderByDescending(x => HospitalRequestId is not null && x.CanBeTreated(TreatmentType.Clean) == Difficulty.Impossible)
+        .ThenByDescending(x => x.Severity).ToList();
+
+    protected override void AdvanceCare()
     {
-        if (!UseItems)
+        var wounds = Pending();
+        if (!PrepareStep(wounds.Count != 0)) return;
+        if (wounds.Count == 0)
         {
+            FinishCleaning();
             return;
         }
 
-        OriginalInventoryPlan ??= CreateTreatmentPlan(Gameworld.CleanWoundInventoryPlanTemplate, CharacterOwner, TreatmentHospital);
-        if (OriginalInventoryPlan.PlanIsFeasible() == InventoryPlanFeasibility.Feasible)
+        foreach (var wound in wounds)
         {
-            OriginalInventoryPlan.ExecuteWholePlan();
+            var cleanable = wound.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible;
+            var reservation = cleanable ? TreatmentType.Clean : TreatmentType.Antiseptic;
+            var choice = Choose(wound, TreatmentType.Antiseptic, reservation);
+            var type = choice is null ? TreatmentType.Clean : TreatmentType.Antiseptic;
+            if (choice is null)
+            {
+                if (!cleanable || !SupportsSelection(TreatmentType.Clean)) continue;
+                choice = Choose(wound, TreatmentType.Clean);
+            }
+
+            if (!Resolve(wound, type, CheckType.CleanWoundCheck, choice, reservation)) return;
+            // A hospital phase pays for one cleaning per wound, never a second antiseptic pass.
+            if (HospitalRequestId is not null) _hospitalCleaned.Add(wound);
+            if (Pending().Count == 0)
+            {
+                FinishCleaning();
+                return;
+            }
+
+            var (canContinue, reason) = PeekCanClean(CharacterOwner, TargetCharacter, MinimumSeverity, UseItems,
+                TreatmentHospital, Selected);
+            if (canContinue)
+            {
+                CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
+                    "@ continue|continues to clean $1=0's wounds.", CharacterOwner, CharacterOwner, TargetCharacter)));
+                if (CheckContinuation()) CharacterOwner.Reschedule(this, DurationFor(Gameworld));
+                return;
+            }
+
+            if (reason == PeekCanCleanReason.NoWounds && Selected is null)
+            {
+                FinishCleaning();
+                return;
+            }
+            break;
         }
+
+        StopCare("You need suitable supplies to clean the remaining wounds any further.");
     }
 
-    private ITreatment GetTreatmentItem()
+    private void FinishCleaning()
     {
-        var treatments = HeldSupplies
-                                      .SelectNotNull(x => x.GetItemType<ITreatment>())
-                                      .ToList();
-        return treatments.FirstOrDefault(x => x.IsTreatmentType(TreatmentType.Antiseptic)) ??
-               treatments.FirstOrDefault(x => x.IsTreatmentType(TreatmentType.Clean));
-    }
-
-    public override void ExpireEffect()
-    {
-        if (!CharacterOwner.CanPerformManualAction(out var manualReason))
-        {
-            CharacterOwner.Send(manualReason);
-            Owner.RemoveEffect(this, true);
-            return;
-        }
-
-        List<IWound> wounds = TargetCharacter
-
-                     .VisibleWounds(CharacterOwner, WoundExaminationType.Examination)
-                     .Where(x =>
-                         !_hospitalCleaned.Contains(x) && x.Severity >= MinimumSeverity &&
-                         (x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible ||
-                         x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible)
-                     )
-                     .ToList();
-
-        if (!wounds.Any())
-        {
-            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                "@ have|has finished cleaning all of $1=0's visible wounds.", CharacterOwner, CharacterOwner,
-                TargetCharacter)));
-            FinishTreatment();
-            return;
-        }
-
-        BeginInventoryPlan();
-
-        ITreatment treatmentItem = UseItems ? GetTreatmentItem() : null;
-        if (HospitalRequestId is not null)
-        {
-            var needsAntiseptic = wounds.Any(x => x.CanBeTreated(TreatmentType.Clean) == Difficulty.Impossible);
-            treatmentItem = needsAntiseptic
-                ? SelectPlannedSupply(TreatmentType.Antiseptic,
-                    treatmentItem?.IsTreatmentType(TreatmentType.Antiseptic) == true ? treatmentItem : null)
-                : SelectPlannedSupply(TreatmentType.Clean, treatmentItem);
-        }
-
-        if (HospitalRequestId is not null && treatmentItem is null)
-        {
-            Owner.RemoveEffect(this, true);
-            return;
-        }
-
-        if (treatmentItem == null && wounds.All(x => x.CanBeTreated(TreatmentType.Clean) == Difficulty.Impossible))
-        {
-            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote("@ stop|stops cleaning $1=0's wounds.",
-                CharacterOwner, CharacterOwner, TargetCharacter)));
-            CharacterOwner.Send((CharacterInstanceIdentityComparer.SamePhysicalInstance(CharacterOwner, TargetCharacter)
-                ? "You require antiseptics to clean your wounds any further."
-                : "You require antiseptics to treat your patient any further.").Colour(Telnet.Yellow));
-            Owner.RemoveEffect(this, true);
-            return;
-        }
-
-        ICheck cleanCheck = Gameworld.GetCheck(CheckType.CleanWoundCheck);
-
-        if (treatmentItem?.IsTreatmentType(TreatmentType.Antiseptic) == true)
-        {
-            CleanAntiseptic(wounds, treatmentItem, cleanCheck);
-        }
-        else
-        {
-            CleanNormal(wounds, treatmentItem, cleanCheck);
-        }
-
-        // A hospital cleaning phase includes one cleaning per eligible wound.
-        // Do not turn a normal cleaning into a second, unquoted antiseptic pass.
-        (bool canContinue, PeekCanCleanReason reason) = HospitalRequestId is not null &&
-            wounds.All(x => _hospitalCleaned.Contains(x))
-            ? (false, PeekCanCleanReason.NoWounds)
-            : PeekCanClean(CharacterOwner, TargetCharacter, MinimumSeverity, UseItems, TreatmentHospital);
-        if (canContinue)
-        {
-            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
-                "@ continue|continues to clean $1=0's wounds.", CharacterOwner, CharacterOwner,
-                TargetCharacter)));
-            CharacterOwner.Reschedule(this, TimeSpan.FromSeconds(Dice.Roll(EffectDurationDiceExpression)));
-            return;
-        }
-
-        if (reason == PeekCanCleanReason.AntisepticWoundsNoTreatment)
-        {
-            CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote("@ stop|stops cleaning $1=0's wounds.",
-                CharacterOwner, CharacterOwner, TargetCharacter)));
-            CharacterOwner.Send((CharacterInstanceIdentityComparer.SamePhysicalInstance(CharacterOwner, TargetCharacter)
-                ? "You require antiseptics to clean your wounds any further."
-                : "You require antiseptics to treat your patient any further.").Colour(Telnet.Yellow));
-            Owner.RemoveEffect(this, true);
-            return;
-        }
-
         CharacterOwner.OutputHandler.Handle(new EmoteOutput(new Emote(
             "@ have|has finished cleaning all of $1=0's visible wounds.", CharacterOwner, CharacterOwner,
             TargetCharacter)));

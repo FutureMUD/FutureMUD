@@ -1249,10 +1249,39 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
     public void Treat(IPerceiver treater, TreatmentType type, ITreatment treatmentItem, Outcome testOutcome,
         bool silent)
     {
+		if (treatmentItem?.RequiresExplicitSelection == true) return;
+		Treat(treater, type, treatmentItem, testOutcome, silent, null);
+	}
+
+	internal void TreatAtBedside(BedsideTreatmentStep step, Outcome outcome)
+	{
+		var before = (_bleedStatus, _tended, _cleaned, _cleanAttempted, _antisepticTreated);
+		try
+		{
+			Treat(step.Operator, step.Type, step.Supply, outcome, false, step);
+		}
+		finally
+		{
+			if (!step.Committed)
+				(_bleedStatus, _tended, _cleaned, _cleanAttempted, _antisepticTreated) = before;
+		}
+	}
+
+	private void Treat(IPerceiver treater, TreatmentType type, ITreatment treatmentItem, Outcome testOutcome,
+		bool silent, BedsideTreatmentStep step)
+	{
         if (!(_parent is ICharacter ch))
         {
             return;
         }
+
+		bool ApplyMaterial(BedsideProtection protection = null)
+		{
+			if (step is not null) return step.ApplyMaterial(protection);
+			treatmentItem?.UseTreatment();
+			protection?.Publish();
+			return true;
+		}
 
         // Mending would generally be magical healing
         switch (type)
@@ -1317,9 +1346,9 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                         _ => 0
                     };
 
-                    treatmentItem?.UseTreatment();
                     if (strength <= 0)
                     {
+                        if (!ApplyMaterial()) return;
                         if (treater != null && !silent)
                         {
                             treater.OutputHandler.Handle(new EmoteOutput(new Emote(
@@ -1337,7 +1366,7 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                     TimeSpan duration = TimeSpan.FromMinutes(
                     Gameworld.GetStaticDouble("AntiInflammatoryBaseDurationMinutes") +
                     strength * Gameworld.GetStaticDouble("AntiInflammatoryDurationMinutesPerStrength"));
-                    AntiInflammatoryTreatment.ApplyOrUpdate(ch.Body, Bodypart, multiplier, flatReduction, duration);
+                    if (!ApplyMaterial(BedsideProtection.AntiInflammatory(ch.Body, Bodypart, multiplier, flatReduction, duration))) return;
                     if (treater != null && !silent)
                     {
                         treater.OutputHandler.Handle(new EmoteOutput(new Emote(
@@ -1352,6 +1381,7 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
             case TreatmentType.Trauma:
                 if (testOutcome == Outcome.MajorFail || (treatmentItem == null && testOutcome.IsFail()))
                 {
+                    if (step is not null && !step.NoMaterial()) return;
                     if (treater == null || silent)
                     {
                         return;
@@ -1363,6 +1393,9 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                     return;
                 }
 
+                _bleedStatus = BleedStatus.TraumaControlled;
+                if (!ApplyMaterial()) return;
+                Changed = true;
                 if (treater != null && !silent)
                 {
                     if (treatmentItem == null)
@@ -1379,11 +1412,12 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                     }
                 }
 
-                treatmentItem?.UseTreatment();
-                _bleedStatus = BleedStatus.TraumaControlled;
-                Changed = true;
                 return;
             case TreatmentType.Tend:
+                var previousTending = _tended;
+                _tended = _tended.Best(testOutcome);
+                if (!ApplyMaterial()) return;
+                Changed = true;
                 if (treater != null && !silent)
                 {
                     if (treatmentItem == null)
@@ -1400,10 +1434,9 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                     }
                 }
 
-                treatmentItem?.UseTreatment();
                 if (!silent && treater != null)
                 {
-                    if (testOutcome > _tended)
+                    if (testOutcome > previousTending)
                     {
                         switch (testOutcome)
                         {
@@ -1431,7 +1464,7 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                                 break;
                         }
                     }
-                    else if (testOutcome == _tended)
+                    else if (testOutcome == previousTending)
                     {
                         switch (testOutcome)
                         {
@@ -1484,34 +1517,24 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                     }
                 }
 
-                _tended = _tended.Best(testOutcome);
-                Changed = true;
                 return;
             case TreatmentType.Clean:
             case TreatmentType.Antiseptic:
                 _cleaned = _cleaned || testOutcome.IsPass() ||
                            (treatmentItem != null && testOutcome != Outcome.MajorFail);
                 _cleanAttempted = true;
+                _antisepticTreated |= _cleaned && type == TreatmentType.Antiseptic;
+                BedsideProtection protection = null;
                 if (_cleaned && type == TreatmentType.Antiseptic)
                 {
-                    _antisepticTreated = true;
                     TimeSpan antisepticDuration = TimeSpan.FromSeconds(
                         Gameworld.GetStaticInt("AntisepticProtectionBaseDurationSeconds") +
                         testOutcome.SuccessDegrees() *
                         Gameworld.GetStaticInt("AntisepticProtectionDurationSecondsPerSuccessDegree"));
-                    if (ch.Body.AffectedBy<IAntisepticTreatmentEffect>(Bodypart))
-                    {
-                        ch.Body.Reschedule(
-                            ch.Body.EffectsOfType<IAntisepticTreatmentEffect>().First(x => x.Bodypart == Bodypart),
-                            antisepticDuration);
-                    }
-                    else
-                    {
-                        ch.Body.AddEffect(new AntisepticProtection(ch.Body, Bodypart, null),
-                            antisepticDuration);
-                    }
+                    protection = BedsideProtection.Antiseptic(ch.Body, Bodypart, antisepticDuration);
                 }
 
+                if (!ApplyMaterial(protection)) return;
                 Changed = true;
                 if (treater != null && !silent)
                 {
@@ -1529,11 +1552,11 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                     }
                 }
 
-                treatmentItem?.UseTreatment();
                 return;
             case TreatmentType.Close:
                 if (testOutcome == Outcome.MajorFail || (treatmentItem == null && testOutcome.IsFail()))
                 {
+                    if (step is not null && !step.NoMaterial()) return;
                     if (treater != null && !silent)
                     {
                         treater.OutputHandler.Handle(new EmoteOutput(new Emote(
@@ -1544,6 +1567,9 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                     return;
                 }
 
+                _bleedStatus = BleedStatus.Closed;
+                if (!ApplyMaterial()) return;
+                Changed = true;
                 if (treater != null && !silent)
                 {
                     if (treatmentItem == null)
@@ -1560,9 +1586,6 @@ public class SimpleOrganicWound : PerceivedItem, IContinuousExposureWound, IInfl
                     }
                 }
 
-                treatmentItem?.UseTreatment();
-                _bleedStatus = BleedStatus.Closed;
-                Changed = true;
                 break;
         }
     }

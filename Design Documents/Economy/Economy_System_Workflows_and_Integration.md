@@ -539,6 +539,8 @@ Manager workflows include active/history lists, stay inspection, ticketless rele
 ### Hospitals and Medical Services
 Hospitals are cell-role economy venues for NPC-delivered medical services.
 
+For automated wound care, stage plain supplies with one identifiable charge pool. The assigned doctor must still have medical authority, access to the patient and control of the active phase when each timed step runs. A reservation alone cannot authorise treatment. If another clinician has already done all the work before the first application, the hospital action stops without recording completion. Each organic treatment step has its own receipt, separate from the billing reservation. See the [bedside supply guide](../Health/Medical_Supplies_and_Medicated_Treatments.md).
+
 Builders need:
 
 - one or more waiting-room cells where players can find and interact with the hospital

@@ -1,4 +1,5 @@
 ﻿using MudSharp.Accounts;
+using System.Globalization;
 using MudSharp.Framework.Revision;
 using MudSharp.GameItems.Components;
 using MudSharp.Health;
@@ -7,6 +8,37 @@ using MudSharp.Health;
 
 namespace MudSharp.GameItems.Prototypes;
 
+internal sealed record TreatmentMedication(TreatmentType Action, long DrugId, double Grams)
+{
+	internal static bool Supports(TreatmentType type) => type is TreatmentType.Trauma or TreatmentType.Close
+		or TreatmentType.Clean or TreatmentType.Antiseptic or TreatmentType.Tend or TreatmentType.AntiInflammatory;
+
+	// A bedside receipt can persist a normal contact dose. Immediate callbacks
+	// for infection or per-dose onset have no replayable recipient operation.
+	internal static bool HasImmediateConsequences(IDrug drug) => drug.DrugTypes.Contains(DrugType.Infection) ||
+		drug.DrugTypes.Contains(DrugType.Symptoms) &&
+		drug.AdditionalInfoFor<DrugSymptomsAdditionalInfo>(DrugType.Symptoms)?.OnsetPerDose == true;
+
+	internal bool Compatible(IDrug? drug) =>
+		drug is not null && drug.Id == DrugId && drug.DrugVectors.HasFlag(DrugVector.Touched) &&
+		!HasImmediateConsequences(drug) && double.IsFinite(Grams) && Grams > 0.0 && DrugDosePolicy.Normalise(drug, Grams) == Grams;
+
+	internal XElement Save() => new("Medication", new XAttribute("action", (int)Action),
+		new XAttribute("drug", DrugId), new XAttribute("grams", Grams));
+
+	internal static TreatmentMedication? Read(XElement definition)
+	{
+		if (definition.Element("Medication") is not { } element) return null;
+		// A corrupt link must never turn into automatically selectable ordinary stock.
+		if (definition.Elements("Medication").Skip(1).Any() ||
+		    !int.TryParse(element.Attribute("action")?.Value, out var action) ||
+		    !long.TryParse(element.Attribute("drug")?.Value, out var id) ||
+		    !double.TryParse(element.Attribute("grams")?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var grams))
+			return new(TreatmentType.None, 0, 0);
+		return new((TreatmentType)action, id, grams);
+	}
+}
+
 public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmentPrototype
 {
     private readonly List<TreatmentType> _treatmentTypes = new();
@@ -14,6 +46,26 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
     public int MaximumUses { get; private set; } = -1;
     public bool Refillable { get; private set; }
     public int DifficultyStages { get; private set; }
+	internal TreatmentMedication? Medication { get; private set; }
+	internal IDrug? MedicationDrug => Medication is { DrugId: > 0 } profile ? Gameworld.Drugs.Get(profile.DrugId) : null;
+	internal bool ValidMedication => Medication is null ||
+		MaximumUses > 0 && _treatmentTypes.Contains(Medication.Action) && TreatmentMedication.Supports(Medication.Action) &&
+		Medication.Compatible(MedicationDrug);
+
+	public override bool CanSubmit() => ValidMedication && base.CanSubmit();
+	public override string WhyCannotSubmit() => ValidMedication
+		? base.WhyCannotSubmit()
+		: "Set finite uses, a supported treatment and a valid contact drug with a matching dose, or clear the medication.";
+
+	internal static string? CompositionError(IEnumerable<IGameItemComponentProto> components)
+	{
+		var list = components.ToArray();
+		if (!list.OfType<TreatmentGameItemComponentProto>().Any(x => x.Medication is not null)) return null;
+		if (list.OfType<ITreatmentPrototype>().Count() != 1 || list.Any(x => x is IApplyPrototype or IStackablePrototype))
+			return "A medicated treatment needs one charge pool. It cannot be stacked or combined with a separate apply action.";
+		return list.OfType<TreatmentGameItemComponentProto>().All(x => x.ValidMedication)
+			? null : "This treatment has an invalid medication link. Repair its component before using it.";
+	}
     public override string TypeDescription => "Treatment";
 
     public static void RegisterComponentInitialiser(GameItemComponentManager manager)
@@ -31,7 +83,7 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
 
     public override string ComponentDescriptionOLC(ICharacter actor)
     {
-        return string.Format(actor,
+        var text = string.Format(actor,
             "{0} (#{1:N0}r{2:N0})\n\nThis item can be used to treat wounds by {3}. {6}. It has {4} uses before exhaustion and {5} be recharged from other similar treatment items.",
             "Treatment Game Item Component".Colour(Telnet.Cyan),
             Id,
@@ -39,17 +91,22 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
             TreatmentTypes.Any()
                 ? $"treatment types {TreatmentTypes.Select(x => x.Describe().Colour(Telnet.Green)).ListToString()}"
                 : "no treatment types selected".Colour(Telnet.Red),
-            MaximumUses == -1 ? "unlimited" : MaximumUses.ToString("N0"),
+            MaximumUses == -1 ? "unlimited" : MaximumUses.ToString("N0", actor),
             Refillable ? "can" : "cannot",
             DifficultyStages == 0
                 ? "It does not impact upon the difficulty of treatment positively or negatively"
-                : string.Format(actor, "It makes treatment {0:N0} degrees {1}", Math.Abs(DifficultyStages),
+                : string.Format(actor, "It makes treatment {0:N0} degrees {1}", Math.Abs((long)DifficultyStages),
                     DifficultyStages < 0 ? "harder" : "easier")
         );
+		if (Medication is null) return text + "\nNo medication is linked.";
+		return text + (ValidMedication
+			? $"\nExplicit selection only. {Medication.Action.Describe().ColourName()} applies {Medication.Grams.ToString("G", actor).ColourValue()} g of {MedicationDrug!.Name.ColourName()} by contact per use."
+			: $"\n{WhyCannotSubmit().ColourError()}");
     }
 
     protected override void LoadFromXml(XElement root)
     {
+		Medication = TreatmentMedication.Read(root);
         XElement element = root.Element("MaximumUses");
         if (element != null)
         {
@@ -80,6 +137,7 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
             new XElement("MaximumUses", MaximumUses),
             new XElement("Refillable", Refillable),
             new XElement("DifficultyStages", DifficultyStages),
+			Medication?.Save(),
             from item in _treatmentTypes select new XElement("TreatmentType", (int)item)
         ).ToString();
     }
@@ -118,7 +176,7 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
     #region Building Commands
 
     private const string BuildingHelpText =
-        "You can use the following options with this component:\n\tname <name> - sets the name of the component\n\tdesc <desc> - sets the description of the component\n\ttreatment <type> - sets the type of treatment this item is good for\n\tstages <number> - sets the difficulty stages (+ve is bonus) that the kit gives\n\tuses <number> - sets the number of uses for the kit. -1 for unlimited.\n\trefill - sets whether the kit can be refilled.";
+        "You can use the following options with this component:\n\tname <name> - sets the name of the component\n\tdesc <desc> - sets the description of the component\n\ttreatment <type> - toggles an action sharing the same stock\n\tstages <number> - positive makes treatment easier, negative harder\n\tuses <number> - sets the capacity (-1 for unlimited plain supplies)\n\trefill - allows refilling from identical stock\n\tmedication <type> <drug> <grams> - links one contact dose to this action\n\tmedication clear - removes the link";
 
     public override string ShowBuildingHelp => BuildingHelpText;
 
@@ -140,10 +198,62 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
                 return BuildingCommandDifficulty(actor, command);
             case "treatment":
                 return BuildingCommandTreatment(actor, command);
+			case "medication":
+				return BuildingCommandMedication(actor, command);
         }
 
         return base.BuildingCommand(actor, command);
     }
+
+	private bool BuildingCommandMedication(ICharacter actor, StringStack command)
+	{
+		var action = command.PopSpeech();
+		if (action.EqualTo("clear") && command.IsFinished)
+		{
+			Medication = null;
+			Changed = true;
+			actor.Send("This treatment no longer administers medication.");
+			return true;
+		}
+
+		if (MaximumUses < 1)
+		{
+			actor.Send("Set a finite number of uses before linking medication.");
+			return false;
+		}
+
+		if (!WoundExtensions.GetTreatmentType(action, out var type) || !TreatmentMedication.Supports(type) ||
+		    !_treatmentTypes.Contains(type))
+		{
+			actor.Send("Choose an enabled bedside treatment type for this supply.");
+			return false;
+		}
+
+		var drug = Gameworld.Drugs.GetByIdOrName(command.PopSpeech());
+		if (drug is null || !drug.DrugVectors.HasFlag(DrugVector.Touched))
+		{
+			actor.Send("Specify a drug that supports the touched vector.");
+			return false;
+		}
+
+		if (TreatmentMedication.HasImmediateConsequences(drug))
+		{
+			actor.Send("Dressings cannot deliver infections or drugs with symptom onset on each dose.");
+			return false;
+		}
+
+		if (!double.TryParse(command.SafeRemainingArgument, NumberStyles.Float, actor, out var grams) ||
+		    !new TreatmentMedication(type, drug.Id, grams).Compatible(drug))
+		{
+			actor.Send("Specify positive finite grams per use. For a fixed-dose drug enter its exact dose.");
+			return false;
+		}
+
+		Medication = new(type, drug.Id, grams);
+		Changed = true;
+		actor.Send($"Each {type.Describe().ColourName()} use will apply {grams.ToString("G", actor).ColourValue()} g of {drug.Name.ColourName()} by contact.");
+		return true;
+	}
 
     private bool BuildingCommandDifficulty(ICharacter actor, StringStack command)
     {
@@ -165,7 +275,7 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
         Changed = true;
         actor.Send(DifficultyStages == 0
             ? "This item now does not impact upon the difficulty of treatment positively or negatively"
-            : string.Format(actor, "This item now makes treatment {0:N0} degrees {1}.", Math.Abs(DifficultyStages),
+            : string.Format(actor, "This item now makes treatment {0:N0} degrees {1}.", Math.Abs((long)DifficultyStages),
                 DifficultyStages < 0 ? "harder" : "easier"));
         return true;
     }
@@ -186,6 +296,11 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
 
         if (_treatmentTypes.Contains(value))
         {
+			if (Medication?.Action == value)
+			{
+				actor.Send($"Use {"medication clear".ColourCommand()} before removing the linked treatment.");
+				return false;
+			}
             _treatmentTypes.Remove(value);
             actor.Send("This treatment item will no longer help with {0}.", value.Describe());
             Changed = true;
@@ -240,6 +355,12 @@ public class TreatmentGameItemComponentProto : GameItemComponentProto, ITreatmen
             actor.Send("You must enter a positive number of uses, or -1 for unlimited.");
             return false;
         }
+
+		if (value < 1 && Medication is not null)
+		{
+			actor.Send("Medicated treatments must have a finite capacity.");
+			return false;
+		}
 
         MaximumUses = value;
         actor.Send("You set the maximum number of uses for this treatment item to {0}.",

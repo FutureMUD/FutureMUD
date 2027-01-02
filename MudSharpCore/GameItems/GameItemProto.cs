@@ -11,6 +11,7 @@ using MudSharp.Framework.Scheduling;
 using MudSharp.Framework.Units;
 using MudSharp.FutureProg;
 using MudSharp.FutureProg.Variables;
+using MudSharp.GameItems.Components;
 using MudSharp.GameItems.Prototypes;
 using MudSharp.Health;
 using MudSharp.Models;
@@ -774,6 +775,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
                Gameworld.ItemProtos.GetActiveUniqueNameConflict(UniqueName, Id) is null &&
                !GameItemComponentPrototypeExclusivity.FindConflicts(_components).Any() &&
                !GameItemComponentPrototypeRequirements.FindMissingRequirements(_components).Any() &&
+               TreatmentGameItemComponentProto.CompositionError(_components) is null &&
                PowerSocketConfigurationError() is null &&
                ImplantPowerPlantConfigurationError() is null;
     }
@@ -810,7 +812,8 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
             return DescribeMissingComponentRequirement(missingRequirement);
         }
 
-        return PowerSocketConfigurationError() ?? ImplantPowerPlantConfigurationError() ?? base.WhyCannotSubmit();
+        return TreatmentGameItemComponentProto.CompositionError(_components) ??
+               PowerSocketConfigurationError() ?? ImplantPowerPlantConfigurationError() ?? base.WhyCannotSubmit();
     }
 
     private string? PowerSocketConfigurationError()
@@ -1068,6 +1071,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
         }
 
         IGameItem newItem = proto.CreateNew();
+        TreatmentGameItemComponent.EmptyAddedMedication(newItem.Components);
         newItem.RoomLayer = originalItem.RoomLayer;
 
         if (PreserveRegisterVariables)
@@ -1104,6 +1108,7 @@ public class GameItemProto : EditableItem, IGameItemProto, IEditableUniqueName
         }
 
         IGameItem newItem = proto.CreateNew();
+        TreatmentGameItemComponent.EmptyAddedMedication(newItem.Components);
         newItem.RoomLayer = originalItem.RoomLayer;
 
         if (PreserveRegisterVariables)
@@ -2669,6 +2674,12 @@ writing{{{exampleLanguage.Name},{exampleScript.Name},style=childish,minskill=30}
         {
             actor.OutputHandler.Send(
                 $"This component can only be used by the engine internally, not in manual building.");
+            return false;
+        }
+
+        if (TreatmentGameItemComponentProto.CompositionError(_components.Append(component)) is { } error)
+        {
+            actor.OutputHandler.Send(error);
             return false;
         }
 

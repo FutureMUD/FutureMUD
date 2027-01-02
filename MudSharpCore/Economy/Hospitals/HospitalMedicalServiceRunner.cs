@@ -1345,95 +1345,6 @@ public static partial class HospitalMedicalServiceRunner
 			$"Hospital treatment phase {phase} could not start for request #{request.Id}");
 	}
 
-	private static ServiceExecutionResult TreatWorstWound(ICharacter employee,
-		ICharacter patient, TreatmentType treatment, CheckType checkType, Func<IWound, bool> filter, string description)
-	{
-		var wound = patient.VisibleWounds(employee, WoundExaminationType.Examination)
-		                   .Where(filter)
-		                   .Where(x => x.CanBeTreated(treatment) != Difficulty.Impossible)
-		                   .OrderByDescending(x => x.Severity)
-		                   .ThenBy(x => x.CanBeTreated(treatment))
-		                   .FirstOrDefault();
-		if (wound is null)
-		{
-			return new ServiceExecutionResult(false, $"{patient.HowSeen(employee, true)} has no visible wounds that can be {treatment.Describe().ToLowerInvariant()}.", string.Empty);
-		}
-
-		var treatmentItem = BestTreatmentItem(employee, treatment, wound.CanBeTreated(treatment));
-		var outcome = employee.Gameworld.GetCheck(checkType).Check(employee, wound.CanBeTreated(treatment), patient);
-		wound.Treat(employee, treatment, treatmentItem, outcome.Outcome, false);
-		return new ServiceExecutionResult(true,
-			$"{employee.HowSeen(employee, true)} {description} for {patient.HowSeen(employee)} with {outcome.Outcome.DescribeEnum()} outcome.",
-			wound.Id.ToString("F0", CultureInfo.InvariantCulture));
-	}
-
-	private static ServiceExecutionResult CleanWorstWound(ICharacter employee, ICharacter patient)
-	{
-		var wounds = patient.VisibleWounds(employee, WoundExaminationType.Examination)
-		                    .Where(x => x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible ||
-		                                x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible)
-		                    .ToList();
-		if (!wounds.Any())
-		{
-			return new ServiceExecutionResult(false, $"{patient.HowSeen(employee, true)} has no visible wounds that can benefit from cleaning.", string.Empty);
-		}
-
-		var antiseptic = wounds
-		                .Where(x => x.CanBeTreated(TreatmentType.Antiseptic) != Difficulty.Impossible)
-		                .OrderByDescending(x => x.Severity)
-		                .ThenBy(x => x.CanBeTreated(TreatmentType.Antiseptic))
-		                .FirstOrDefault();
-		if (antiseptic is not null)
-		{
-			var treatmentItem = BestTreatmentItem(employee, TreatmentType.Antiseptic,
-				antiseptic.CanBeTreated(TreatmentType.Antiseptic));
-			if (treatmentItem is not null)
-			{
-				var outcome = employee.Gameworld.GetCheck(CheckType.CleanWoundCheck)
-				                      .Check(employee, antiseptic.CanBeTreated(TreatmentType.Antiseptic), patient);
-				antiseptic.Treat(employee, TreatmentType.Antiseptic, treatmentItem, outcome.Outcome, false);
-				return new ServiceExecutionResult(true,
-					$"{employee.HowSeen(employee, true)} treated a visible wound on {patient.HowSeen(employee)} with antiseptic care and {outcome.Outcome.DescribeEnum()} outcome.",
-					antiseptic.Id.ToString("F0", CultureInfo.InvariantCulture));
-			}
-		}
-
-		var wound = wounds
-		           .Where(x => x.CanBeTreated(TreatmentType.Clean) != Difficulty.Impossible)
-		           .OrderByDescending(x => x.Severity)
-		           .ThenBy(x => x.CanBeTreated(TreatmentType.Clean))
-		           .FirstOrDefault();
-		if (wound is null)
-		{
-			return new ServiceExecutionResult(false, $"{patient.HowSeen(employee, true)} needs antiseptic treatment, but the employee has no antiseptic supplies.", string.Empty);
-		}
-
-		var cleanOutcome = employee.Gameworld.GetCheck(CheckType.CleanWoundCheck)
-		                           .Check(employee, wound.CanBeTreated(TreatmentType.Clean), patient);
-		wound.Treat(employee, TreatmentType.Clean, BestTreatmentItem(employee, TreatmentType.Clean,
-			wound.CanBeTreated(TreatmentType.Clean)), cleanOutcome.Outcome, false);
-		return new ServiceExecutionResult(true,
-			$"{employee.HowSeen(employee, true)} cleaned a visible wound on {patient.HowSeen(employee)} with {cleanOutcome.Outcome.DescribeEnum()} outcome.",
-			wound.Id.ToString("F0", CultureInfo.InvariantCulture));
-	}
-
-	private static ServiceExecutionResult TendWorstWound(ICharacter employee, ICharacter patient)
-	{
-		var wound = patient.VisibleWounds(employee, WoundExaminationType.Examination)
-		                   .Where(x => x.CanBeTreated(TreatmentType.Tend) != Difficulty.Impossible)
-		                   .OrderByDescending(x => x.Severity)
-		                   .ThenBy(x => x.CanBeTreated(TreatmentType.Tend))
-		                   .FirstOrDefault();
-		if (wound is not null)
-		{
-			return TreatWorstWound(employee, patient, TreatmentType.Tend, CheckType.TendWoundCheck,
-				x => x.Id == wound.Id, "tended a wound");
-		}
-
-		return TreatWorstWound(employee, patient, TreatmentType.AntiInflammatory, CheckType.CleanWoundCheck,
-			x => true, "provided anti-inflammatory wound care");
-	}
-
 	private static ServiceExecutionResult TreatWorstBoneFracture(ICharacter employee,
 		ICharacter patient, TreatmentType treatment, CheckType checkType, string description)
 	{
@@ -1628,10 +1539,35 @@ public static partial class HospitalMedicalServiceRunner
 		progress.ActiveExpectedCount = expectedCount;
 		started.HospitalRequestId = request.Id;
 		started.PlannedUses = plan;
+		// The command's temporary consent effect has expired. Keep only a
+		// revocable authority for this employee, patient, request and phase.
+		bool StillAssigned() =>
+			started.HospitalRequestId == request.Id && request.Status == HospitalServiceRequestStatus.InProgress &&
+			request.AssignedEmployeeId == CharacterInstanceIdentityComparer.IdentityId(employee) &&
+			ReferenceEquals(request.Patient, patient) && ReferenceEquals(request.Hospital, hospital) &&
+			hospital.HasAuthority(employee, EmploymentAuthority.PerformMedicalServices) &&
+			!HospitalPatientFlow.TryGetUnavailablePatientReason(hospital, request, employee, true, out _);
+
+		bool ActiveAction() => ActivePhaseEffects(employee, patient, phase).Contains(started);
+		started.HospitalAuthorised = () => StillAssigned() && ActiveAction();
 		if (context is EmploymentTaskContext { CurrentTask: EmploymentActiveTask task } concrete)
 		{
 			var stepIndex = concrete.CurrentStepIndex;
-			started.OnTreatmentFinished = () => RecordFinishedPhase(task, stepIndex, hospital, request, phase);
+			bool OwnsPhase() => StillAssigned() && ReferenceEquals(task.AssignedEmployee, employee) &&
+				(request.EmploymentTaskId is null || request.EmploymentTaskId == task.Id) &&
+				task.Status == EmploymentTaskStatus.InProgress && task.NextStepIndex == stepIndex &&
+				task.StepStates[stepIndex] == EmploymentActionStepStatus.InProgress &&
+				HospitalTreatmentProgress.FromPayload(task.StepOperationalStates[stepIndex].OperationalPayload, request)
+					is { InvalidUsage: false, PendingStart: false } active && active.ActivePhase == phase;
+
+			started.HospitalAuthorised = () => OwnsPhase() && ActiveAction();
+			// Normal completion removes the effect first. Inventory cleanup can itself
+			// revoke the assignment. Never acknowledge a phase owned by another worker.
+			started.OnTreatmentFinished = () =>
+			{
+				if (started is not BedsideCareAction || OwnsPhase())
+					RecordFinishedPhase(task, stepIndex, hospital, request, phase);
+			};
 		}
 
 		if (usageBilled)
@@ -3841,15 +3777,6 @@ public static partial class HospitalMedicalServiceRunner
 		return index >= 0
 			? $"#{(index + 1).ToString("N0", CultureInfo.InvariantCulture)}"
 			: item.Keywords.FirstOrDefault() ?? item.Name;
-	}
-
-	private static ITreatment? BestTreatmentItem(ICharacter employee, TreatmentType treatment, Difficulty difficulty)
-	{
-		return EmploymentWorkerItemLocator.HeldOrWieldedItems(employee)
-		               .Select(x => x.GetItemType<ITreatment>())
-		               .Where(x => x is not null && x.IsTreatmentType(treatment))
-		               .Cast<ITreatment>()
-		               .FirstMin(x => x.GetTreatmentDifficulty(difficulty));
 	}
 
 	private static string? CurrentOperationalPayload(IEmploymentTaskContext context)

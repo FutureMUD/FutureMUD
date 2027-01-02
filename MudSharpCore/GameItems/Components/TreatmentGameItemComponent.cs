@@ -4,12 +4,27 @@ using MudSharp.GameItems.Prototypes;
 using MudSharp.Health;
 using MudSharp.RPG.Checks;
 
+#nullable enable annotations
+
 namespace MudSharp.GameItems.Components;
 
 public class TreatmentGameItemComponent : GameItemComponent, ITreatment
 {
     private TreatmentGameItemComponentProto _prototype;
-    public int UsesRemaining { get; set; }
+	// A native procedure (for example a fracture) may share this plain kit
+	// with bedside care before the next ordinary save pass.
+	private int? _beforeNativeUse;
+	public int UsesRemaining { get; private set; }
+	public int MaximumUses => _prototype.MaximumUses;
+	public bool RequiresExplicitSelection => _prototype.Medication is not null;
+	internal TreatmentMedication? Medication => _prototype.Medication;
+	internal IDrug? MedicationDrug => _prototype.MedicationDrug;
+	internal bool Refillable => _prototype.Refillable;
+	internal bool NeedsReconciliation { get; private set; }
+	public bool IsValidStock => !NeedsReconciliation &&
+		(!RequiresExplicitSelection || _prototype.ValidMedication && Parent.GetItemType<IApply>() is null &&
+			Parent.GetItemType<IStackable>() is null && Parent.SpellCreationOrigin is null &&
+			!Parent.GetItemTypes<ITreatment>().Skip(1).Any());
     public override IGameItemComponentProto Prototype => _prototype;
 
     public override IGameItemComponent Copy(IGameItem newParent, bool temporary = false)
@@ -40,7 +55,11 @@ public class TreatmentGameItemComponent : GameItemComponent, ITreatment
             sb.AppendLine();
             sb.AppendFormat("This item can be used for {0}. ",
                 _prototype.TreatmentTypes.Select(x => x.Describe().Colour(Telnet.Green)).ListToString());
-            if (UsesRemaining == -1 || UsesRemaining == _prototype.MaximumUses)
+            if (NeedsReconciliation)
+            {
+                sb.Append("The remaining stock cannot be verified.".ColourError());
+            }
+            else if (UsesRemaining == -1 || UsesRemaining == _prototype.MaximumUses)
             {
                 sb.AppendFormat("It is fully stocked.");
             }
@@ -50,7 +69,7 @@ public class TreatmentGameItemComponent : GameItemComponent, ITreatment
             }
             else
             {
-                sb.AppendFormat(voyeur, "It is appproximately {0:P0} stocked.",
+                sb.AppendFormat(voyeur, "It is approximately {0:P0} stocked.",
                     (double)UsesRemaining / _prototype.MaximumUses);
             }
 
@@ -62,19 +81,39 @@ public class TreatmentGameItemComponent : GameItemComponent, ITreatment
 
     protected override void UpdateComponentNewPrototype(IGameItemComponentProto newProto)
     {
-        _prototype = (TreatmentGameItemComponentProto)newProto;
-        if (UsesRemaining > _prototype.MaximumUses)
-        {
-            UsesRemaining = _prototype.MaximumUses;
-        }
+		_beforeNativeUse = null;
+		var previous = _prototype;
+		_prototype = (TreatmentGameItemComponentProto)newProto;
+		if (previous.Medication != Medication)
+		{
+			// Revising a plain kit or changing its contents cannot create medicine.
+			UsesRemaining = 0;
+		}
+		else if (MaximumUses > 0)
+		{
+			UsesRemaining = Math.Clamp(UsesRemaining, 0, MaximumUses);
+		}
+		else if (Medication is null && UsesRemaining != 0)
+		{
+			UsesRemaining = -1;
+		}
+		Changed = true;
     }
 
-    protected override string SaveToXml()
-    {
-        return new XElement("Definition",
-            new XElement("UsesRemaining", UsesRemaining)
-        ).ToString();
-    }
+	protected override string SaveToXml() => DefinitionFor(UsesRemaining);
+
+	internal string DefinitionFor(int remaining) => new XElement("Definition",
+		new XElement("UsesRemaining", remaining), Medication?.Save(),
+		NeedsReconciliation ? new XElement("Unverified") : null).ToString();
+
+	internal bool MatchesSavedStock(Models.GameItemComponent row, int? expected = null) =>
+		row.GameItemId == Parent.Id && row.GameItemComponentProtoId == Prototype.Id &&
+		row.GameItemComponentProtoRevision == Prototype.RevisionNumber &&
+		TryReadStock(row.Definition, out var count) &&
+		(count == (expected ?? UsesRemaining) ||
+		 expected is null && Changed && !RequiresExplicitSelection && _beforeNativeUse == count && count > UsesRemaining);
+
+	internal void AcceptSavedBalance() => _beforeNativeUse = null;
 
     #region Constructors
 
@@ -84,6 +123,7 @@ public class TreatmentGameItemComponent : GameItemComponent, ITreatment
     {
         _prototype = proto;
         UsesRemaining = _prototype.MaximumUses;
+        NeedsReconciliation = RequiresExplicitSelection && MaximumUses < 1;
         Changed = true;
     }
 
@@ -93,24 +133,37 @@ public class TreatmentGameItemComponent : GameItemComponent, ITreatment
     {
         _prototype = proto;
         _noSave = true;
-        LoadFromXml(XElement.Parse(component.Definition));
+		NeedsReconciliation = !TryReadStock(component.Definition, out var count);
+		UsesRemaining = NeedsReconciliation ? 0 : count;
         _noSave = false;
     }
 
-    private void LoadFromXml(XElement root)
-    {
-        XElement element = root.Element("UsesRemaining");
-        if (element != null)
-        {
-            UsesRemaining = int.Parse(element.Value);
-        }
-    }
+	private bool TryReadStock(string definition, out int count)
+	{
+		count = 0;
+		if (string.IsNullOrWhiteSpace(definition)) return false;
+		XElement root;
+		try
+		{
+			root = XElement.Parse(definition);
+		}
+		catch (System.Xml.XmlException)
+		{
+			return false;
+		}
+
+		return root.Element("Unverified") is null && !root.Elements("UsesRemaining").Skip(1).Any() &&
+		       int.TryParse(root.Element("UsesRemaining")?.Value, out count) &&
+		       TreatmentMedication.Read(root) == Medication &&
+		       (MaximumUses > 0 ? count >= 0 && count <= MaximumUses : Medication is null && count == -1);
+	}
 
     public TreatmentGameItemComponent(TreatmentGameItemComponent rhs, IGameItem newParent, bool temporary = false) :
         base(rhs, newParent, temporary)
     {
         _prototype = rhs._prototype;
-        UsesRemaining = rhs.UsesRemaining;
+        UsesRemaining = RequiresExplicitSelection ? 0 : rhs.UsesRemaining;
+        NeedsReconciliation = rhs.NeedsReconciliation;
     }
 
     #endregion
@@ -119,35 +172,49 @@ public class TreatmentGameItemComponent : GameItemComponent, ITreatment
 
     public bool IsTreatmentType(TreatmentType type)
     {
-        return _prototype.TreatmentTypes.Contains(type) && UsesRemaining != 0;
+        return UsesRemaining != 0 && _prototype.TreatmentTypes.Contains(type) && IsValidStock;
     }
 
     public void UseTreatment()
     {
-        if (_prototype.MaximumUses < 1)
-        {
-            return;
-        }
-
-        UsesRemaining -= 1;
-        if (UsesRemaining == 0)
-        {
-            Parent.OutputHandler.Handle(new EmoteOutput(new Emote("@ have|has been completely used up!", Parent)));
-            if (!_prototype.Refillable)
-            {
-                Parent.InInventoryOf?.Take(Parent);
-                Parent.Delete();
-            }
-        }
-
-        Changed = true;
+		// Context-free callers (including older special procedures) cannot administer a linked use.
+		if (RequiresExplicitSelection || UsesRemaining <= 0 || !IsValidStock) return;
+		if (!Changed || !_beforeNativeUse.HasValue) _beforeNativeUse = UsesRemaining;
+		UsesRemaining--;
+		Changed = true;
+		FinishUse();
     }
+
+	// Adding a component to an existing item or a replacement cannot restock it.
+	internal static void EmptyAddedMedication(IEnumerable<IGameItemComponent> components)
+	{
+		foreach (var treatment in components.OfType<TreatmentGameItemComponent>().Where(x => x.RequiresExplicitSelection))
+			treatment.PublishBalance(0);
+	}
+
+	internal void PublishBalance(int remaining, bool persisted = false)
+	{
+		AcceptSavedBalance();
+		UsesRemaining = remaining;
+		if (!persisted) Changed = true;
+	}
+
+	internal void FinishUse()
+	{
+		if (UsesRemaining != 0 || Parent.Deleted || Parent.Destroyed) return;
+		Parent.OutputHandler.Handle(new EmoteOutput(new Emote("@ have|has been completely used up!", Parent)));
+		if (!Refillable && !Parent.GetItemTypes<ITreatment>().Any(x => x != this && x.UsesRemaining != 0))
+		{
+			Parent.InInventoryOf?.Take(Parent);
+			Parent.Delete();
+		}
+	}
 
     public Difficulty GetTreatmentDifficulty(Difficulty baseDifficulty)
     {
-        return _prototype.DifficultyStages < 0
-            ? baseDifficulty.StageUp(Math.Abs(_prototype.DifficultyStages))
-            : baseDifficulty.StageDown(_prototype.DifficultyStages);
+		if (baseDifficulty == Difficulty.Impossible) return baseDifficulty;
+		return baseDifficulty.StageDown(Math.Clamp(_prototype.DifficultyStages,
+			-(int)Difficulty.Impossible, (int)Difficulty.Impossible));
     }
 
     public override bool HandleDieOrMorph(IGameItem newItem, IRoom location)
@@ -158,7 +225,9 @@ public class TreatmentGameItemComponent : GameItemComponent, ITreatment
             return false;
         }
 
-        newItemTreatment.UsesRemaining = UsesRemaining;
+		newItemTreatment.PublishBalance(RequiresExplicitSelection || newItemTreatment.RequiresExplicitSelection
+			? 0
+			: newItemTreatment.MaximumUses < 1 ? -1 : Math.Clamp(UsesRemaining, 0, newItemTreatment.MaximumUses));
         return false;
     }
 

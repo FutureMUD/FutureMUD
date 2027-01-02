@@ -1,5 +1,36 @@
 # Party leadership and travel benefits
 
+## Implemented behaviour
+
+The `Party Travel` character Merit is opt-in. Create a definition, inspect it and grant it through the [usual Merit workflow](../Builder%20Guides/Merits_Flaws_and_Knowledges_Builder_Guide.md#how-a-character-gets-a-merit-or-flaw). No package or character receives it automatically.
+
+```text
+merit edit new "Party Travel" "Trail Guide"
+merit set walking 85%
+merit set climb 10
+merit set footing 10
+merit set warning 20%
+merit show
+merit close
+```
+
+These are trial settings. A new definition starts at 100% walking cost, zero bonus points and 0% warning. Walking must be above 0% and at most 100%. Each bonus accepts 0 to 50 points. Warning accepts 0% to 95%. The usual applicability prog runs on the leader. Among applicable definitions each field takes its strongest value once.
+
+| Action | Who benefits | When the engine checks |
+| --- | --- | --- |
+| Ordinary upright ground exit, including wading on foot | The initiating leader and at least one voluntary walking party member, including nested members | Admission and affordability use the same discount. The group keeps its slowest pace. Sequential room transfers keep the accepted values. |
+| Walking along a linear route | Participating walkers from the initiating leader's party within immediate route distance | Each interval fixes its discount through a full checkpoint or partial stop. The next interval checks membership and leadership again. |
+| Climbing | The leader and companions within immediate reach, on the same layer and able to see one another | Each climb adds the points to the strongest climbing aid on the existing roll, including the easier fall comparison. |
+| Wind in trees or on roofs, and tremors | The same nearby group | Each environmental footing check. Combat balance is unchanged. |
+| Exit traversal and room entry traps | Walkers on that shared exit movement | [One warning decision per trap and passage](../Core/Trap_System.md#detection-avoidance-and-disarming). |
+| Independent movement, combat, fleeing, dragging, riding, mounts with riders, vehicle travel, crawling, flight, swimming, floating and teleportation | No shared walking discount or warning | Ordinary rules apply. |
+
+**Walking cost correction.** Previously an ordinary room step tested affordability but passed an uninitialised multiplier of zero to stamina spending. Upright walkers now pay the checked cost even without a guide. The example discount turns 10 into 8.5 and 20 into 17 after existing modifiers. Passive exertion and other forms of movement receive no blanket multiplier.
+
+**Try it as a player.** In a party, have the current leader use `party promote guide` with the guide's keyword. Check `party`, then let the guide type `north`. Walkers follow at the shared pace. Get close enough to see each other and stand beside the guide for climb or footing help. If a warning succeeds, everyone it protects gets a short message. Leaving with `party leave` ends assistance on subsequent actions.
+
+## Original proposal
+
 **Proposed engine work · 1 January 2027.** Give a party a practical reason to choose an experienced traveller as leader. A builder grants a configurable character Merit. The engine applies its benefits automatically while the holder leads eligible companions. Existing parties work unchanged until a builder opts in.
 
 ## Player experience

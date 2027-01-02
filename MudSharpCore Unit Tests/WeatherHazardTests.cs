@@ -76,6 +76,25 @@ public class WeatherHazardTests
 	}
 
 	[TestMethod]
+	public void Tremor_NearbyGuideAddsTenFlatPointsToOneCheck()
+	{
+		var f = new Fixture(new() { TremorChance = 1 });
+		var guide = new Mock<ICharacter>();
+		guide.SetupGet(x => x.Location).Returns(f.Room.Object);
+		guide.SetupGet(x => x.Id).Returns(207);
+		f.Actor.SetupGet(x => x.Location).Returns(f.Room.Object);
+		PartyTravelTests.Join(guide, f.Actor);
+		var check = new Mock<ICheck>();
+		check.Setup(x => x.Check(f.Actor.Object, Difficulty.Normal, It.IsAny<IPerceivable>(), It.IsAny<IUseTrait>(),
+			0, It.IsAny<TraitUseType>(), It.IsAny<(string, object)[]>())).Returns(new CheckOutcome { Outcome = Outcome.Pass });
+		f.World.Setup(x => x.GetCheck(CheckType.AvoidFallDueToWind)).Returns(check.Object);
+		WeatherHazardService.RegionalPulse(f.Weather.Object, () => 0.2)!(f.Room.Object);
+		var invocation = check.Invocations.Single(x => x.Method.Name == nameof(ICheck.Check));
+		var parameters = ((string, object)[])invocation.Arguments.Last()!;
+		Assert.AreEqual((CheckEvaluationContext.FlatBonusParameterName, (object)10.0), parameters.Single());
+	}
+
+	[TestMethod]
 	public void Resonance_RequiresHearingAndExposure_OneEchoPerRegionalPulse()
 	{
 		var f = new Fixture(new() { ResonanceChance = 1, ResonanceEcho = "A distant voice." });

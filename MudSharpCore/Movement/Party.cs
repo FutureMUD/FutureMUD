@@ -80,6 +80,9 @@ public class Party : PerceiverItem, IParty
             sb.AppendLine("\t" + ch.DisplayInGroup(voyeur, indent + 2));
         }
 
+		if (indent == 0 && voyeur is ICharacter actor && ReferenceEquals(actor.Party, this))
+			sb.AppendLine(PartyTravel.Describe(actor));
+
         return sb.ToString();
     }
 
@@ -269,80 +272,40 @@ public class Party : PerceiverItem, IParty
     /// <inheritdoc />
     public CanMoveResponse CanMove(CanMoveFlags flags)
     {
-        List<ICharacter> nonMovers = new();
-        bool leaderCanMove = false;
-        foreach (ICharacter ch in ActiveCharacterMembers)
-        {
-            if (ch.CanMove(flags))
-            {
-                if (SameMove(Leader, ch))
-                {
-                    leaderCanMove = true;
-                }
-                continue;
-            }
-
-            nonMovers.Add(ch);
-        }
-
-        if (LeaveNoneBehind && nonMovers.Count > 0)
-        {
-            return new CanMoveResponse
-            {
-                Result = false,
-                ErrorMessage = "You can't move because some or all members of your party cannot move.",
-                WouldBeAbleToCross = null,
-                HighestMovingPositionState = null,
-                FastestMoveSpeed = null
-            };
-        }
-
-        if (!leaderCanMove)
-        {
-            return Leader.CanMove(flags);
-        }
-
-        return CanMoveResponse.True;
+		return CanMoveTogether(null, flags);
     }
 
-    /// <inheritdoc />
     public CanMoveResponse CanMove(IRoomExit exit, CanMoveFlags flags = CanMoveFlags.None)
     {
-        List<ICharacter> nonMovers = new();
-        bool leaderCanMove = false;
-        foreach (ICharacter ch in ActiveCharacterMembers)
-        {
-            if (ch.CanMove(exit, flags))
-            {
-                if (SameMove(Leader, ch))
-                {
-                    leaderCanMove = true;
-                }
-                continue;
-            }
-
-            nonMovers.Add(ch);
-        }
-
-        if (LeaveNoneBehind && nonMovers.Count > 0)
-        {
-            return new CanMoveResponse
-            {
-                Result = false,
-                ErrorMessage = "You can't move because some or all members of your party cannot move.",
-                WouldBeAbleToCross = null,
-                HighestMovingPositionState = null,
-                FastestMoveSpeed = null
-            };
-        }
-
-        if (!leaderCanMove)
-        {
-            return Leader.CanMove(exit, flags);
-        }
-
-        return CanMoveResponse.True;
+		return CanMoveTogether(exit, flags);
     }
+
+	private CanMoveResponse CanMoveTogether(IRoomExit? exit, CanMoveFlags flags)
+	{
+		var walk = PartyTravel.Preview(Leader, exit);
+		var candidates = walk is null ? ActiveCharacterMembers :
+			CharacterMembers.Where(x => PartyTravel.Together(Leader, x) && x.Movement is null);
+		var movers = new List<ICharacter>();
+		var blocked = false;
+		foreach (var member in candidates)
+		{
+			if (PartyTravel.CanMove(member, exit, flags, walk?.Multiplier(member) ?? 1).Result)
+				movers.Add(member);
+			else
+				blocked = true;
+		}
+
+		if (LeaveNoneBehind && blocked)
+			return new CanMoveResponse
+			{
+				Result = false,
+				ErrorMessage = "You can't move because some or all members of your party cannot move."
+			};
+
+		if (!movers.ContainsPhysicalInstance(Leader) || walk?.Retain(movers) == false)
+			return PartyTravel.CanMove(Leader, exit, flags, 1);
+		return CanMoveResponse.True;
+	}
 
     public (bool Success, IPositionState MovingState, IMoveSpeed Speed) CouldMove(bool ignoreBlockingEffects,
         IPositionState fixedPosition)

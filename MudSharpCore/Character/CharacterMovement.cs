@@ -716,7 +716,8 @@ public partial class Character
             flags |= CanMoveFlags.IgnoreSafeMovement;
         }
 
-        CanMoveResponse response = CanMove(exit, flags);
+        var preview = PartyTravel.Preview(this, exit);
+        CanMoveResponse response = CanMoveForTravel(exit, flags, preview?.Multiplier(this) ?? 1.0);
         if (!response.Result)
         {
             if (!silent) OutputHandler.Send(response.ErrorMessage);
@@ -725,7 +726,8 @@ public partial class Character
             return false;
         }
 
-        IMovement movement = MudSharp.Movement.Movement.CreateMovement(this, exit, emote, ignoreSafeMovement, silent);
+        IMovement movement = MudSharp.Movement.Movement.CreateCharacterMovement(this, exit, emote,
+			ignoreSafeMovement, silent, preview);
         if (movement is null)
         {
             return false;
@@ -873,7 +875,7 @@ public partial class Character
     }
 
     private CanMoveResponse CanMoveInternal(CanMoveFlags flags, IPositionState movingPositionOverride,
-		IRoomExit vehicleInteriorExit = null)
+		IRoomExit vehicleInteriorExit = null, double walkingMultiplier = 1.0, double? routeCharge = null)
     {
 		if (EffectsOfType<MudSharp.Magic.ISpellProjectionBoundary>().Any(x => x.Kind == MudSharp.Magic.SpellProjectionKind.SandEffigy))
 			return new CanMoveResponse { Result = false, ErrorMessage = "The sand effigy cannot move from its anchor." };
@@ -968,10 +970,10 @@ public partial class Character
             };
         }
 
-        double staminaCost = StaminaForMovement(movingPosition,
+        double staminaCost = routeCharge ?? StaminaForMovement(movingPosition,
             ImmersionMovementSpeed(this, CurrentSpeeds[movingPosition], movingPosition,
                 vehicleInteriorExit?.Destination), staminaMultiplier,
-            ignoreTerrainStamina);
+            ignoreTerrainStamina) * (movingPosition is PositionStanding ? walkingMultiplier : 1.0);
         if (RidingMount is null && !EffectHandler.AffectedBy<IImmwalkEffect>() &&
         Race.RaceUsesStamina &&
         !CanSpendStamina(staminaCost))
@@ -1063,7 +1065,15 @@ public partial class Character
 		return CanMoveThroughExit(exit, flags, requireCurrentOrigin: false);
 	}
 
-	private CanMoveResponse CanMoveThroughExit(IRoomExit exit, CanMoveFlags flags, bool requireCurrentOrigin)
+	internal CanMoveResponse CanMoveForRoute(double charge) =>
+		CanMoveInternal(CanMoveFlags.None, null, routeCharge: charge);
+
+	internal CanMoveResponse CanMoveForTravel(IRoomExit? exit, CanMoveFlags flags, double walkingMultiplier) =>
+		exit is null ? CanMoveInternal(flags, null, null, walkingMultiplier)
+			: CanMoveThroughExit(exit, flags, true, walkingMultiplier);
+
+	private CanMoveResponse CanMoveThroughExit(IRoomExit exit, CanMoveFlags flags, bool requireCurrentOrigin,
+		double walkingMultiplier = 1.0)
     {
 		if (exit?.Destination is { } destination && Gameworld?.SpellOwnedShelters is { } shelters &&
 			shelters.OwnsRoom(destination.Id) && !shelters.CanEnter(destination, this))
@@ -1091,7 +1101,7 @@ public partial class Character
         }
 
         IPositionState requiredPosition = GetRequiredMovementPosition(exit);
-        CanMoveResponse response = CanMoveInternal(flags, requiredPosition, exit);
+        CanMoveResponse response = CanMoveInternal(flags, requiredPosition, exit, walkingMultiplier);
         if (!response.Result)
         {
             return response;
@@ -1262,8 +1272,11 @@ public partial class Character
 
             if (Race.RaceUsesStamina)
             {
+				var walkingMultiplier = state is PositionStanding
+					? PartyTravel.Preview(this, null)?.Multiplier(this) ?? 1.0
+					: 1.0;
                 IMoveSpeed speed = Body.Speeds.Where(x => x.Position == state)
-                                .Where(x => CanSpendStamina(StaminaForMovement(state, x, 1.0, false)))
+                                .Where(x => CanSpendStamina(StaminaForMovement(state, x, 1.0, false) * walkingMultiplier))
                                 .OrderBy(x => x.Multiplier)
                                 .FirstOrDefault();
                 if (speed == null)
@@ -1638,16 +1651,14 @@ public partial class Character
             }
 
             var initiatingMover = RidingMount ?? this;
-            var flags = force ? CanMoveFlags.IgnoreSafeMovement : CanMoveFlags.None;
             // A blocked request follows the ordinary failure path without an orientation roll.
-            if (Movement is null && initiatingMover.CanMove(exit, flags).Result &&
+            if (Movement is null &&
                 MudSharp.Movement.Movement.CanStartMovement(initiatingMover, exit, force))
             {
                 // Resolve the existing rider control check once, before a direction check can learn.
                 if (RidingMount is not null && !MountGearService.CanControlMount(RidingMount, this)) return false;
 
                 var selected = DirectionSenseMovement.Resolve(this, exit, Location.ExitsFor(this), candidate =>
-                    initiatingMover.CanMove(candidate, CanMoveFlags.None).Result &&
                     MudSharp.Movement.Movement.CanStartMovement(initiatingMover, candidate, requireSafe: true));
                 if (selected is null)
                 {
@@ -1659,7 +1670,6 @@ public partial class Character
                 {
                     if (!Location.ExitsFor(this).Contains(selected) ||
                         !DirectionSenseMovement.IsSafeVisibleCompassExit(this, Location, selected) ||
-                        !initiatingMover.CanMove(selected, CanMoveFlags.None).Result ||
                         !MudSharp.Movement.Movement.CanStartMovement(initiatingMover, selected, requireSafe: true) ||
                         !MoveCore(selected, emote, false, true, mountControlChecked: true, directionObserver: this, intendedExit: exit))
                     {
@@ -1880,8 +1890,17 @@ public partial class Character
             var effectiveSpeed = ImmersionMovementSpeed(this, speedOverride ?? selectedSpeed,
                 movingPosition, movement?.Exit?.Destination);
             if (effectiveSpeed is not null) CurrentSpeeds[movingPosition] = effectiveSpeed;
-            SpendStamina(StaminaForMovement(movingPosition, effectiveSpeed, movement.StaminaMultiplier,
-                movingPosition.IgnoreTerrainStaminaCostsForMovement));
+			var baseMultiplier = movement.StaminaMultiplier;
+			var discount = 1.0;
+			if (movingPosition is PositionStanding && movement is MudSharp.Movement.Movement step &&
+			    !step.Targets.Any(x => CharacterInstanceIdentityComparer.SamePhysicalInstanceOrBody(this, x)) &&
+			    !Riders.Any())
+			{
+				baseMultiplier = CombinedEffectsOfType<Dragging>().Any() ? 2.0 : 1.0;
+				discount = step.WalkingMultiplier(this);
+			}
+			SpendStamina(StaminaForMovement(movingPosition, effectiveSpeed, baseMultiplier,
+				movingPosition.IgnoreTerrainStaminaCostsForMovement) * discount);
         }
 
         movement?.Exit?.Origin?.Leave(this);
@@ -3095,32 +3114,16 @@ public partial class Character
         }
 
         SpendStamina(staminaCost);
-        ICheck check = Gameworld.GetCheck(CheckType.ClimbCheck);
-        IWeatherEvent weather = Location.CurrentWeather(this);
-        Dictionary<Difficulty, CheckOutcome> allResults = check.CheckAgainstAllDifficulties(this, difficulty, null,
-            externalBonus: (weather?.Precipitation.PrecipitationClimbingBonus() ?? 0.0) +
-                           (weather?.Wind.WindClimbingBonus() ?? 0.0),
-                    customParameters: [(CheckEvaluationContext.FlatBonusParameterName, ClimbingAidRules.Bonus(Body.HeldItems, Body.WornItems))]);
-        CheckOutcome result = allResults[difficulty];
-
-        if (result.Outcome.IsPass())
-        {
-            return true;
-        }
-
-        if (result == Outcome.MajorFail && difficulty > Difficulty.VeryEasy)
-        {
-            Difficulty compare = difficulty.StageDown(3);
-            CheckOutcome compareOutcome = allResults[compare];
-            if (compareOutcome == Outcome.MajorFail || difficulty == Difficulty.Impossible)
-            {
-                OutputHandler.Handle(new EmoteOutput(new Emote("@ lose|loses &0's grip and fall|falls!", this, this),
-                    style: OutputStyle.NoNewLine, flags: OutputFlags.SuppressObscured));
-                FallToGround();
-                Body.Look(true);
-                return false;
-            }
-        }
+		var result = ClimbingAidRules.Resolve(this, difficulty);
+		if (result.Progress) return true;
+		if (result.Fall)
+		{
+			OutputHandler.Handle(new EmoteOutput(new Emote("@ lose|loses &0's grip and fall|falls!", this, this),
+				style: OutputStyle.NoNewLine, flags: OutputFlags.SuppressObscured));
+			FallToGround();
+			Body.Look(true);
+			return false;
+		}
 
         OutputHandler.Handle(new EmoteOutput(
             new Emote("@ do|does not make any climbing progress, but manage|manages to keep hold.", this),

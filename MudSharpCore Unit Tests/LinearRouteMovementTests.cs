@@ -131,7 +131,9 @@ public class LinearRouteMovementTests
 	}
 
 	[TestMethod]
-	public void Movement_CheckpointPersistenceFailure_StopsOperationWithoutReapplyingCharge()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void Movement_CheckpointPersistenceFailure_StopsOperationWithoutReapplyingCharge(bool guided)
 	{
 		var clock = new ManualTimeProvider();
 		var service = new RouteSpatialService(RouteSpatialConfiguration.Default, clock);
@@ -141,6 +143,12 @@ public class LinearRouteMovementTests
 		var (room, _) = CreateRouteRoom(32L, 1_000.0, 100.0, occupants, terrain.Object);
 		var root = CreateCharacter(12L, room.Object, gameworld.Object, 0.0);
 		occupants.Add(root.Mock.Object);
+		var companion = CreateCharacter(13L, room.Object, gameworld.Object, 0.0);
+		if (guided)
+		{
+			occupants.Add(companion.Mock.Object);
+			PartyTravelTests.Join(root.Mock, companion.Mock);
+		}
 		var store = new FakeRouteMotionPersistence { ThrowAfterApplyingCharges = true };
 		var schedules = new List<(Action Action, TimeSpan Delay)>();
 
@@ -162,6 +170,12 @@ public class LinearRouteMovementTests
 		checkpoint();
 
 		Assert.IsTrue(movement.Cancelled);
+		if (guided)
+		{
+			companion.Mock.Verify(x => x.SpendStamina(It.Is<double>(cost => Math.Abs(cost - 5.1) < 0.00001)), Times.Once);
+			Assert.AreEqual(0.0, companion.StaminaSpent, 0.000001);
+			Assert.AreEqual(0.0, companion.Position, 0.000001);
+		}
 		Assert.AreEqual(0.0, root.Position, 0.000001);
 		Assert.AreEqual(0.0, root.StaminaSpent, 0.000001);
 		Assert.AreEqual(1, store.CompleteCount);
@@ -345,6 +359,59 @@ public class LinearRouteMovementTests
 		Assert.AreEqual(1, movement.NonConsensualMovers.Count());
 		Assert.AreEqual(1, movement.Targets.Count());
 		Assert.IsTrue(movement.Targets.Contains(wagon.Object));
+	}
+
+	[TestMethod]
+	public void RouteSupport_UsesMeasuredDistanceEvenWhenPartyMembersCanSeeOneAnother()
+	{
+		var world = CreateGameworld();
+		var (room, _) = CreateRouteRoom(5, 1000, 100);
+		var leader = CreateCharacter(10, room.Object, world.Object, 0);
+		var companion = CreateCharacter(11, room.Object, world.Object, 100);
+		PartyTravelTests.Join(leader.Mock, companion.Mock);
+		Assert.AreEqual(0, PartyTravel.Support(companion.Mock.Object).Climb);
+		Assert.IsNull(PartyTravel.Preview(leader.Mock.Object, null));
+		companion.Mock.Object.SetRoutePosition(1);
+		Assert.AreEqual(10, PartyTravel.Support(companion.Mock.Object).Climb);
+		Assert.IsNotNull(PartyTravel.Preview(leader.Mock.Object, null));
+	}
+
+	[TestMethod]
+	public void PartyIntervals_PinPartialChargeAndReevaluateLeadershipBeforeNextInterval()
+	{
+		var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
+		var service = new RouteSpatialService(new RouteSpatialConfiguration(3, 10, 100, 500, 100), clock);
+		var world = CreateGameworld();
+		var occupants = new List<IPerceivable>();
+		var (room, _) = CreateRouteRoom(4, 1000, 100, occupants, CreateTerrain(20).Object);
+		var leader = CreateCharacter(10, room.Object, world.Object, 0);
+		var companion = CreateCharacter(11, room.Object, world.Object, 0);
+		occupants.AddRange([leader.Mock.Object, companion.Mock.Object]);
+		var party = PartyTravelTests.Join(leader.Mock, companion.Mock);
+		var callbacks = new Queue<Action>();
+		Assert.IsTrue(LinearRouteMovement.TryCreate(leader.Mock.Object, 300, out var move, out var error,
+			speedMetresPerSecond: 10, spatialService: service, persistence: new FakeRouteMotionPersistence(),
+			schedule: (action, _) => callbacks.Enqueue(action), checkpointInterval: TimeSpan.FromSeconds(10),
+			createTracks: false), error);
+		move!.InitialAction();
+		try
+		{
+			leader.Mock.Verify(x => x.CanSpendStamina(17), Times.Once);
+			clock.Advance(TimeSpan.FromSeconds(10));
+			party.SetLeader(companion.Mock.Object);
+			callbacks.Dequeue()();
+			Assert.AreEqual(17, leader.StaminaSpent, 0.00001);
+			Assert.AreEqual(17, companion.StaminaSpent, 0.00001);
+			clock.Advance(TimeSpan.FromSeconds(5));
+			move.StopMovement();
+			Assert.AreEqual(27, leader.StaminaSpent, 0.00001);
+			Assert.AreEqual(27, companion.StaminaSpent, 0.00001);
+			Assert.AreEqual(150, companion.Position, 0.00001);
+		}
+		finally
+		{
+			if (!move.Cancelled) move.Cancel();
+		}
 	}
 
 	private static Mock<IFuturemud> CreateGameworld()

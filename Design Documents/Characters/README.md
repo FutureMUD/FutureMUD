@@ -19,12 +19,12 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Multiple Body Forms and Instances Builder Guide](../Builder%20Guides/Multiple_Body_Forms_and_Instances_Builder_Guide.md)
 - [Multiple Simultaneous Character Bodies / Character Instances](Multiple_Simultaneous_Body_Instances_Design.md)
 - [NPC Skill Packages](NPC_Skill_Packages.md)
+- [Party leadership and travel benefits](Party_Travel_Leadership_Proposal.md)
 - [Peek covert inspection](Peek_Inspection.md)
 
 ## Proposed designs
 
 - [Anatomy change packages](Anatomy_Change_Packages_Design.md)
-- [Party leadership and travel benefits](Party_Travel_Leadership_Proposal.md)
 
 ## Dated reviews and verification records
 

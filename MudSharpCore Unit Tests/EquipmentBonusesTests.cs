@@ -30,6 +30,38 @@ public class EquipmentBonusesTests
 				EditableItem = new MudSharp.Models.EditableItem { RevisionStatus = 4 } }, world], null)!;
 
 	[TestMethod]
+	[DataRow(Difficulty.Hard, Outcome.Fail, false)]
+	[DataRow(Difficulty.Hard, Outcome.MajorFail, true)]
+	[DataRow(Difficulty.Impossible, Outcome.Pass, true)]
+	public void AssistedClimb_OneRollIncludesStrongestAidAndUsesEasierComparison(Difficulty difficulty,
+		Outcome easier, bool falls)
+	{
+		var trip = new PartyTravelTests.Trip();
+		var actor = trip.Companion.Object;
+		var held = new Mock<IGameItem>();
+		var worn = new Mock<IGameItem>();
+		held.Setup(x => x.GetItemType<IClimbingAid>()).Returns(Mock.Of<IClimbingAid>(x => x.WorksHeld && x.CheckBonus == 5));
+		worn.Setup(x => x.GetItemType<IClimbingAid>()).Returns(Mock.Of<IClimbingAid>(x => x.WorksWorn && x.CheckBonus == 8));
+		Mock.Get(actor.Body).SetupGet(x => x.HeldItems).Returns([held.Object]);
+		Mock.Get(actor.Body).SetupGet(x => x.WornItems).Returns([worn.Object]);
+		var check = new Mock<ICheck>();
+		check.Setup(x => x.CheckAgainstAllDifficulties(actor, difficulty, null, null, 0, TraitUseType.Practical,
+			It.IsAny<(string, object)[]>())).Returns(new System.Collections.Generic.Dictionary<Difficulty, CheckOutcome>
+		{
+			[difficulty] = new() { Outcome = Outcome.MajorFail },
+			[difficulty.StageDown(3)] = new() { Outcome = easier }
+		});
+		trip.World.Setup(x => x.GetCheck(CheckType.ClimbCheck)).Returns(check.Object);
+		Assert.AreEqual((false, falls), ClimbingAidRules.Resolve(actor, difficulty));
+		var parameters = ((string, object)[])check.Invocations.Single().Arguments.Last()!;
+		Assert.AreEqual((CheckEvaluationContext.FlatBonusParameterName, (object)18.0), parameters.Single());
+		trip.Party.Leave(actor);
+		ClimbingAidRules.Resolve(actor, difficulty);
+		parameters = ((string, object)[])check.Invocations.Last().Arguments.Last()!;
+		Assert.AreEqual((CheckEvaluationContext.FlatBonusParameterName, (object)8.0), parameters.Single());
+	}
+
+	[TestMethod]
 	public void EquipmentState_ExcludesCarriedStoredAndBackProfile_IncludesPhysicalHands()
 	{
 		var world = new Mock<IFuturemud> { DefaultValue = DefaultValue.Mock };

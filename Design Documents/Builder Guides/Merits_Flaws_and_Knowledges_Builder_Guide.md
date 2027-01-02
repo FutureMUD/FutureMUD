@@ -101,6 +101,7 @@ Each row gives the exact type name accepted by `merit edit new`, a reason to cho
 | --- | --- |
 | `All Speed Multiplier` | Give the holder a generally different travel pace. Set the `multiplier` percentage. Compare two travellers using the same movement speed and terrain. |
 | `Specific Speed Multiplier` | Change only named movement speeds, such as a particular body's walk. Toggle eligible `speed` records and set the common `multiplier`. |
+| [`Party Travel`](../Characters/Party_Travel_Leadership_Proposal.md) | Help a group while leading it. Set `walking 85%` for the final shared walking cost, `climb 10` and `footing 10` for flat check points, and `warning 20%` for one chance per movement trap per passage. All four settings start neutral. |
 | `Movement Stamina Multiplier` | Change the cost of moving in particular ways. Set `multiplier` and choose `movetype` flags such as upright or climbing. An 85% cost leaves an upright traveller more stamina after a journey. |
 | `Swimming Stamina Multiplier` | Change swimming exertion with `multiplier`. Useful for an aquatic adaptation where the character's land endurance should stay the same. |
 | `Flying Stamina Multiplier` | Change the stamina cost of flight with `multiplier`. The body still needs the means to fly. |

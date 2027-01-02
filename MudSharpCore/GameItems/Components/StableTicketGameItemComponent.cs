@@ -58,6 +58,13 @@ public class StableTicketGameItemComponent : GameItemComponent, IStableTicket
 		Changed = true;
 	}
 
+	public override void Delete()
+	{
+		base.Delete();
+		// A copy carries the original ticket's data. Only its own physical ID can be retired.
+		StableStay?.UnregisterTicket(Parent.Id);
+	}
+
 	public override IGameItemComponent Copy(IGameItem newParent, bool temporary = false)
 	{
 		return new StableTicketGameItemComponent(this, newParent, temporary);

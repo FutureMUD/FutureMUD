@@ -82,6 +82,7 @@ public interface IStableStay : IFrameworkItem, ISaveable
 	decimal AmountOwing { get; }
 	IEnumerable<IStableLedgerEntry> LedgerEntries { get; }
 	void RegisterTicket(long ticketItemId, string ticketToken);
+	void UnregisterTicket(long ticketItemId);
 	void AddLedgerEntry(StableLedgerEntryType entryType, decimal amount, ICharacter? actor, string note);
 	void AddCharge(StableLedgerEntryType entryType, decimal amount, ICharacter? actor, string note);
 	void AddPayment(decimal amount, ICharacter? actor, string note);

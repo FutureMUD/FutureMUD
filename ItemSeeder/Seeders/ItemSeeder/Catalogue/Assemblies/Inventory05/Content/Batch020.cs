@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch020() =>
 	[
+		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared bread bread catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6ebaec773e29da22cb17fcd64194dbfbc786852b9a883af8fc3cfe4bcd5abfc3"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared fish bread catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bcdb07d6b44cec6da78ebd1c612b82a141f11a572c082c4e7239b67198d0e736"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared grain rice catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a1496a4ccefaca8fad0a53aebc9f105e0ef565acce3b6ca494c4deabe6484351"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared grain wheat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d1e9a31a7ec1cef1fdfa69d58b7203b0ba47fedaa8c76d63f819046143f5ba2"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Residual Stock/prepare $colour linen work sirwal", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_linen_work_sirwal"], ItemSeederOwnershipPolicy.StockAggregate, "72b0f33e145854c39d78ccedbf814a2b7f61686558387c773a2a6ac5ee960356"),
 		new("craft", "Residual Stock/prepare $colour rectangular wool cloak", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_rectangular_wool_cloak"], ItemSeederOwnershipPolicy.StockAggregate, "963054c7ae6e8ff824fd9cf36cb938f9b83b8ffd993f29e8b78d4c17bcfc7271"),
 		new("craft", "Residual Stock/prepare $colour silk epimanikia", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_eastern_epimanikia"], ItemSeederOwnershipPolicy.StockAggregate, "bbf9a034809eef6f330005dae37d7f825347dbf94d75b55ef850da5c33a0d9f9"),
-		new("craft", "Residual Stock/prepare $colour stablehand's wool cap", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_stablehand_wool_cap"], ItemSeederOwnershipPolicy.StockAggregate, "77f0521b261341c374ae1d2e672ec7b237b5afc1db83c45d000b7091ebb6f637"),
 	];
 }

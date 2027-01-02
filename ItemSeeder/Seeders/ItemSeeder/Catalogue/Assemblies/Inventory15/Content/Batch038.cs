@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "industrial_tools_repair_machinery_0037_field_plane", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5b2a95b0fbdaaf711beb4c750ae28b82dd2b4d2f6144bde01c4538791d33975"),
 		new("item", "industrial_tools_repair_machinery_0046_countertop_drill", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b2455bdcf799c0f6889064799c30f672003151ab5d59584384274e81d3cb90cb"),
 		new("item", "industrial_transport_support_spares_0024_heavy_duty_bearing", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7773c084f8d55f512afd7a2521b7c5d2a2c2bed7110e20686cf289b92623155b"),
 		new("item", "industrial_transport_support_spares_0039_folding_chain", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "be1e7688ef3a83b867c01dab37ff652e8395137aff3cd15b7f8a95d8658c718e"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0017_reinforced_apron", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b63e1a898d78892744aa9a25384a590fc20c82ed13f9a7f30ff86393866076b4"),
 		new("item", "industrialised_clothing_footwear_uniforms_0054_heavy_duty_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fe63a9c9c109e1957f69c306542df61c6e28d2e27e86bb9cfd677452cfd7409a"),
 		new("item", "industrialised_clothing_footwear_uniforms_0074_folding_coat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "fb6fb49de0982b90ca4ae9a63e7e04c6b10f6b4136bb8a31d374dfdd6379ba97"),
-		new("item", "industrialised_clothing_footwear_uniforms_0114_institutional_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "2b06494b726070fc24d84ce9deaf031de51a89cce7c5a3c981fb264021077ecf"),
 	];
 }

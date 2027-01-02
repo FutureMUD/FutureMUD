@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch046() =>
 	[
+		new("item", "industrialised_science_education_0019_reinforced_balance", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d2c3711f108e6293883077734da6f734584bf399756b0f3eddac99d875b2f783"),
 		new("item", "industrialised_science_education_0042_folding_specimen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec9b491cda88c751edcbe8a9cc7a85d478cba72c6b3376165cec6439719ff092"),
 		new("item", "industrialised_science_education_0059_portable_balance", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8b3c5a6e71cd2a07873fbeac3bff35ff2d0e0287c0f724266f7ba3bd97643e2f"),
 		new("item", "industrialised_science_education_0084_weatherproof_flask", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "65a668665b43f0a6e1c1349ac36fe8a24b8fd1e3a2440b5d9455c99d05011767"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrialised_tools_repair_machinery_0014_reinforced_hammer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0d4853c976c974d4401bda72723701eb1069db73ecd41237e6f8c9c0b639f396"),
 		new("item", "industrialised_tools_repair_machinery_0093_institutional_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bd360870f2d4ad31fe7fefb2b380d7373400421f4a561e7c55f38dfb3c48985"),
 		new("item", "industrialised_tools_repair_machinery_0102_weatherproof_vise", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "de16447caf202eba074306fdbf9b988ec86d12c9826ca18245069593b3bd1ae6"),
-		new("item", "industrialised_tools_repair_machinery_0104_weatherproof_saw", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "55a42b4eaa09d30f3c67ebf1a8154994012d7732d2fa2823cb123450a1780b07"),
 	];
 }

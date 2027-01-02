@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "maintenance/planishing", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fe2ef09aa42d3d4e7cac066efbd77f735ff7c0c90576f2ae5929af0654b6aab"),
 		new("craft", "maintenance/scales", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb18e6d8e8ada25f97cb4e9f49a144a7b72fe227fb28dea66c5d9b338ec5dd70"),
 		new("craft", "maintenance/square", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "01ea688e42894b041658b85e221d78dac4834abb82e7544efa31ff10b1c087c9"),
 		new("craft", "staples/baked_fresh_cheese", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_baked_fresh_cheese"], ItemSeederOwnershipPolicy.StockAggregate, "ce0b22bc7365e1c31a129ae18c5051473b1d859ecf7599b8a954d1532dbed568"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "antiquity_food_punic_preserved_meat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "576af7b4b03978f6af5512a311ec9235db7dc29c2a480a89b934ba05714d1506"),
 		new("item", "antiquity_food_punic_spiced_meat_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c6a6a71baa0af71136a756c1e86af16c7f9dbae35a5f294a1b567b078ca1130"),
 		new("item", "antiquity_food_roman_porridge", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "711fc01fb3d0d7c07bae5a1b34f8caefb8143ddad6ff88ef83d103a193139071"),
-		new("item", "antiquity_funeral_offering_tray", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5bbb745a079b7b80c7aa3187f0c0e03ab69635ed22c2f1d77f9dd18cfdc037d"),
 	];
 }

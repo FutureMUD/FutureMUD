@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0004_plain_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3979b039656f52db61029963d6aa8b8a8185bba0d58690726497db7490d0aa77"),
+		new("item", "industrialised_food_drink_packaged_0036_compact_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "83251d67231b6d79d94761c83750f0274f970057ca28f531586cf39b54a3f3a7"),
 		new("item", "industrialised_food_drink_packaged_0046_heavy_duty_sweet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "92eb7cb1e7a7dbb66ad979c0c8c4d608a8b5277ac5eae5a2baca87a5d43cffb8"),
 		new("item", "industrialised_food_drink_packaged_0054_folding_cake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b10dc2249e308739bcba7b088a79385fa9cf8f1f08bda34cac0dd7e4cb2183c"),
 		new("item", "industrialised_food_drink_packaged_0065_portable_loaf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "6bf95012e29d5319aca7240e5a2cc483f58ce15639205e2c678faed2e29a3617"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_food_drink_packaged_0473_utility_loaf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "76925082bb44d72beaf33ef7e45dfeafc0738077e300c521386041902a675c38"),
 		new("item", "industrialised_food_drink_packaged_0480_utility_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "8c6db4b7deea10872e576be639b6784dbab5d6ac73ba6aa7c748609540a1d75b"),
 		new("item", "industrialised_food_drink_packaged_0483_plain_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2bcfdac2d7d9ecdfed6b191c3cf2bc99cce41b5ca3b6f39506909fd0d5d1858"),
-		new("item", "industrialised_food_drink_packaged_0536_folding_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3857db24553a43c590d18d9833603ab5ba61ef94f58e36f1528e12828a4350be"),
-		new("item", "industrialised_food_drink_packaged_0596_service_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "27d8b42437e64623d004bdd18cfcf4c0b2b6bd3613ee27d1e1e1613a58f330a9"),
 	];
 }

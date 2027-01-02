@@ -9,10 +9,10 @@ public static partial class Inventory13Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
-		new("item", "medieval_medical_aloe_burn_dressing", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6930ca6297d28c2aac565281eaee9f871a7cde25f1af44d1774932915b5719fb"),
+		new("item", "medieval_medical_aloe_burn_dressing", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ad9db3704f9995d14ab7b1e143f565a8d950479a175d72218a06f4f40cc9bd9"),
 		new("item", "medieval_medical_bronze_arterial_clamp", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c5db9bbf366bba260c6a4bb03de019be06bf618fefed9aac25f5b023c7017b4"),
 		new("item", "medieval_medical_bronze_cautery_iron", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "94b3920a186c7fb41c5c98d2d6f5caddd1daa56c55f1e4547c355ef7025a8038"),
-		new("item", "medieval_medical_padded_leg_splints", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "88326c633a768fd34efa6a844a1ab6c570e161a770882bf2c3e57f020c2314d4"),
+		new("item", "medieval_medical_padded_leg_splints", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3d3d2be085b04e906f2b233664f4fc52b50b55ab75028de37d08da4936451786"),
 		new("item", "medieval_medical_padded_willow_crutch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "62ff72228189c87397187d4b374f735526bc1f093652b6390280d54e6be7609c"),
 		new("item", "medieval_medical_stone_mortar_and_pestle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "894d932a054201348e3c5b24b9f2fe47ec9a1e1a13e6b5fb4b3f49511c9ec252"),
 		new("item", "medieval_medical_vinegar_wound_cloth", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a908172c8a7ef12349be7aff1e5f87b8fb37bdebf935aa5f816bc842928e7e5"),

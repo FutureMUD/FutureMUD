@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_household_furniture_storage_0264_reinforced_bench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "114d4ab29e2a99e619747945eb05b4eb2ca39db349c7acd2bf4517a084c96e56"),
 		new("item", "industrialised_household_furniture_storage_0267_compact_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "212551924b943e793d757160ee3818de5acdc8092544d1105acd852ca39aafd4"),
 		new("item", "industrialised_household_furniture_storage_0272_compact_washstand", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6859e6391e784453d9490b2b6ed91b44c079dc0683ba34c3acf99cb399e2b608"),
 		new("item", "industrialised_household_furniture_storage_0293_folding_cabinet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4313a2ae0880543c45dd2eddc0cdbecb65b3f8bda14856b04a17a21976f3bd28"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "industrialised_logistics_retail_hospitality_0197_utility_ticket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "38250a0787868ffe7f76930ddcd7cff780fd269fac5e55651ef716009747a32f"),
 		new("item", "industrialised_logistics_retail_hospitality_0205_plain_counter", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_logistics_retail_hospitality_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "2d7859704eca5b373c7726ffbd068c00590d7ac9423ee371bfae4d1b4ca227e6"),
 		new("item", "industrialised_logistics_retail_hospitality_0207_plain_ticket", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5ae6e35076b296436652a84404c6e9f75fd96f265960c94bbbba6a40ad2e0c6"),
-		new("item", "industrialised_medical_mobility_0041_folding_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ef65ce7d9ca09e63c5d383e030a37851868beef91971b234b2db967509c51730"),
 	];
 }

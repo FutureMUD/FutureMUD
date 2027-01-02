@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "Writing and Administration/make soot-black ink cake", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_soot_ink_cake"], ItemSeederOwnershipPolicy.StockAggregate, "3f3641ac3a1e96bb56978c0e7f0b890b3a0290ee40cf90d3ae2d54aa35abd1c1"),
 		new("craft", "Writing and Administration/make sutra printing block", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_sutra_printing_block"], ItemSeederOwnershipPolicy.StockAggregate, "462dbe4aed9906e4021f8a1e63bf876030d4c96cc48d3bc96a858758228ba461"),
 		new("craft", "Writing and Administration/make watermark wire", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_writing_watermark_wire"], ItemSeederOwnershipPolicy.StockAggregate, "65d0fbcc263688714c985e163e5fcad8e0484b4a522a5684ea441500ba8cae42"),
 		new("craft", "Writing and administration/bind chestnut cacao-sample portable writing box", "crafts", ["renaissance"], ["item:renaissance_container_iba_personal_portable_writing_box_03"], ItemSeederOwnershipPolicy.StockAggregate, "023b540e5227d90ba6194fea3b12c298fafaa66b43e4bc55d9e4c4ff66eb5621"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "antiquity_fine_leather_sandals", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "54ab047a2dabe37e52c423b295fe0416511753f7c66c153dff0c67a2a9eb4e14"),
 		new("item", "antiquity_fine_linen_chiton", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4c5502c365776daff369bd6fa9f8dc5db8256d2a1e76d557c2eb48e3c02e2f49"),
 		new("item", "antiquity_flat_wooden_carrying_tray", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d66dd86b7bc93c7e36ffbc40046ff9bcc8d6ac733eab2ed7ce768becc8170bc"),
-		new("item", "antiquity_food_aging_spiced_kumis_amphora", "antiquity", ["antiquity"], ["item:antiquity_food_finished_spiced_kumis_amphora"], ItemSeederOwnershipPolicy.RequiredRelationship, "23072f162a27a2f47ddac0ba2ce631eddc41235bb7680f09f253e757339bcece"),
 	];
 }

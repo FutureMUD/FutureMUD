@@ -8,6 +8,8 @@ public partial class ItemSeeder
 {
 	private void SeedMedievalMedicalAndApothecaryItems()
 	{
+		// Antiquity writing and food can have allocated components since the shared food batch.
+		_nextPreIndustrialFoodComponentId = NextComponentId();
 		// 3.1 Raw stock and refills
 		InstallCatalogueItem(Historical05Stock.MedievalMedicalCleanLinenDressingStock());
 

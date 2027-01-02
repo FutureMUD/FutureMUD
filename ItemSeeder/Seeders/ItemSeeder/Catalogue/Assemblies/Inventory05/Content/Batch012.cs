@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
+		new("craft", "General craftwork/make plated Muscovite kuyak", "crafts", ["renaissance"], ["item:renaissance_military_kuyak_muscovite"], ItemSeederOwnershipPolicy.StockAggregate, "f71e9346fc14d7b1ad24b4204f59e42ff29888476eb147ac409de91329d8a488"),
 		new("craft", "General craftwork/make polished Caribbean gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_atlantic_contact_caribbean_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "f3c94c558c7adf181ab565917cb3c845556387f740bd6fff2ef55fc3aa3b130a"),
 		new("craft", "General craftwork/make polished South-east Asian gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_southeast_asian_port_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "efbad54a2690917013220536b8960fcb7776ba14334c91545a610b2cf92bf462"),
 		new("craft", "General craftwork/make reed-bound reed arrow-fitting shoulder basket", "crafts", ["renaissance"], ["item:renaissance_container_stp_personal_shoulder_basket_02"], ItemSeederOwnershipPolicy.StockAggregate, "c47d8f5b9de3896875692ba7741c4fdad2dea30bfe52d710d3549364a36147ca"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Jewellery and Devotional Goods/make coral girdle ornament", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_waist_coral_girdle_ornament"], ItemSeederOwnershipPolicy.StockAggregate, "00d7d256dbdcbd21aa7f9b1f1c10322f25db928996acc8b6696a23f4deb1fb6a"),
 		new("craft", "Jewellery and Devotional Goods/make garnet-set gold ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ring_garnet_set_gold_ring"], ItemSeederOwnershipPolicy.StockAggregate, "d70a93042e624ab9c2223968f25672fc42282a451c970fb2a2326149b1a41d01"),
 		new("craft", "Jewellery and Devotional Goods/make gilt temple rings", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_head_pair_of_gilt_temple_rings"], ItemSeederOwnershipPolicy.StockAggregate, "a547718f464170627cae5fd3cddcdd8c4b9241c187c7aad1d153f00d0baa6aba"),
-		new("craft", "Jewellery and Devotional Goods/make gold household badge", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_badge_gold_household_badge"], ItemSeederOwnershipPolicy.StockAggregate, "e6db4e2404d9c5558f9f92a490bdf4de74837d6303ed60eb09c2b8487ade1c16"),
 	];
 }

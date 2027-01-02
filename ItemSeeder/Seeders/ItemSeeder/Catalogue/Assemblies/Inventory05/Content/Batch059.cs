@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_door_nac_ring_key_636", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8662217e15a179e45e8245f080286c0cb5ce73cc87799eba0d25c19961cabbd7"),
 		new("item", "renaissance_door_ott_gate_dropbar_190", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "586e527d8d101c384241daa4a396403109734c6526370dafd628c0437d80f7e9"),
 		new("item", "renaissance_door_ott_portcullis_pawl_192", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fb63aeb95589c6349f141ee0927a0ee9b76288a0f96c19ba92237c880b8743c"),
 		new("item", "renaissance_door_ott_shutter_173", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2aa2015a26e1115cca70ed6001ae57b7c64f98588f0d2c05bc54f112a45ac93"),
@@ -24,7 +25,7 @@ public static partial class Inventory05Stock
 		new("item", "renaissance_door_sem_gate_dropbar_358", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9141af802565ffe3d707668d9603805be487593410af5a23e0b81d8c98d1bc31"),
 		new("item", "renaissance_door_stp_shutter_397", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ac9e3fbef33bcb007f46931a54985bc92bd9919aab004f88339cdd6c3dc3947"),
 		new("item", "renaissance_door_wer_courtyard_gate_08", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "08b20315317bcea5f0c3764b31aaadd96b2914a28384012541b0b56c9da98cd3"),
-		new("item", "renaissance_drug_mercurial_ointment_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a47a10a3f57509ece4a5663973991806f5b4b2f09bc2a467ce43ba7bdb10edc0"),
+		new("item", "renaissance_drug_mercurial_ointment_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ab94abdce390017315b61934bf2a8a95afffbf059df417e0d46cc607522fb97"),
 		new("item", "renaissance_food_andean_chuno_meat_stew", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3eac9b830bcc6f2611b523aff5461388ca4c417378e04a26f0c47aa5184f07cc"),
 		new("item", "renaissance_food_atlantic_ship_turkey_pastie", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b53f1adfefc22ef25e93510c0dffe0af633de44b03a4b642bbe0444a9a8d9f9"),
 		new("item", "renaissance_food_aztec_cacao_maize_cake", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9198374e672fcda806b6ecae6b7fc5c2c97d5a3eea8c73f51d9566c48a961ebe"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "renaissance_furniture_andean_storehouse_measuring_bin", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e95d5830dd598e9df84e3811171de5c92b58050a50caf404289c54ba36ce221"),
 		new("item", "renaissance_furniture_car_helmet_cuirass_stand_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "394c3369c26211d84ce0441370e7ffa09a13dceed025ab408b20696006f68a93"),
 		new("item", "renaissance_furniture_car_map_desk_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce05cc70407413b699bd9525f564fffc606f666cd415cb4bfd6f7910144cf27e"),
-		new("item", "renaissance_furniture_car_vessel_display_stand_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d3f02b7fa0cc7e7f8d92271254c77e85e0f23526d8be627ad97278fe46ffcda0"),
 	];
 }

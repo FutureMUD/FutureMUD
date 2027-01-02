@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch014() =>
 	[
+		new("craft", "Jewellery and devotional work/make knotted quartz pendant", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_msea_pendant_393"], ItemSeederOwnershipPolicy.StockAggregate, "8e1a8660ddd8acbdcf13f2b8a6e28e0854b7d7892a695786ad5eecdd38e0ad6b"),
 		new("craft", "Jewellery and devotional work/make knotted shell waist chain", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_col_waist_chain_705"], ItemSeederOwnershipPolicy.StockAggregate, "5971da662b6d2213feed4a9f268d4aa3b1cbe4c1737b01fd714d50cfe53acfd3"),
 		new("craft", "Jewellery and devotional work/make leaf-scroll garnet anklet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ias_anklet_448"], ItemSeederOwnershipPolicy.StockAggregate, "703800f28758fbe253276c9d724cf16d47e95b8d29833141c29546c03ddbb071"),
 		new("craft", "Jewellery and devotional work/make leaf-scroll gold necklace", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_gb_bead_necklace_44"], ItemSeederOwnershipPolicy.StockAggregate, "9fe3a21b49c0e1269f126f202c2ca018a4ef3461a7c5f18e7d3fb5b8204efafd"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Jewellery and devotional work/make sunburst amber pin", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_nba_pin_101"], ItemSeederOwnershipPolicy.StockAggregate, "0c5b04f7affc36ff0b263c51acc38478fb09431d07b0be12e4fc38fc23ac1fa2"),
 		new("craft", "Jewellery and devotional work/make sunburst copper earrings", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ena_earrings_609"], ItemSeederOwnershipPolicy.StockAggregate, "500aa4c1df6baf6870ab684dec87752ff3a503004363afd0d51e41b48225b533"),
 		new("craft", "Jewellery and devotional work/make sunburst faience anklet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_mag_anklet_208"], ItemSeederOwnershipPolicy.StockAggregate, "45e8865e7c75cc202f2a2349b3e086bf873527b5526cbc2740fb45ea3a6cbbf1"),
-		new("craft", "Jewellery and devotional work/make sunburst gold torc", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_swa_torc_559"], ItemSeederOwnershipPolicy.StockAggregate, "d0a99a20f70b04f589821998f2171cd0c0c7ba1c712d09b39447767a75c7c8cc"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
+		new("item", "medieval_jewellery_brooch_inlay_gold_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "70882788a51e6c01971131549e19290818e37e95944a5159526756ff51f655aa"),
 		new("item", "medieval_jewellery_brooch_mother_of_pearl_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f5ef0fc1008adcec1fc434babb697bf939c62333657814755b5d552c41a00a3d"),
 		new("item", "medieval_jewellery_common_small_wooden_child_ring", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5074a3fed8fe56365c4b64bc5dbba9356797e70ff32aa678af36768f474b1286"),
 		new("item", "medieval_jewellery_ear_pair_of_gilded_bronze_earrings", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "00bb5ac8df7fd357f4277d4d25feb57e51dc7f84fd1ee8c5e02baf3ea0b77900"),
@@ -45,9 +46,8 @@ public static partial class Inventory14Stock
 		new("item", "medieval_locking_trade_toll_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a608282c38fca67b14cde612e1f7cda7a1df501ac0dc0723b5a541424e9328e2"),
 		new("item", "medieval_medical_honeyed_poultice_cloth_stock", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e4d100ac8eaa47287ac9af030d2c7a02764558992cda54e2792440fedf8ede67"),
 		new("item", "medieval_medical_horn_dosing_spoon", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b58651ea849afae2328de3b6ee27c6d37ff37d7ff7816984a42aa16c064091c1"),
-		new("item", "medieval_medical_plain_tending_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "40dd43c4fbd999636350c51f970b4096e27448d0a7ddb33ada0075dc6211f2c2"),
-		new("item", "medieval_medical_wool_pressure_compress", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "54825a910b9d27e9dd1e5769af531232fabbba55b9fb2f72ee9ac416d320ef69"),
+		new("item", "medieval_medical_plain_tending_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc53c0b96b6bb9d42901a5e004b9f29ee68e2841388fea4ec88adf603592bd0b"),
+		new("item", "medieval_medical_wool_pressure_compress", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "88a858fa9c5a6dc0f4a100416fe801c35e93fe6c61fd75bac8f9a7d204383e83"),
 		new("item", "medieval_merchants_wool_hood", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eec7580a21bbc14ec947d0cb60f457aee8411e5ffe64912245349770865be180"),
-		new("item", "medieval_military_balanced_military_pick", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "49329f1e84edce809564ab2b558131e775f958b2895f76471e8ed4ba8ff18f65"),
 	];
 }

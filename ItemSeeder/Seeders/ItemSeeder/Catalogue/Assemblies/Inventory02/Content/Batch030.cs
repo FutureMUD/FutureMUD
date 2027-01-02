@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch030() =>
 	[
+		new("item", "antiquity_weapon_common_staff_sling", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "94891a090117c751947fbadaad4fea1709b30d88faa4160ac3ccbd20c9cab595"),
 		new("item", "antiquity_weapon_egyptian_light_javelin", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e6f659ee81dc533dfa5e6327a0a1dcd295db80c0c2a131478b989c1ddb04fb73"),
 		new("item", "antiquity_weapon_egyptian_short_spear", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa101dcad2d22fa2ae31e9dd2b4927fdc31e37bfa304204f77967f5b78517095"),
 		new("item", "antiquity_weapon_etruscan_short_sword", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1dae2bbecb5b81f4782dd421feced502dfb3aa286a4654902ee0894feb4f1f89"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "earlymodern_container_mug_tea_pot_17", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa7698e90ea9fe8ac1c5ce87356f8e57838d7fb8dc60cdaa0b2ee43a2a9dcffc"),
 		new("item", "earlymodern_container_qin_storage_jar_19", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c385fa904d917ae033bb88a00bd7266479be4cd4edee8d28284ef662b51eeadf"),
 		new("item", "earlymodern_container_saf_account_box_24", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0cab65262b2208885f903b56864db72c830292895dce7b880d866b5a0f74a916"),
-		new("item", "earlymodern_container_saf_tea_bowl_17", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b05a2f150f9d81ad2c4e0256010e93041ffcdc6e721cc4845d9c675a40d87738"),
 	];
 }

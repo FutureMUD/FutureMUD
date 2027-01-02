@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrWhyKAncScrandCodBin29TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9225fa17adec5edc14b6c9b617f0cc6c6e968c54867a3edc8023b2b0f2750eb"),
+		new("prog", "CrWhyKAncTexPro3TWea-1515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "131cb2c72e436ddfa635359b0aafb3a2410a1d345a60e0992366efc9755a20e2"),
 		new("prog", "CrWhyKAncToo17TBla-418", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac0f2278a628e56fbd5d0e17659b5f7cbbab7130193cd3f2e8fbc712883b9be5"),
 		new("prog", "CrWhyKAncWea19TWea-1810", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e0876620c9cc91aec90aeeb25d6d10a9fec46ec097ce361cda3ef9300476c1b4"),
 		new("prog", "CrWhyKCapandHoo131TTai-530", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "64784c6576059b34246720f06c6c6fa2d00125b4b861bac7d54cf40b9047523a"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Soup_preindustrial_food_beetroot_garlic_soup", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "90534afcff3c4ab929e803e845d8b2855c553efbec5f7caca761763e3eac9d48"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Stew_preindustrial_food_cheese_and_barley_pot", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b954f7edd12bccccbb44a9157c4fb425a7fbad811468d96b88a277f8a418f347"),
 		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Sweet_preindustrial_food_cacao_honey_cake", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d8fdf98265ba575e8c4a73e2387a1e1583d22612c15ac900e8b1612b0016b5a4"),
-		new("prog", "ItemSeederPreIndustrialFood_Shared_Prepared_Sweet_preindustrial_food_cacao_nut_confection", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "413200d0c5701e7bcc2428338ae2aaaaa67d0675f46562569afff01feb0e0093"),
-		new("tag", "Eras", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ade95a902d6e9ce5aaff06a4952b335f1315d986a2c30fc7e1db78fdbea66465"),
 	];
 }

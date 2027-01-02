@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Scope / Renaissance", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3e98c77a7da83bf7e295ada56eaf4c959085e14f0a822267efe2c262ec7e4e8"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Smoked Meat Commodity", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3241ece6f41559ed69296129604628091b2756975c24d89e8ff60412736bc644"),
 		new("tag", "Materials / Natural Materials", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "47fb25b2c88b2d781ca0370816fefdafccd309f9f426ddf598581361cdc6b8b8"),
 		new("vehicle", "vehicle_medieval_clinker_rowboat", "vehicles", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "75ea05986fec87d2a22cb8fbebb680cb124b78d803f57a08d7a2a637a6ea0aa7"),

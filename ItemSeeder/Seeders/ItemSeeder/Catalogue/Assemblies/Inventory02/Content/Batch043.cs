@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0402_ventilated_cake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d76312c799bfd7d742b3f70d6e78762c00120c6f7cafe9f3898cccd433405443"),
 		new("item", "industrialised_food_drink_packaged_0427_field_pudding", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6250787ee0887e223ae24085e4421dd43cc2f3fb43f6ff1e631b74c155025c36"),
 		new("item", "industrialised_food_drink_packaged_0436_countertop_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "806af812c8c4cbd0e14d7eba66b176fb5a0faa9f79bc4aa221ddb55f39721584"),
 		new("item", "industrialised_food_drink_packaged_0440_countertop_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "b215a7e52dc14ae717f71208158210b72a221e8feecadb847a2a5f31baa71fdf"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "industrialised_household_furniture_storage_0378_economy_shelf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "69dc2965731c47441fdd16839444e20982058c085009b6f92b7c91c7d6f46337"),
 		new("item", "industrialised_household_furniture_storage_0390_lined_shelf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "2c38ab40521bba0c925a9fec0c544659cebcf63463b075234e6c306fbf7582e7"),
 		new("item", "industrialised_kitchen_appliances_0011_plain_press", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c5eb8171a1a8b41bb94c3904c710b62f3bd12852415d1b847ace6d7816c8dc0"),
-		new("item", "industrialised_kitchen_appliances_0016_reinforced_pot", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8329b8029d6e8afd092b455ba238a29c3ba71ffa6019f4d41fb916c5b71b97db"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_russian_noble_female_court_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e13f26238f01597099eea6a17e2325080b4ab74c65704340be3f28320f947fd6"),
+		new("item", "earlymodern_science_spirit_thermometer", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "4501766b3026994403fdcd5b9b0dfc1c9096095951b7ed7bc5d00bac44c7b43b"),
 		new("item", "earlymodern_spanishcolonial_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "45894ed8fc5850837014e3410ad187b48d726a805c40adc62a9f053628d41d9d"),
 		new("item", "earlymodern_steppe_noble_female_formal_gown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03ac1cfcd75700f9758847602565dfc70f447d6e95ee76f22d63e5acb22617b1"),
 		new("item", "earlymodern_swahili_noble_female_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "38d6812fc0cf7fe7d30ead3746b22552a6e4837a53a442f23475f9ef5b836995"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrial_medical_mobility_0019_precision_case", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "18971b2e85575962418cbce9e984b36d4634aaf103deeddd9c6cc29e2db8bebb"),
 		new("item", "industrial_office_school_mail_payment_0011_utility_notebook", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b5433e134ab67a9e3e8599f8b051668e3d7099d9928400ee8fb2071429515ae"),
 		new("item", "industrial_office_school_mail_payment_0034_reinforced_ledger", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "44dbb05dab752f7f360ee97dc5e385f4efb486759f5d6b767f2d2ed9d8490d22"),
-		new("item", "industrial_ppe_ballistic_0010_field_coat", "industrial", ["industrial"], ["item:industrial_ppe_ballistic_0001_field_liner"], ItemSeederOwnershipPolicy.RequiredRelationship, "e7eaed876679bb091970338322e848b5e46c889d3eeb39628b85f0892c9a1fb0"),
-		new("item", "industrial_ppe_ballistic_0012_countertop_apron", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "61d84c7f5f531f43cbef3cc5fe8d4a341809543c415bea5e9eabbdd12108ebae"),
 	];
 }

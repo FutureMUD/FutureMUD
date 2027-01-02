@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "earlymodern_religious_sikh_chola", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "448b3aed0c5fe83d7af806925e8676ce5a9a17eddd1a3691a9b75516ac4237c5"),
 		new("item", "earlymodern_religious_sikh_kara", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3c8b98a4496e08512cc9f8a1fb2e47f74d0fd8e6ec4868a2d7b0f9da631758c"),
 		new("item", "earlymodern_religious_western_short_clerical_cape", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec60d57e70a68c63aa514aa63587a510f3f664e60e7af71e73873fce4e76a953"),
 		new("item", "earlymodern_science_celestial_globe", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "7e8b33dfea8be76a1b50c811f2f0ceff84385632a57fab08ae351d6a5104cc4c"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrial_science_education_0020_field_case", "industrial", ["industrial"], ["item:industrial_science_education_0001_stackable_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "c85ec14ba5d4a8c1a758afb4e726960a6e7b53a98f7278dd652b10998506f9bc"),
 		new("item", "industrial_tools_repair_machinery_0002_lined_saw", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "75d5a82e8b06af2dfdc94212fb50a3a1068d844894524dd582b5a3155842273d"),
 		new("item", "industrial_tools_repair_machinery_0006_lined_grinder", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "73c5aada08ae10e567cbd672b0fbf8faed31d1b4636a8e40fd3f32a23dc39e61"),
-		new("item", "industrial_tools_repair_machinery_0024_stackable_vise", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "9c1340399c6481b57cae6eedef5ed95c160be9285da8fa834b9dada1dc232a24"),
 	];
 }

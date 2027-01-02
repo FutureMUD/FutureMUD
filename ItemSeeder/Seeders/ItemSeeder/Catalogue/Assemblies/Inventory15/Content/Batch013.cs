@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch013() =>
 	[
+		new("craft", "Jewellery and devotional work/make cloud amber wreath", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_sic_wreath_300"], ItemSeederOwnershipPolicy.StockAggregate, "517a27669858c7f648acfa8fb25644ebd5836869d70164829c5e2021ba0f57f4"),
 		new("craft", "Jewellery and devotional work/make cloud carnelian armlet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_bra_armlet_587"], ItemSeederOwnershipPolicy.StockAggregate, "98a95cce9ed2479d85297cf7a26bc2eeeda87b2976a7b65a5c525012a8a71d3c"),
 		new("craft", "Jewellery and devotional work/make cloud copper badge", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ias_badge_457"], ItemSeederOwnershipPolicy.StockAggregate, "f671d55ceae8110a8253ed9ab398af9178e7c9d48744d779fccb21b3095ab40b"),
 		new("craft", "Jewellery and devotional work/make cloud copper earrings", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_scb_earrings_129"], ItemSeederOwnershipPolicy.StockAggregate, "1b4eccaf8743d53e9e8a9074aebd7476b50bf2feadb102e5c2df323bac6fc761"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Jewellery and devotional work/make leaf-scroll garnet diadem", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_diadem_104"], ItemSeederOwnershipPolicy.StockAggregate, "aca4fbbcd18dab4070fe22db11edb9f59370b9fc6c99f94d07ae28b669247374"),
 		new("craft", "Jewellery and devotional work/make leaf-scroll gold waist chain", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ib_waist_chain_75"], ItemSeederOwnershipPolicy.StockAggregate, "b6ca872f87ab4fd71662d03a9acfc38907763e7e680efb449b33445705bc0f4a"),
 		new("craft", "Jewellery and devotional work/make leaf-scroll quartz ring pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_signet_ring_152"], ItemSeederOwnershipPolicy.StockAggregate, "a4120cd0a757a0aa4a244768d1fcdca918b3d65ab9bb14b7b64e401492ea2af5"),
-		new("craft", "Jewellery and devotional work/make leaf-scroll silver bracelet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_spa_bracelet_566"], ItemSeederOwnershipPolicy.StockAggregate, "6f293e9d44aabf1ffc07ee882751f931918f10562a087176bd05f1f28dbcf9ce"),
 	];
 }

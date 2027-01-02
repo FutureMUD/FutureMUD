@@ -13,7 +13,7 @@ public static partial class Inventory04Stock
 		new("item", "renaissance_medical_fumigation_brazier", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6d62210862ff04dcba49cef80f31c8ae3fa684e9b61e985900a2cf1b6a7312a0"),
 		new("item", "renaissance_medical_horse_fleam", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1730986b41802ae592d0ff0cfaf55ed703662788c25939f480f8a80ebed78d56"),
 		new("item", "renaissance_medical_mummy_powder_jar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9969dd919df5322901af751f8060d1aa7d77bcb61db35a053461a4abccdc770d"),
-		new("item", "renaissance_medical_neck_support", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0455222dc194abac854bc30fc7013080f2931f2162c394d75b1c20253c841bec"),
+		new("item", "renaissance_medical_neck_support", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "62a6a8e3d56388357aff1509b200e524336c60a9bd302208565bc6c51e6b9ff6"),
 		new("item", "renaissance_medical_sarsaparilla_root_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4b33c0f56c978d5085eca2964c96f1062cd971624dd04d1e2834f790358e2518"),
 		new("item", "renaissance_medical_stable_eye_wash", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "653b55ff8316134892eea97bd5585e506c1b410899b2e9fb85226b2d1b7dd179"),
 		new("item", "renaissance_mesoamerican_featheredge_crown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c64df7a04dbff8e88d28771818d90fa0102f2bee8dea51825c15b1ee2ff5a3d"),

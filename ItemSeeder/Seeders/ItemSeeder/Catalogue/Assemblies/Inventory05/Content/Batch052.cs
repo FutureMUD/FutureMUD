@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch052() =>
 	[
+		new("item", "medieval_trade_ash_lime_bin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9185b6ee334870935eba1074284180f36221905e4fdff3313e02d8d123a993e4"),
 		new("item", "medieval_trade_bamboo_tea_tube", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb5a3e1cdaf36d2d8f86cceb7924b365d9df9de367af1fb5b74ee8d62761a806"),
 		new("item", "medieval_trade_beech_nail_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b2c35fa104a31d89b3b6074b298a3890200779b245888e76c98e350384333ab"),
 		new("item", "medieval_trade_charcoal_barrel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c3cde62ed470bce24f821d0f711d687a0a605661c97f35e33b5848af1075038"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "preindustrial_door_lattice_gate_35", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a11f4bff40b02fd8c33b6bc3bed4937dc992f30dc1a42cff1bae50b822fc861a"),
 		new("item", "preindustrial_door_lockable_door_17", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0898257e790f9846df845236e83710dd1406e16428a1c10b3df9bedb284240e4"),
 		new("item", "preindustrial_door_lockable_door_31", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ad64f0c5a3ced69c4581311ba6a57fe96bf4cbb9d496decf043aa8170de21449"),
-		new("item", "preindustrial_door_shutter_05", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "03552ead7b25d5cedb15e7518456e1329cb8bfb363c3756b156f4b5a60ba873f"),
 	];
 }

@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "medieval_domestic_needlework_stand_drawer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "db2b061e5d8e0b56acc1d59704914422d84b8725dcdf9df4de1204244c789e7b"),
+		new("item", "medieval_domestic_pantry_satchel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b385439f1461b686562addbf55b4689d5e99d8c612ecc5b2816bc82f7e4e70da"),
 		new("item", "medieval_domestic_parchment_roll_case", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "607d155abba7f3b7185e1074189d2cbde32e0b84a46bdd2b90eed49b1a9198b1"),
 		new("item", "medieval_domestic_pine_clothes_press", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c15cfb3e8d9940d6e3cb1625e03b92f35047a8fe013639a10d71f5df7fbe7ff3"),
 		new("item", "medieval_domestic_plain_desk_drawers", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1135d77412c23046fc095eea47993295f177b608a7d192f28a891710238af915"),
@@ -28,7 +30,7 @@ public static partial class Inventory08Stock
 		new("item", "medieval_door_shared_palisade_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "19e54e8fbdf3152140e0e63bcc063169a974f05998fd2b5fac07131bfa3f6fa1"),
 		new("item", "medieval_door_shared_wicket_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "832e678acfac1cac442bd7ddb5ea1b89150ec96b42da79e6df91c2a3061b6f96"),
 		new("item", "medieval_door_steppe_and_caravan_steppe_lattice_door_panel", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0dcd47f1b957bb85e57a88cae72e34f53dd22cff5f38ba17d17f759d6c3f9208"),
-		new("item", "medieval_drug_alum_wool_pressure_pad", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "4a8c0f9e40fdf3a77c10a53e227d96372b431df4ad21867e0a2608ca28aed1df"),
+		new("item", "medieval_drug_alum_wool_pressure_pad", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d88304b2fa07c89bf616b35a5d74fc869f90e5b9e241f6924b9902dc5c30a0a"),
 		new("item", "medieval_drug_ephedra_honey_cakes", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a218ae517f1421d36208612c56cccbc19033e9e9dee312d8268cff140a011c37"),
 		new("item", "medieval_drug_foxglove_warning_beads", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5373d46abffbbe402ea035e2cc4f6229b66c39c54a2ac3ae2077038cc5d8e949"),
 		new("item", "medieval_drug_henbane_leaf_packet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "571bd2271d49fae8436436a506f2c68fb07e80f61bc0c3ea4e313f1600cf690a"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_food_byzantine_wine_jellied_fowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "fa74bf9abc5957d4d01c44c9d144568e654d2c82bd6c93c5b167025e61b04a17"),
 		new("item", "medieval_food_fasting_trencher_fish_sops", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "88cfefdc6b7bd9a89da5f8030b3fb1d002d858f64aca7fe6cb180da488b4a7c4"),
 		new("item", "medieval_food_gilded_court_trencher", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9013ad7bef2c7f61648fdeb0e7d32be74b48744a92402aa4475b875d12fd0581"),
-		new("item", "medieval_food_green_sauce_cold_fowl", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b2bf7a82eb2a377cf4c24f85bb9e952af7ad55e4c265f7bbb2f09952371e5b0"),
-		new("item", "medieval_food_ma_muniyya_sweet_meat_dish", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6a4a5b014ec7844b0f7253724d42d38760b500c0017a6f1c48a9324d3df0ae78"),
 	];
 }

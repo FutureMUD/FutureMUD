@@ -304,7 +304,8 @@ public static partial class Historical05Stock
 			],
 		Components = [
 				"Holdable",
-				"Destroyable_HeavyMetal"
+				"Destroyable_HeavyMetal",
+				"MeasuringInstrument_Antiquity_BalanceScale"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -329,8 +330,7 @@ public static partial class Historical05Stock
 		HiddenFromPlayers = false,
 		Material = "bone",
 		Tags = [
-				"Market / Medicine / Surgical Supplies",
-				"Functions / Medical Treatment / Suture Kit"
+				"Market / Medicine / Surgical Supplies"
 			],
 		Components = [
 				"Holdable",
@@ -418,7 +418,7 @@ public static partial class Historical05Stock
 		FullDescription = "This thumb-sized ceramic pot is sealed with beeswax and cloth. The garlic smell pushes through the seal, sharp and earthy. Dark green flecks of herb cling beneath the rim where the salve has been stirred.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
-		WeightInGrams = 190.0,
+		WeightInGrams = 205.0,
 		Cost = 14.0m,
 		Skinnable = true,
 		HiddenFromPlayers = false,
@@ -587,13 +587,11 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Herbal Medicine",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Styptic",
-				"Functions / Medical Treatment / Bandage"
+				"Functions / Medical Treatment / Styptic"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Good",
 				"TopicalCream_Yarrow_Styptic"
 			],
 		MorphToStableReference = null,
@@ -621,13 +619,11 @@ public static partial class Historical05Stock
 		Tags = [
 				"Market / Medicine / Apothecary Goods",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Styptic",
-				"Functions / Medical Treatment / Tend Kit"
+				"Functions / Medical Treatment / Styptic"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Tend_Single",
 				"TopicalCream_Alum_Styptic"
 			],
 		MorphToStableReference = null,
@@ -656,13 +652,11 @@ public static partial class Historical05Stock
 				"Market / Medicine / High-Quality Medicine",
 				"Market / Medicine / Herbal Medicine",
 				"Market / Medicine / Treatment Supplies",
-				"Functions / Medical Treatment / Bandage",
 				"Functions / Medical Treatment / Herbal Remedy"
 			],
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Bandage_Great",
 				"TopicalCream_Aloe_Burn_Salve"
 			],
 		MorphToStableReference = null,
@@ -1031,9 +1025,9 @@ public static partial class Historical05Stock
 	{
 		Metadata = new("medieval_drug_empty_glass_medicine_vial", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:3030", []),
 		Noun = "vial",
-		ShortDescription = "an empty glass medicine vial",
+		ShortDescription = "a glass medicine vial",
 		LongDescription = null,
-		FullDescription = "This small glass vial has a narrow neck and a plain stopper fitted with wax around the rim. The glass is faintly green and thick for its size. It is empty, clean, and ready for a measured medicine.",
+		FullDescription = "This small glass vial has a narrow neck and a plain stopper fitted with wax around the rim. The glass is faintly green and thick for its size. A fine line circles the glass just below the shoulder.",
 		Size = SizeCategory.VerySmall,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 65.0,
@@ -1061,9 +1055,9 @@ public static partial class Historical05Stock
 	{
 		Metadata = new("medieval_drug_empty_ceramic_medicine_bottle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:3057", []),
 		Noun = "bottle",
-		ShortDescription = "an empty ceramic medicine bottle",
+		ShortDescription = "a ceramic medicine bottle",
 		LongDescription = null,
-		FullDescription = "A little ceramic bottle has a rounded shoulder, narrow mouth, and cork stopper under a cloth tie. The outer surface is unglazed except for a smooth lip. It is sturdy enough for travel and opaque enough to protect its contents from casual inspection.",
+		FullDescription = "A low ceramic bottle has a broad neck and a snug stopper. The smooth glazed interior is easy to wipe clean. A shallow groove under the rim takes a cloth tie.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 180.0,
@@ -1091,7 +1085,7 @@ public static partial class Historical05Stock
 	{
 		Metadata = new("medieval_drug_empty_leather_medicine_flask", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:3084", []),
 		Noun = "flask",
-		ShortDescription = "an empty leather medicine flask",
+		ShortDescription = "a leather medicine flask",
 		LongDescription = null,
 		FullDescription = "This small leather flask has a wooden stopper and a waxed seam along one side. It is soft-sided, dark from oiling, and fitted with a cord loop. It is made for travelling medicine rather than table drink.",
 		Size = SizeCategory.Small,
@@ -1408,9 +1402,9 @@ public static partial class Historical05Stock
 	{
 		Metadata = new("medieval_drug_plain_medicine_bottle_set", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, CatalogueReadiness.ProductionReady, "DatabaseSeeder/Seeders/ItemSeeder/ItemSeeder.MedievalMedical.cs:3371", []),
 		Noun = "set",
-		ShortDescription = "a set of empty medicine bottles",
+		ShortDescription = "a linen-wrapped set of medicine bottles",
 		LongDescription = null,
-		FullDescription = "Three small ceramic bottles sit together in a padded linen wrap. Each bottle has a stopper, a cloth tie, and enough space for a simple mark or label. The set is empty and ready for an apothecary or infirmary shelf.",
+		FullDescription = "Three small ceramic bottles sit together in a padded linen wrap. Each bottle has a stopper, a cloth tie, and enough space for a simple mark or label. A wide band of cloth holds the three together.",
 		Size = SizeCategory.Small,
 		Quality = ItemQuality.Standard,
 		WeightInGrams = 520.0,
@@ -1807,7 +1801,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"Limb_Immobilising"
+				"Support_Limb"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -1840,7 +1834,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Limb_Immobilising"
+				"Support_Finger"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -1873,7 +1867,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"Limb_Immobilising"
+				"Support_Leg"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -1906,7 +1900,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Limb_Immobilising"
+				"Support_Arm"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -1939,7 +1933,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_Misc",
-				"Limb_Immobilising"
+				"Support_Arm"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,
@@ -1972,7 +1966,7 @@ public static partial class Historical05Stock
 		Components = [
 				"Holdable",
 				"Destroyable_WoodenHeavy",
-				"Limb_Immobilising"
+				"Support_Limb"
 			],
 		MorphToStableReference = null,
 		MorphEmote = null,

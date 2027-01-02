@@ -2,7 +2,7 @@
 
 **Status:** implemented generated item catalogue; data prerequisites are owned by the health and useful-seeder foundation slice.  **Era bands:** Renaissance 1400-1600; Early Modern 1600-1750.
 
-The catalogue is deliberately product-led. A row is admitted only when its physical form, delivery component, material, repair grade/target, or practical use differs. Institution, owner, colourway, and imagined price-tier labels are not item variants: a builder can place the same well-described instrument in a college, infirmary, fleet, or household. Regional plants and distinct preparations remain where their material form is visible in the description. `scripts/generate-era-medical-repair-catalogues.py --check` validates the generated embedded TSV catalogues.
+The catalogue is deliberately product-led. A row is admitted only when its physical form, delivery component, material, repair grade/target, or practical use differs. Institution, owner, colourway, and imagined price-tier labels are not item variants: a builder can place the same well-described instrument in a college, infirmary, fleet, or household. Regional plants and distinct preparations remain where their material form is visible in the description. The historical TSVs are provenance. Compiled Medical, Recipes16 and Recipes18 batches own the [corrected supplies](Medical_Catalogue_Corrections_Proposal.md), including packet wrappers, functional apparatus, empty cases, vessel requirements and splint coverage.
 
 | Era | Clinical / surgery | Apothecary / pharmacy | Drugs / delivery | Public health | Mobility / prosthesis | Veterinary | Repair | Raw medical stock | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

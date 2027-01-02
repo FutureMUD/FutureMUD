@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch021() =>
 	[
+		new("craft", "Residual Stock/prepare clasped purse", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_clasped_purse"], ItemSeederOwnershipPolicy.StockAggregate, "5778798d6fe103c19c27e7cd13f087c2f2cf5228c2bd70410083030ca2d9e076"),
 		new("craft", "Residual Stock/prepare clean $colour town léine", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_town_leine"], ItemSeederOwnershipPolicy.StockAggregate, "830401221e15d8151243cdef4a2f465ef02843edcdd89ed67e09bc642ef9167c"),
 		new("craft", "Residual Stock/prepare compact iron box lock", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shared_compact_box_lock"], ItemSeederOwnershipPolicy.StockAggregate, "4bdfd47d983b344088c9ffdecf81b88d3988baf681753719273f84cc0b1f2900"),
 		new("craft", "Residual Stock/prepare cosmetic sachet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_cosmetic_sachet"], ItemSeederOwnershipPolicy.StockAggregate, "7714eb2949b41edd6b1f91addd0e607c56a276e3b22d71032efe418c2e172bdf"),
@@ -17,7 +18,7 @@ public static partial class Inventory15Stock
 		new("craft", "Residual Stock/prepare crossguard fitting fixture", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_crossguard_fixture"], ItemSeederOwnershipPolicy.StockAggregate, "47f4ddbccda3bb709c5cebdd9ffbb2b74d919e4de100ed436fd0cd7172896799"),
 		new("craft", "Residual Stock/prepare cut faludhaj confection", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_faludhaj_starch_confection"], ItemSeederOwnershipPolicy.StockAggregate, "e6a881f2eb036617249338abdffd25324f9670862f3eeb630b7537cb1b32749f"),
 		new("craft", "Residual Stock/prepare cypress document casket", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_personal_cypress_document_casket"], ItemSeederOwnershipPolicy.StockAggregate, "f627aabeae8ddac20ea058a95dec441fecd654a931069612d5835a1c8c56d79b"),
-		new("craft", "Residual Stock/prepare dark theriac electuary ball", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_theriac_electuary_ball"], ItemSeederOwnershipPolicy.StockAggregate, "46c1dd03198d2cb8848249c7229bae99d3c3aae0802baf7b5e78c8c565c6a88e"),
+		new("craft", "Residual Stock/prepare dark theriac electuary ball", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_theriac_electuary_ball"], ItemSeederOwnershipPolicy.StockAggregate, "634507dcf1f3867ea070963cab4c14f8d856f6972cea4c0325448cdd3fd01ea1"),
 		new("craft", "Residual Stock/prepare earthenware laver basin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_water_earthenware_laver_basin"], ItemSeederOwnershipPolicy.StockAggregate, "6549472febaa59ed781da24b091a623911b9258557e9b9b89880adb3f96fc07b"),
 		new("craft", "Residual Stock/prepare embroidered bed valance", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_western_embroidered_bed_valance"], ItemSeederOwnershipPolicy.StockAggregate, "893e7459f835208eb6508777d84a9148f3b31eec236b4ba5c7612662b6bd45fb"),
 		new("craft", "Residual Stock/prepare ewer standing tray", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_ewer_tray"], ItemSeederOwnershipPolicy.StockAggregate, "e7d01945bc756c6d84a3862aecb92021e6669feb3d5379eb4a0465ad9e1a7c66"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Residual Stock/prepare iron-edged spokeshave", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_spokeshave"], ItemSeederOwnershipPolicy.StockAggregate, "0b7a8772aac27f966d52da74c0597055c3a06eb9be058d10c27bdd86ed00d851"),
 		new("craft", "Residual Stock/prepare leather paring knife", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_leather_paring_knife"], ItemSeederOwnershipPolicy.StockAggregate, "4225f77c84ef83858e202f42ba2b368ac64f060b0a438809f39d876638038e25"),
 		new("craft", "Residual Stock/prepare leather waste sack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_leather_waste_sack"], ItemSeederOwnershipPolicy.StockAggregate, "a0a7e7ae6007bd391041c78dd57a4b671d13d509965b6c2b497862c6d469ad45"),
-		new("craft", "Residual Stock/prepare lime-powder packet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_lime_powder_packet"], ItemSeederOwnershipPolicy.StockAggregate, "06531d58773b706123edd76e6e1501267dc86810b1de463c6580c91d604b333b"),
 	];
 }

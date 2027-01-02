@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch007() =>
 	[
+		new("craft", "Carpentry and joinery/build oak bottle-sample roll case", "crafts", ["renaissance"], ["item:renaissance_container_mar_personal_sample_roll_case_01"], ItemSeederOwnershipPolicy.StockAggregate, "9fd61630a6f2aa413e4c15ced089a593197bc07c3f21b67bbded3105d3a7979d"),
+		new("craft", "Carpentry and joinery/build oak spice-sample large trade cask", "crafts", ["renaissance"], ["item:renaissance_container_mar_trade_large_trade_cask_09"], ItemSeederOwnershipPolicy.StockAggregate, "a0c46645e1ad7dbdd3a0742b4b67a910fa4a2e3c8db887eaeb01185806eb4f53"),
 		new("craft", "Carpentry and joinery/build painted wooden pavise", "crafts", ["renaissance"], ["item:renaissance_military_pavise_painted"], ItemSeederOwnershipPolicy.StockAggregate, "debcbdf2ea5a79af859b32e2646d8e8f1275bc1fa3e0c2ed332a1b76a4238e44"),
 		new("craft", "Carpentry and joinery/build panelled household linen chest", "crafts", ["renaissance"], ["item:renaissance_trade_elite_household_linen_travel_chest"], ItemSeederOwnershipPolicy.StockAggregate, "24a83a4beb1ed5ff394070200277ed3f7dd0f9f2bd9e3174208156040fd5039a"),
 		new("craft", "Carpentry and joinery/build pierced cedar open display cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_pip_open_display_cabinet_05"], ItemSeederOwnershipPolicy.StockAggregate, "cc4cbf04d910c38e7785ad19aa29685e1cfe925a8db267d64fd51b5da725da00"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Carpentry and joinery/build tall burden-basket rack", "crafts", ["renaissance"], ["item:renaissance_furniture_atlantic_contact_burden_basket_rack"], ItemSeederOwnershipPolicy.StockAggregate, "1e7e184138b850f67e5b94c4c30fed5edb3c3c8cf706e3591373068349450031"),
 		new("craft", "Carpentry and joinery/build tiered deep-carved wood bookcase", "crafts", ["renaissance"], ["item:renaissance_furniture_mes_bookcase_01"], ItemSeederOwnershipPolicy.StockAggregate, "3fdf06c6ab45c066310d0b3347a0b77dee084c4c15a028e6049e51114a12ada6"),
 		new("craft", "Carpentry and joinery/build vine brass metal grille pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_mrd_grille_258"], ItemSeederOwnershipPolicy.StockAggregate, "d7252ab9c6b28435be9377c571d3d35006ee681aa567ad4573277a7d07443e03"),
-		new("craft", "Carpentry and joinery/build vine cedar shuttered opening pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_rse_shutter_481"], ItemSeederOwnershipPolicy.StockAggregate, "e1d56ce149c7ec5bdb6a6c226988c13f87fbbe143d60a99b47ef179947fd8947"),
-		new("craft", "Carpentry and joinery/build vine oak lockable door pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_nba_lockable_door_101"], ItemSeederOwnershipPolicy.StockAggregate, "2b63e3fbce8c52da9911ce897168aa7ee8a403609921d47be4b1e50d6543387f"),
 	];
 }

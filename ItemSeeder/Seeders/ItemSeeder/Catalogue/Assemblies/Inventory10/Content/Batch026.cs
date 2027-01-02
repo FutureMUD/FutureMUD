@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("craft", "Transport support and spares/make plain spring steel spring for domestic vehicle servicing [craft_industrialised_transport_support_spares_0005_plain_spring]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0005_plain_spring"], ItemSeederOwnershipPolicy.StockAggregate, "c34dac6079afaa9e1aca1cbfc213760a01e5dad100f2d400d8a44eb08a286821"),
 		new("craft", "Transport support and spares/make reinforced mild steel tyre for domestic vehicle servicing [craft_industrialised_transport_support_spares_0020_reinforced_tyre]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0020_reinforced_tyre"], ItemSeederOwnershipPolicy.StockAggregate, "1359da59595d9396fc1a927ce3d15b69604ebe80deedb186864c817335f0aa9b"),
 		new("craft", "Transport support and spares/make reinforced mild steel wheel for workshop vehicle servicing [craft_industrial_transport_support_spares_0002_reinforced_wheel]", "crafts", ["industrial"], ["item:industrial_transport_support_spares_0002_reinforced_wheel"], ItemSeederOwnershipPolicy.StockAggregate, "e5a378f211aeafc17df62de0531ddfa0aa7c075b085fbb0b9b76729db889cfd8"),
 		new("craft", "Transport support and spares/make reinforced oak scrap for domestic vehicle servicing [craft_industrialised_transport_support_spares_0011_reinforced_scrap]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0011_reinforced_scrap"], ItemSeederOwnershipPolicy.StockAggregate, "b7d6fea0a8ec6ce548d6499e33c213879e61a1393b545e5b5c6cf62719acd409"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "household/preindustrial_kitchen_sauce_jar", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_sauce_jar"], ItemSeederOwnershipPolicy.StockAggregate, "52ff9a5c8c2e0a7b2e223ab605ba350378fdfe94a2bf891e17ea8f3dbd6fbe16"),
 		new("craft", "household/preindustrial_kitchen_stew_pot", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_kitchen_stew_pot"], ItemSeederOwnershipPolicy.StockAggregate, "62b11ef854c5ad705cbc08830a8d6d6956fc290062fa9041d0bb9fc9a8cf0045"),
 		new("craft", "household/preindustrial_latin_altar_cloth", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_altar_cloth"], ItemSeederOwnershipPolicy.StockAggregate, "84323c66e024b0fde005ef08c6eb4e84cf2ce202af08181834eff1a6895e76c6"),
-		new("craft", "maintenance/planishing", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fe2ef09aa42d3d4e7cac066efbd77f735ff7c0c90576f2ae5929af0654b6aab"),
 	];
 }

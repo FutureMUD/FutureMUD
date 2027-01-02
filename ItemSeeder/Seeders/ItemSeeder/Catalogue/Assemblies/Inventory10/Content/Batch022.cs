@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch022() =>
 	[
+		new("craft", "Residual Stock/prepare hemp-stock crate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_rope_maker_hemp_crate"], ItemSeederOwnershipPolicy.StockAggregate, "f94854dc36cfd25260f869a6ef182cc288207718955d6c216cf633f69e9a6623"),
 		new("craft", "Residual Stock/prepare horn riding lantern", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_steppe_horn_riding_lantern"], ItemSeederOwnershipPolicy.StockAggregate, "219f9e2c836ec0254175eeca572f817da1b6ad23ac5253ab6f493f323c01f78a"),
 		new("craft", "Residual Stock/prepare household arrow quiver", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_household_arrow_quiver"], ItemSeederOwnershipPolicy.StockAggregate, "0c0c408720ad95a6a141dad0298f0915bd9ae046494ed407ece7a6f9ad6db6f3"),
 		new("craft", "Residual Stock/prepare household writing desk", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_desk_surface"], ItemSeederOwnershipPolicy.StockAggregate, "dd63603e759a1cbe84ce0ab49375d18e3e03db57c003a4ea361404209153c0e6"),
@@ -26,7 +27,7 @@ public static partial class Inventory10Stock
 		new("craft", "Residual Stock/prepare neat $colour notary's gown", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_notary_wool_gown"], ItemSeederOwnershipPolicy.StockAggregate, "05f6aeca040d4b60a241ffa990b564079429091dd5f37cd82eb39bbe0af40253"),
 		new("craft", "Residual Stock/prepare oak plank coffer", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_oak_plank_coffer"], ItemSeederOwnershipPolicy.StockAggregate, "447255ccdd8331b3252762558bf91d479f5fc3bbe7f0dcf96842da512158c1ca"),
 		new("craft", "Residual Stock/prepare packet of glass bead blanks", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_industry_stock_glass_bead_blanks"], ItemSeederOwnershipPolicy.StockAggregate, "35aa8bbdcf8e2236980fd800f7108899018b11d5b86ff3127dc76bcfacd5e424"),
-		new("craft", "Residual Stock/prepare packet of mint lozenges", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_mint_lozenge_packet"], ItemSeederOwnershipPolicy.StockAggregate, "899a79df29358333b71afd6e940f8840270ea27307ec42dd1abb184e3d5e37d2"),
+		new("craft", "Residual Stock/prepare packet of mint lozenges", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_mint_lozenge_packet"], ItemSeederOwnershipPolicy.StockAggregate, "9d2a228a598cbb03504d8f10a30e220672a9bd0b4055191edb3dda60da44f7c6"),
 		new("craft", "Residual Stock/prepare pantry satchel", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_pantry_satchel"], ItemSeederOwnershipPolicy.StockAggregate, "9e6777b5f91fa059d7e335a4a261d9c177d4137baac607987d86df2968e2bc69"),
 		new("craft", "Residual Stock/prepare paper packet case", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_heian_kamakura_japan_paper_packet_case"], ItemSeederOwnershipPolicy.StockAggregate, "0545f6b991c20c55cc6dca81619935d5cf401404af20dc0a63009929fd576b68"),
 		new("craft", "Residual Stock/prepare paper pattern tube", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_paper_pattern_tube"], ItemSeederOwnershipPolicy.StockAggregate, "3df181bb9bfd7cbede1416e6a6cab53f2afa279ae2fbd485db705dd4c3722960"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Residual Stock/prepare sandalwood temple-store box", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_hindu_sandalwood_store_box"], ItemSeederOwnershipPolicy.StockAggregate, "7409deb62cfc208c1da50fbb3352b7b540995205cb6dcf2fd02443746910d509"),
 		new("craft", "Residual Stock/prepare set of beech dish shelves", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_wide_beech_dish_shelves"], ItemSeederOwnershipPolicy.StockAggregate, "bcb994733c3f3feb4ba76c762eb138655297c30933e45755101881d6d121715e"),
 		new("craft", "Residual Stock/prepare set of devotional display shelves", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_icon_display_shelves"], ItemSeederOwnershipPolicy.StockAggregate, "db1ace316f7dc87ee1e500b5e1668d747d787c151dc0e9a0c4831c4991cfca1f"),
-		new("craft", "Residual Stock/prepare silk scroll hanging", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_east_asian_silk_scroll_hanging"], ItemSeederOwnershipPolicy.StockAggregate, "23de3fb83e35f20f46a44049f42163969b33f2069a44458eb154d8ae3e707e67"),
 	];
 }

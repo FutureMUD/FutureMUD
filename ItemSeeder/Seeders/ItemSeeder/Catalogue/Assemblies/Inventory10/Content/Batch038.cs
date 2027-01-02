@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch038() =>
 	[
+		new("item", "industrial_telecom_media_photography_0012_heavy_duty_telephone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "6296ccf0a15b86ecefd93b79e65d19faba6f955dc2280a768265d28c065be107"),
 		new("item", "industrial_telecom_media_photography_0022_folding_telephone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "74d04d1306fb7a3f650f012e3a982e57371f611cdb184180f93e6cec06fb91a5"),
 		new("item", "industrial_telecom_media_photography_0023_folding_receiver", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "df18faa56bdb5baa8e512cc07f440d2ab8dc2b665cf97fb2e799139efa8ed044"),
 		new("item", "industrial_tools_repair_machinery_0026_stackable_saw", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "d516826fb0037703354d82d140f8d04e403005053c10d53ab6dbb2f5d783fc74"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_clothing_footwear_uniforms_0181_lined_rag", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3362006d5d7c8bacb18a9d0ecf954294f375ee62bcec3785d7fd8247c7fb6ba1"),
 		new("item", "industrialised_clothing_footwear_uniforms_0183_lined_shirt", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a30c038f3312934717cbcc0cb47f50b6abf4df19bcb826642e26ad49f4ded554"),
 		new("item", "industrialised_clothing_footwear_uniforms_0189_lined_gloves", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "f938d56cd0bf0414685228f624bd2eb90deaf2da33c3fe1612117e84f12c60cf"),
-		new("item", "industrialised_clothing_footwear_uniforms_0191_lined_skirt", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e047d67507c4515a957fb43cdfad5c0a9eb540d75eb6ee5bb7c80f01a1bf8bd8"),
 	];
 }

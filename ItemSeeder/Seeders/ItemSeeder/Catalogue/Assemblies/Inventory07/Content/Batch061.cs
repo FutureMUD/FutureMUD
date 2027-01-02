@@ -12,7 +12,7 @@ public static partial class Inventory07Stock
 		new("item", "renaissance_door_sai_door_latch_469", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ebea5ffacdc8e070293914a1a05fd40ff104c4ff157e56a7d49fde5b5c87b19b"),
 		new("item", "renaissance_door_sas_hatch_237", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e5e89c0997307f4f21084443aea207cd3d0530da137a8400d2bb636dcb7b8d68"),
 		new("item", "renaissance_door_stp_grille_403", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "43a11bdf2bdde775669dde02f14e8eb95f36762e1092386e72ab4061499c94b8"),
-		new("item", "renaissance_drug_camphorated_balm_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d446f1ba82caa3547685c91adee7728d0923152f74280fd1e6a51db3cc1cb166"),
+		new("item", "renaissance_drug_camphorated_balm_pot", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dce680c6e00d4ddab2aa28ab2ca8ba4e7b9ff904692b9e879a57c86fab98b6f2"),
 		new("item", "renaissance_food_andean_army_charqui_ration", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7f822fa441986f582fe0289bc2e53b83f4237f2475f16b91f830582e4b2c8b07"),
 		new("item", "renaissance_food_andean_royal_maize_tamale", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3e90db2d827aed69c7c559e7553e2df6c2cb5eecd6af0f82c01214dac5dead4c"),
 		new("item", "renaissance_food_escabeche_uncooked_marinade_fish", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "66b33f9063d15bc88fca4468c4bcab5df284d676879aaa52ee082b4f4854f03d"),

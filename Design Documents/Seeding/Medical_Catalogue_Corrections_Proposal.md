@@ -2,6 +2,38 @@
 
 **Proposal for the generic catalogue.** A craft should use the tools and materials needed for the object it describes, and the finished object should support the advertised action. Prove that contract from the authored definition through a player using the result. Preserve each world's catalogue selection, local changes and existing possessions.
 
+## Implemented catalogue and upgrade procedure
+
+The typed batches under [Catalogue/Assemblies](../../ItemSeeder/Seeders/ItemSeeder/Catalogue/Assemblies) own the stock. Recipes02, 04, 07, 16 and 18 mark the affected crafts with `MedicalSupply`. The original 45 Infirmary Stores keys remain, within a review set of 177 crafts and 106 changed item definitions. Authored03, Historical05 and Medical supply the affected physical items and apparatus. Stable keys can preserve an old craft or kit name even when the player-facing name changes.
+
+| Product | What a player gets |
+| --- | --- |
+| Dense wool pressure compress | Cut wool with shears and fold it into a pad. The compress has one Tend use. |
+| Field and monastic packets | Choose Trauma or Tend for the field packet, Trauma or Clean for the monastic packet. Both choices draw on one use. Field packets consume clean linen dressing stock. |
+| Honey, aloe and rose preparations | Use the named ingredients. Distil rose and water with a heated still for the compress. Apply topical stock separately from ordinary wound treatment. |
+| Antiquity oral remedies | Press the specific prepared plant stock into one bolus and wrap it in linen. Swallow it as a solid dose. Old keys mentioning vials, brews or tea are retained for ownership. |
+| Wrapped chamomile | Dry and weigh the plant, then wrap in paper. The packet is stock for storage or sale. It does not unpack into the full mass of fresh plant. |
+| Cases, chests and rolls | Manufacture empty storage, then use `put` to stock it with real supplies. A suture needle used as a tool remains available. The container reports its current contents when examined. Its fixed description should describe the case without claiming it is empty. |
+| Pot, vial and flask | A packaged topical consumes an empty vessel as casing. Drinkable recipes using `FillVessel` fill the original empty vessel on success. Existing prefilled stock keeps its prototype. Smokeable preparations act through smoking. A burner requires compatible fuel. Room prose grants no dose. |
+| Padded splint | Wear on one forearm or shin. Each `Support_<location>` profile selects one Humanoid wear location. The engine checks the bones covered there. Arm slings, leg braces, neck supports and finger splints have narrower choices. Veterinary props and trusses have no generic fracture effect. |
+
+### Preview and reconcile
+
+Run the built ItemSeeder executable from the checkout. Both commands require a new output file. Protect installed reports as world data.
+
+```powershell
+ItemSeeder --medical-manifest proposed.json --eras "medieval renaissance"
+ItemSeeder --medical-manifest installed.json --installed
+```
+
+The source report follows the supplied era answer or `collection:<name>`. Its program and component identifiers are symbolic capture values. The installed report reads the existing selection and ownership from the world named by `FUTUREMUD_ITEM_MANIFEST_CONNECTION_STRING`. Debug also accepts a local database name at the prompt. Compare the installed IDs, component revisions, gate programs, stock, shop lines, contracts and unfinished work against the proposed graph. Inspect unresolved orders manually. Preview never installs a package.
+
+1. Take a restorable backup with the server stopped. Preview and rehearse the normal Items rerun on a restored copy, retaining the same selection. Check custom, retired, unowned and conflicting identities before proceeding.
+2. Finish outstanding crafts that need changed child rows. Keep old stock in service until the builder chooses a transition. A component change with live copies or merchandise blocks the transaction. Resolve orders and withdraw affected lines first. Exhaust old consumables normally or preserve their old revision and possessions separately. Never convert a remaining charge into a full new packet.
+3. Rerun Items, preview again and compare stable keys, revisions and access. Restock approved lines with the intended new goods. Roll back by restoring the complete pre-upgrade database before reopening the world. The catalogue provides no automatic conversion of live balances.
+
+The following inventory and acceptance criteria describe the original proposal.
+
 ## Establish the working set
 
 At revision `5db9a6b35` the compiled catalogue source contains 45 recipe definitions with `Category = "Infirmary Stores"`. The following is a source inventory, independent of any one era selection.

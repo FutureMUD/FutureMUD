@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch057() =>
 	[
+		new("item", "preindustrial_food_salted_parched_grain_mix", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e4f597c042f0e7d5b2a03485540179a997f320c19b6b16050b0bd3e638827fbd"),
 		new("item", "preindustrial_food_savoury_dumpling_filling", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3586f59a91ca11ab29a728bb8608157dca448f12e88460b9a43d1166a6f19194"),
 		new("item", "preindustrial_food_seared_scallop_medallions", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "abbeae67bd6eefe448abd70b2e49e426f7d1b65784c0459099bd57c418609066"),
 		new("item", "preindustrial_food_shellfish_barley_soup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bcbddff3dfb9a78f3615ca2fb29932a8faf9d136b93996dd794d0705cbac3628"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "preindustrial_tool_jewellers_burnisher", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "405f6eee7d9f15ce0c418614e26558cfca120403b879febe7cb54fcee0f7d6d5"),
 		new("item", "preindustrial_tool_locksmithing_installation_kit", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb5d3d96d82b325c28fe37b490ea66edd0c762892faff54c839ce8ae3772e948"),
 		new("item", "preindustrial_trade_blacksmith_scrap_bin", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f90789770b7f09c17bcef06c7adebef7a3b6be1a82f252518828a6dcdf3523c"),
-		new("item", "preindustrial_trade_bolt_cloth_chest", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0cf558120c68fdbe09f0cc995c08dae24aa488cdd57588312e285c1a868e4ab"),
 	];
 }

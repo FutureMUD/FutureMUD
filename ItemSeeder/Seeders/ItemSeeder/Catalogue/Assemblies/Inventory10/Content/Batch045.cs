@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch045() =>
 	[
+		new("item", "industrialised_science_education_0060_portable_case", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_science_education_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "a4ee28184944711a51ee6267c7a06653e1ff21fa11c6246c1711c17d13e00f9d"),
 		new("item", "industrialised_science_education_0081_weatherproof_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "74369c41c239f7a675b12e1e76ee004e676556452f5f8ab7d017a62fb653d6c3"),
 		new("item", "industrialised_science_education_0094_service_flask", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "eee82fe1db6ededd645b219b5cbd098c5c045f8ff1266a08e8f19db5cc4a691f"),
 		new("item", "industrialised_science_education_0119_economy_balance", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "24d108eb194329248aada364dcee2b2c7479e78622176b507e6990e6297c19b3"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_telecom_media_photography_0124_lined_camera", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "89cae8d89a8de01067de62fb01dbd9ea65e352673f0b8dabc582049b877eec1a"),
 		new("item", "industrialised_telecom_media_photography_0158_field_projector", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e3713dce6616d3d94c104cbaea6fd654a7e26ae09270e3cf757b18a037da4b4"),
 		new("item", "industrialised_telecom_media_photography_0163_countertop_receiver", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1c7adeb306cef0866227e8f2676a31f0159aa2327e22615bf282dc47429d7633"),
-		new("item", "industrialised_telecom_media_photography_0185_travel_tripod", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "cab99ff3521515eeca39a626f25c05eb2355cff2662e9b7fa463501336ce4a3f"),
 	];
 }

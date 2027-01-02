@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
+		new("item", "medieval_writing_bronze_stylus", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d68f2cfe7bfd43f10c6082b9b32aa8834bde2ee7cbd5c7cda90a03b56338e736"),
+		new("item", "medieval_writing_calligrapher_tool_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "eb1e8a6f137a4288eab9813a9e27cf3fdc421041eb1b60c79c6d7721f4b023a0"),
 		new("item", "medieval_writing_clay_sealable_document", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc70848e8bb5ae71fb6f5364a003d9aa78ee76ed2130299868d6093e80a8d7ec"),
 		new("item", "medieval_writing_folded_rag_paper_letter", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2a13d7ac58ce062197ba09e280905e9b397a08169c48f8d7bf9132a13d889f6"),
 		new("item", "medieval_writing_gesso_pot", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ad1f1e0f66eb25174796c2e1e08e6948a28f20c757b6a76aafb7929abdba476"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "preindustrial_food_beetroot_onion_broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9ef77fe0a986da0b7afdeac211b584c1e0a1941ba4a22858c6a5aab6fc4379d1"),
 		new("item", "preindustrial_food_berry_honey_ration_bar", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "58d4eeaf7eb1e4f19ff9b4ac390f00f9376b7b057fb148cbf5e030d2f2bf2187"),
 		new("item", "preindustrial_food_berry_meat_travel_cake", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2eb99912a66816ae652ec65f6b7ec259f9736da96293c7dd6bfa9630c0831a54"),
-		new("item", "preindustrial_food_bitter_fisher_gruel", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dec1501a5422c3fe28e6765fc9bc44f7925ed4ea8fde4618f96f4d1a8821a411"),
-		new("item", "preindustrial_food_black_bean_broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f7dc8de431b503be467c15c24f32924dcea9d0a505cd15faefd70cf91c112b58"),
 	];
 }

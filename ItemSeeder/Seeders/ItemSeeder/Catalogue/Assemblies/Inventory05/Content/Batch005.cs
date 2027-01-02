@@ -9,10 +9,11 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch005() =>
 	[
-		new("component", "PreparedFood_Catalogue_renaissance_food_mughal_stuffed_sweet_flatbread", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "14aa72dbd79aff5d935329ce05a6536eb65f5c6d1fd199001448e84663dd861f"),
-		new("component", "PreparedFood_Catalogue_renaissance_food_ottoman_baklava_palace_tray", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0ba12275962a3244670320a658e1fce9ffbcb524a5be484627df6250bb93040"),
-		new("component", "PreparedFood_Catalogue_renaissance_food_safavid_fruit_leather_rollups", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6889059cffaac00a90af07f65d47aa3f0f3a1c93a001b0e86d3ac1954b2e7c7c"),
-		new("component", "PreparedFood_Catalogue_renaissance_food_songhai_cavalry_meat_grain_cake", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c53adfe4fb4746e53749a1b2e6c3439248ce0d08c8564082a87b75a93d57318b"),
+		new("component", "PreparedFood_Catalogue_renaissance_food_mughal_stuffed_sweet_flatbread", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ee253f9d10e01b461398ab25122047ed378d908071d070969cb9abd430de03f"),
+		new("component", "PreparedFood_Catalogue_renaissance_food_ottoman_baklava_palace_tray", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "676b9ee739888313991471d58557502611cb1a6659beaa7d5f2664c5157f18e5"),
+		new("component", "PreparedFood_Catalogue_renaissance_food_safavid_fruit_leather_rollups", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "730cdec7f74c1021b7b168df466eb159edd14ddab3739cf02558b15be4860a87"),
+		new("component", "PreparedFood_Catalogue_renaissance_food_songhai_cavalry_meat_grain_cake", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "41d0d70e1040e50ecc068a7385d46fa6900dc70885320219f2ef8e6b17434373"),
+		new("component", "Support_Neck", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "edaf8556a26eb1bb60e5006d1ec9c6a7fb240a27cdfcccf0cc904ad0c15dca08"),
 		new("craft", "Agriculture, forestry and fishing/make folding cotton basket for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0049_folding_basket]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0049_folding_basket"], ItemSeederOwnershipPolicy.StockAggregate, "ec02e8c77ae5b6cbd072fbf96a5cd2a38fa6cc8165e222c9adbab6b8c45013a8"),
 		new("craft", "Agriculture, forestry and fishing/make heavy-duty oak hoe for domestic husbandry [craft_industrialised_agriculture_forestry_fishing_0032_heavy_duty_hoe]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_agriculture_forestry_fishing_0032_heavy_duty_hoe"], ItemSeederOwnershipPolicy.StockAggregate, "e54995c5fc0dc6fc62bfc31f8ec9f63bb91b9a945a8b04c653cd897ce7033d6c"),
 		new("craft", "Armourcrafting/make bronze muscle cuirass pattern 2", "crafts", ["antiquity"], ["item:antiquity_roman_bronze_muscle_cuirass"], ItemSeederOwnershipPolicy.StockAggregate, "33ff6b2841613620d6e3f686569ab95edc116e35d6186eb347b8d5c166213266"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Carpentry and joinery/build bird pine braced door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_qing_braced_door_287"], ItemSeederOwnershipPolicy.StockAggregate, "8f54c0a4fcd40e0bc8999f2975d6cea1a51f0bcbe03cdc75309fc63578484c9f"),
 		new("craft", "Carpentry and joinery/build braced Andean ceramic-jar stand", "crafts", ["renaissance"], ["item:renaissance_furniture_andean_storehouse_jar_stand"], ItemSeederOwnershipPolicy.StockAggregate, "e31a7bd397b0b5602c0ab8b0af300cb1c3f8d4089f9c18b05cbb1359c43144c3"),
 		new("craft", "Carpentry and joinery/build braided cedar courtyard gate pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_sai_courtyard_gate_456"], ItemSeederOwnershipPolicy.StockAggregate, "a1b1cc3a052a927db0a4881b0aa2501d6891ed70990ae7a6a0e56dcd88b5f84f"),
-		new("craft", "Carpentry and joinery/build braided cedar door leaf pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_aca_panel_door_421"], ItemSeederOwnershipPolicy.StockAggregate, "ae026552c2b461e7f70b4de5b3c12f9d9268375c8668440ec868025d781a27c0"),
 	];
 }

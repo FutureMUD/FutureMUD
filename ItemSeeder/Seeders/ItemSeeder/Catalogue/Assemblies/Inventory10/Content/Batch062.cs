@@ -9,9 +9,10 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_joseon_padded_winterhood", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "26e0d9dccb2cda4720917d4e43e3895674a487c699b7ff29b53680d5d84f57db"),
 		new("item", "renaissance_medical_ginger_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "656a0492ba6f1f776d9acd06db6ea94c4315e0a90a41b06876e5edff2221eee0"),
 		new("item", "renaissance_medical_nested_weight_set", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "693b378ff25fa88b18e535733bf3a2170a6d0ba27dab2095a49a8bf40e5d6e7f"),
-		new("item", "renaissance_medical_rosemary_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4bd89aeaef9de08e759ed790688d6e493de761c03a8aba87103df0ef72096a4a"),
+		new("item", "renaissance_medical_rosemary_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "86b805d55fa40f7a326c0d99eca4280ed793e982958ba2970c90138f4ec8e081"),
 		new("item", "renaissance_military_bamen_japanese", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "170b81736f3a196020fd2b0472121e98d777ac8289b37f86fde3ec09ca10d4f8"),
 		new("item", "renaissance_military_barding_criniere", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "337546cbac4f23cbe2df4968ae7ba01ee1f675f88f0b859b64228bf0d10bff17"),
 		new("item", "renaissance_military_billhook_war_bill", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0b5d1c38a1ac74c4fc7f3fd2da4d9d4fbb62e1f0fcd4ee20d31706f8c17eb8b"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "renaissance_shared_clothing_shoulder_scarf", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6409d79764f52fc425153846127a6924c306632a9365f4eb7b096148efa93d8a"),
 		new("item", "renaissance_shared_clothing_shoulder_shawl", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "372badd8d76dc0523bb20a460cd3d01576dc9bc027f16a811c2e0a3be6c0f82e"),
 		new("item", "renaissance_shared_clothing_sleeveless_undervest", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fdd34cdaaf9a88da9128bbe2b600d9a64b209dc3c7eca79b8353748eceb22a9b"),
-		new("item", "renaissance_shared_clothing_straight_trousers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a8ae5abd952bdb1abc2fe104dd6a885a9ed89f3a74bb917c1e4799db7d22bbc0"),
 	];
 }

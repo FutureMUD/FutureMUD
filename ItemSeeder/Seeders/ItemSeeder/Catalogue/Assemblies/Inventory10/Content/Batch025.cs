@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch025() =>
 	[
+		new("craft", "Textile and leather work/tailor $colour quilted sleeveless vest", "crafts", ["renaissance"], ["item:renaissance_japanese_quilted_sleevelessvest"], ItemSeederOwnershipPolicy.StockAggregate, "4f9f9b6e5895902606a6c2ed55f09b89865a8e5d38c15332859e8a77cbb7c3aa"),
 		new("craft", "Textile and leather work/tailor $colour shaped shoulder capelet", "crafts", ["renaissance"], ["item:renaissance_ming_cloudshoulder_capelet"], ItemSeederOwnershipPolicy.StockAggregate, "bf37cd59d99acd7780537029f05014fe88745f9aabaf35b4257d7fa330482388"),
 		new("craft", "Textile and leather work/tailor $colour side-laced town shoes", "crafts", ["renaissance"], ["item:renaissance_shared_clothing_sidelaced_townshoes"], ItemSeederOwnershipPolicy.StockAggregate, "5a196e262506b63d47e37cea3d6943c9df5b077ee005e958bd7ddb44da920b58"),
 		new("craft", "Textile and leather work/tailor $colour sleeveless long court overcoat", "crafts", ["renaissance"], ["item:renaissance_southasian_sleeveless_courtovercoat"], ItemSeederOwnershipPolicy.StockAggregate, "03d3f7482a14c00fa3b1a1f132a906737211b3c7d6f6254b365dd6a3c50bde50"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Tools, repair and machinery/make weatherproof tool steel grinder for domestic maintenance [craft_industrialised_tools_repair_machinery_0108_weatherproof_grinder]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_tools_repair_machinery_0108_weatherproof_grinder"], ItemSeederOwnershipPolicy.StockAggregate, "ff40dc09ed5247a4bb2f71f9ceceecb9ef0c80336a7db578aa64628b66a94635"),
 		new("craft", "Transport support and spares/make compact spring steel scrap for domestic vehicle servicing [craft_industrialised_transport_support_spares_0021_compact_scrap]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0021_compact_scrap"], ItemSeederOwnershipPolicy.StockAggregate, "3aeaaa5d48a29c298f552614187cba2b79ee6dc18c70de29b1bb944bcc8725be"),
 		new("craft", "Transport support and spares/make folding natural rubber lamp for domestic vehicle servicing [craft_industrialised_transport_support_spares_0046_folding_lamp]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0046_folding_lamp"], ItemSeederOwnershipPolicy.StockAggregate, "b206dda5b52ae0941547afbb8dd624f737854fa7e25f9025f4a0e81e42a8a6dd"),
-		new("craft", "Transport support and spares/make plain spring steel spring for domestic vehicle servicing [craft_industrialised_transport_support_spares_0005_plain_spring]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_transport_support_spares_0005_plain_spring"], ItemSeederOwnershipPolicy.StockAggregate, "c34dac6079afaa9e1aca1cbfc213760a01e5dad100f2d400d8a44eb08a286821"),
 	];
 }

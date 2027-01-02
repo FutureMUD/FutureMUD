@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("item", "antiquity_fullers_mallet", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1b7edefea42eefd466064411a44cbc4a2f98309ca55744dfa740e474b4d4891"),
+		new("item", "antiquity_fur_provision_pouch", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2dcff8d14362e63fcf0276d92346cd7d3cbeea4a1a4059b629b7f14036b6a663"),
 		new("item", "antiquity_germanic_fur_cuffed_high_boots", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ee5a18834dbf10c73bf97d84655d10fe05e94795bda8d3f1de565cd651089867"),
 		new("item", "antiquity_germanic_hide_war_bracers", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "009526b439d187ca73dd3fb09e86cf02b1ce73a0df660109bd34aa9e60ea0a0e"),
 		new("item", "antiquity_germanic_iron_mail_coat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "76528e992c2ffeba581cab6252f5aa4147f8faa81c6b3651b96eaa24c68867af"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "antiquity_tableware_italic_lanx_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "197e003d910504410e9c6dac93cc12d59b3db4a42b083b7bc365b9944d4258d3"),
 		new("item", "antiquity_tableware_nubian_black_burnished_cup", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "af1218587ae0b4e2e7addb043dc64a1f52b6d6dab93ba5059cd3e6ac1957acc8"),
 		new("item", "antiquity_tableware_nubian_redware_plate", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "a17b2160bacf1d5eacd17a21e837be67aafd60113f5936be61263577c63f17bb"),
-		new("item", "antiquity_tableware_persian_silver_footed_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d363e033451709bcda06211b8f398fa872a225b879da33efe6049c13831d3d5c"),
-		new("item", "antiquity_tableware_punic_red_slip_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "174659dc2d4332bad05de09b7d481fc8ad2d96e9a7b122a961d05a687aa39989"),
 	];
 }

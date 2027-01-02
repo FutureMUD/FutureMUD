@@ -320,6 +320,174 @@ public class ItemSeederAddCraftTests
 	}
 
 	[TestMethod]
+	public void MedicalStock_UsesSpecificIngredientsToolsAndIndependentSupplies()
+	{
+		var recipes = CompiledRecipeCatalogue.Select(new HashSet<string> { "antiquity", "medieval", "renaissance", "earlymodern" }, true)
+			.Where(recipe => recipe.MedicalSupply).ToArray();
+		var infirmary = recipes.Where(recipe => recipe.Category == "Infirmary Stores").ToArray();
+		Assert.AreEqual(45, infirmary.Select(recipe => recipe.Metadata.StableKey).Distinct().Count());
+		Assert.IsFalse(infirmary.SelectMany(recipe => recipe.Tools).OfType<CatalogueTagRecipeTool>()
+			.Any(tool => tool.Tag.Contains("Ruler") || tool.Tag.Contains("Quill")));
+		CatalogueRecipeDefinition Producing(string key) => recipes.Single(recipe =>
+			recipe.Products.OfType<CatalogueItemRecipeProduct>().Any(product => product.ItemStableReference == key));
+
+		var compress = Producing("medieval_medical_wool_pressure_compress");
+		Assert.AreEqual("Shears", ((CatalogueTagRecipeTool)compress.Tools.Single()).Tag);
+		Assert.AreEqual("wool", ((CatalogueCommodityRecipeInput)compress.Inputs.Single()).Material);
+		CollectionAssert.Contains(Historical05Stock.MedievalMedicalWoolPressureCompress().Components.ToArray(), "Tend_Single");
+		foreach (var (item, component) in new[]
+		         {
+			         (Historical05Stock.MedievalMedicalFieldBandagePacket(), "Dressing_Bandage_Tend"),
+			         (Historical05Stock.MedievalMedicalMonasticDressingPacket(), "Dressing_Bandage_Clean")
+		         })
+		{
+			CollectionAssert.AreEquivalent(new[] { "Holdable", "Destroyable_Misc", component }, item.Components.ToArray());
+		}
+		Assert.AreEqual("medieval_medical_clean_linen_dressing_stock",
+			((CatalogueItemRecipeInput)Producing("medieval_medical_field_bandage_packet").Inputs.Single()).ItemStableReference);
+		var bolus = Producing("antiquity_willow_bark_packets");
+		Assert.AreEqual("Medicine/prepare some willow bark tea packets", bolus.Metadata.StableKey);
+		Assert.AreEqual("prepare some willow bark tea packets", bolus.PreviousName);
+		CollectionAssert.AreEquivalent(new[] { "willow", "linen" },
+			bolus.Inputs.Cast<CatalogueCommodityRecipeInput>().Select(input => input.Material).ToArray());
+		var roll = MedicalStock.Batch002().Single(item => item.Metadata.StableKey == "renaissance_medical_farrier_medicine_roll");
+		CollectionAssert.AreEquivalent(new[] { "Holdable", "Destroyable_Misc", "Container_Pouch" }, roll.Components.ToArray());
+		foreach (var (key, material) in new[]
+		         {
+			         ("medieval_medical_aloe_burn_dressing", "aloe vera"),
+			         ("medieval_medical_honeyed_linen_dressing", "honey"),
+			         ("renaissance_drug_rosewater_compress", "rose"),
+			         ("renaissance_medical_padded_splint", "wood"),
+			         ("renaissance_medical_chamomile_stock", "paper")
+		         })
+		{
+			Assert.IsTrue(Producing(key).Inputs.OfType<CatalogueCommodityRecipeInput>().Any(input => input.Material == material), key);
+		}
+		var splint = MedicalStock.Batch002().Single(item => item.Metadata.StableKey == "renaissance_medical_padded_splint");
+		CollectionAssert.AreEquivalent(new[] { "lforearm", "rforearm", "lshin", "rshin" },
+			splint.Components.SelectMany(ItemSeeder.SupportLocations).ToArray());
+		foreach (var item in new[]
+		         {
+			         Historical05Stock.MedievalMedicalCuppingKit(), Historical05Stock.MedievalMedicalCauteryKit(),
+			         Historical05Stock.MedievalMedicalFineSuturingCase(), roll
+		         })
+		{
+			Assert.IsTrue(item.Components.Any(component => component.StartsWith("Container_")));
+			Assert.IsFalse(item.Tags.Any(tag => tag.StartsWith("Functions / Tools")));
+			// The same description is shown by "look in" after stocking the case.
+			Assert.IsFalse(item.FullDescription.Contains("empty", StringComparison.OrdinalIgnoreCase));
+		}
+	}
+
+	[TestMethod]
+	public void MedicalFill_RejectsAmbiguousVesselsAndBrokenPhasesBeforeBinding()
+	{
+		var input = new CatalogueItemRecipeInput("bottle", 1) { RequireEmptyLiquidContainer = true };
+		var product = new CatalogueLiquidRecipeProduct("bottle", 1, null, "Water", 0.1) { FillExistingVessel = true };
+		var recipe = Recipes01Stock.PotteryMakeUnlitWorkshopHearth() with
+		{
+			MedicalSupply = true,
+			Inputs = [input],
+			Products = [product],
+			FailProducts = [],
+			FailPhase = 1,
+			Phases = [new(10, "$0 fill|fills $i1.", "$0 stop|stops.", ExertionLevel.Stasis, 0)]
+		};
+		CatalogueValidator.Validate(recipe);
+		foreach (var invalid in new[]
+		         {
+			         recipe with { Inputs = [input with { RequireEmptyLiquidContainer = false }] },
+			         recipe with { Inputs = [input, input] },
+			         recipe with { Inputs = [input with { ItemStableReference = "jar" }] },
+			         recipe with { Products = [product with { Quantity = 2 }] },
+			         recipe with { FailProducts = [product] },
+			         recipe with { Phases = [recipe.Phases[0] with { FailEcho = "$0 discard|discards $p1." }] },
+			         recipe with { Phases = [recipe.Phases[0] with { FailEcho = "$0 salvage|salvages $f1." }] },
+			         recipe with { Tools = [], Phases = [recipe.Phases[0] with { Echo = "$0 use|uses $t1." }] }
+		         })
+			Assert.ThrowsExactly<System.IO.InvalidDataException>(() => CatalogueValidator.Validate(invalid));
+	}
+
+	[TestMethod]
+	public void MedicalVessels_RequirePortableUnfilledCapacityIncludingWeight()
+	{
+		var bottle = new GameItemComponentProto
+		{
+			Type = "Liquid Container",
+			Definition = """<Definition LiquidCapacity="0.1" WeightLimit="110" DefaultLiquid="0" />"""
+		};
+		var hold = new GameItemComponentProto { Type = "Holdable" };
+		Assert.IsTrue(ItemSeeder.CompatibleVessel([hold, bottle], 0.1, 1000));
+		Assert.IsFalse(ItemSeeder.CompatibleVessel([hold, bottle], 0.11, 1000));
+		Assert.IsFalse(ItemSeeder.CompatibleVessel([hold, bottle], 0.1, 1200));
+		Assert.IsFalse(ItemSeeder.CompatibleVessel([hold, bottle, new() { Type = "Stackable" }], 0.1, 1000));
+		Assert.IsFalse(ItemSeeder.CompatibleVessel([bottle], 0.1, 1000));
+		bottle.Definition = """<Definition LiquidCapacity="0.1" DefaultLiquid="1" />""";
+		Assert.IsFalse(ItemSeeder.CompatibleVessel([hold, bottle], 0.1, 1000));
+	}
+
+	[TestMethod]
+	public void MedicalFill_RerunPreservesBindingsAndActiveWorkBlocksReplacement()
+	{
+		using var context = BuildContext();
+		SeedPrerequisites(context);
+		context.GameItemProtos.Single(x => x.Id == 100).UniqueName = "bottle";
+		context.GameItemComponentProtos.Add(new GameItemComponentProto
+		{
+			Id = 50, Type = "ActiveCraft", Name = "ActiveCraft", Definition = "<Definition />",
+			Description = "In progress", EditableItem = Editable()
+		});
+		context.SaveChanges();
+		var recipe = Recipes01Stock.PotteryMakeUnlitWorkshopHearth() with
+		{
+			MedicalSupply = true, UseExplicitStableReference = true,
+			Gate = new CatalogueTraitRecipeGate("Crafting", 10),
+			Inputs = [new CatalogueItemRecipeInput("bottle", 1)
+			{
+				RequireEmptyLiquidContainer = true, Compatibility = new("1x a bottle (@bottle)", ["emptyliquid"])
+			}],
+			Tools = [],
+			Products = [new CatalogueLiquidRecipeProduct("bottle", 1, null, "Water", 0.1)
+			{
+				FillExistingVessel = true, Compatibility = new("1x a bottle (@bottle) filled with 100 millilitres of Water", [])
+			}],
+			FailProducts = [], FailPhase = 1,
+			Phases = [new(10, "$0 fill|fills $i1.", "$0 stop|stops.", ExertionLevel.Stasis, 0)]
+		};
+		Craft Install(CatalogueRecipeDefinition definition)
+		{
+			context.ChangeTracker.Clear();
+			var craft = new ItemSeeder().InstallCatalogueRecipeForTesting(context, definition);
+			context.SaveChanges();
+			return craft;
+		}
+
+		var first = Install(recipe);
+		var product = first.CraftProducts.Single();
+		Assert.AreEqual("FillVessel", product.ProductType);
+		Assert.AreEqual(100L, (long)XElement.Parse(product.Definition).Element("ProductProducedId")!);
+		Assert.IsTrue((bool)XElement.Parse(first.CraftInputs.Single().Definition).Element("RequireEmptyLiquidContainer")!);
+		context.GameItemComponents.Add(new GameItemComponent
+		{
+			GameItemComponentProtoId = 50, GameItemId = 700,
+			Definition = $"<Definition><Craft>{first.Id}</Craft><CraftRevision>{first.RevisionNumber}</CraftRevision></Definition>"
+		});
+		context.SaveChanges();
+		var second = Install(recipe);
+		Assert.AreEqual(first.Id, second.Id);
+		Assert.AreEqual(first.CraftInputs.Single().Id, second.CraftInputs.Single().Id);
+		Assert.AreEqual(product.Id, second.CraftProducts.Single().Id);
+		Assert.AreEqual(first.AppearInCraftsListProgId, second.AppearInCraftsListProgId);
+		Assert.AreEqual(first.CanUseProgId, second.CanUseProgId);
+		Assert.AreEqual(first.WhyCannotUseProgId, second.WhyCannotUseProgId);
+		var error = Assert.ThrowsExactly<InvalidOperationException>(() => Install(recipe with { Blurb = "New instructions." }));
+		StringAssert.Contains(error.Message, "in progress");
+		context.ChangeTracker.Clear();
+		Assert.AreEqual(product.Id, context.CraftProducts.Single().Id);
+		Assert.AreEqual(first.Blurb, context.Crafts.Single().Blurb);
+	}
+
+	[TestMethod]
 	public void SimpleItemInput_EmptyVesselIsExplicitAndLeavesLegacyInputsUnchanged()
 	{
 		using var context = BuildContext();

@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch011() =>
 	[
+		new("craft", "Gemcraft/cut carnelian jewellery setting stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a2732a36416bf3a1ad03497955dd26cec9f689932e6391e5a6fb05a319d9d6d"),
 		new("craft", "Gemcraft/cut jasper jewellery setting stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "389fe86eb98f8a2d4736384d4e43ec4b01f0478a45d0c9c1f889f20f8558599c"),
 		new("craft", "Gemcraft/drill pearl jewellery bead stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "da2771d78c452155a19b0bb81394f9342b5165787c1c078ce71fa38a494821f3"),
 		new("craft", "Gemcraft/make agate bead necklace", "crafts", ["antiquity"], ["item:jewellery_agate_bead_necklace"], ItemSeederOwnershipPolicy.StockAggregate, "dfe651cb6c2f69c8556bbc561457bb6c5d2d82f95c263c87ae0d3e5132591463"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "General craftwork/make padded glass-vial transport case", "crafts", ["renaissance"], ["item:renaissance_trade_apothecary_perfumer_vial_transport_case"], ItemSeederOwnershipPolicy.StockAggregate, "48e9e94b0c13e57bfff2ae55551687c0e2656459e9b65a9623e0a8273fb34614"),
 		new("craft", "General craftwork/make painted walnut bridal cassone", "crafts", ["renaissance"], ["item:renaissance_furniture_elite_household_bridal_cassone"], ItemSeederOwnershipPolicy.StockAggregate, "b89aa8068590f2d4a263957ba474161c6dfb7ddb181a1cec9ac2fa7e559af7cf"),
 		new("craft", "General craftwork/make plain-joined linden secretary cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_eon_secretary_cabinet_03"], ItemSeederOwnershipPolicy.StockAggregate, "488af3be3e1149bec0ac3584c039506c0737121c67f6a4a04a8614f9ce25b116"),
-		new("craft", "General craftwork/make plated Muscovite kuyak", "crafts", ["renaissance"], ["item:renaissance_military_kuyak_muscovite"], ItemSeederOwnershipPolicy.StockAggregate, "f71e9346fc14d7b1ad24b4204f59e42ff29888476eb147ac409de91329d8a488"),
 	];
 }

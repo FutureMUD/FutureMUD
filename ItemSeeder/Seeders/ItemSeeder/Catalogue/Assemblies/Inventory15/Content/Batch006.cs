@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch006() =>
 	[
+		new("craft", "Carpentry and joinery/build fitted quipu record chest", "crafts", ["renaissance"], ["item:renaissance_trade_andean_storehouse_quipu_record_chest"], ItemSeederOwnershipPolicy.StockAggregate, "947a5b668560263159c1f12c4e7e63b1c5f533d3302bdc75f1ffdc587f719d9f"),
 		new("craft", "Carpentry and joinery/build fixed cask-rinsing vat", "crafts", ["renaissance"], ["item:renaissance_furniture_warehouse_dock_cask_rinsing_vat"], ItemSeederOwnershipPolicy.StockAggregate, "168bc4ce2b690c6c5eb3427a48e11f10caa9a86dc6e9837cdffc443ef0183ef5"),
 		new("craft", "Carpentry and joinery/build fixed shipboard water butt", "crafts", ["renaissance"], ["item:renaissance_furniture_shipboard_purser_water_butt"], ItemSeederOwnershipPolicy.StockAggregate, "653bf38ec6d7c404d5dda86a9cf78d2bb6a6e9be52e8013f874bf450b472eb85"),
 		new("craft", "Carpentry and joinery/build flower-head bronze garden gate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_jos_garden_gate_333"], ItemSeederOwnershipPolicy.StockAggregate, "2e28b8eac7fb7d07a9b84ca432adb9e15968c6b9157c0b0845aea1345c4d5ed2"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Carpentry and joinery/build reed teak lattice gate", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_lattice_gate_133"], ItemSeederOwnershipPolicy.StockAggregate, "6005c199f6c1567eb4052d484c052c7d591723006da79548df525c62ff3f24bb"),
 		new("craft", "Carpentry and joinery/build reed wood secure door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_edo_secure_door_346"], ItemSeederOwnershipPolicy.StockAggregate, "ebe042cf64715139e8ca8c11386ae1da50de40f8b946ce1b85ec35a6085a48bc"),
 		new("craft", "Carpentry and joinery/build rosette pine shuttered opening", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_msea_shutter_404"], ItemSeederOwnershipPolicy.StockAggregate, "179ac86da8fb6a87787529c24ee036ff852163f2028a03bae38eed0cc0516b8f"),
-		new("craft", "Carpentry and joinery/build rosette wood braced door", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_door_braced_door_16"], ItemSeederOwnershipPolicy.StockAggregate, "8e4a89f8eb89f5b160e06b0229c3e03e515b0b1387a4ece13ca07a204ed3ee83"),
 	];
 }

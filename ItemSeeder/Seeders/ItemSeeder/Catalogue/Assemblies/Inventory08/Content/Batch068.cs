@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch068() =>
 	[
+		new("prog", "CrUseKEccSil151TSil-2450", "crafts", ["medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "354701449d6746d87b6680b21ab36b018fc2e085f8737a95020a080e0c1e39a7"),
+		new("prog", "CrUseKEgyTex5TTai-530", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fc6b9fa5601d0ab13994ad98c5ffc28f8477bb869cfaa550a41f8d2c013c40b"),
 		new("prog", "CrUseKGerFoo60", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b4697ba0b911ffc841f266096f30900120536e6ab83a368c2c4cce5678ea161"),
 		new("prog", "CrUseKGerTex8TTai-525", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8705d5ba15208f892d65c13f90644c9476e6b78bb993a2cfdaecde9b675c2f83"),
 		new("prog", "CrUseKHarPre99TCoo-710", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2dcd02822713315824335f4dd1c57a5d0355b636c09be35e98c90e868b4a667"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("prog", "CrWhyKAncJewCra23TBon-2220", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "77838c27ff715cc272c0f2ec0f29e4219b8f9bacf5f2c33cee3cb900bdb5afdd"),
 		new("prog", "CrWhyKAncJewCra23TCar-315", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "84db5221d4679a09e26bd0db51d9997c7f2a453aaf1492cf165454f00fc3d795"),
 		new("prog", "CrWhyKAncMedTreSup30TMed-2620", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6c867896f40db75658cb2dd2c4b228fec4363617413dd9aed183cc9c317bddbb"),
-		new("prog", "CrWhyKAncScrandCodBin29TTai-515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9225fa17adec5edc14b6c9b617f0cc6c6e968c54867a3edc8023b2b0f2750eb"),
-		new("prog", "CrWhyKAncTexPro3TWea-1515", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "131cb2c72e436ddfa635359b0aafb3a2410a1d345a60e0992366efc9755a20e2"),
 	];
 }

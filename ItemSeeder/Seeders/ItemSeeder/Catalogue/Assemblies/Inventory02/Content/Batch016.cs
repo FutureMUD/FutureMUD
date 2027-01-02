@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch016() =>
 	[
+		new("craft", "Jewellery and devotional work/make reed quartz pin", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_pin_131"], ItemSeederOwnershipPolicy.StockAggregate, "ed8fa57e8029c2463207f5fcdc48b0615d39d8415133f17a98276c0baa613137"),
 		new("craft", "Jewellery and devotional work/make reed shell pendant", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ias_pendant_443"], ItemSeederOwnershipPolicy.StockAggregate, "1e69a9ab48c2bc2409c956b873563cb028d727bc3c498c8c126f99417e1b6fe0"),
 		new("craft", "Jewellery and devotional work/make rosette agate torc", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_qing_torc_319"], ItemSeederOwnershipPolicy.StockAggregate, "09cb8e894142efed1bcc154b2517c48989aec653c041053eba1c2f9b2cbd17c1"),
 		new("craft", "Jewellery and devotional work/make rosette jade votive token", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_jpn_votive_token_325"], ItemSeederOwnershipPolicy.StockAggregate, "8ae4d44a59e24b3e50eff8c867ff51629f56bb40470a5bb70a3b875592fb4c99"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Kitchen and appliances/make heavy-duty cast iron toaster for domestic cookery [craft_industrialised_kitchen_appliances_0045_heavy_duty_toaster]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0045_heavy_duty_toaster"], ItemSeederOwnershipPolicy.StockAggregate, "0efa8c05f8ddf187d78f1f89ce212ca65266eb38544efb6a13f1bfaa9abec948"),
 		new("craft", "Kitchen and appliances/make heavy-duty copper kettle for domestic cookery [craft_industrialised_kitchen_appliances_0038_heavy_duty_kettle]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0038_heavy_duty_kettle"], ItemSeederOwnershipPolicy.StockAggregate, "5570afc7d7d5117c48cb3ebecae5e1c31da916e74b4069bf9f108e7cfcf67079"),
 		new("craft", "Kitchen and appliances/make institutional ceramic pan for workshop cookery [craft_industrial_kitchen_appliances_0002_institutional_pan]", "crafts", ["industrial"], ["item:industrial_kitchen_appliances_0002_institutional_pan"], ItemSeederOwnershipPolicy.StockAggregate, "67de51ce3a68d8c5e2dc72d7e24097a23bf9644fc5ea6a16e789248a23c78da1"),
-		new("craft", "Kitchen and appliances/make institutional copper mixer for domestic cookery [craft_industrialised_kitchen_appliances_0094_institutional_mixer]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0094_institutional_mixer"], ItemSeederOwnershipPolicy.StockAggregate, "13dbe353ccf322e1aac8a72a12ef5a16056f69785c2eccae7ac7595aa059d626"),
 	];
 }

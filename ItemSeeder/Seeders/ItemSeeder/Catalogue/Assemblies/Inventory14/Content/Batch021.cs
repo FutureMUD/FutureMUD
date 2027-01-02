@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch021() =>
 	[
+		new("craft", "Residual Stock/prepare bronze offering bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_northern_blot_offering_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "f935c35cd094982d51c46c5bab3a153fc89df016bd46eca15c67205739431335"),
 		new("craft", "Residual Stock/prepare bronze standing oil lamp", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_south_asian_bronze_standing_lamp"], ItemSeederOwnershipPolicy.StockAggregate, "c11c382f0b2cddaf3ac40cc733ead5f5bded7243cf5336e34910595aa6e40a19"),
 		new("craft", "Residual Stock/prepare bucket-filling cistern stand", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_water_bucket_filling_stand"], ItemSeederOwnershipPolicy.StockAggregate, "3d2a47b5eb6790322ab3eabb49438ce01882e55283b87ea8aeed3ec50cb00353"),
 		new("craft", "Residual Stock/prepare butchered-meat tray", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_butchered_meat_tray"], ItemSeederOwnershipPolicy.StockAggregate, "ab34b083bddb5172e40299595881a93af274d4f0b815bd388661e44f92a8e928"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Residual Stock/prepare lacquered offering tray pattern 2", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_daoist_offering_tray"], ItemSeederOwnershipPolicy.StockAggregate, "a7333fc42b34f3813f4bc7d0f9e82d71db7f35aaf7900cd970d1ef2c08c8c30a"),
 		new("craft", "Residual Stock/prepare larder cupboard", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_larder_cupboard"], ItemSeederOwnershipPolicy.StockAggregate, "9b5b3d5dd73521e3ba5dd5e93a2f82094d0cdfc8ff07a6644617112d6e36c8f8"),
 		new("craft", "Residual Stock/prepare large bamboo storage tube", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_bamboo_storage_tube"], ItemSeederOwnershipPolicy.StockAggregate, "1f0cf1700fbf16abdcb2ae3c6b4795535ee3b4ceb918777ce46bbc51edd573fe"),
-		new("craft", "Residual Stock/prepare large household table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_large_table_surface"], ItemSeederOwnershipPolicy.StockAggregate, "c53754a837c3b37e1a8890e697702dc3a78920bcc99103f850551ad3e25f76aa"),
 	];
 }

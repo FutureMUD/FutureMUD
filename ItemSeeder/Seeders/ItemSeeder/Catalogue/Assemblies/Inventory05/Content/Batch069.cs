@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "HasSurvival", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "ab3d5bd9de70d998f230797fbe8a4f3f078e765284fcc5b6b4603f752450bc77"),
 		new("prog", "ItemSeederAntiquityFood_meat_dish", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "c0445ed9bc7233f13e39db869310bcadbf611e002d84bbf39c2228cb18d52a91"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Fish_earlymodern_food_french_hors_doeuvre_anchovy_toasts", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6c4d10f17cbe3d0fb610db8c0d4423346d0e06f321005e06c36dbdd8784a4f4"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Stew_earlymodern_food_joseon_sinseollo_brazier", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "751b442dcabf228f1a4635cb0ee962de1a38eba922902e64b8fd934f506850c9"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Fruit", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ce27ba76f1130df6e2706aa51f531c593f7d22fc653d65dfc9f9c8b6cc2227a1"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Tea", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "470107f6a53010d02bba588043479f26b605e798cdd953c4133ef19d04b8dc4d"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Oilseed Mash Commodity", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de5d7ba3541577acf43348e4a4a16d50e3ab8a432031c48ce67dc6fb2ce5d833"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Scope / Renaissance", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3e98c77a7da83bf7e295ada56eaf4c959085e14f0a822267efe2c262ec7e4e8"),
 	];
 }

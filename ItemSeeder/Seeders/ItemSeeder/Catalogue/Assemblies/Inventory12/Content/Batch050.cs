@@ -23,7 +23,7 @@ public static partial class Inventory12Stock
 		new("item", "medieval_door_shared_lockable_ironbound_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8e4731f3fecacf5a63c28c6c262a7d5c38ce18b7cc94100cc17a7c51c1489318"),
 		new("item", "medieval_door_south_asian_bamboo_screen_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9c48d4efe003766341ddefc0169bacd4d6d39c4fae5551eb857e42501fb3b723"),
 		new("item", "medieval_door_steppe_and_caravan_steppe_wagon_gate", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "2dd47e01149616fc274c126c9a39b8205e5cf9d81a985ffa7537f89ee1e37356"),
-		new("item", "medieval_drug_plain_medicine_bottle_set", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7cf7950c4e49d9f101f132a3688783f64adba2fa1f34848edc5afb865e3b6c25"),
+		new("item", "medieval_drug_plain_medicine_bottle_set", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "1d1c1a254470364b952c022b1d047d3bcca190cdbd531751d6194997d8aa780a"),
 		new("item", "medieval_drug_poppy_latex_bolus", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f4974ea0ce4aafac86540c0c8b6f2835fff042b7fda80570be314e3c031dcac"),
 		new("item", "medieval_drug_theriac_electuary_ball", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "bcb59cf5fb7cc766ca1b454406de74330065a9b802354319fdab9775654e2a5e"),
 		new("item", "medieval_drug_theriac_syrup_bottle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5dacdeb1c16ca56bb178db2c6d25fab8da53b31828d75a60ba9940deda0d22da"),

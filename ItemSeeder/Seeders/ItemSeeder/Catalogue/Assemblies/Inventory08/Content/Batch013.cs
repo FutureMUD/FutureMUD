@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch013() =>
 	[
+		new("craft", "Jewellery and devotional work/make bird coral necklace pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_mrd_bead_necklace_264"], ItemSeederOwnershipPolicy.StockAggregate, "9e348c061dde737b2e817c928d07383362a6fdc55a7b50f28a4ea040a0d18c85"),
+		new("craft", "Jewellery and devotional work/make bird gold armlet", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_cef_armlet_127"], ItemSeederOwnershipPolicy.StockAggregate, "997b08877185d5d5608aca83bc99de4d63de247a92f38f2b40338473cf3d3350"),
 		new("craft", "Jewellery and devotional work/make bird jade earrings", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_it_earrings_109"], ItemSeederOwnershipPolicy.StockAggregate, "adf8054890e2deb9b377bda4b0182df6d50359b750b5644e0a695878d55eda39"),
 		new("craft", "Jewellery and devotional work/make bird pearl small scripture box", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_scripture_box_206"], ItemSeederOwnershipPolicy.StockAggregate, "82b0bc356631ce810b959388b5d88d4ed6ac5ccd73554b32a2035a2d54510782"),
 		new("craft", "Jewellery and devotional work/make bird pearl waist chain", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_jos_waist_chain_355"], ItemSeederOwnershipPolicy.StockAggregate, "1b287f2256d87e7d8b875d74ba89bbceb74f477ef11e4f8cba72ce2cb677de89"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Jewellery and devotional work/make geometric agate belt ornament", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_ott_belt_ornament_196"], ItemSeederOwnershipPolicy.StockAggregate, "730495a2179cffb6979b218bd7030a7426cab8d68f5202beba2b887e0ac0799c"),
 		new("craft", "Jewellery and devotional work/make geometric carnelian necklace pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_aca_chain_necklace_455"], ItemSeederOwnershipPolicy.StockAggregate, "01957c608ff3b0819380d6e062beb418ed035ef7094590729f08c388d542a79b"),
 		new("craft", "Jewellery and devotional work/make geometric copper votive token", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_cef_votive_token_145"], ItemSeederOwnershipPolicy.StockAggregate, "eedfc5d116de7a13f88766597dc0fe478fe00bbfe7487ce650d354c8e4364f32"),
-		new("craft", "Jewellery and devotional work/make geometric ivory ring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_plh_ring_141"], ItemSeederOwnershipPolicy.StockAggregate, "ff32123c74aa31cfbea071401ca8c5d89178b6e39148b0a04f57d2db267f22b0"),
-		new("craft", "Jewellery and devotional work/make knotted amber pendant", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_common_pendant_123"], ItemSeederOwnershipPolicy.StockAggregate, "c3c5409923164a87c68964551cff815f7d3c3a2fd338b5de6b9d4ad22e6ada94"),
 	];
 }

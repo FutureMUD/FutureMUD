@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch049() =>
 	[
+		new("item", "medieval_domestic_bedroom_drawer_stand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c40548c3b2f0bc8413acac1008403efff0cb268231baf939bc2eff714c4e0d65"),
 		new("item", "medieval_domestic_dish_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8fc0763656c5a609f6d6c47cb2d8cf6690478452ba49a5f9473105ea22afe75c"),
 		new("item", "medieval_domestic_drawstring_purse", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "876171a9ee3b35fdfb3219a9e0061a09e685eb231eda27079254b5f212b120db"),
 		new("item", "medieval_domestic_dried_flower_sachet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c1a62dafc4ec7eb14eeeae88bcba829d75270633ba515c03463937a436e9827c"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "medieval_food_fermented_steamed_idli_cakes", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c21adf6dbeb162670b23a1ca203e38fdcd2dc7f1ad8e7bbf17fcd3238d7b72bb"),
 		new("item", "medieval_food_filled_unbaked_meat_coffin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a242d2d1f85f16d0e3f9ad4e952507e0cef843aee2a17f4762e49dc2ad2052ff"),
 		new("item", "medieval_food_green_herb_tansy", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d0c8fcd3473c1983b13e1e5b58f70980c9f386a1876088e2e6a75c4a7dc4e1d8"),
-		new("item", "medieval_food_infirmary_almond_rice", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0033c42c340d57081757e4288c12f5b86751648e5ae3f261a83106bb056a975d"),
 	];
 }

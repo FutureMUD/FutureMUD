@@ -9,8 +9,9 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch018() =>
 	[
-		new("craft", "Medicine/prepare stoppered poppy latex draught", "crafts", ["antiquity"], ["item:antiquity_poppy_latex_draught"], ItemSeederOwnershipPolicy.StockAggregate, "9b613d538b75da3d67c724e839da92264b8154d4b330dd20079d1daadf558ee7"),
-		new("craft", "Medicine/prepare willow decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e788e2d8d011c6862e2c577c8afc458243bc8a38c45ec2c931488668cd6b697"),
+		new("craft", "Medicine/prepare mint infusion bundle", "crafts", ["antiquity"], ["item:antiquity_mint_infusion_bundle"], ItemSeederOwnershipPolicy.StockAggregate, "b9c7ee182bb22fb32189fc942ddeab6134e889dacdaa2119adfa5081fd2ccbf7"),
+		new("craft", "Medicine/prepare stoppered poppy latex draught", "crafts", ["antiquity"], ["item:antiquity_poppy_latex_draught"], ItemSeederOwnershipPolicy.StockAggregate, "b85174c186c2c68e315f2c6ca268d168daeecdd5dec5f0c411a9865351447a58"),
+		new("craft", "Medicine/prepare willow decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec94545118877644271549249753cddd080298cea10ead915af8bf9888298369"),
 		new("craft", "Medicine/sort herbal remedy stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec119ff388b24b2fa3b473986a8178af79dd1193d08db7ece33437213e3c162b"),
 		new("craft", "Medieval Food / Finished Provisions/medieval food - bake broad flatbread", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_flatbread"], ItemSeederOwnershipPolicy.StockAggregate, "3980f5e7de80799cd60758d803cc2c310232b621a64b7d6721c08fd19e93fc23"),
 		new("craft", "Medieval Food / Processing/medieval food - break down raw meat cuts", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "58acc9d5db1b35fe7a903637568b9e6a7a902cda10bad6966899b595107a1643"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "PPE and ballistic protection/make field leather visor for domestic protection [craft_industrial_ppe_ballistic_0008_field_visor]", "crafts", ["industrial"], ["item:industrial_ppe_ballistic_0008_field_visor"], ItemSeederOwnershipPolicy.StockAggregate, "4452725af5b0830d70523e5e3a966d686fec47a6789b20958591ba5dc6dd7bf4"),
 		new("craft", "PPE and ballistic protection/make reinforced leather visor for domestic protection [craft_industrialised_ppe_ballistic_0018_reinforced_visor]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0018_reinforced_visor"], ItemSeederOwnershipPolicy.StockAggregate, "5b30602b9d225e1c846371fb6a6465b8116743ac04dee44b17c310d2b672760e"),
 		new("craft", "PPE and ballistic protection/make reinforced wool apron for domestic protection [craft_industrialised_ppe_ballistic_0012_reinforced_apron]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0012_reinforced_apron"], ItemSeederOwnershipPolicy.StockAggregate, "b5bc420d7ef84eb4b8e677ab62607d705e28ddcecd95e352f52a12f7de7c3c0a"),
-		new("craft", "PPE and ballistic protection/make some field leather boots for domestic protection [craft_industrial_ppe_ballistic_0004_field_boots]", "crafts", ["industrial"], ["item:industrial_ppe_ballistic_0004_field_boots"], ItemSeederOwnershipPolicy.StockAggregate, "761d03f7e9fdc3b22f97c33bf77eddf55b7a8aac06165a1c915d17c551daff34"),
 	];
 }

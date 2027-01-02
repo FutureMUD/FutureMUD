@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_clothing_footwear_uniforms_0439_service_trousers", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a2654659d5ab5747687608c528a0164b4f455a0ca247468bd195ffdcc444a48"),
 		new("item", "industrialised_clothing_footwear_uniforms_0456_precision_dress", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "8866737cf7c10c89eb98ccaf13876bd24e8b03269e8af9466cc46e4b02321edd"),
 		new("item", "industrialised_clothing_footwear_uniforms_0485_lined_boots", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0001_plain_rag"], ItemSeederOwnershipPolicy.RequiredRelationship, "9e98cae33b88e36320823afd5c3c84136e70d59cb4498865fcbcc8fbba2e2eaa"),
 		new("item", "industrialised_clothing_footwear_uniforms_0492_lined_socks", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "33efe0e9c32a1c547a7bd343ea7ccf66e0e7ead1f0f9f716beb26d25da124186"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "industrialised_electrical_power_lighting_0041_folding_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c498aa3465d652992ad18981c25216a30fdd5a04f74b00dec13cfe04a3d379ce"),
 		new("item", "industrialised_electrical_power_lighting_0064_workshop_switch", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac98fbfcb4b23a0b5ab2681581f1131da3de356bdb1f332ce40feee9eb1b10b1"),
 		new("item", "industrialised_electrical_power_lighting_0077_institutional_lead", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "21506b09a157c590a4f1bf19ba01992069c790a087d39bdbba54fabc85c49fe8"),
-		new("item", "industrialised_electrical_power_lighting_0100_service_transformer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_electrical_power_lighting_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "549fcd1176b6ae6c496992b682307e3adc3edb5c7708b6974843e398d8897019"),
 	];
 }

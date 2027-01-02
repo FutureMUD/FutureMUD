@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch058() =>
 	[
+		new("item", "preindustrial_trade_bolt_cloth_chest", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f0cf558120c68fdbe09f0cc995c08dae24aa488cdd57588312e285c1a868e4ab"),
 		new("item", "preindustrial_trade_cotton_bale", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "efd49f5d5ef3987f73136c840b8d9455b0c6469a4a425c455f542ff6e36d5f7a"),
 		new("item", "preindustrial_trade_dockside_bond_chest", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5e289762a65c2fefe9475a1159a5f0f015c328ab1564d2db7b6c125a3090502d"),
 		new("item", "preindustrial_trade_oak_malt_bin", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e05183e9f02e70f228a86de2385d5e0d5d960d040ac8148e4d98966540f1c7a7"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "renaissance_container_ott_trade_segmented_packing_crate_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3caf78f199c704e80f476a5e1e41585cd342ce81410d39c127aec1ce03a1608d"),
 		new("item", "renaissance_container_pip_domestic_condiment_box_02", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "df4f23beae1a8d57c90b7333d7be2a8259b7fc2cfd057e15394476882e8f543f"),
 		new("item", "renaissance_container_sas_domestic_household_platter_01", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dc1025fc7d7685992853fce3dfa8817e458646d1cf79455481ad4382e9f24d16"),
-		new("item", "renaissance_container_sas_liquid_great_storage_vat_04", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dfa2b2b0e73ce3ba5d378841fcfeda1e8fbe984dce5ed3865f68e86ae1e93b57"),
 	];
 }

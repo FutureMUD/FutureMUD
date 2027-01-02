@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0156_lined_packet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "44187e681dd000140093fd96c066fe4bcee553298e32a84c4c896487c49f75b3"),
 		new("item", "industrialised_food_drink_packaged_0159_ventilated_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "4cd781623215337b06050c4352b923268a051527a0fb154d00fdc9650593e799"),
 		new("item", "industrialised_food_drink_packaged_0171_stackable_ration", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9782ef46f8660201a940b2970fb6859743ea00262e696ba385512890f0290b1"),
 		new("item", "industrialised_food_drink_packaged_0182_field_biscuit", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "da55b3c6785794bcbcc776db5f3dfd22efeade98aa55b2fdeda23a1a8563e21f"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_food_drink_packaged_0604_precision_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "213ceaff1e5c048e446eb9ae81ed6db03f173a96db39ffe23187e4fc25b16bf0"),
 		new("item", "industrialised_food_drink_packaged_0640_ventilated_preserve", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0001_plain_crumbs"], ItemSeederOwnershipPolicy.RequiredRelationship, "74d8b5b98159888d1b44cca1cae85152045ffd6b6c25e0eb13db4eb67ff76855"),
 		new("item", "industrialised_household_furniture_storage_0003_plain_stool", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7ac4f1127e3f61070cc7ea01bd6718c52fbb21f5868741426955c61bfb2097e0"),
-		new("item", "industrialised_household_furniture_storage_0021_reinforced_screen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0008e63ee1d42bb8b494f55acd1ec50ebae909839bcb15b2468d89c1ebb48ea9"),
 	];
 }

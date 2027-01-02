@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch061() =>
 	[
+		new("item", "renaissance_jewellery_common_torc_19", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "12bfbe519f7747d95dbf1f4424346125eddd17a87a66a8ec8811b932e8be3e28"),
 		new("item", "renaissance_jewellery_common_waist_chain_75", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "69230c896266dbe22359c684d38c99623647f97ab793e6fe8111143f8e86f200"),
 		new("item", "renaissance_jewellery_common_wreath_50", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5434c056a51403121637b7e83f164a250cd88a3db7fcf62763869e382ca5cb1a"),
 		new("item", "renaissance_jewellery_eal_circlet_283", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "26a9f45f0313092840660c1e60291bcf8c4fe1c334872f22450aa75674fbc939"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "renaissance_jewellery_sem_temple_ring_378", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "49e16004225b8023800e76f72a280b808e81e90a1cc01ddbacf6ab32b8400758"),
 		new("item", "renaissance_jewellery_stp_processional_ornament_450", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f2b937ea29d2206289a9e8d230040bd1cda4f38c969cc5912b813af58533da9d"),
 		new("item", "renaissance_jewellery_wer_devotional_medal_22", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "777eef14b5142dbef5a947f22693c9f33a9dc1d9ef1cebad74fd2118ad4b9471"),
-		new("item", "renaissance_joseon_padded_winterhood", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "26e0d9dccb2cda4720917d4e43e3895674a487c699b7ff29b53680d5d84f57db"),
 	];
 }

@@ -11,7 +11,7 @@ public static partial class Inventory12Stock
 	[
 		new("item", "antiquity_long_store_table", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f58b5bb4c44fe8bbb73e4fe84a79bf477c65c54681bd868ab465dfb7cee54863"),
 		new("item", "antiquity_low_backed_chair", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "cc82bc18eef54d880ca588ec2db70d2d7ad84a7d41d1e4acffc0dc4424adfb5d"),
-		new("item", "antiquity_mint_infusion_bundle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "82bfe47230c81717b0e7ea7aba7064871054974b58951343ed32bf73561f9ce8"),
+		new("item", "antiquity_mint_infusion_bundle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d9a090bf2bf49deff661b05da52933db45932227f19a163429a56529db2cabb2"),
 		new("item", "antiquity_oak_brain_tanning_bucket", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "69f8773e0a2a70d296a682146afdf1132af0220eff4d0a1be717f5174f64352c"),
 		new("item", "antiquity_padded_wooden_peg_leg", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2278a9b79b41f2677d9430c8f9ae404374ec282cab8c241c62ca18023fa3d5ae"),
 		new("item", "antiquity_papyrus_strip_knife", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8cf05782be031566de42f694aa62826c52e871e07e822222dec1f74da0afc24c"),

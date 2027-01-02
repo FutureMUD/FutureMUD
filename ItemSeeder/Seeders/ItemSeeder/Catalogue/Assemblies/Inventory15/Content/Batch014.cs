@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch014() =>
 	[
+		new("craft", "Jewellery and devotional work/make leaf-scroll silver bracelet", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_spa_bracelet_566"], ItemSeederOwnershipPolicy.StockAggregate, "6f293e9d44aabf1ffc07ee882751f931918f10562a087176bd05f1f28dbcf9ce"),
 		new("craft", "Jewellery and devotional work/make leaf-scroll wood small devotional panel pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_jpn_portable_panel_329"], ItemSeederOwnershipPolicy.StockAggregate, "3cef220aad1133b656e50f4ad80fc8309b3ce67da23999a0f07592ce41bd7a0c"),
 		new("craft", "Jewellery and devotional work/make radiating bronze necklace", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_spa_chain_necklace_565"], ItemSeederOwnershipPolicy.StockAggregate, "013d3e1b97d1b5d1b48bac188d5ed70056c8409c5eea30d2be4528950e4f6def"),
 		new("craft", "Jewellery and devotional work/make radiating bronze offering bowl", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_col_offering_bowl_717"], ItemSeederOwnershipPolicy.StockAggregate, "f2ad9835631f392b205d39c37d515af3607b08c8d36013e07023997b4fa6fbd5"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Jewellery and devotional work/make star pewter incense holder pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_stp_incense_holder_448"], ItemSeederOwnershipPolicy.StockAggregate, "8455920810b5aed3e002dabd0694d8f93e8e938cb55747fe8893c191810b1d05"),
 		new("craft", "Jewellery and devotional work/make star pewter necklace", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_msea_chain_necklace_395"], ItemSeederOwnershipPolicy.StockAggregate, "d842bd69772cae52e36c4cf7c87fe190902e33c4f69157d0406256c3779ed0f9"),
 		new("craft", "Jewellery and devotional work/make sunburst brass processional ornament pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_wer_processional_ornament_30"], ItemSeederOwnershipPolicy.StockAggregate, "95c696a126e3c49f980546fb394dc2b62de176293370e83ec63d26afcaf47207"),
-		new("craft", "Jewellery and devotional work/make sunburst brass ring pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_rus_signet_ring_162"], ItemSeederOwnershipPolicy.StockAggregate, "1eab192713db6e79f3e054a74803c095336b515df04dcded53269e3ed1a29ddd"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch009() =>
 	[
+		new("craft", "Clothing, footwear and uniforms/make reinforced linen vest for domestic wear [craft_industrialised_clothing_footwear_uniforms_0028_reinforced_vest]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0028_reinforced_vest"], ItemSeederOwnershipPolicy.StockAggregate, "36df786a3aa585648001fb6700a112e3955a65d280b9fba08afbfcd753779a12"),
 		new("craft", "Clothing, footwear and uniforms/make reinforced wool apron for field wear [craft_industrial_clothing_footwear_uniforms_0017_reinforced_apron]", "crafts", ["industrial"], ["item:industrial_clothing_footwear_uniforms_0017_reinforced_apron"], ItemSeederOwnershipPolicy.StockAggregate, "a6fdb513a300307db1582f57d9a4c214cb0df65e759276bc567a84615a261109"),
 		new("craft", "Clothing, footwear and uniforms/make service leather jacket for domestic wear [craft_industrialised_clothing_footwear_uniforms_0142_service_jacket]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0142_service_jacket"], ItemSeederOwnershipPolicy.StockAggregate, "86531c9111c21e9dddc9faf30a3eb2aae6d963bc89c09646ebf47d09ba438f2f"),
 		new("craft", "Clothing, footwear and uniforms/make service wool apron for domestic wear [craft_industrialised_clothing_footwear_uniforms_0137_service_apron]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0137_service_apron"], ItemSeederOwnershipPolicy.StockAggregate, "196ce519c42a487b30f21c78f27a048141a90e2d23f44be0765fe175efd2e09b"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Food Processing/dry prepared meat", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "042d0c659de7c2cab03ab4f333fad615fd41007780892cd7242c9782eb936851"),
 		new("craft", "Food Processing/mill cleaned grain into flour", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d7aa79764de86555e422d2e70c58d9bb80941acf15ecf359d36a1d2ab9d83c3a"),
 		new("craft", "Food and drink/prepare Iberian-Japanese fried fish plate", "crafts", ["renaissance"], ["item:renaissance_food_portuguese_contact_fish_tempura"], ItemSeederOwnershipPolicy.StockAggregate, "6a8a4136d0da5154b318f8eb1c4b415fc22505683a26b1272efb61572d2fc8d3"),
-		new("craft", "Food and drink/prepare Inca army charqui ration", "crafts", ["renaissance"], ["item:renaissance_food_andean_army_charqui_ration"], ItemSeederOwnershipPolicy.StockAggregate, "08a52ad7b8bddbc103f19e70acc190586578d881a0c888928caf56efbf1d1651"),
 	];
 }

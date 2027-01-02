@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch015() =>
 	[
+		new("craft", "Jewellery and devotional work/make sunburst gold torc", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_swa_torc_559"], ItemSeederOwnershipPolicy.StockAggregate, "d0a99a20f70b04f589821998f2171cd0c0c7ba1c712d09b39447767a75c7c8cc"),
 		new("craft", "Jewellery and devotional work/make sunburst ivory temple ring", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_sea_temple_ring_418"], ItemSeederOwnershipPolicy.StockAggregate, "45a27aef4f27fcbdc0cdc97c6014b1b474fe7173b8d0e367382160b44e0a6e12"),
 		new("craft", "Jewellery and devotional work/make sunburst pewter badge", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_gmt_badge_717"], ItemSeederOwnershipPolicy.StockAggregate, "e99bcac6f5859d6f68a8882661e68fc6a8b0f61d90635801e377d05d19b0f1bc"),
 		new("craft", "Jewellery and devotional work/make sunburst shell ring", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_eon_ring_151"], ItemSeederOwnershipPolicy.StockAggregate, "239497bd3ad504fef26bbb92c58e1d061c20c053cca425d8f65b49a3fc63da77"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Leatherworking/assemble high riding boots", "crafts", ["antiquity"], ["item:antiquity_scythian_high_riding_boots"], ItemSeederOwnershipPolicy.StockAggregate, "4d93fade36e22c4f034c59e9e5dcb0aa32e2b5148265d2a6b21a23fead501d24"),
 		new("craft", "Locksmithing/forge bird bronze keyhole escutcheon", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_edo_escutcheon_357"], ItemSeederOwnershipPolicy.StockAggregate, "9b869b91aeb25099cd110c4086a97118ef0ba36cac2dc3bc275b09b8ad6974f8"),
 		new("craft", "Locksmithing/forge bird bronze warded key", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_gb_warded_key_57"], ItemSeederOwnershipPolicy.StockAggregate, "5c6082dd200f03c10f660d1c3833cc7c6e62c511deedaa6290e74b423d93e53d"),
-		new("craft", "Locksmithing/forge bird pewter strike plate pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_ott_strike_plate_195"], ItemSeederOwnershipPolicy.StockAggregate, "b1ec3837058ce06254f4a03588ec0d95d7ae52bfc31fe451933f19d7dcd69139"),
 	];
 }

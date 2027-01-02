@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_household_furniture_storage_0021_reinforced_screen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0008e63ee1d42bb8b494f55acd1ec50ebae909839bcb15b2468d89c1ebb48ea9"),
 		new("item", "industrialised_household_furniture_storage_0036_compact_bench", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b031d1d10a9df38fbbd1b84f5c547bd625218dfd2c06945a3731e55fd4244c9"),
 		new("item", "industrialised_household_furniture_storage_0038_heavy_duty_chair", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "9dedd222f83039e25041be86bd5ce5f1b8f98888dbd2862c344998344213816f"),
 		new("item", "industrialised_household_furniture_storage_0040_heavy_duty_table", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_household_furniture_storage_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "762cddd8fc7b9df5982af3fe356b2a062d6a53fa7a949f5f7d2ee0c4f5f72fa7"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "industrialised_kitchen_appliances_0224_travel_stove", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1657fc2e5b0155e776e2e1aed0c2467ffd3980d7158f57af9e001bac8495f76c"),
 		new("item", "industrialised_kitchen_appliances_0247_plain_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "259a5811aa31151dffc9e5b58e669475c371e396058d98933e42440d371115d9"),
 		new("item", "industrialised_kitchen_appliances_0271_compact_ladle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "d71b3806b0294c9bb25a8d4df1719064b3bae8e489cf8166345dbc0e926853cd"),
-		new("item", "industrialised_kitchen_appliances_0286_heavy_duty_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9e0bb21dc1acd050d86e2495a12b1f4d5bd455fa65bb18150f441e53c639643"),
 	];
 }

@@ -9,14 +9,15 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch019() =>
 	[
+		new("craft", "Medical and repair/prepare hook hand", "crafts", ["renaissance"], ["item:renaissance_medical_hook_hand"], ItemSeederOwnershipPolicy.StockAggregate, "8818d8e5f4a8941fb5926a1e1c2a5175ae4c2e41b506adaf078c56f73300566d"),
 		new("craft", "Medical and repair/prepare leech jar", "crafts", ["renaissance"], ["item:renaissance_medical_leech_jar"], ItemSeederOwnershipPolicy.StockAggregate, "37710bd70b3f5ee9ac1b40a56ba2bdd341feb576b7b57c3e5cef0fc55464617d"),
-		new("craft", "Medical and repair/prepare myrrh tincture vial", "crafts", ["renaissance"], ["item:renaissance_drug_myrrh_tincture_vial"], ItemSeederOwnershipPolicy.StockAggregate, "ee79d5fbb459fa9089666fb41b829a757f975472dae4594948c141d5f3f93c5d"),
+		new("craft", "Medical and repair/prepare myrrh tincture vial", "crafts", ["renaissance"], ["item:renaissance_drug_myrrh_tincture_vial"], ItemSeederOwnershipPolicy.StockAggregate, "e099b5b8ed60e11c7f8604648b1240d99f44a67208ea5231af98bcdeff525982"),
 		new("craft", "Medical and repair/prepare neck support", "crafts", ["renaissance"], ["item:renaissance_medical_neck_support"], ItemSeederOwnershipPolicy.StockAggregate, "bc186fe5bcd25e1a48fbbba247f0f53c7cb95eb41b85c81c264ecd828451e625"),
 		new("craft", "Medical and repair/prepare ointment spatula", "crafts", ["renaissance"], ["item:renaissance_medical_ointment_spatula"], ItemSeederOwnershipPolicy.StockAggregate, "62ff35932b410d717162ba64a25f8d314821bfc0527bfde843f0de2b321d562b"),
-		new("craft", "Medical and repair/prepare sassafras tonic bottle", "crafts", ["renaissance"], ["item:renaissance_drug_sassafras_tonic_bottle"], ItemSeederOwnershipPolicy.StockAggregate, "db3fd5003e92fc793addc718a57e82f76bc57b7cc5ce018b9be3506076bd62dd"),
+		new("craft", "Medical and repair/prepare sassafras tonic bottle", "crafts", ["renaissance"], ["item:renaissance_medical_stoppered_cordial_bottle"], ItemSeederOwnershipPolicy.StockAggregate, "07d9babc26643aec6e3b98ee7b2c62241b33cc57bf25ab877fa48eaf4f632021"),
 		new("craft", "Medical and repair/prepare stoppered cordial bottle", "crafts", ["renaissance"], ["item:renaissance_medical_stoppered_cordial_bottle"], ItemSeederOwnershipPolicy.StockAggregate, "0ad18669e0ce624593ce14ca243bc8a5bf14df582e24415da00b8ac54fff2566"),
 		new("craft", "Medical and repair/prepare truss belt", "crafts", ["renaissance"], ["item:renaissance_medical_truss_belt"], ItemSeederOwnershipPolicy.StockAggregate, "d2c39086cf7e385082ff13abd1516a0f70a8008c927c52e55440e69f809ac087"),
-		new("craft", "Medicine/make compact suturing kit", "crafts", ["antiquity"], ["item:antiquity_suturing_kit"], ItemSeederOwnershipPolicy.StockAggregate, "e50d2a40445c5b2da64f6166e9e71d00aa40661cb234fbc574dc5e85e2c23163"),
+		new("craft", "Medicine/make compact suturing kit", "crafts", ["antiquity"], ["item:antiquity_suturing_kit"], ItemSeederOwnershipPolicy.StockAggregate, "4e1553eb11949d9ce54fdc6dce28d25a031ac7a7cb6eedb43b6137ed8bd11272"),
 		new("craft", "Medieval Food / Finished Provisions/medieval food - bake coarse bread loaf", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_coarse_bread_loaf"], ItemSeederOwnershipPolicy.StockAggregate, "74e7bc8e27eb033aad5aa8e00e430578d106f1fdc150a6d65f12332a6b6c265d"),
 		new("craft", "Medieval Food / Finished Provisions/medieval food - cook thick grain pottage", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_grain_pottage"], ItemSeederOwnershipPolicy.StockAggregate, "9f91af7b2f2a9fe357b13b240cc2e75db97a4ee04ab07e03e16ea97fae2cc396"),
 		new("craft", "Medieval Food / Toolmaking/medieval food - build slatted lauter tun", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_workshop_lauter_tun"], ItemSeederOwnershipPolicy.StockAggregate, "698027cf265cf541dcb60ab432a6afcb06f5d52fb12304101d9972114248ae47"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Military Equipment/make plain war saddle", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_plain_war_saddle"], ItemSeederOwnershipPolicy.StockAggregate, "5bbbe3d0e26f8308750bcd5e6a91ad399a87cf3b0040cb6ea29200a58ed5891e"),
 		new("craft", "Military Equipment/make plain war spear", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_plain_war_spear"], ItemSeederOwnershipPolicy.StockAggregate, "de507a3b2f0d5079f78b7b4d7d6cf3506f52a5d498284589becaafadcb9c1c22"),
 		new("craft", "Military Equipment/make rattan shield", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_rattan_shield"], ItemSeederOwnershipPolicy.StockAggregate, "9a4080d368d877377ad023841716556673afd20b7ec877f71e64a7e75b472017"),
-		new("craft", "Military Equipment/make selected sling stone", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_military_selected_sling_stone"], ItemSeederOwnershipPolicy.StockAggregate, "b1f7a45af208d3a0502bcc2e6cc31bcdec46edd09e1a8996cab0f7740f527e41"),
 	];
 }

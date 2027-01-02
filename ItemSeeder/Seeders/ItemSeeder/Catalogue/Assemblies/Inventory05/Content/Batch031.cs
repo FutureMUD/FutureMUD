@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch031() =>
 	[
+		new("item", "earlymodern_ethiopian_noble_male_formal_mantle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "16d6aa8e1f98abdd54b98ebc183f153e0b05fb939f94e5b40c13e5ea60b5c532"),
 		new("item", "earlymodern_ethiopian_noble_male_travel_outerwear", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fac7711875a80722102526a432bd2b2ded651c4a98d50530d74812e1623f1d1"),
 		new("item", "earlymodern_food_andean_chile_cheese_potato", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6db135cf737be6eb631d7797ee64bf86dc71651121a2ef253f5eae6e54600c96"),
 		new("item", "earlymodern_food_british_steamed_suet_dumplings", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "c163f53660b3269ffbaade549462315cfd2ab019a83f1db42ed50c92626a2605"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "earlymodern_furniture_ibe_bench_12", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "287853116c914cf5dbb827097f0a2f55af1dcd725196f6c63dd0f99c9179ec8b"),
 		new("item", "earlymodern_furniture_ibe_mirror_case_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8c59adb3bf128f96aa36331054e8e8d2676887245ecb7e4cb5c71cdacea4ea08"),
 		new("item", "earlymodern_furniture_ibe_writing_desk_05", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "51d7e6baf07d6ec0dacfce9339a75961a6cae1c4f46836a47b6a7d77bfb2c9af"),
-		new("item", "earlymodern_furniture_ina_clock_case_06", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "571e54aaa75c146f48535e2bd260c2c8df881f5239ec2e8354f80b9906a72228"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch044() =>
 	[
+		new("item", "industrialised_printed_media_signage_0003_plain_notice", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "93f94811f493929dcc9349e13cd491127fb4dfc7f3efe2406f4baf8a6a72e42b"),
 		new("item", "industrialised_printed_media_signage_0014_reinforced_placard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "26ed2f94e7f94dc987789f17220b1cc1612d1431ed41a8e33657d6d0aa6f8096"),
 		new("item", "industrialised_printed_media_signage_0046_folding_manual", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7663e01c7d73f1eb0c40e69c6c2771c1867041d4c982a615bcae14699c2c71c3"),
 		new("item", "industrialised_printed_media_signage_0047_folding_pamphlet", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "11da7c1411489fd1a924d74183b5cdf6481f58caef85ef478b5c5933df3e87fa"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "industrialised_sports_recreation_music_0005_plain_club", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_sports_recreation_music_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "c485aeb95b4b79c7d699c6256d0fcea3a8a459313f080e552b5be25914fa53bf"),
 		new("item", "industrialised_sports_recreation_music_0012_reinforced_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "85066945d80f2d019361c0a7093938aa605f931a2f3fe410a2da301b7da7490c"),
 		new("item", "industrialised_sports_recreation_music_0023_compact_bat", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7fd54c6c8ad3373e29ca7c36e52d674bc31b4373dfe9078c1b6132c8208f35ac"),
-		new("item", "industrialised_sports_recreation_music_0052_portable_ball", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b6cd0f3d7965f2104066c4fd95f0663de3eab792d19e91921c4ae12ceaed5be"),
 	];
 }

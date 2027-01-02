@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "Weaponcrafting/make recurved composite bow pattern 3", "crafts", ["antiquity"], ["item:antiquity_weapon_punic_composite_bow"], ItemSeederOwnershipPolicy.StockAggregate, "9d6f6afcb1f38031dae989908d2632645b95f97475f8aa805a8230ab341c6c82"),
 		new("craft", "Weaponcrafting/make round bronze pectoral plate", "crafts", ["antiquity"], ["item:antiquity_etruscan_round_bronze_pectoral"], ItemSeederOwnershipPolicy.StockAggregate, "0d06749d2510175e38d24e68ee2b27083dc988138cef4598355bd8300badea10"),
 		new("craft", "Weaponcrafting/make short akinakes sword", "crafts", ["antiquity"], ["item:antiquity_weapon_persian_akinakes"], ItemSeederOwnershipPolicy.StockAggregate, "d1bb1d2858a7f797afc2522bcac2bf11b0f349fba87fba69ca2e78818c57e74c"),
 		new("craft", "Weaponcrafting/make short self bow", "crafts", ["antiquity"], ["item:antiquity_weapon_common_short_self_bow"], ItemSeederOwnershipPolicy.StockAggregate, "f82b699d6d74506e7a1a8728b60a65bccbf368f5c7a7c753b1e182857346e90b"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Writing and administration/bind iron-bound archive chest", "crafts", ["renaissance"], ["item:renaissance_writing_archive_chest"], ItemSeederOwnershipPolicy.StockAggregate, "d8b8d0b8559995dc995e75ec156e85c55a9c6e33b05ae573e31488b192e671f6"),
 		new("craft", "household/medieval_heat_cast_iron_room_brazier", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_cast_iron_room_brazier"], ItemSeederOwnershipPolicy.StockAggregate, "82acf4641ed9952e76956111aab4e755cabd4191f4c1631cf73efe732ad420b9"),
 		new("craft", "household/preindustrial_household_linen_sheet", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_linen_sheet"], ItemSeederOwnershipPolicy.StockAggregate, "0bbc5b195983794cd12d306bde7ab843f2a9e5ef4023974e22feb1ca6dfbe286"),
-		new("craft", "household/preindustrial_household_tinder_box", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_tinder_box"], ItemSeederOwnershipPolicy.StockAggregate, "61eb2f0b2f8f06ed24e65b6e2cb3b163abed76ce26b293da584be66847446cb4"),
 	];
 }

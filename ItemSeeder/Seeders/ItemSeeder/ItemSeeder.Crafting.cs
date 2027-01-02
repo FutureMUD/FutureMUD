@@ -1844,6 +1844,8 @@ return GetTrait(@ch, ToTrait({trait.Id.ToString(System.Globalization.CultureInfo
             case "progcookedfood":
             case "prog cooked food":
                 return ("ProgCookedFoodProduct", BuildProgCookedFoodProductDefinition(craft, details, options).ToString());
+            case "fillvessel":
+                return ("FillVessel", BuildLiquidProductDefinition(details, options).ToString());
             case "liquidproduct":
             case "liquid":
             case "liquidoutput":
@@ -2559,6 +2561,7 @@ return GetTrait(@ch, ToTrait({trait.Id.ToString(System.Globalization.CultureInfo
 		}
 		if (removeExistingChildren)
 		{
+			ProtectActiveCraft(craft);
 			// Only the stock rows that actually change need to be tracked. Attach
 			// the root before changing any scalar properties or replacing children.
 			var entry = _context!.Entry(craft);

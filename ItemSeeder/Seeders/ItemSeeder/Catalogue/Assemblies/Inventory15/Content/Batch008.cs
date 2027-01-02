@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch008() =>
 	[
+		new("craft", "Carpentry/saw birch furniture panel stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "11f3e4026b2991f2c96cf6e3a2acbd0307f358055773f7e3aadb3335ede9c3fc"),
 		new("craft", "Carpentry/shape acacia tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "14b1af0b0891a1597e6d5f9e61a707e7bc8036666047f43f5879cf290349b132"),
 		new("craft", "Carpentry/shape ash tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "53927d6008b7d02ac85a1312f643df948fcfc3ebdb501d7e9ce090706119be24"),
 		new("craft", "Carpentry/shape wood shield board stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9b6b1ed0ad5ab3998c2f5659dbfad45cc2f87cd5dc592cdef7f9c2d29176240d"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Construction and utilities/make reinforced ceramic pipe for workshop building work [craft_industrial_construction_utilities_0004_reinforced_pipe]", "crafts", ["industrial"], ["item:industrial_construction_utilities_0004_reinforced_pipe"], ItemSeederOwnershipPolicy.StockAggregate, "2718d2677801f4e670a64449800458281fe10737f90e4fd2267a59fbfe9f3ac5"),
 		new("craft", "Construction and utilities/make reinforced oak tile for workshop building work [craft_industrial_construction_utilities_0003_reinforced_tile]", "crafts", ["industrial"], ["item:industrial_construction_utilities_0003_reinforced_tile"], ItemSeederOwnershipPolicy.StockAggregate, "2bade26ce002ed8bf0010f55f70b7dedff02ad08808997fd605a29ffda208170"),
 		new("craft", "Construction and utilities/make workshop oak rubble for domestic building work [craft_industrialised_construction_utilities_0061_workshop_rubble]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_construction_utilities_0061_workshop_rubble"], ItemSeederOwnershipPolicy.StockAggregate, "ff9d184befe1339ed5aa3aa69d07ac18ec096671c4bb576b431821e5bf484ae2"),
-		new("craft", "Cooking/fill anatolian spiced beverage amphora", "crafts", ["antiquity"], ["item:antiquity_food_aging_spiced_wine_amphora"], ItemSeederOwnershipPolicy.StockAggregate, "47115f424bf5f7e3cd7ecb5dd955f2d163b67e01c4057b7f5991d7252792ae85"),
 	];
 }

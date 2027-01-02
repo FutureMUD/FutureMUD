@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch042() =>
 	[
+		new("item", "industrialised_food_drink_packaged_0536_folding_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "3857db24553a43c590d18d9833603ab5ba61ef94f58e36f1528e12828a4350be"),
+		new("item", "industrialised_food_drink_packaged_0596_service_sausage", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "27d8b42437e64623d004bdd18cfcf4c0b2b6bd3613ee27d1e1e1613a58f330a9"),
 		new("item", "industrialised_food_drink_packaged_0606_precision_cake", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "641117b25688057e795be8b8e271b1bbe231c514e25bca2e852b91f4d2333b4b"),
 		new("item", "industrialised_household_furniture_storage_0042_heavy_duty_shelf", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "307559bd489d6dba5151f3584eb306e0b07b107cd8aef868489dd37edf69b238"),
 		new("item", "industrialised_household_furniture_storage_0073_workshop_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "b6c7ba67b64b39a0671ae22e0e66bee6ab190ead7059cf06334da28ba8168c43"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "industrialised_kitchen_appliances_0121_precision_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "ae3e6a36d09a4a15c6b6ece25004a1467ff06e511ac75447d8e753c3311bada0"),
 		new("item", "industrialised_kitchen_appliances_0168_ventilated_strainer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "693b337f4b313bdbb7099fd08a707052e8ac3cc35374decccadda0641ddab970"),
 		new("item", "industrialised_kitchen_appliances_0193_countertop_scrap", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "0908f4c1dedcf12da643455eead711bd71bdec1b5d86abc22b8f36cdfb71fc63"),
-		new("item", "industrialised_kitchen_appliances_0195_countertop_pan", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "14c5c59e5cc8f6c117b5ede9dd0c587cad52bd02c16fe9ed5f7bdfb3833390b7"),
-		new("item", "industrialised_kitchen_appliances_0214_wall_mounted_mixer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf5ec77848b76cab3cc422e7d1658a9cf8b88a35ab1c016db1ac4fd5ed9fc33f"),
 	];
 }

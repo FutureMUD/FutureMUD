@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch017() =>
 	[
+		new("craft", "Kitchen and appliances/make institutional copper mixer for domestic cookery [craft_industrialised_kitchen_appliances_0094_institutional_mixer]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0094_institutional_mixer"], ItemSeederOwnershipPolicy.StockAggregate, "13dbe353ccf322e1aac8a72a12ef5a16056f69785c2eccae7ac7595aa059d626"),
 		new("craft", "Kitchen and appliances/make institutional mild steel strainer for domestic cookery [craft_industrialised_kitchen_appliances_0096_institutional_strainer]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0096_institutional_strainer"], ItemSeederOwnershipPolicy.StockAggregate, "860c492fb686f65ba77d88a3c2562752b4c3b3a030cbf4a16600d9c7987df70f"),
 		new("craft", "Kitchen and appliances/make plain cast iron toaster for domestic cookery [craft_industrialised_kitchen_appliances_0009_plain_toaster]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0009_plain_toaster"], ItemSeederOwnershipPolicy.StockAggregate, "0dd76be308c87ab81838a2f0a779a3b5f195189a95a31d69b01a56591d860405"),
 		new("craft", "Kitchen and appliances/make portable ceramic press for domestic cookery [craft_industrialised_kitchen_appliances_0071_portable_press]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_kitchen_appliances_0071_portable_press"], ItemSeederOwnershipPolicy.StockAggregate, "d4283e2a58fdb9061efa13779caf3460e4980448e513f4d63340e4fb4b60e0fa"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Locksmithing/forge knotted copper ring bow key", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_ind_ring_key_524"], ItemSeederOwnershipPolicy.StockAggregate, "62d59a1a87154f88e83fcc18f8cf02bbd7a96f1529ab6a522065d1f52b3c12f2"),
 		new("craft", "Locksmithing/forge knotted pewter gate drop bar", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_car_gate_dropbar_610"], ItemSeederOwnershipPolicy.StockAggregate, "15973d7212fe71a224806e1200124bf69190683060ca350779feee834a68316e"),
 		new("craft", "Locksmithing/forge knotted wrought iron fine warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ina_good_warded_lock_606"], ItemSeederOwnershipPolicy.StockAggregate, "5ae0aae03268ef59b5b7e42c7de2c037eb076dbe32146772c69047b054d281dd"),
-		new("craft", "Locksmithing/forge knotted wrought iron strike plate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ming_strike_plate_316"], ItemSeederOwnershipPolicy.StockAggregate, "e5507038f5858719522f4fe29424129c0d68fa23020558dda88270d26008c93d"),
 	];
 }

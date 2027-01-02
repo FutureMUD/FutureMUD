@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch048() =>
 	[
+		new("item", "medieval_food_fasting_couscous_fruit_mound", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d4f04cbb343546610d05b617b685d82571e1f08b061161ee0c472f3bcf6c5f8"),
 		new("item", "medieval_food_filled_unbaked_fish_coffin", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "643fb6c58e97d6a5353572286da3aea59dd29670d330b16e98fc0147478b4162"),
 		new("item", "medieval_food_judhab_layered_chicken_bread", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9000507795eda3442d469f3e929590b0023c040bdde43475872e6223de3a8116"),
 		new("item", "medieval_food_lenten_almond_fish_pottage", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "9633c5fcf69d51abf732b9619cf8579c3a9e2f29ee2448c0fe34644d0d2fefbb"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "medieval_jewellery_brooch_garnet_coloured_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e38ff6915fb9d22cb06aee435e2ecdb8673332f7b2bf4127445fc955717ac998"),
 		new("item", "medieval_jewellery_brooch_shape_silver_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "369009951b069e56088474022c914f102735a684bd6ea019c90f7c3f43caa1d8"),
 		new("item", "medieval_jewellery_brooch_silver_annular_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "001c7a805a1117cb4b672932250c3ff66c93ecd774ab38b43c6f43cbc57341ff"),
-		new("item", "medieval_jewellery_brooch_small_pewter_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca1f1fcfacf2d012574898dbf0204961d32c8f97fe4adc9cf179bd380832aae8"),
 	];
 }

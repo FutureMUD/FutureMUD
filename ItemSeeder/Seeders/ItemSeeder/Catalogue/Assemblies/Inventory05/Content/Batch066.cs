@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch066() =>
 	[
+		new("outfit", "industrialised_outfit_077", "outfits", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_clothing_footwear_uniforms_0327_reinforced_socks", "item:industrialised_clothing_footwear_uniforms_0328_reinforced_vest", "item:industrialised_clothing_footwear_uniforms_0329_reinforced_coat", "item:industrialised_clothing_footwear_uniforms_0330_reinforced_smock"], ItemSeederOwnershipPolicy.StockAggregate, "23bc2e47639f7b7c509ea5301748d5df427d107cb3e541e611a52a2f7512689a"),
 		new("outfit", "medieval_outfit_0007", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_checked_wool_mantle", "item:medieval_linen_saerk", "item:medieval_linen_veil", "item:medieval_simple_woven_sash", "item:medieval_soft_leather_shoes", "item:medieval_wool_hangerok"], ItemSeederOwnershipPolicy.StockAggregate, "b0a1251d9d707389c37b6820485e2175e954b103c47750c4b34849c44fb94052"),
 		new("outfit", "medieval_outfit_0014", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_fine_leather_shoes", "item:medieval_fine_split_riding_tunic", "item:medieval_fur_trimmed_mantle", "item:medieval_iron_buckled_leather_belt", "item:medieval_linen_braies", "item:medieval_linen_coif", "item:medieval_wool_chausses"], ItemSeederOwnershipPolicy.StockAggregate, "7a3524921eb1728aea60463fa29c3fdad359715d9e8a2841e145790bfaf82554"),
 		new("outfit", "medieval_outfit_0021", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:medieval_capetian_cotte", "item:medieval_linen_braies", "item:medieval_plain_leather_belt", "item:medieval_simple_surcoat", "item:medieval_soft_leather_shoes", "item:medieval_wool_hood", "item:medieval_wool_hose"], ItemSeederOwnershipPolicy.StockAggregate, "bd445aca33cca525ba7a21a7c3aafb3b4ceecc3357b473c95405c8a13089eaa5"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("prog", "CrApKHarPre99TCoo-720", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "06a96e02943cfcee61c15315a187686ec69c568af2d950cade59a5a5ae247e7a"),
 		new("prog", "CrApKHisWorFou1TPot-215", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3cc8ded0541ad95e707afe5c239e070cf3ba77d46dabfab6277ffc237b1519d5"),
 		new("prog", "CrApKHouMet81TBla-420", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cec503af4f5402f2dcda5710b3c705ce62e9a87c97809c4914f5bd74d7dbe745"),
-		new("prog", "CrApKHouSew75TTai-515", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f867a9e83b1ffc7db481732a6cdc6947c913a3af85d3d2c79334aa8a6aa972a1"),
 	];
 }

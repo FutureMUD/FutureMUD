@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch019() =>
 	[
+		new("craft", "PPE and ballistic protection/make some field leather boots for domestic protection [craft_industrial_ppe_ballistic_0004_field_boots]", "crafts", ["industrial"], ["item:industrial_ppe_ballistic_0004_field_boots"], ItemSeederOwnershipPolicy.StockAggregate, "761d03f7e9fdc3b22f97c33bf77eddf55b7a8aac06165a1c915d17c551daff34"),
 		new("craft", "PPE and ballistic protection/make some portable leather boots for domestic protection [craft_industrialised_ppe_ballistic_0054_portable_boots]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_ppe_ballistic_0054_portable_boots"], ItemSeederOwnershipPolicy.StockAggregate, "44e085a93f03d4b9d64275e29bc7f709d4654caac630297eaedd133a273fbb97"),
 		new("craft", "Papyrusmaking/make bundle of loose papyrus sheets", "crafts", ["antiquity"], ["item:antiquity_papyrus_sheet_bundle"], ItemSeederOwnershipPolicy.StockAggregate, "4fb50c91e03fc527a21d9c819da1114b15c2ff5946081f66f9126277b6ae9397"),
 		new("craft", "Parchmentmaking/scrape parchment sheet stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bdea79eae20d00d4ae07856d4920db92ea62a188dffc4142c552951108613851"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Intermediate intermediate bread catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bb94563290578f5c65655881598089ad201dba24eef17975670c72de0314e26c"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared fish rice catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c23338d3bd9fcb066273403237747aa38a1b0f606deb8bbd678e3e90c701b3a3"),
 		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared preserved meat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2f40b6f8d290afb0643541424d1e42c3c1fabf68736f81ed9bfd542950e1a70d"),
-		new("craft", "Pre-Industrial Foodmaking/make Medieval Prepared sweet meat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "57eb5954ce628c1c5f43a43ad290bfa481f44dbbd25eb7f0fd358bdde885352c"),
 	];
 }

@@ -48,6 +48,6 @@ public static partial class Inventory09Stock
 		new("item", "renaissance_door_sem_courtyard_gate_344", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "bda788ce0e7f5bba40d5e7e568be3a78b3b54f0f85493202b099e924b49f2b29"),
 		new("item", "renaissance_door_sem_garden_gate_346", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "27beb19aae86363947c197c4a5c7e4d19d42c3e1b83fb8a9c10363a906d15385"),
 		new("item", "renaissance_door_sem_master_warded_lock_354", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d08c6551604635e153ee81dd8bbac9641b7aca0ce50a93ebc3cab40c9c97e33"),
-		new("item", "renaissance_drug_benzoin_fumigant_cone", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "14aa909c4e5fd211c6a477f378d084f5ee83e99bb20db7f032c9e4a2a72a3240"),
+		new("item", "renaissance_drug_benzoin_fumigant_cone", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "66cbb3e5b193f7e7790e73d860eaf369a88595936d56a50d121fae3ec113a4aa"),
 	];
 }

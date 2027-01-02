@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch022() =>
 	[
+		new("craft", "Residual Stock/prepare large household table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_large_table_surface"], ItemSeederOwnershipPolicy.StockAggregate, "c53754a837c3b37e1a8890e697702dc3a78920bcc99103f850551ad3e25f76aa"),
 		new("craft", "Residual Stock/prepare large keeper's key", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_shared_large_keepers_key"], ItemSeederOwnershipPolicy.StockAggregate, "824a68313dd1d3b0b6d2e0776c286542040b04163e3315d82857d0ea0b0b3e79"),
 		new("craft", "Residual Stock/prepare laundry sorting hamper", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_laundry_sorting_hamper"], ItemSeederOwnershipPolicy.StockAggregate, "af6181ff18ecdf2be92a1dbc2f1da2b291117a4a177a4cd056dc6199d57f8da0"),
 		new("craft", "Residual Stock/prepare leaf-wrapped grain pudding", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_west_african_leaf_wrapped_grain_pudding"], ItemSeederOwnershipPolicy.StockAggregate, "e8a664d9d4e3bd196512d8d50633df14a4b7fe74fd79bea39fa8f8cd5a99cc37"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Residual Stock/prepare plain waterskin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_plain_waterskin"], ItemSeederOwnershipPolicy.StockAggregate, "dd7156933abd74ecffd00cefaaa9d6cfe4332d010146723dbdd6984d8be1a4a3"),
 		new("craft", "Residual Stock/prepare polished bone burnisher", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_burnisher"], ItemSeederOwnershipPolicy.StockAggregate, "dd9d968cca61df6ab4bbabd7dd14286b517cd44f7fdcdd41f5539223fd0a7d1a"),
 		new("craft", "Residual Stock/prepare pomegranate-darkened narbaj", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_narbaj_pomegranate_meat"], ItemSeederOwnershipPolicy.StockAggregate, "7a535e352abe13a564073e49e504572d7c5b29c6a26dfde352672dcb13587755"),
-		new("craft", "Residual Stock/prepare porous water-cooling jar", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_shared_islamicate_urban_water_cooling_jar"], ItemSeederOwnershipPolicy.StockAggregate, "f26de22b01ef9528f8181dc0f8d5bf3be096e3e49b00eb680f88f6455340aaab"),
 	];
 }

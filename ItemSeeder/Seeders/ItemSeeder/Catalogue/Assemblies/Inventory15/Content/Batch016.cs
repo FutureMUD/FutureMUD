@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch016() =>
 	[
+		new("craft", "Locksmithing/forge checker copper keyhole escutcheon", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_saf_escutcheon_224"], ItemSeederOwnershipPolicy.StockAggregate, "d1485303b3c130c994634fa0f67c4e56478f007bf547a22bbd69b6abb12440f1"),
 		new("craft", "Locksmithing/forge checker copper warded key", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_it_warded_key_114"], ItemSeederOwnershipPolicy.StockAggregate, "0765a60edaf6e2e18a156de3743a9bd30f998ecee0cf46acd3733cdbea3167c2"),
 		new("craft", "Locksmithing/forge cloud brass fine warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ott_good_warded_lock_188"], ItemSeederOwnershipPolicy.StockAggregate, "4b89794e258e743de9c18a6492443fcdf278c4b80c68c6d765ececd5c93d271d"),
 		new("craft", "Locksmithing/forge cloud brass master warded lock pattern 4", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_wer_master_warded_lock_18"], ItemSeederOwnershipPolicy.StockAggregate, "57881b0d4d3748e1e2473cf662da44d39e871ec9d6cffc155d0d0771d1981e25"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Locksmithing/forge vine wrought iron hinge pair pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_ott_hinge_pair_196"], ItemSeederOwnershipPolicy.StockAggregate, "1d18e2f8ed0723bf1ce0573efc9d165af4e3b55d18ce48b356710da261dc376c"),
 		new("craft", "Locksmithing/forge water-wave brass fine warded lock", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_hre_good_warded_lock_93"], ItemSeederOwnershipPolicy.StockAggregate, "41950961f4d80483ac34dbfe448a150a1762c5d1930949203c71a989197ac8d8"),
 		new("craft", "Locksmithing/forge water-wave brass strike plate", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_cen_strike_plate_83"], ItemSeederOwnershipPolicy.StockAggregate, "f2ed7c3d38c758f8dd6f9404160a7344cea3469962bb7bc49975126a9492a34a"),
-		new("craft", "Locksmithing/forge water-wave copper door latch", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_car_door_latch_609"], ItemSeederOwnershipPolicy.StockAggregate, "3b187068bd6ac1a51475a67c37222ab7d640079bf776b1e6703a361784057075"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch010() =>
 	[
+		new("craft", "Food and drink/prepare Inca army charqui ration", "crafts", ["renaissance"], ["item:renaissance_food_andean_army_charqui_ration"], ItemSeederOwnershipPolicy.StockAggregate, "08a52ad7b8bddbc103f19e70acc190586578d881a0c888928caf56efbf1d1651"),
 		new("craft", "Food and drink/prepare Mughal saffron sweet rice", "crafts", ["renaissance"], ["item:renaissance_food_mughal_saffron_sweet_rice"], ItemSeederOwnershipPolicy.StockAggregate, "d7afd2907573c1750b4048b111a660f556224e6cfa84bccac09f8b2e55b45f9e"),
 		new("craft", "Food and drink/prepare Mughal stuffed whole fowl", "crafts", ["renaissance"], ["item:renaissance_food_mughal_stuffed_whole_fowl"], ItemSeederOwnershipPolicy.StockAggregate, "3a18efe835dcee03e2b43b5fdd2a18afe4cd771236d16354a0d70e66519f79fe"),
 		new("craft", "Food and drink/prepare avocado maize roll", "crafts", ["renaissance"], ["item:renaissance_food_aztec_avocado_maize_roll"], ItemSeederOwnershipPolicy.StockAggregate, "50b567f338eac935e553d1dd68e511017c4c81f4931e1fcb9c8be8a52fdf10cb"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Furniture and Containers/build lockable compound gate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_islamicate_urban_islamicate_lockable_compound_gate"], ItemSeederOwnershipPolicy.StockAggregate, "6da485b19741d8dfb978426bcf6ca130cbc4deaa625bec30befa23f116b48927"),
 		new("craft", "Furniture and Containers/build lockable pantry door", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_shared_lockable_pantry_door"], ItemSeederOwnershipPolicy.StockAggregate, "16057492a2b6fa5f80d215f6dcd0693e88e576eaeab34bddf3cbef2e19b426f8"),
 		new("craft", "Furniture and Containers/build low dining table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_low_dining_table"], ItemSeederOwnershipPolicy.StockAggregate, "894f16fc31a175ab85ff1e633adaa9f9e29b02506dfa943e319c610cce0611ed"),
-		new("craft", "Furniture and Containers/build low wooden footstool", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_low_footstool"], ItemSeederOwnershipPolicy.StockAggregate, "d52d13d53a094e4a836e741777b9bcf9c4335488f29a313afc7537c1837e4248"),
 	];
 }

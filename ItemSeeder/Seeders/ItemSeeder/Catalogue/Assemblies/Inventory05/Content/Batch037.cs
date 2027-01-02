@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_ryukyu_military_guard_robe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e37a46cbf438a010c5eb9f6e4a891e4037a7abf8543418a2f97128e8c6f19aa0"),
 		new("item", "earlymodern_science_weight_set", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "df69376cfbf6a0b282a5b8def3a18f597e01cfcaf812edb76da74e25d3fe9225"),
 		new("item", "earlymodern_spanishcolonial_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1da7e4689c962d081fcacdab6376d9f766cb4ad68716411b44b933faa04fa4ba"),
 		new("item", "earlymodern_steppe_noble_jewellery", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "34896c0db675d3f4d3705a7e7583381c35ac3ab2e719a816d9b0e9234965c607"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrial_sports_recreation_music_0005_compact_skate", "industrial", ["industrial"], ["item:industrial_sports_recreation_music_0001_compact_drum"], ItemSeederOwnershipPolicy.RequiredRelationship, "eae95a972c51867b404c9109bd355632d7be352865439d9041e91fa56f7505c7"),
 		new("item", "industrial_telecom_media_photography_0027_folding_recorder", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "cce143d94d86cc07ad343d4a6ebb8f1dbd7000e5d5763608dc5015b4467c0e57"),
 		new("item", "industrial_telecom_media_photography_0029_folding_microphone", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4cad59eb18f8fd80784595bd164cfb72794cd1864a7f89ab609303562ab406d"),
-		new("item", "industrial_tools_repair_machinery_0012_ventilated_vise", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "5662817edd7554ad198aba0a93bb5c092a59cf7d874302e9146204162906f987"),
 	];
 }

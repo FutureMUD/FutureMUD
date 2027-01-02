@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch007() =>
 	[
+		new("craft", "Carpentry and joinery/build cloud cedar screen door pattern 5", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_screen_76"], ItemSeederOwnershipPolicy.StockAggregate, "04302f25689ca6c4b2f2e8daabd940da7f2cf29ef983dc83a0a628b8c5bfa0bd"),
 		new("craft", "Carpentry and joinery/build cloud oak braced door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_sas_braced_door_240"], ItemSeederOwnershipPolicy.StockAggregate, "01228512e25a779e3288bba237b91b668488da7f04e78b468b6ce49b72cdc446"),
 		new("craft", "Carpentry and joinery/build cloud pine shuttered opening", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_spa_shutter_537"], ItemSeederOwnershipPolicy.StockAggregate, "419f716df11ff20f68c8153d588b8c7334c5f6f409cf020fe3b0d62c766de389"),
 		new("craft", "Carpentry and joinery/build cloud wood braced door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_scb_braced_door_116"], ItemSeederOwnershipPolicy.StockAggregate, "dea02a34361216ae6c55de5e6de42aa5932041445235ce3473d0f6b722860e9b"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Carpentry and joinery/build radiating pine shuttered opening", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_shutter_47"], ItemSeederOwnershipPolicy.StockAggregate, "95b494e64e45607fe0e4b549f9095dbe606871dbcf774a76be9dacd599681388"),
 		new("craft", "Carpentry and joinery/build radiating wood braced door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ott_braced_door_173"], ItemSeederOwnershipPolicy.StockAggregate, "53c5d14b662812d9c3f5babad448ced977943beecc0b9364e2003a4d6e889be3"),
 		new("craft", "Carpentry and joinery/build radiating wrought iron warehouse gate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ias_warehouse_gate_427"], ItemSeederOwnershipPolicy.StockAggregate, "85a19985873dc3bdd871c68c2690e7134aef4c82617bec2332a8e11e6a7f7ba0"),
-		new("craft", "Carpentry and joinery/build rattan-panelled bamboo many-drawer cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_ind_many_drawer_cabinet_01"], ItemSeederOwnershipPolicy.StockAggregate, "094143c0da054f06346756baf92df649945500c6def9d47d9958bbc455bbeed7"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch005() =>
 	[
+		new("craft", "Armourcrafting/make coloured reinforced linen corselet", "crafts", ["antiquity"], ["item:antiquity_kushite_reinforced_linen_corselet"], ItemSeederOwnershipPolicy.StockAggregate, "e66789c2a5016c22cd9fa02ede2881d9a04f768bddbaef7d33d8d236fb95bb74"),
 		new("craft", "Armourcrafting/make gilded scale lorica", "crafts", ["antiquity"], ["item:antiquity_roman_lorica_squamata_gilded_cuirass"], ItemSeederOwnershipPolicy.StockAggregate, "5103aca8d8f6be176a7cba372be0472c644962bb48b03314c363601ee99613c7"),
 		new("craft", "Armourcrafting/make iron mail cuirass", "crafts", ["antiquity"], ["item:antiquity_punic_iron_mail_cuirass"], ItemSeederOwnershipPolicy.StockAggregate, "bf624b608acc03b6fb426de31a7b0f0b3f16beac632810edb0e33263c2a80ce2"),
 		new("craft", "Armourcrafting/make iron scale corselet", "crafts", ["antiquity"], ["item:antiquity_persian_iron_scale_corselet"], ItemSeederOwnershipPolicy.StockAggregate, "b7c7123142abf9591e46ace357f2ca5b9547997b914397d8da38bf66e276203c"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Carpentry and joinery/build cloud cedar screen door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ena_screen_576"], ItemSeederOwnershipPolicy.StockAggregate, "ce182aaca35559b4721dd5c18cb414057535280e627be5e94248b735d3427f1b"),
 		new("craft", "Carpentry and joinery/build cloud pine service hatch", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_msea_hatch_377"], ItemSeederOwnershipPolicy.StockAggregate, "501322a5091b49e06fe5e55e9c692953abb7f77aaa99405dc6a28861d5fc56ef"),
 		new("craft", "Carpentry and joinery/build divided betel merchant's box", "crafts", ["renaissance"], ["item:renaissance_trade_southeast_asian_port_betel_merchants_box"], ItemSeederOwnershipPolicy.StockAggregate, "9c1c11da9c8771f3dc2d73a85a3645369441bd7c0b530b55a5b605daef18ac93"),
-		new("craft", "Carpentry and joinery/build fitted quipu record chest", "crafts", ["renaissance"], ["item:renaissance_trade_andean_storehouse_quipu_record_chest"], ItemSeederOwnershipPolicy.StockAggregate, "947a5b668560263159c1f12c4e7e63b1c5f533d3302bdc75f1ffdc587f719d9f"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch020() =>
 	[
+		new("craft", "Primary Production / Refractory/mould clay crucible stock", "crafts", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b4083a94127f1023665898ba6657c5cfe3be65c1584550a93f921162c7d166d4"),
 		new("craft", "Printed media and signage/make compact oak label for domestic public display [craft_industrialised_printed_media_signage_0029_compact_label]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_printed_media_signage_0029_compact_label"], ItemSeederOwnershipPolicy.StockAggregate, "6f6e3047735b36af6012da0daa670021735a4b720fffa96899aaae7b9cc05d65"),
 		new("craft", "Printed media and signage/make folding paper poster for domestic public display [craft_industrialised_printed_media_signage_0042_folding_poster]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_printed_media_signage_0042_folding_poster"], ItemSeederOwnershipPolicy.StockAggregate, "687e0163844783fe43c88b841ce760c853780e3e42d37a7adfa1719c029bdf11"),
 		new("craft", "Printed media and signage/make heavy-duty cotton placard for domestic public display [craft_industrialised_printed_media_signage_0034_heavy_duty_placard]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_printed_media_signage_0034_heavy_duty_placard"], ItemSeederOwnershipPolicy.StockAggregate, "2eb3602a8c47fa635426b7cb5352f943cb4d253c4009b94e47759878d9d05435"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Residual Stock/prepare bronze chain-hung lamp", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_islamicate_bronze_chain_lamp"], ItemSeederOwnershipPolicy.StockAggregate, "a9651382cfb5078e7fb6095aee874a5b0069eae0e4a23102690023d9470ccc8d"),
 		new("craft", "Residual Stock/prepare bronze lamp tray", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_bronze_lamp_tray"], ItemSeederOwnershipPolicy.StockAggregate, "c8d12e26bf50de8bdf588b234a91e291a75277a59c7c3bdf84cbcb180b3b6450"),
 		new("craft", "Residual Stock/prepare bronze mandrake fumigation censer", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_mandrake_fumigation_censer"], ItemSeederOwnershipPolicy.StockAggregate, "8bdf1e83ebad350519dd94a27d489cc469e1ee8b88c5a03d719068fc37a207bd"),
-		new("craft", "Residual Stock/prepare bronze offering bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_northern_blot_offering_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "f935c35cd094982d51c46c5bab3a153fc89df016bd46eca15c67205739431335"),
 	];
 }

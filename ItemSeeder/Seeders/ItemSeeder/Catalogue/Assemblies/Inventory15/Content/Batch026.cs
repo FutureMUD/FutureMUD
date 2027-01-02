@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch026() =>
 	[
+		new("craft", "Weaponcrafting/make broadhead war arrow", "crafts", ["antiquity"], ["item:antiquity_ammo_common_broadhead_arrow"], ItemSeederOwnershipPolicy.StockAggregate, "58499066774c6f77f4ab137870d98131a5932cf8a515f6e095b80154851b8ca9"),
 		new("craft", "Weaponcrafting/make bronze khopesh sword", "crafts", ["antiquity"], ["item:antiquity_weapon_egyptian_khopesh"], ItemSeederOwnershipPolicy.StockAggregate, "a44033865f9b854a0a7fa577e58adade2be628845be52ba9c342228e4e94a79c"),
 		new("craft", "Weaponcrafting/make coloured padded riding coat", "crafts", ["antiquity"], ["item:antiquity_persian_padded_riding_coat"], ItemSeederOwnershipPolicy.StockAggregate, "fd93da097a2f3a8f49e2b0610be5562fd6da7143ae414768dcced0688be08a3e"),
 		new("craft", "Weaponcrafting/make lead sling bullet", "crafts", ["antiquity"], ["item:antiquity_ammo_common_lead_sling_bullet"], ItemSeederOwnershipPolicy.StockAggregate, "c7bcc29856be121b5f8e2584b19267161d0528ff2c1d020795d5fe6f3f4aa1ea"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Writing and administration/bind waxed canvas chancery-paper document wallet", "crafts", ["renaissance"], ["item:renaissance_container_eon_personal_document_wallet_01"], ItemSeederOwnershipPolicy.StockAggregate, "937bcb75662202ce969afe31d064f6ca564885201c6a1f17607b550eabf2f9d9"),
 		new("craft", "household/medieval_heat_workshop_coal_brazier", "crafts", ["medieval", "renaissance"], ["item:medieval_heat_workshop_coal_brazier"], ItemSeederOwnershipPolicy.StockAggregate, "4429015e2122b35f699c8fb62b8446ed730579c125ff6c8bc3e107e4b5bd11bc"),
 		new("craft", "household/preindustrial_household_straw_tick", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_straw_tick"], ItemSeederOwnershipPolicy.StockAggregate, "dfa0ba2bf7964576dbb5a7857964db258629521fa0caa5f54be2cd2f28e8596e"),
-		new("craft", "household/preindustrial_household_winter_blanket", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_winter_blanket"], ItemSeederOwnershipPolicy.StockAggregate, "708165c33b50effa68f9776a0ceee9601aff93eb5287abda5a31a972630fb1c7"),
 	];
 }

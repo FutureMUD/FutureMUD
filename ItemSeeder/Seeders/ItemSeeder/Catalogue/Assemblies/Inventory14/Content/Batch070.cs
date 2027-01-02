@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch070() =>
 	[
+		new("prog", "CrWhyKPerTex11TTai-530", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "6fa5da8fb7b37ff1656a15b4e585b3155f7ae18f97e0ed9ed9decf951a19f017"),
 		new("prog", "CrWhyKPunFoo62", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "693c6aa35a25611c3989eb3bb3de95b47839976fbab7757955df26088f948901"),
 		new("prog", "CrWhyKRomTex6TTai-535", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "38ebfb2fa157016e5df30a8ddb4735fca27b06d23368b071b8654d11bee0bccd"),
 		new("prog", "CrWhyKRusandWilWor89TBas-2310", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6e5cab0b97c0848e993c6cbc591c769112611de96cb62fcb745df87cd79fb3aa"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("tag", "Market / Professional Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1240f76ddb831c5bc501b565b7e0a262d9bab7b23c53bdf9822ce254b747b8a3"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c3c6482bd3fb966aba2cc0cb302929a4d4873ce1cbec2f766cae2de01decedd5"),
 		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Meat", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9a03cf0ad177e8b64170963ecfd3e023b63e81d589fd4de3f8e8916f2404f3e6"),
-		new("tag", "Materials / Food Products / Pre-Industrial Food Commodities / Family / Poultry", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "25d4637f3d16103956970da0e64d0ef9245f48765a0616282681b2e0d26d4e08"),
 	];
 }

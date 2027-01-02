@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch011() =>
 	[
+		new("craft", "General craftwork/make deep plain-framed cane vessel display stand", "crafts", ["renaissance"], ["item:renaissance_furniture_car_vessel_display_stand_03"], ItemSeederOwnershipPolicy.StockAggregate, "33e231734c4c18596bb87e8413c6edff5c362ed87f917ba1a038fe13adfbb4b2"),
 		new("craft", "General craftwork/make deep reed-bound reed lamp table", "crafts", ["renaissance"], ["item:renaissance_furniture_mes_lamp_table_01"], ItemSeederOwnershipPolicy.StockAggregate, "774c3d99e16a5def15009dcbca39d9d21638830b265301a488f31010dc65af82"),
 		new("craft", "General craftwork/make fitted brass balance-weight box", "crafts", ["renaissance"], ["item:renaissance_trade_south_asian_merchant_balance_weight_box"], ItemSeederOwnershipPolicy.StockAggregate, "4c0f4fd235e99f2a50c160a56b49a600a20ae95cc0a3dd3895a75a0590fe9016"),
 		new("craft", "General craftwork/make fixed copper dye-mixing vat", "crafts", ["renaissance"], ["item:renaissance_furniture_ottoman_bazaar_dye_mixing_vat"], ItemSeederOwnershipPolicy.StockAggregate, "c0be9572de3de8d16dc41626f24a80e3a74219a711c6d8221701be51e91eeb50"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Glassworking/make coloured glass bowl", "crafts", ["antiquity"], ["item:antiquity_glass_display_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "224566ce9ce30f8b00b51588c7bce60ffe4e912b6e5cdd1c7a6910cb48f2c337"),
 		new("craft", "Glassworking/make unlit glassworking glory-hole furnace", "crafts", ["antiquity"], ["item:antiquity_glory_hole_furnace"], ItemSeederOwnershipPolicy.StockAggregate, "18943e4afbf31ff23bf73216e9c0951d9ecf7fcf347a85f855046ab864be9955"),
 		new("craft", "Glassworking/mix soda-lime glass glass batch", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "344bac7d340be1c15900ba820fa2fd9b3417702284676624d80821f3a4242a64"),
-		new("craft", "Glassworking/shape glass tool blank stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "285c564dbb7d8ea7aa6e87fc7ceed4d75fd312c7816710ea21604a3537cf5745"),
 	];
 }

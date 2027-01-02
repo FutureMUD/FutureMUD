@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
+		new("craft", "General craftwork/make pilastered boxwood secretary cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_wer_secretary_cabinet_01"], ItemSeederOwnershipPolicy.StockAggregate, "0eab56bb721a202d32436a7d16a8e3014cdf99909ea1654ebba04a5693acbaee"),
 		new("craft", "General craftwork/make plain-joined boxwood slant-front desk", "crafts", ["renaissance"], ["item:renaissance_furniture_iba_slant_front_desk_03"], ItemSeederOwnershipPolicy.StockAggregate, "058bbd7f29b4d119fd2d3257d079475e2ef1023d98dadbdf0c8431d814f2eb24"),
 		new("craft", "General craftwork/make polished Mesoamerican gourd cup", "crafts", ["renaissance"], ["item:renaissance_domestic_mesoamerican_market_gourd_cup"], ItemSeederOwnershipPolicy.StockAggregate, "736f103b7d9fe814d3de3d4a88cfd2db668a96f2bb0c96c8a433cabf8e0a16c0"),
 		new("craft", "General craftwork/make reinforced jousting breastplate", "crafts", ["renaissance"], ["item:renaissance_military_jousting_breastplate_reinforce"], ItemSeederOwnershipPolicy.StockAggregate, "8703b6e239dbb439e0032b990a6297807c7d84ab7adb44e91c9a16a0842d097b"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Jewellery and Devotional Goods/make dried lily chaplet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_garland_dried_lily_chaplet"], ItemSeederOwnershipPolicy.StockAggregate, "112ae12fd867e3587557e65dde4e5e5024770575e004aa19285203d22540de29"),
 		new("craft", "Jewellery and Devotional Goods/make emerald court ring", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_ring_emerald_court_ring"], ItemSeederOwnershipPolicy.StockAggregate, "a03c0bdd7babb8f2345e77e725eb717173faa34b9db4ebf78ab2c977d264238e"),
 		new("craft", "Jewellery and Devotional Goods/make fresh flower neck garland", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_garland_fresh_flower_neck_garland"], ItemSeederOwnershipPolicy.StockAggregate, "6cefc584e92c368e7d7f7825cd1c2995a9c765e2a57523d9cbce813ea452e875"),
-		new("craft", "Jewellery and Devotional Goods/make fresh violet wrist garland", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_jewellery_garland_fresh_violet_wrist_garland"], ItemSeederOwnershipPolicy.StockAggregate, "1e75221fe746b1a14f4669b9061713363622b084e17bd501295c502650d035ef"),
 	];
 }

@@ -37,7 +37,7 @@ public static partial class Inventory03Stock
 		new("item", "renaissance_door_wer_grille_11", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f6ec00e85eb46748e4323bb44ccf4dad8af19c3a47898529b617a109f4919d54"),
 		new("item", "renaissance_door_wer_lockable_door_03", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "517a261639a121916347d8a1cb4851da27d27b1cbf3f6db3a7b4c127b6c68883"),
 		new("item", "renaissance_door_wer_warded_key_19", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a369f07c8063234983d58930080ba12562e082db70b1dd3a5918b443c6e63df"),
-		new("item", "renaissance_drug_tobacco_smoke_roll", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "6302f2bf7c470b62a7fad49a9b35d6c3c217cdee591423d7a50ab928ff2d0562"),
+		new("item", "renaissance_drug_tobacco_smoke_roll", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "10e15f163e0c1f7a62fe00a26cd89027e70e24f0a8c64737607c29d767cce491"),
 		new("item", "renaissance_food_andean_chicha_residue_bread", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "db5fc1b616b6f0cdec0caaa7562d26c0d52a4230ee88527b10a666ae029534fd"),
 		new("item", "renaissance_food_andean_freeze_dried_potato_cake", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8ad72633663d1433d8460c85c4e616f62582fe93906116fee2c6a91a75c05079"),
 		new("item", "renaissance_food_andean_pepper_stuffed_tuber", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3f158bec5689e2d32c37476575d3943e5bd13f1ad1320b6e4a819f93203534bb"),

@@ -9,8 +9,9 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
+		new("craft", "Residual Stock/prepare round wooden plate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_round_wooden_plate"], ItemSeederOwnershipPolicy.StockAggregate, "dd3715b27e9a992b38dd34854779d7c62a848151b895aa5598f3e5c41504d8c6"),
 		new("craft", "Residual Stock/prepare seal pouch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_seal_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "77e60f024e85678846b4e0a6f680f22eaa6d4856ba10cf8cc5e05a5c05b39b46"),
-		new("craft", "Residual Stock/prepare sealed theriac travel packet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_theriac_travel_packet"], ItemSeederOwnershipPolicy.StockAggregate, "2a563206859175f44a3a178923a899195f34356c5a071513895add14c4e17ed3"),
+		new("craft", "Residual Stock/prepare sealed theriac travel packet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_theriac_travel_packet"], ItemSeederOwnershipPolicy.StockAggregate, "be928c943b5398ce7607deab28de17eb8d8ce18b956b08153178e2fc87e051f3"),
 		new("craft", "Residual Stock/prepare servant linen hamper", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_servant_linen_hamper"], ItemSeederOwnershipPolicy.StockAggregate, "4f9e014f109e162462dfa19b27733420b95ecef2768f21a21442b55e0d71224c"),
 		new("craft", "Residual Stock/prepare sewing chest", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_sewing_chest"], ItemSeederOwnershipPolicy.StockAggregate, "f2479a80d6bf91f03bdde58695843a9995b2ac6cfbafb4fb9cd31b91e48a1ce9"),
 		new("craft", "Residual Stock/prepare shallow fruit platter", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_fruit_platter"], ItemSeederOwnershipPolicy.StockAggregate, "b9ad904412a06e5fa91668d404f786bd70de0f330043e7b33183110e3ca061e7"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Science and education/make folding oak chart for domestic instruction [craft_industrialised_science_education_0047_folding_chart]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_science_education_0047_folding_chart"], ItemSeederOwnershipPolicy.StockAggregate, "3290d62e4abed88d0b5bd6b349f9c05b2172fb69af454a7db8b8028d8ee6c603"),
 		new("craft", "Science and education/make stackable mild steel flask for domestic instruction [craft_industrial_science_education_0004_stackable_flask]", "crafts", ["industrial"], ["item:industrial_science_education_0004_stackable_flask"], ItemSeederOwnershipPolicy.StockAggregate, "02c65e61ff2082dfaa74c929ae00179edd26d8491f948524ced943e33f5cb6b1"),
 		new("craft", "Scrimshawing/make dark horn beaker", "crafts", ["antiquity"], ["item:antiquity_tableware_germanic_horn_beaker"], ItemSeederOwnershipPolicy.StockAggregate, "d75a9a1a380efcf51ba5bf08e4a9424ade180cf851bfe1f2585eb3731f9cd906"),
-		new("craft", "Scrollmaking/assemble tied and sealed papyrus scroll", "crafts", ["antiquity"], ["item:antiquity_sealed_papyrus_scroll"], ItemSeederOwnershipPolicy.StockAggregate, "a5e794a645aedae8e8f9ea4a782f5441cb87b77d2836e3aa078e09b429c6f7bd"),
 	];
 }

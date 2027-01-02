@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch007() =>
 	[
+		new("craft", "Carpentry and joinery/build rosette wood braced door", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_door_braced_door_16"], ItemSeederOwnershipPolicy.StockAggregate, "8e4a89f8eb89f5b160e06b0229c3e03e515b0b1387a4ece13ca07a204ed3ee83"),
 		new("craft", "Carpentry and joinery/build rosette wood secure door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_and_secure_door_564"], ItemSeederOwnershipPolicy.StockAggregate, "9991b3698edd648b79c3dfa8d4415e616e38d92dea99c271cabacb1a69de59e2"),
 		new("craft", "Carpentry and joinery/build rough oak warehouse trencher", "crafts", ["renaissance"], ["item:renaissance_domestic_warehouse_dock_mess_trencher"], ItemSeederOwnershipPolicy.StockAggregate, "4e97f0929e13d3d3bdffd7f6c873d8a3f5c65a0060477efcd722a1230bea0005"),
 		new("craft", "Carpentry and joinery/build round oak tavern service tray", "crafts", ["renaissance"], ["item:renaissance_domestic_tavern_inn_service_tray"], ItemSeederOwnershipPolicy.StockAggregate, "e2952192b1fcc7ea16f74bd829354c308ba44ce670ca78594b6b85dc0581cb9c"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Carpentry/make plain oak house door", "crafts", ["antiquity"], ["item:antiquity_oak_house_door"], ItemSeederOwnershipPolicy.StockAggregate, "6d00a183ac20247bbe310441c7c2ca46645e29aa33c9d5e20d823f46febaa6fc"),
 		new("craft", "Carpentry/make walnut household sideboard", "crafts", ["antiquity"], ["item:antiquity_walnut_sideboard"], ItemSeederOwnershipPolicy.StockAggregate, "0558799b077c867ee9abb022cd2b7821ec8652dbf770972f3a70ee19e4bfd662"),
 		new("craft", "Carpentry/make wooden screw fruit press", "crafts", ["antiquity"], ["item:antiquity_food_fruit_press"], ItemSeederOwnershipPolicy.StockAggregate, "8c03d8cdd237455d62f10210158d955a3227b2e6af3debda71aa8590c7101807"),
-		new("craft", "Carpentry/saw birch furniture panel stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "11f3e4026b2991f2c96cf6e3a2acbd0307f358055773f7e3aadb3335ede9c3fc"),
 	];
 }

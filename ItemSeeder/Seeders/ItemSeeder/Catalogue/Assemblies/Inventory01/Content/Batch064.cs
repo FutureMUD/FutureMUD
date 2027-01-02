@@ -9,9 +9,9 @@ public static partial class Inventory01Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
-		new("liquid", "refined sugar cooking syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a9e192cb5a57350c178ad96a67cb1f4e687833c8ed27b9dcdf8076724a6eb3bd"),
-		new("liquid", "roasted bone stock", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b59274c8bffba9f3dc5772f2e272320b8dc8c4e0e5f837c6f9dfb7a46d5886b1"),
-		new("liquid", "spiced galantine sauce", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c78bb94dc0fe85fbb900604363572723a048aaee6b9b1f0bd613defa8f48cd2b"),
+		new("liquid", "refined sugar cooking syrup", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "56ceb1e327b4ab45e55620598a33bd1cf15597f68fb8e0b54ae99ced67bf92ef"),
+		new("liquid", "roasted bone stock", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "affc5908a73a55446f4c29dbb41bdafdf7d6276aebc40321e0776d0ef5964b41"),
+		new("liquid", "spiced galantine sauce", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "28d16ce9552026fa8a6a71673118943813dcf3fa314ac280325e476b3e8abaee"),
 		new("material", "gravel", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f3e3d5e708e71b56086d996f2ed92cf7ef53b8137f058641ec7fd479c8edd7e1"),
 		new("material", "rock salt", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d3e78e4baefe0066e2033a72e658b294d51aa49922d74dfd82438aefde2f3527"),
 		new("outfit", "antiquity_outfit_0008", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], ["item:antiquity_ankle_leather_boots", "item:antiquity_fine_heavy_wool_mantle", "item:antiquity_fine_long_wool_gown", "item:antiquity_fine_woven_sash", "item:antiquity_linen_breastband", "item:antiquity_linen_head_veil"], ItemSeederOwnershipPolicy.StockAggregate, "d0c1767a2f59fea98322ddc0adf5d37862db1dd1321779ec4d86f76abaa3770b"),

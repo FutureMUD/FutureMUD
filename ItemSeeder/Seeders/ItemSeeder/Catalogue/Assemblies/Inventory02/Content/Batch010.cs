@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch010() =>
 	[
+		new("craft", "Computing and networking/make heavy-duty natural rubber scrap for domestic data work [craft_industrialised_computing_networking_0031_heavy_duty_scrap]", "crafts", ["information", "modern", "nuclear"], ["item:industrialised_computing_networking_0031_heavy_duty_scrap"], ItemSeederOwnershipPolicy.StockAggregate, "c8dbe46d38fd432d18e9716b64dca85d7a7ae0b9f9ee60bd163de427150ae7a9"),
 		new("craft", "Construction and utilities/make folding cast iron panel for domestic building work [craft_industrialised_construction_utilities_0048_folding_panel]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_construction_utilities_0048_folding_panel"], ItemSeederOwnershipPolicy.StockAggregate, "84d25577ebaa10046c4fbbe7f4fbc408ea117a6610710ae9ea2857e9bf846607"),
 		new("craft", "Construction and utilities/make folding ceramic conduit for domestic building work [craft_industrialised_construction_utilities_0050_folding_conduit]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_construction_utilities_0050_folding_conduit"], ItemSeederOwnershipPolicy.StockAggregate, "e9c5cd49c2cd436d5b9a4919f7634f2f7678ad83a0f4c32a7e861c3d50d64ffc"),
 		new("craft", "Construction and utilities/make institutional mild steel valve for domestic building work [craft_industrialised_construction_utilities_0075_institutional_valve]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_construction_utilities_0075_institutional_valve"], ItemSeederOwnershipPolicy.StockAggregate, "4b5f6e5071367d003f130e31f2d0fe002b1bf5619ea3df922b03106bec23f953"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Food and drink/prepare charqui-and-maize cake", "crafts", ["renaissance"], ["item:renaissance_food_andean_llama_charqui_maize_pie"], ItemSeederOwnershipPolicy.StockAggregate, "95e76d775fd662e50059a69fd79b18ef7dc39ddb603aa2e644e6c3226dab19fc"),
 		new("craft", "Food and drink/prepare escabeche-preserved shellfish", "crafts", ["renaissance"], ["item:renaissance_food_iberian_escabeche_shellfish"], ItemSeederOwnershipPolicy.StockAggregate, "65e7de1db05ed77ce8aac30af42e253cac3f01041cf0f8dfde6cdbd844958fa0"),
 		new("craft", "Food and drink/prepare fast-day fish pâté", "crafts", ["renaissance"], ["item:renaissance_food_french_fish_pate_fast_day"], ItemSeederOwnershipPolicy.StockAggregate, "041730d12d2cd791b6aec95c0d2c6e97ff5bc46eb4b109135ebb0826bc99b1f7"),
-		new("craft", "Food and drink/prepare fish jelly medallions", "crafts", ["renaissance"], ["item:renaissance_food_italian_fish_jelly_medallions"], ItemSeederOwnershipPolicy.StockAggregate, "f7ecd5ea4d19968eb68c77782bd0ff4a2cc63db771baf0cbdd59a85ed56ca7cd"),
 	];
 }

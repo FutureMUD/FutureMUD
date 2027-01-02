@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch010() =>
 	[
+		new("craft", "Food, drink and packaged consumables/make portable ceramic pickle for domestic provisioning [craft_industrialised_food_drink_packaged_0069_portable_pickle]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0069_portable_pickle"], ItemSeederOwnershipPolicy.StockAggregate, "22c1b93a7bab066310a5069d573b04d525de0694815d04d7a6f73290d6caba7a"),
 		new("craft", "Food, drink and packaged consumables/make portable paper pudding for domestic provisioning [craft_industrialised_food_drink_packaged_0067_portable_pudding]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0067_portable_pudding"], ItemSeederOwnershipPolicy.StockAggregate, "6f59ca665bfe6e6efc2b7fd59c405b9e7684a06969c4e8134e8d233ea6ecc9c7"),
 		new("craft", "Food, drink and packaged consumables/make service ceramic pickle for domestic provisioning [craft_industrialised_food_drink_packaged_0117_service_pickle]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0117_service_pickle"], ItemSeederOwnershipPolicy.StockAggregate, "b30b855df853bef959e5d8515a15cbfa02508b9c2e43f63517659514e26e4d93"),
 		new("craft", "Food, drink and packaged consumables/make some institutional paper crumbs for domestic provisioning [craft_industrialised_food_drink_packaged_0085_institutional_crumbs]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_food_drink_packaged_0085_institutional_crumbs"], ItemSeederOwnershipPolicy.StockAggregate, "ba58a22ded1a6171180aa74edc099a9910af3d60360f3ba704bd0e7c2d52bd4e"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "General craftwork/make crested Polish shishak", "crafts", ["renaissance"], ["item:renaissance_military_shishak_polish"], ItemSeederOwnershipPolicy.StockAggregate, "a07a24677569ed5b96f24bbe73ac800141aa857a13471036ad7c85c321ed8797"),
 		new("craft", "General craftwork/make deep reed-bound wicker helmet-and-cuirass stand", "crafts", ["renaissance"], ["item:renaissance_furniture_mes_helmet_cuirass_stand_02"], ItemSeederOwnershipPolicy.StockAggregate, "6ab639338cbd2befb96ec20ce4939ac05e45d1a07a7ed50c4acc5271c1b47cad"),
 		new("craft", "General craftwork/make deep-carved lacquer display plinth", "crafts", ["renaissance"], ["item:renaissance_furniture_sem_display_plinth_02"], ItemSeederOwnershipPolicy.StockAggregate, "986cd469cbef36cd1d5946372a6c88b09331f3e0ed3e2363dd9dcf472918556a"),
-		new("craft", "General craftwork/make fitted sandalwood perfume case", "crafts", ["renaissance"], ["item:renaissance_personal_persianate_court_perfume_case"], ItemSeederOwnershipPolicy.StockAggregate, "3a5e2fa5f8e28d20b148aa6beb5b510be4d62cfd492b2001581df006cc338e8e"),
 	];
 }

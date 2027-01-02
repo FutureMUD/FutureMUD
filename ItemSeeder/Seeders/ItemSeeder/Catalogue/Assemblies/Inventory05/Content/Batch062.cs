@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch062() =>
 	[
+		new("item", "renaissance_jewellery_rse_circlet_523", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8b22cdfddf5d9df885fae9ec7b3eaf674767a517f8df915dc96210a0a97bba2"),
 		new("item", "renaissance_jewellery_sai_bead_necklace_484", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "900b8276b833db4a346993c5e5421deef8a3e8783cfa9614b001eca755caf094"),
 		new("item", "renaissance_jewellery_sai_belt_ornament_496", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "05ced86c4218a3377995c9b4495963dff71e402d027c0d7c6c58bf69ee3dc3ff"),
 		new("item", "renaissance_jewellery_sas_devotional_medal_262", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "79464aec10d0f0f2b9fb0948c7827a448996ce46523881f17bda5ead5cee9013"),
@@ -18,8 +19,8 @@ public static partial class Inventory05Stock
 		new("item", "renaissance_jewellery_wer_devotional_badge_23", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "00ac5be463261693eed3706f5030322bf4b56eb2939a39f9d382cfaad0bdf3ce"),
 		new("item", "renaissance_joseon_long_crossfront_underrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a521e64e74057d7ef4acddba33b867e4f814bf92da939159595031b6131bf23"),
 		new("item", "renaissance_maritime_loose_decktrousers", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "fc2b53b724947842e5d131d7a25aadb06ad199c6e66ac364752126346f857c44"),
-		new("item", "renaissance_medical_apothecary_mortar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "592b8543b689b650d708c35f9533dcdd7da926d0fc42419dbc10cd16af205037"),
-		new("item", "renaissance_medical_arm_sling", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cbcff7b97308867e3d51a9b16a3b9a712afda326f518ffa8999d10d778922884"),
+		new("item", "renaissance_medical_apothecary_mortar", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f56408caf128c20bc9a44b9e2f158b14193f2e90f98b508e60f8c2baa5596934"),
+		new("item", "renaissance_medical_arm_sling", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "26f3671c72dda25ecbe21d1df1d646936a66a1f43a3b81319480d4732de3d60a"),
 		new("item", "renaissance_medical_sympathetic_powder_vial", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "543e1c1faae6332befafe39361bb82b4bf739695e114891f53c0bd7e9f0b1e12"),
 		new("item", "renaissance_mesoamerican_painted_barkclothcape", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0e60310ad48f475aa67cf1eae00a1a63a1fb21236fdf25a26db10dc1b3129900"),
 		new("item", "renaissance_military_artillery_case_shot_three_pound", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ea3e6fad18489db886f280523a0c6dc6a8c6e92eefdb05a5a64648e26d0f789d"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "renaissance_shared_clothing_latchet_walkingshoes", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9c013ef29408fd80f107c2a7da27a959bbbb5d3ead9897c760d837d1d36cbc82"),
 		new("item", "renaissance_shared_clothing_long_undershirt", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "833a38ba7b76cd9fe2e7768e9531a5c7be448a49b14a02fd27c5584661f921c6"),
 		new("item", "renaissance_shared_clothing_soft_brimless_cap", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b79f197c00f727c5ca3aee5867958a9189045cb8927dac713357464f789901b"),
-		new("item", "renaissance_shared_clothing_straight_underrobe", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3bfd3400557683205f724dab5622c9a58dacb3bdf452f169f362861e218d59f7"),
 	];
 }

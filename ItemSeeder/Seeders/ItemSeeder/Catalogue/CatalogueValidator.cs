@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace DatabaseSeeder.Seeders;
 
@@ -56,6 +57,31 @@ internal static class CatalogueValidator
 		Require(recipe.Phases.All(phase => phase.Seconds > 0 && double.IsFinite(phase.Stamina) && phase.Stamina >= 0 && Enum.IsDefined(phase.Exertion)), "phases");
 		Require(recipe.RequiredAnyEra.All(Reference), "selection references");
 		Require(recipe.CheckTraitChoices.All(Reference), "check trait choices");
+		if (recipe.MedicalSupply)
+		{
+			Require(recipe.Gate is not null && recipe.Products.Count > 0, "medical supply gate or product");
+			foreach (var phase in recipe.Phases)
+			{
+				CheckReferences(phase.Echo, recipe.Products.Count);
+				CheckReferences(phase.FailEcho, recipe.FailProducts.Count);
+			}
+
+			void CheckReferences(string echo, int products)
+			{
+				foreach (Match match in Regex.Matches(echo, @"\$([itpf])(\d+)", RegexOptions.IgnoreCase))
+				{
+					var count = match.Groups[1].Value.ToLowerInvariant() switch
+					{
+						"i" => recipe.Inputs.Count,
+						"t" => recipe.Tools.Count,
+						"f" => recipe.FailProducts.Count,
+						_ => products
+					};
+					Require(int.TryParse(match.Groups[2].Value, out var index) && index > 0 && index <= count,
+						$"missing phase reference {match.Value}");
+				}
+			}
+		}
 		foreach (var input in recipe.Inputs)
 		{
 			Require(double.IsFinite(input.QualityWeight) && input.QualityWeight >= 0, "input quality weight");
@@ -79,6 +105,16 @@ internal static class CatalogueValidator
 		}
 		foreach (var product in recipe.Products.Concat(recipe.FailProducts))
 		{
+			if (product is CatalogueLiquidRecipeProduct { FillExistingVessel: true } fill)
+			{
+				var vessels = recipe.Inputs.OfType<CatalogueItemRecipeInput>()
+					.Where(input => input.ItemStableReference.Equals(fill.ItemStableReference, StringComparison.OrdinalIgnoreCase))
+					.ToArray();
+				Require(vessels is [{ Quantity: 1, RequireEmptyLiquidContainer: true }] &&
+				        recipe.Products.Count == 1 && recipe.FailProducts.Count == 0 && !fill.IsFailProduct &&
+				        fill is { Quantity: 1, SkinStableReference: null, MaterialDefiningInputIndex: null },
+					"FillVessel needs one matching empty vessel and a single unmodified success product");
+			}
 			Require(product.MaterialDefiningInputIndex is null || product.MaterialDefiningInputIndex >= 0 && product.MaterialDefiningInputIndex < recipe.Inputs.Count, "material-defining input");
 			Require(product switch
 			{

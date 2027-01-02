@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch006() =>
 	[
+		new("craft", "Carpentry and joinery/build braided cedar door leaf pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_aca_panel_door_421"], ItemSeederOwnershipPolicy.StockAggregate, "ae026552c2b461e7f70b4de5b3c12f9d9268375c8668440ec868025d781a27c0"),
 		new("craft", "Carpentry and joinery/build braided teak garden gate", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_wer_garden_gate_10"], ItemSeederOwnershipPolicy.StockAggregate, "b8649b0f56951489e5e28d4c5817b9c2ab559202f5261aef269f566d4ad1111b"),
 		new("craft", "Carpentry and joinery/build braided teak warehouse gate pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:preindustrial_door_warehouse_gate_09"], ItemSeederOwnershipPolicy.StockAggregate, "c439f911734abc5d1d617c879d4754fd58756384b88b523f050bc91df16e0a32"),
 		new("craft", "Carpentry and joinery/build braided wrought iron barred barrier", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_cef_barrier_124"], ItemSeederOwnershipPolicy.StockAggregate, "31485865f8ee4704ed3cc223e9452c98a552584a4c07063ebc821fe17f606049"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Carpentry and joinery/build obsidian-edged macuahuitl", "crafts", ["renaissance"], ["item:renaissance_military_macuahuitl_obsidian_edge"], ItemSeederOwnershipPolicy.StockAggregate, "13ae7a3280522c571b14ebc987e36014f939ae27a3e5819bb87a9521da005367"),
 		new("craft", "Carpentry and joinery/build painted cedar sword rack", "crafts", ["renaissance"], ["item:renaissance_furniture_mes_sword_rack_03"], ItemSeederOwnershipPolicy.StockAggregate, "fd924de4088c0a51b6b21436e0882b078cc02e66ee07e5d620de4d6750978560"),
 		new("craft", "Carpentry and joinery/build painted-panel oak archive bookcase", "crafts", ["renaissance"], ["item:renaissance_furniture_iba_archive_bookcase_01"], ItemSeederOwnershipPolicy.StockAggregate, "a15b9ec269137e3dba08b4c728eae025b0ff596f6b071d5bd2ea4f031b3e4fa3"),
-		new("craft", "Carpentry and joinery/build panelled oak wall cupboard", "crafts", ["renaissance"], ["item:renaissance_furniture_iba_wall_cupboard_02"], ItemSeederOwnershipPolicy.StockAggregate, "4859edf76e782787af9fb26dad512036a19669844ad531dd9aa7fe9f8f6ba0c2"),
 	];
 }

@@ -9,7 +9,9 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch051() =>
 	[
-		new("item", "medieval_medical_shipboard_wound_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a29cfd764ceec05201573f039d6c02e45b86a92dbb1e62e40f3469d59b1030a8"),
+		new("item", "medieval_medical_apothecary_sorting_tray", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "243ab8e1cffb98e7bd5037d12f5c63154232a2334d3c946b258b941d8efbd476"),
+		new("item", "medieval_medical_left_glass_eye", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b000f6d30b20946fcc31606df79188c401d73effc8063cb12ff134490abfa085"),
+		new("item", "medieval_medical_shipboard_wound_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "967c54b324d82e1fecdd9506286b4073d8a9c3ec69b0e26a66ce88ae2604917d"),
 		new("item", "medieval_medical_staff_crutch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f19630d6ece50c93d7ee2b465e78a461a88e933c07a605d22006443841fa16f"),
 		new("item", "medieval_mediterranean_bronze_box_lock", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "74c30833fa8902a01950fa06cdcdbe6240de30594ba2a64e907dad36696a2c5f"),
 		new("item", "medieval_military_broadhead_arrow", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "dfdbbcbc1ad1c9c3d3e46bad861c048c7c450f4b1b09015122db7b1c311f5d57"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "medieval_south_asian_broad_loop_key", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "d24ee0306f44e70c4dc57141828d5e2dd896c0eb2b1b6158a65299704780ef79"),
 		new("item", "medieval_south_indian_chola_bamboo_laundry_hamper", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "6824e4ae9b5bee838afb328ef426a18e19faaef9646bc11499469143f9d83fb3"),
 		new("item", "medieval_steppe_turkic_mongol_leather_horseman_quiver", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "220bb0865eeb0edf9f33c91737f9d41625c2630a6d26ab7d79c1fc3f6224e332"),
-		new("item", "medieval_tableware_brass_oil_flask", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7dfa06a6bb54fae0ebc26a1112b603c97faa24cf55adb20bd5c1b681a129e0e7"),
-		new("item", "medieval_tableware_bronze_ewer", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a77a7607ab34a696da0848d7cfcb7e73ec945eb31ca208895110c99be0c9c9b8"),
 	];
 }

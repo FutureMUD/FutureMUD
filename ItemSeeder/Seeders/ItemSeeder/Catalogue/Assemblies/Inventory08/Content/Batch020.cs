@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch020() =>
 	[
+		new("craft", "Pre-Industrial Foodmaking/make Shared Prepared grain corn catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "779680ea15a5bf548349b817db6b80b29a6e990f940ce433c7281ada45d937ca"),
+		new("craft", "Pre-Industrial Foodmaking/make Shared Prepared grain rye catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0f0a1a5763b85ec4c682f45703ffec873092c996f7b68965bbfbeaea448d423e"),
 		new("craft", "Pre-Industrial Foodmaking/make Shared Prepared preserved meat catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d82d2c3df26d3ef7412c20ac1d464e2027a7943feee20d536a8a0bca2f3066e"),
 		new("craft", "Pre-Industrial Foodmaking/make Shared Prepared preserved vegetable catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6e3a57a01d869c7444c7feb62d00cc8f6c41305e5850c8cb213934ba11c2e32"),
 		new("craft", "Pre-Industrial Foodmaking/make Shared Prepared pulse lentil catalogue stock", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a994ea3901777be6c2c7e0c1a8a59be9e700f537565d6e8a1d0055ac5ca507fc"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Residual Stock/prepare bamboo window screen", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_east_asian_bamboo_window_screen"], ItemSeederOwnershipPolicy.StockAggregate, "e98a9806b734b91e5e3f23fd02fb9b3da21a65069432657dbeda3b251ebcd25c"),
 		new("craft", "Residual Stock/prepare blacksmith's scrap bin", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_blacksmith_scrap_bin"], ItemSeederOwnershipPolicy.StockAggregate, "e7bcbcb5b17d6f632779a414d046fa1e1add6ed13c403f12f85386b780c51999"),
 		new("craft", "Residual Stock/prepare block-printed floor cloth", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_south_asian_block_printed_floor_cloth"], ItemSeederOwnershipPolicy.StockAggregate, "8e5eac2f787690e076f69a56f4943c49866a39356b2b69a911ebf8dca64f66c8"),
-		new("craft", "Residual Stock/prepare book-and-tablet shelves", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_book_and_tablet_shelves"], ItemSeederOwnershipPolicy.StockAggregate, "0b0e7c57047c38580bb4027a37fd10f577e98fbb91c2aa80649b6671d26baedc"),
-		new("craft", "Residual Stock/prepare bowl of unfinished galantine base", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_galantine_sauce_base"], ItemSeederOwnershipPolicy.StockAggregate, "85d222247f8aa04cfb191a41af03c97a01fb744bcfd32f6ed84b138d996fb19e"),
 	];
 }

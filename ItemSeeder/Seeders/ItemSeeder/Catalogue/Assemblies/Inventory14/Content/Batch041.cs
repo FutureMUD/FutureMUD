@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch041() =>
 	[
+		new("item", "industrialised_computing_networking_0034_heavy_duty_switch", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "37e5cd9dce7339c30f49dbcb5bae0808c8991c26cf0ab2fd34e4f020474e9ef7"),
 		new("item", "industrialised_computing_networking_0047_folding_reader", "shared-industrialised", ["information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e227017ed818ae53f0e4d0e26a8d2253b8dde25dc6d6a90438485725e25631ac"),
 		new("item", "industrialised_computing_networking_0050_folding_cable", "shared-industrialised", ["information", "modern", "nuclear"], ["item:industrialised_computing_networking_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "bae0221643aba7a4b0ad12067750407210721961152998186b782fbb87f9684b"),
 		new("item", "industrialised_computing_networking_0070_workshop_cable", "shared-industrialised", ["information", "modern", "nuclear"], ["item:industrialised_computing_networking_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "c19b6a63bebc0fa3d2c1d0961347cc71f120853a9048ffb4613c3b56083d82e6"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "industrialised_emergency_rescue_civic_0080_institutional_sign", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_emergency_rescue_civic_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "d09712b9d913b5ce5ea65ce3d19828899758f9dc2f4af57e12edeaf7486fa73a"),
 		new("item", "industrialised_emergency_rescue_civic_0090_weatherproof_sign", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_emergency_rescue_civic_0001_plain_scrap"], ItemSeederOwnershipPolicy.RequiredRelationship, "a61ae61c06df3f30e6b77a41ffb6c5fdc334257e2649ba3bb08765136ca9ceb6"),
 		new("item", "industrialised_emergency_rescue_civic_0097_service_hose", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5d30cbcad345f445b1d1499a928cfb7ff91e5778ff9409e53a987f5052ca9192"),
-		new("item", "industrialised_food_drink_packaged_0019_reinforced_pudding", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "490b7be7f8428ddeaddb2a7b95469593345633cab18878621e86d4d59da5518e"),
 	];
 }

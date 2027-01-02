@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch012() =>
 	[
+		new("craft", "Furniture and Containers/build padded divan platform", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_islamicate_divan_platform"], ItemSeederOwnershipPolicy.StockAggregate, "1e0e1ab68792e38b3fc15d6358d9f788228b631e60bbfd7a4f92e890af3c5adf"),
 		new("craft", "Furniture and Containers/build padded sitting platform", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_islamicate_carpet_platform"], ItemSeederOwnershipPolicy.StockAggregate, "181dc06c6e8828a57efd453e2dc0a1aee6a0dc68422671647a5f40f1811135f9"),
 		new("craft", "Furniture and Containers/build patterned felt cushion", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_steppe_fine_cushion_seat"], ItemSeederOwnershipPolicy.StockAggregate, "e04b1a123ac4351fd7bff3cf7c94c7a5f9568215359b0ea9bdf3e5bd7955b99d"),
 		new("craft", "Furniture and Containers/build plain high seat", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_plain_high_seat"], ItemSeederOwnershipPolicy.StockAggregate, "f8c02ff58c2067279bb27a56ed5bf92b90bee89ae1004a58fa09ee52a3d15401"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "General craftwork/make fixed flour-and-meal bin", "crafts", ["renaissance"], ["item:renaissance_furniture_urban_kitchen_flour_meal_bin"], ItemSeederOwnershipPolicy.StockAggregate, "ca5aafc6e716523e1d2b1ca2b8d36deb7a21a0d470c538e113ca6810c65e7dd8"),
 		new("craft", "General craftwork/make high iron-bound walnut metal armour display", "crafts", ["renaissance"], ["item:renaissance_furniture_wer_metal_armour_display_02"], ItemSeederOwnershipPolicy.StockAggregate, "7b960cbbf685d8f1047d5d93786d590ce0a8d22cf4aa6c8c427d6ea4fb464b53"),
 		new("craft", "General craftwork/make lacquered sandalwood lock-fitted desk", "crafts", ["renaissance"], ["item:renaissance_furniture_pip_lock_fitted_desk_02"], ItemSeederOwnershipPolicy.StockAggregate, "ffba52cc01a81af788344d2a86aceebbcdfb9d8defeb033789fd478ad32faadc"),
-		new("craft", "General craftwork/make lidded rattan lacquerware-sample shoulder basket", "crafts", ["renaissance"], ["item:renaissance_container_mea_personal_shoulder_basket_02"], ItemSeederOwnershipPolicy.StockAggregate, "2e74e371a131ab2333043f03fdb66fc2d384ec25f98b3026ba9229d755bb0c77"),
 	];
 }

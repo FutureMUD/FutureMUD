@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch063() =>
 	[
+		new("item", "renaissance_military_leather_sling", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ca0b7c1310e04b76c19cbc16a4a6306e61278a96d2743e8c27e72c339a8fafa7"),
+		new("item", "renaissance_military_macuahuitl_obsidian_edge", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c312b5993fa5602524ac8de43c9678e569c99722263c864a78788a0aa1bfc4d5"),
 		new("item", "renaissance_military_mail_standard_riveted", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4eaa931dd710f757b4e72d9a60c4351c18414e2276763c068e46015dad646bf0"),
 		new("item", "renaissance_military_matchlock_tanegashima", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "59da2ce3c99b528f442ccf01ef1ab3d88e20723b768bfc064e51d93ac5856719"),
 		new("item", "renaissance_military_ming_arm_guards", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1fe4c37892b7f7db9079a31063c81886e26faff142e7358a11620fbe23b75e04"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_western_false_sleeve_overgown", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "0bf3d159ca9ab668023ffe00f7a3e18228375a1f0b2d7c58c3dd6ce329b4c80c"),
 		new("item", "renaissance_western_fitted_kirtle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "aff5faf4a517a25af23e4e630de6e148e878db6a942abdc7ef5506cf7c372416"),
 		new("item", "renaissance_western_front_opening_kirtle", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "de8957dd3eccb291e2131319d476a07dfbdbb3ff0bd9420c11e7dfccaab2e674"),
-		new("item", "renaissance_western_netted_caul", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4ebbd8b7968756f25d1d918cd61d8242fa79d58827202390993afc8f04260196"),
-		new("item", "renaissance_western_slashed_doublet", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c8d92b67c2dc9395f42409f1bb45b2853be0d3e31f74857a32449494b67bc1cc"),
 	];
 }

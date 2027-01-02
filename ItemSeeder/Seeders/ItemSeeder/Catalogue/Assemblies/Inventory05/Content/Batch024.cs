@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
+		new("craft", "Residual Stock/prepare sweet fruit tansy", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_sweet_fruit_tansy"], ItemSeederOwnershipPolicy.StockAggregate, "5dc60458019355ad8eaee4b785e08852705f25cd44148fb7e811331dcd49f6b5"),
 		new("craft", "Residual Stock/prepare tablet-woven pouch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_tablet_woven_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "1868be0ad73d753f69675d7ff65284a017260cd5bb135e386ae3f2a17dab3ea3"),
 		new("craft", "Residual Stock/prepare thick household candle", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_light_thick_household_candle"], ItemSeederOwnershipPolicy.StockAggregate, "d538fb81d8979f3c7c7bc02d9dbcf7004271f03cfaac989d49bbf353d0754f1a"),
 		new("craft", "Residual Stock/prepare timber spring box", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_water_timber_spring_box"], ItemSeederOwnershipPolicy.StockAggregate, "316c113bc7246368433521571bebc4adbfd796e8dcdb8c1046e2f115fb07f05b"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Tailoring/make fine coloured linen shawl", "crafts", ["antiquity"], ["item:antiquity_fine_linen_shoulder_shawl"], ItemSeederOwnershipPolicy.StockAggregate, "4856f0ed872c0cf869ed6075e4b2c1a6b1d6b5cdb62b988e22d5645e1cc4c374"),
 		new("craft", "Tailoring/make patterned carpet hanging", "crafts", ["antiquity"], ["item:antiquity_patterned_carpet_door_hanging"], ItemSeederOwnershipPolicy.StockAggregate, "afcc6c3cdf8c258cd9f148425d7795e6d96dc84b088d4e8d74ed149addc49442"),
 		new("craft", "Tailoring/make tall coloured kyrbasia", "crafts", ["antiquity"], ["item:antiquity_tall_kyrbasia"], ItemSeederOwnershipPolicy.StockAggregate, "b9359fba17ce58ee0ea95959af660789223bb9dc33ab5318a9fe6082abe001fc"),
-		new("craft", "Tailoring/prepare silk household cloth panels", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f6e6249efd7261c3a759bd1e50f1b8da1324751440a8be9444f61145c1c3cbd9"),
 	];
 }

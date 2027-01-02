@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch029() =>
 	[
+		new("item", "antiquity_tableware_persian_silver_footed_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d363e033451709bcda06211b8f398fa872a225b879da33efe6049c13831d3d5c"),
+		new("item", "antiquity_tableware_punic_red_slip_bowl", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "174659dc2d4332bad05de09b7d481fc8ad2d96e9a7b122a961d05a687aa39989"),
 		new("item", "antiquity_tall_hooped_trade_barrel", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "ffb20a506018b5674a411c86236e9b19b2621e18df6fb4d34b08f729fe3f8519"),
 		new("item", "antiquity_tall_lamp_stand", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "d486ccf6b44d1698851d9e2b66cdd9d8ce6b4b53b79b38e55f53e3abe9c57acd"),
 		new("item", "antiquity_temple_decree_board", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0006db5a383fff00074f4b300af64b3ac42928f0c3c2aa14ddf7118b76baece2"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_container_mag_ewer_23", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "6afe408cf2174e1ce21a780c55af1ab98cf466a49cace9706eab2df9ee9122a7"),
 		new("item", "earlymodern_container_mes_tankard_16", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "22b147cfa2a14679bf58ed19fda8690ba30926b3e45718089377b0d7ada3d64b"),
 		new("item", "earlymodern_container_mug_sample_case_14", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "3ac657ce7b059472c8ec56209673621e1ea9ce5ffecbaf88846452c74b35431e"),
-		new("item", "earlymodern_container_ott_purse_16", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "74de79e8aae6d98196ffbd75001ff1d16ef7d00ade74174996ed522552c99a81"),
-		new("item", "earlymodern_container_plh_bottle_25", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "76c8573667bf5fe36742b96a5556cc3d0f2859fd9ac18b7b9354794d66a8ab0a"),
 	];
 }

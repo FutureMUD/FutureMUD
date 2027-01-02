@@ -48,6 +48,6 @@ public static partial class Inventory06Stock
 		new("item", "renaissance_joseon_pleated_officialovercoat", "outfits", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "513bc2168cc2e924d752a8e559a78f6f910f8ab253f6b56e4318c52f2509a7c0"),
 		new("item", "renaissance_medical_animal_bandage", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b3a51a8305ec9181db58cafd5e95bc2e2fbe4d585522cbd0e51550258ea5a121"),
 		new("item", "renaissance_medical_animal_dosing_horn", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "91a83e55b5a780c0a90f3a94fab16da3402db2e7277ba8ea8f50c2be7bd38c39"),
-		new("item", "renaissance_medical_camphor_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d35734baca418cf1b4e0a968a02ef93b421ac641b3de419ce96ca668e7c1c084"),
+		new("item", "renaissance_medical_camphor_stock", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a9f448db868a3fb25394c79acacd7185506d6a952e762aa01cf589109fe967a"),
 	];
 }

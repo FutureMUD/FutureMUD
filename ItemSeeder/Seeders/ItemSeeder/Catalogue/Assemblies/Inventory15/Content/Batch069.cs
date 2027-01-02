@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch069() =>
 	[
+		new("prog", "CrWhyKPunHouCra46TGla-1135", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "e7d3831ca1eac3b1a4cf3ee579fc06924cf2729b396e9d9410e90d504f5f1022"),
 		new("prog", "CrWhyKScySarTex14TTai-525", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7251bf042d6f7627a88cc4082247092cacdd7ccadca71a9d3418a1eb5a852c84"),
 		new("prog", "HasLeatherworking", "foundations", [], [], ItemSeederOwnershipPolicy.StockAggregate, "433a94fea115b1e3c74144eccc0823f48476612677fba618703c13b7f3b3fc2a"),
 		new("prog", "ItemSeederPreIndustrialFood_EarlyModern_Prepared_Soup_earlymodern_food_benin_chile_pepper_soup", "crafts", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "cfcc3e29c89f102e23f5212bc3514168e8b91d81d4550eeb01071709fac9124d"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("tag", "Functions / Tools / Alkali Tool", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "a03eadd5381a4e6fce7c96a3fe66365c57f75c2dc19c44723e5c67ea928ddaf9"),
 		new("tag", "Functions / Tools / Construction Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9162f23216dbc2827dc74864b6f3b5bb2f7a3eaa7f5d5ea373ea71a1444fc94"),
 		new("tag", "Functions / Tools / Peat Cutting Tool", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "24403a75a25337f48370a6aeebb7c229a4c9ff615712df3649009f485b87b635"),
-		new("tag", "Functions / Tools / Primary Production Tools", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "321ee40117c9f9ea32b158fb8e46a325377bcb12af9f60267407829237c6e71c"),
 	];
 }

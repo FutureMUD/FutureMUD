@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch033() =>
 	[
+		new("item", "earlymodern_jewellery_it_bracelet_106", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "d99a27e909c71b02b5c37815b11bd80512330668e58ae4dd014e63861844113d"),
 		new("item", "earlymodern_jewellery_jos_anklet_348", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ceeb2b9a4cce083e0cd5ae9f48db2cbb08e6ad152c4da67bcbb1bd8ae47936c"),
 		new("item", "earlymodern_jewellery_jos_signet_ring_342", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "f44c20157c1ab3f68a6e006e97880546da482b2ef0d121dae0d0080e5da64a11"),
 		new("item", "earlymodern_jewellery_kongo_armlet_487", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "60741a94b6ab59bcca638825546cae5bc6a3e2ce1617a9faae3d8e8f953a7627"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "earlymodern_medical_ergot_stock", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "8da198e179b7eccb27220b7c32f6cedb5a24f92cadbb41496b87116b92a4362c"),
 		new("item", "earlymodern_medical_hearing_trumpet", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "74a3ab7cf91c103b0a0b1f0eee08ec711e03bf814ac63f0b84a470a78ec51123"),
 		new("item", "earlymodern_medical_medicine_chest_drawer", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "85936016b783169e147706c2642dafab629b0d7a71b3819295758f48af5b2508"),
-		new("item", "earlymodern_medical_tourniquet", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "57b57f636759b3af0eee953ae173c751bafd8d070000d6ceaa0431d1b5edd04f"),
 	];
 }

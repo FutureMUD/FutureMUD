@@ -10,10 +10,10 @@ public static partial class Inventory09Stock
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch018() =>
 	[
 		new("craft", "Medicine/compound honey poultice stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9d244f1d2c1aeb8e96a3bac31b2703f4c35286968955df3e9227e1f6014f243"),
-		new("craft", "Medicine/prepare aloe burn salve pot", "crafts", ["antiquity"], ["item:antiquity_aloe_burn_salve_pot"], ItemSeederOwnershipPolicy.StockAggregate, "2cd7fb4a2f4f47e037db0e78449ad46ac1a6571e3d496de6f1a3e104c691edb8"),
-		new("craft", "Medicine/prepare ephedra decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "108598762f8e5e0d86d1ed932424a9610caa755946af6d9de9520584353985de"),
-		new("craft", "Medicine/prepare mandrake decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f588bd836d56bc4f55e2f7f67ae62b4eee5f0afd2785ff98a4f36cb7ff42744b"),
-		new("craft", "Medicine/prepare mandrake draught vial", "crafts", ["antiquity"], ["item:antiquity_mandrake_draught_vial"], ItemSeederOwnershipPolicy.StockAggregate, "a429e60d632cffc692e76295c082ee301d9ce4f680d9c51a1c6add0c0e975b08"),
+		new("craft", "Medicine/prepare aloe burn salve pot", "crafts", ["antiquity"], ["item:antiquity_aloe_burn_salve_pot"], ItemSeederOwnershipPolicy.StockAggregate, "25b6f4310ce8984f1324faca2c3e6e703f78514f7476333c6c2e0e31e8177cad"),
+		new("craft", "Medicine/prepare ephedra decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "dcf2e320efe6356d1f8f1dd0a9c644031459ac60d9a0b47da7b5685f571cc232"),
+		new("craft", "Medicine/prepare mandrake decoction-stock", "crafts", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "37c8c177cf66c5aa9d4a42236680f9b0d37cf6207ca864c7b3ce901e40433cbf"),
+		new("craft", "Medicine/prepare mandrake draught vial", "crafts", ["antiquity"], ["item:antiquity_mandrake_draught_vial"], ItemSeederOwnershipPolicy.StockAggregate, "3a6145a8e36199f0f285880d0a40c6deaa024143c73f5a7ec98018381221ab60"),
 		new("craft", "Medieval Food / Toolmaking/medieval food - build clay bake oven", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_workshop_bake_oven"], ItemSeederOwnershipPolicy.StockAggregate, "71c9bd1382e7bf2117da9e4fa8ce1fa25bf7b4607501d1a66386e052f9867c70"),
 		new("craft", "Medieval Food / Toolmaking/medieval food - forge kitchen cooking knife", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_cooking_knife"], ItemSeederOwnershipPolicy.StockAggregate, "2443bec4511b856aa5e43bbd54956d095ea8089c18eaccd69a2ac90db7bea222"),
 		new("craft", "Medieval Industry / Stock/spin linen sewing thread", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_industry_stock_sewing_thread"], ItemSeederOwnershipPolicy.StockAggregate, "c00477c0d1aadae99adc9645e2fac2413773f7ee476a7593ac7889b0cf6eb6ad"),

@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_container_sas_liquid_great_storage_vat_04", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "dfa2b2b0e73ce3ba5d378841fcfeda1e8fbe984dce5ed3865f68e86ae1e93b57"),
 		new("item", "renaissance_container_wer_trade_sealable_archive_coffer_04", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "8a54dfddb805e70d14a7901faecce1cb889b8ab6d83ac1540ea5c07d6f61717d"),
 		new("item", "renaissance_domestic_apothecary_perfumer_instrument_tray", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3795d28919c9ecf57924f970d88234b1cc0bb212ad6172ac4c609b438de586ab"),
 		new("item", "renaissance_domestic_civic_guild_serving_board", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "43d76322eefbd216517576f46139601d3874cfed41be03e0f91bb4d74771e509"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "renaissance_door_ind_door_latch_525", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5bd9f876c16f0fb6d23c31cd78bdda2c7ca440ee638846ca80b3d935e287a28b"),
 		new("item", "renaissance_door_ind_ring_key_524", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1985516948774ef02d3e7b96bc9e6cbedff13a7fe24cfc86bc47ac13876a13c1"),
 		new("item", "renaissance_door_mes_grille_543", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c9df6be72d1375dd44b18e4948d3c35e2161612b96a118f295d995ab29d31964"),
-		new("item", "renaissance_door_mes_hinge_pair_560", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d77e3be2bd8f80abe2242e2416f5887068e097c4f5a54a5b611b4a458a4ffb0a"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch007() =>
 	[
+		new("craft", "Carpentry and joinery/build panelled oak wall cupboard", "crafts", ["renaissance"], ["item:renaissance_furniture_iba_wall_cupboard_02"], ItemSeederOwnershipPolicy.StockAggregate, "4859edf76e782787af9fb26dad512036a19669844ad531dd9aa7fe9f8f6ba0c2"),
 		new("craft", "Carpentry and joinery/build partitioned shipboard medicine chest", "crafts", ["renaissance"], ["item:renaissance_trade_shipboard_purser_medicine_store_chest"], ItemSeederOwnershipPolicy.StockAggregate, "dc607e6efb68372037f5eefd649a7b12eb6ce55389c51a9d8a30fa8bf6452d6b"),
 		new("craft", "Carpentry and joinery/build plain-joined cedar medicine-packet sample lockbox", "crafts", ["renaissance"], ["item:renaissance_container_jpn_trade_sample_lockbox_01"], ItemSeederOwnershipPolicy.StockAggregate, "c2df97f6e86dbf7ccb4627189dfcf23cbf7d91c1d7a84fc7b07d9dadf1796ae4"),
 		new("craft", "Carpentry and joinery/build radiating oak door leaf pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_panel_door_71"], ItemSeederOwnershipPolicy.StockAggregate, "5e9c0924a8488569ac2e369d26a406ce0f47cb354fd43c94855955f7d263f66e"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Carpentry and joinery/build vine wrought iron courtyard gate pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_sem_courtyard_gate_344"], ItemSeederOwnershipPolicy.StockAggregate, "cbedcfb4511577ea080bcd4f9ae011a6c7ca26620cd329b934b2c796d2164d57"),
 		new("craft", "Carpentry and joinery/build water-wave brass metal grille pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_sic_grille_277"], ItemSeederOwnershipPolicy.StockAggregate, "1a2ea870b6dc845268ba5759ac0f8047c4b003ef9bdbbe69d23a25673c67146c"),
 		new("craft", "Carpentry and joinery/build water-wave bronze lattice gate", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_nac_lattice_gate_623"], ItemSeederOwnershipPolicy.StockAggregate, "6b752728f05c5fe3cb3df01affc2e26855d90d124c18aa1cc66be4a5a359a46a"),
-		new("craft", "Carpentry and joinery/build water-wave pine secure door", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_wer_secure_door_04"], ItemSeederOwnershipPolicy.StockAggregate, "c6a1e956ed56c37cb6bffe70bf0d5ccd7faac60e61f26ae4e569fbe3f26aa3b6"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch027() =>
 	[
+		new("craft", "household/preindustrial_household_winter_blanket", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_winter_blanket"], ItemSeederOwnershipPolicy.StockAggregate, "708165c33b50effa68f9776a0ceee9601aff93eb5287abda5a31a972630fb1c7"),
 		new("craft", "household/preindustrial_latin_altar_bell", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_altar_bell"], ItemSeederOwnershipPolicy.StockAggregate, "cc4392c5dfc5cd89a491c540c709e69d9f85581285ccccfd6567f69dac4a538b"),
 		new("craft", "household/preindustrial_latin_coral_rosary", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_coral_rosary"], ItemSeederOwnershipPolicy.StockAggregate, "cac87f125fc16b7b67cfc42df24a63c78fd01853d67b3f2e4fa2db3b247ab9e8"),
 		new("craft", "household/preindustrial_latin_corporal", "crafts", ["medieval", "renaissance"], ["item:preindustrial_latin_corporal"], ItemSeederOwnershipPolicy.StockAggregate, "7e42b80ca0bd5ac24d3ae07590ac137d9a923357f86404baab2317dc3d60b587"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "antiquity_fine_ritual_wool_peplos", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "03493f0d056b376588c6b4ad840e974b16fc3db283ccc6df2094823c6d743fdc"),
 		new("item", "antiquity_food_egyptian_pulse_stew", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f39c85fff61b2715467db17c6fb151ed07d3869e78c6109c5025a08fcbaa639"),
 		new("item", "antiquity_food_etruscan_fruit_platter", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0948e5f9b6dc51b696f05f508ca5b9a2f8434709080fd3e8a55d60e639790a9d"),
-		new("item", "antiquity_food_finished_red_wine_amphora", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0b0a2c19e5ce277d1fa78df7f03d8dc77c08d1c0ead0269f9d06ecff4fee241f"),
 	];
 }

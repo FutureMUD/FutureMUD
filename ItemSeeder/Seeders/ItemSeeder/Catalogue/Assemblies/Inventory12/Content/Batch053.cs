@@ -10,12 +10,12 @@ public static partial class Inventory12Stock
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch053() =>
 	[
 		new("item", "medieval_medical_bone_ointment_spatula", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b2bf0a939faaf71926494994967fc8189171aefc4442c9196e63a0b3fb8173a"),
-		new("item", "medieval_medical_gut_suture_hank", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "362a13fcad3a862480bc6c89ccba40f07e1ab00395d738dd86f26378ff474d71"),
-		new("item", "medieval_medical_horse_wound_bandage", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "e2080ad3610575385fc770415f87eba1073ece7bd6ecba404c3bc1239cd045c4"),
+		new("item", "medieval_medical_gut_suture_hank", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a6edc96441de3377a777419d7503b71f4d4191ab274da68623aa3a14511ad9fe"),
+		new("item", "medieval_medical_horse_wound_bandage", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "46204e30c1814d98a18ee3db3f40bd6534e4c1a51009bd0cc9b561dcd6aee661"),
 		new("item", "medieval_medical_right_hook_hand", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b832240c227d5d54a26af6dbf2c48ee14173cc03b1afe8b6545464df5b65769f"),
-		new("item", "medieval_medical_styptic_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a55f5c01cd1ce16eaede5826fc5faf066b580dcec3b7a2ffb5aa8bceebe6f2e3"),
-		new("item", "medieval_medical_vinegar_cleaning_cloth_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9b89c88549fd1047a9ebb3211d6c3c2bdf695b92a3050d1fe82141ccf08c7cb"),
-		new("item", "medieval_medical_wool_wound_packing_stock", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a5733c8ea5593df3a4005e3957fbf548e2b0b1092a5761734e064846efd58d58"),
+		new("item", "medieval_medical_styptic_box", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f383cd171855eba0b5c50dd52c409b9aec5c334ba15a789752a675f3fb4a2bbe"),
+		new("item", "medieval_medical_vinegar_cleaning_cloth_bundle", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8f3fb8fabbfbc795b02aa7051aade93f21514de9f7f33a39397d40bb772f8848"),
+		new("item", "medieval_medical_wool_wound_packing_stock", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "c889a139a4cd126465fc9821f63a32f4807bc1341fbd6ceafecbbb2b6e5b4f4a"),
 		new("item", "medieval_military_broad_seax_sheath", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ec50929a6290f35bfc0839fe88139e3b897f0efaa8717d31d60348e881670a5f"),
 		new("item", "medieval_military_felt_riding_armour", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7a827aed72937b2580ce9626b2cd211af3b1e470572bdec9b895288f13164f0"),
 		new("item", "medieval_military_fine_axe_headed_polearm", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a2eec56fd29063136949a09f534126ad06ee9c1c130db4e9509c7b2a641853fd"),

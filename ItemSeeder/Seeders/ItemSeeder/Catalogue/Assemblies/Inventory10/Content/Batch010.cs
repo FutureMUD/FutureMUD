@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch010() =>
 	[
+		new("craft", "Furniture and Containers/build felt sitting mat", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_steppe_felt_sitting_mat"], ItemSeederOwnershipPolicy.StockAggregate, "475834668d0384a25c5ce3953d56917f524793d0764b8b46d11fcc1e29feceb4"),
 		new("craft", "Furniture and Containers/build felt tent door flap", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_steppe_and_caravan_steppe_felt_door_flap"], ItemSeederOwnershipPolicy.StockAggregate, "19cac1a457faed5aba4a2a6cbe4aae7ea18337a54e77d7ab261c7213f59d376c"),
 		new("craft", "Furniture and Containers/build folding frame chair", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_mediterranean_folded_chair"], ItemSeederOwnershipPolicy.StockAggregate, "94fb6ef1c69413821afd17e7d8947d1f0779da5ddcd2f453a16cd52c85cbe64e"),
 		new("craft", "Furniture and Containers/build folding reading stand", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_islamicate_reading_stand"], ItemSeederOwnershipPolicy.StockAggregate, "ad17143ca81fb710c00cc57e7264031340c4795cbef7f43764c28a5551b191ba"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "General craftwork/make broad server's shoulder tote", "crafts", ["renaissance"], ["item:renaissance_personal_tavern_inn_servers_tote"], ItemSeederOwnershipPolicy.StockAggregate, "3f52e951ce15c0be3a7c48f5c5afd3f01a02616eeb065e059acd483847ff1dd9"),
 		new("craft", "General craftwork/make burnished copper wine stoppered flask", "crafts", ["renaissance"], ["item:renaissance_container_rse_liquid_stoppered_flask_01"], ItemSeederOwnershipPolicy.StockAggregate, "144b4894da01b1b88ba36958b0eccef214f5bc313be6d4a7087dd101da0032c2"),
 		new("craft", "General craftwork/make cane contact-bead deep trade hamper", "crafts", ["renaissance"], ["item:renaissance_container_car_trade_deep_trade_hamper_01"], ItemSeederOwnershipPolicy.StockAggregate, "2e555ad0711aa9e193c055d1eea5d722154dd9909b355967f8de198597e3067e"),
-		new("craft", "General craftwork/make deep plain-framed cane vessel display stand", "crafts", ["renaissance"], ["item:renaissance_furniture_car_vessel_display_stand_03"], ItemSeederOwnershipPolicy.StockAggregate, "33e231734c4c18596bb87e8413c6edff5c362ed87f917ba1a038fe13adfbb4b2"),
 	];
 }

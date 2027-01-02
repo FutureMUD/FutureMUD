@@ -9,13 +9,13 @@ public static partial class Inventory03Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch064() =>
 	[
-		new("liquid", "honeyed grape wine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "d26a3441e604c251632ce713aa19aef45b2212c936b5bfd4d2d595ec49ad9e54"),
-		new("liquid", "honeyed pomegranate table draught", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "f9eb6c50e0819b811c4e279093cd1d6ec1547cbe1989bdeed6da9008083fe4cf"),
-		new("liquid", "marrow-rich broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "9daaea2e40a5fdfd0edcf7b80af7697e46c59f15c332d1802bfaccd3f88edbd4"),
-		new("liquid", "oat-pottage souring liquor", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5b0abf6129096929b975d8292f670fe53faafe6e892e8844829a6a8fbe29a8c8"),
-		new("liquid", "palm fruit oil", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "52ef4034b8d154945a13f9b09f17b7c9b692cdbfad35146625cb2d87a82b7921"),
-		new("liquid", "pulse cooking broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "498f2eb984ebe80abc662ba7e310f0e46e90ab05ab3475484acf479e8dd76293"),
-		new("liquid", "roasted rice infusion", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5262ec7edf8f36d5619273260c43430114e9098289cc389bb659180552113c97"),
+		new("liquid", "honeyed grape wine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a9b968fe2e9ec6b021cad1dcd21677da01932ef35a6e103277cb98fd737149d"),
+		new("liquid", "honeyed pomegranate table draught", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0ee6bf9595f544223fe3394d68620279e68e6adc6c76dc4810630048fa475cec"),
+		new("liquid", "marrow-rich broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "1b526933ae2c52792acaaafae3bb16157b78b6f8aee73a004ef1d0a1fb40f6d9"),
+		new("liquid", "oat-pottage souring liquor", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "8482863bfb677b506b7191de304f9ae53b9cfd57039557a195c4495841363381"),
+		new("liquid", "palm fruit oil", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "794df6d601984e141ec58bc0f822a9ad9e4f08c6aa7c38e91a8735d323aec822"),
+		new("liquid", "pulse cooking broth", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5474d184c157da6bf913c1eda920d01c50035ca0430b068c95928f03c25cdda0"),
+		new("liquid", "roasted rice infusion", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "f675e3f2b6170e93dcb3cc271cd2177f2141c18b776ad0ecdd33ff08aacaa32c"),
 		new("liquid", "spiced beer", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0c83bcce21ba3a49437096f4fe5957fba7f6776f70092a07df65da40deb1610c"),
 		new("material", "coral", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "4eed0bcf7c3f84875119d7317313bc66081848202ce4a3063e89f9c678aaa286"),
 		new("material", "fire clay", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "e3596fd53614c27da5a3ebf3268f36a76e067a1e22b09a747e107d525b3509bf"),

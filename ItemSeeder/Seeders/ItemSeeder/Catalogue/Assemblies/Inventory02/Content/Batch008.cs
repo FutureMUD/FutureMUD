@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch008() =>
 	[
+		new("craft", "Carpentry and joinery/build rattan-panelled bamboo many-drawer cabinet", "crafts", ["renaissance"], ["item:renaissance_furniture_ind_many_drawer_cabinet_01"], ItemSeederOwnershipPolicy.StockAggregate, "094143c0da054f06346756baf92df649945500c6def9d47d9958bbc455bbeed7"),
 		new("craft", "Carpentry and joinery/build reed bronze lattice gate", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_ena_lattice_gate_577"], ItemSeederOwnershipPolicy.StockAggregate, "3fad9f36afceee375dc6e12c7c5c55c70285ad308098b73734bb437663e73106"),
 		new("craft", "Carpentry and joinery/build reed oak garden gate pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_sem_garden_gate_346"], ItemSeederOwnershipPolicy.StockAggregate, "160dff0dfe3e9d5f9cb8c92e3fa646b114797e8aa8762fe1b4375f400a404224"),
 		new("craft", "Carpentry and joinery/build reed oak shuttered opening", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_gb_shutter_43"], ItemSeederOwnershipPolicy.StockAggregate, "2d9fa38695fb846177c0d3ee2a7c9ce15906c629af6abeaebcc2267ccbd6ce02"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("craft", "Carpentry/make curved-back wooden chair", "crafts", ["antiquity"], ["item:antiquity_curved_back_klismos_chair"], ItemSeederOwnershipPolicy.StockAggregate, "942ac4a82347bc6742210cadc12c8249f737d70968af36c805a7b07e7fbee728"),
 		new("craft", "Carpentry/make indigo beating paddle", "crafts", ["antiquity"], ["item:antiquity_indigo_beating_paddle"], ItemSeederOwnershipPolicy.StockAggregate, "3646b0aebb6e8b28ceecd3ceba16db259818e040c40560a7f4206e1509575329"),
 		new("craft", "Carpentry/make lockable oak house door", "crafts", ["antiquity"], ["item:antiquity_lockable_oak_house_door"], ItemSeederOwnershipPolicy.StockAggregate, "a9dd5d5d2b1959afa660a50895a0be7487552cbc2a79e589b8145444c72955b0"),
-		new("craft", "Carpentry/make long timber hall bench", "crafts", ["antiquity"], ["item:antiquity_long_hall_bench"], ItemSeederOwnershipPolicy.StockAggregate, "ca594f130bd815afc7ad06775cebaa751cfa5eaecdfb37ec43dfa691d1aa1b4f"),
 	];
 }

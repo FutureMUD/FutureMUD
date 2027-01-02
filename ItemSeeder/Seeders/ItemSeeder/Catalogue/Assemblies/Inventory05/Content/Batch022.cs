@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch022() =>
 	[
+		new("craft", "Residual Stock/prepare fine silver-mounted belt", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_silver_mounted_leather_belt"], ItemSeederOwnershipPolicy.StockAggregate, "155fcd15ef0866811ae7da06e35b97ce4a174abab41d4da659cd64cae3091e3d"),
 		new("craft", "Residual Stock/prepare fuller's wooden mallet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_fullers_mallet"], ItemSeederOwnershipPolicy.StockAggregate, "28565c014f92425759cedd5b021ed08d9825fcbbe6dcf4f95324a65704de0c0f"),
 		new("craft", "Residual Stock/prepare fur-lined leather mittens", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_leather_winter_mittens"], ItemSeederOwnershipPolicy.StockAggregate, "9ff40c19a40f5d9752f7df87508de06c740eff9c7a76a3361d27c334407cc038"),
 		new("craft", "Residual Stock/prepare fur-trimmed ritual cap", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_steppe_ritual_fur_cap"], ItemSeederOwnershipPolicy.StockAggregate, "ed031858765ab2e241286ae3c7d54098dd858190d5f178d78e8414fe2b0c9ea5"),
@@ -25,7 +26,7 @@ public static partial class Inventory05Stock
 		new("craft", "Residual Stock/prepare hemp grain sack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_hemp_grain_sack"], ItemSeederOwnershipPolicy.StockAggregate, "76d20914f5523b55977148ec25a44db77baa5e8c77adb43467461e1634b02193"),
 		new("craft", "Residual Stock/prepare herb cheese tart", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_herb_cheese_tart_de_bry"], ItemSeederOwnershipPolicy.StockAggregate, "18b47d1417d948512082550ce89792efcfc28bf143ef95e82afb47c5b20bf088"),
 		new("craft", "Residual Stock/prepare herb drawer box", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_herb_drawer_box"], ItemSeederOwnershipPolicy.StockAggregate, "9b2a674ded7e98a5cc6c80d6d521e8f3c420d5ea5c79f4f5fd47e64301921101"),
-		new("craft", "Residual Stock/prepare honey-and-aloe burn dressing", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_honey_aloe_burn_dressing"], ItemSeederOwnershipPolicy.StockAggregate, "05caf421c9e26324a412ef7621681bfa0af03089c7801e6c526567f830fe562b"),
+		new("craft", "Residual Stock/prepare honey-and-aloe burn dressing", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_drug_honey_aloe_burn_dressing"], ItemSeederOwnershipPolicy.StockAggregate, "ea01883e17a35781d206d4bb298113dd2b93a86f142e711042c0effc6cdbcc3a"),
 		new("craft", "Residual Stock/prepare honeyed bean feast cake", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_west_african_honey_bean_cake"], ItemSeederOwnershipPolicy.StockAggregate, "d95e29020e85da796442b732ee4e301fe64edbbae2c7f2a70743d98813c0ed4f"),
 		new("craft", "Residual Stock/prepare horn-cup feast tray", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_shared_northern_north_sea_horn_feast_set_tray"], ItemSeederOwnershipPolicy.StockAggregate, "3f394125db1f587109b6650e9e2e06db163ce9bff025be1bf994e127996b4dc0"),
 		new("craft", "Residual Stock/prepare household strong chest", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_domestic_household_strong_chest"], ItemSeederOwnershipPolicy.StockAggregate, "c7e0007882b76e3714d5a36f12934c14edcaddcae17f8669e5a2c602f761e5b4"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Residual Stock/prepare lustred ceramic bowl", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_shared_islamicate_urban_lusterware_bowl"], ItemSeederOwnershipPolicy.StockAggregate, "bdd0715f194fba50d90cfa09a9ebabb722f7bc9a6a1e12096b5e5c4fd97c3e71"),
 		new("craft", "Residual Stock/prepare market-rent chest", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_trade_market_rent_chest"], ItemSeederOwnershipPolicy.StockAggregate, "db9189ea3ef01ee05a9b7fd6663137b0cf1aa7370aa0d73eb9f442609e8ec1de"),
 		new("craft", "Residual Stock/prepare medieval fermented dosa scroll", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_food_medieval_fermented_dosa_scroll"], ItemSeederOwnershipPolicy.StockAggregate, "be94b27e6c450f16f23b29c9e254dbe62b45b9d61627b2c44686230747ffe8c5"),
-		new("craft", "Residual Stock/prepare merchant's counting tray", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_merchant_counting_tray"], ItemSeederOwnershipPolicy.StockAggregate, "e417b2ef9e0faa14d73948638a662acc4bdf01e7639561709dbe9c66f5959460"),
 	];
 }

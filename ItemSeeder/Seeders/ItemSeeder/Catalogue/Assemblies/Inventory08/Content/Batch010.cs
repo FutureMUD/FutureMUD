@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch010() =>
 	[
+		new("craft", "Food and drink/prepare cake of unfinished cacao spice paste", "crafts", ["renaissance"], ["item:renaissance_food_ground_cacao_spice_paste"], ItemSeederOwnershipPolicy.StockAggregate, "0ab668f762a9eee6f8cce96e0e3ad7cf494f3223c8dddb7d7f3dae27eeeb046c"),
+		new("craft", "Food and drink/prepare candied flower comfits", "crafts", ["renaissance"], ["item:renaissance_food_french_candied_flower_comfits"], ItemSeederOwnershipPolicy.StockAggregate, "a3be78fc7cf173c698b734fdfd0f9793ddc32192cdcabdd60e3dee004017f682"),
 		new("craft", "Food and drink/prepare early Mughal chile pickle", "crafts", ["renaissance"], ["item:renaissance_food_mughal_new_chile_pickle"], ItemSeederOwnershipPolicy.StockAggregate, "b040bf2cdb312e949b22baea8cf73fb6a6059ba3bd9add8d81f04c1686a4f80a"),
 		new("craft", "Food and drink/prepare early Spanish cacao tablet", "crafts", ["renaissance"], ["item:renaissance_food_spanish_cacao_spice_tablet"], ItemSeederOwnershipPolicy.StockAggregate, "34625e46d2d6081763fd17cd096b7e3245a108bb9b7f09c319bcd2f7ff397b1d"),
 		new("craft", "Food and drink/prepare early turkey galantine", "crafts", ["renaissance"], ["item:renaissance_food_french_turkey_galantine"], ItemSeederOwnershipPolicy.StockAggregate, "d48d859a8764c8a06f371e11535857db1a86e8411150d4a345b45a7d4515932b"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("craft", "Furniture and Containers/build lockable carved cedar door", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_islamicate_urban_islamicate_lockable_cedar_door"], ItemSeederOwnershipPolicy.StockAggregate, "c3819734b53438065b4ce68886904377ce8b14f98aae945f7a8410b9024be919"),
 		new("craft", "Furniture and Containers/build lockable chamber door", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_shared_lockable_chamber_door"], ItemSeederOwnershipPolicy.StockAggregate, "369f1a945e1afa11e63e25508d8444fcd4633b51d41d971a54d1f509b77df6fa"),
 		new("craft", "Furniture and Containers/build lockable palisade gate pattern 2", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_shared_lockable_palisade_gate"], ItemSeederOwnershipPolicy.StockAggregate, "778e245dbeae09c7f31825544008451d7b42a07b1becae359fd65f41cdc44e34"),
-		new("craft", "Furniture and Containers/build lockable storeroom door", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_door_shared_lockable_store_room_door"], ItemSeederOwnershipPolicy.StockAggregate, "d8cd7e0451d6641bc72b066b2021c435dabd779c26fc35473955fc99f8676508"),
-		new("craft", "Furniture and Containers/build long plank feast table", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_furniture_northern_trestle_feast_table"], ItemSeederOwnershipPolicy.StockAggregate, "7cb239a625d33507e3ad065f82099dd500dd9541ec47320198efb7b5fd50347f"),
 	];
 }

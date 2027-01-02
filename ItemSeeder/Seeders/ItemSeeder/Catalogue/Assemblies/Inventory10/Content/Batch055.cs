@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch055() =>
 	[
+		new("item", "preindustrial_food_pickled_cabbage", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "5c63b94df183e5109d6cb41ce1da37896bfbccf898bcde60fe7346f8a81bfa03"),
 		new("item", "preindustrial_food_pilgrim_herb_bread_tile", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "ac2cb83506d2b6e3f3ee16ea4e28e00133cc280bdb762d952261fbb6d47d62ff"),
 		new("item", "preindustrial_food_plain_boiled_dumplings", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "85aed41f7e210ac795fa9abc79f26f9f0595e7b71099819bd4b3cff6fa6ff51f"),
 		new("item", "preindustrial_food_plain_cultured_cream", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "05a797aba782a00600f2b68e31ab76c602528c6d83b00432ac535a16a43ef8c9"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "preindustrial_food_stone_baked_disc_bread", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "07dbe90c7e0fcce304e003d528d4ef9bbf2541b1baca38d07c1f939f7d55d791"),
 		new("item", "preindustrial_food_stuffed_aubergine", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b226d9af48c7df83c1701bf894809519e648600713a7c6f40e29e632e57fd9cf"),
 		new("item", "preindustrial_food_stuffed_bread_ball", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2872dabcd3c688db87f71ba0e5a0736a9d9de893c922dc4b9509055d3b491c07"),
-		new("item", "preindustrial_food_stuffed_dried_fruit_jewels", "shared-preindustrial", ["earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7c90db5370315625d5a5fe99d498b5d44a7722d76b1b63eeab149ea2571b64e3"),
 	];
 }

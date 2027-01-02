@@ -48,6 +48,6 @@ public static partial class Inventory06Stock
 		new("item", "medieval_door_shared_shop_door", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "234510b3a9210aa0999675291766d6def393014aeca9410bec60048d42101207"),
 		new("item", "medieval_door_shared_town_gate_leaf", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "ace9f2b27461487f7866a98bd356f89c80bf64c65719feee64f95b6303f56f3e"),
 		new("item", "medieval_door_steppe_and_caravan_steppe_felt_door_flap", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b7287786f7c1c9a1d3b539e306d2228f1666af91243f916d58c106b892153cee"),
-		new("item", "medieval_drug_honey_aloe_burn_dressing", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "806209c98482f096e75eed59ab7ac2a351d3a4db8974ea12a9fa9fee1f0132c5"),
+		new("item", "medieval_drug_honey_aloe_burn_dressing", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a4adc4e27be4cfcd0aaeb48b02173a53aa9b7d2006b47bbcb58004666e6dd771"),
 	];
 }

@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch043() =>
 	[
+		new("item", "industrialised_medical_mobility_0218_reinforced_thermometer", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "5a6c520b78748be0c9d8b9782a1e64e0577c86532e1c457512f43a316865dac8"),
 		new("item", "industrialised_medical_mobility_0241_folding_waste", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "1e24ab8b3bad7daccb79f15a82759f85dfefa7f354d0b3f8e7bec530ff61aa0c"),
 		new("item", "industrialised_medical_mobility_0243_folding_splint", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e8a0bbbc2280af1e296937965c0e08d083c83e6c979d0c23955ca58aed80bc6c"),
 		new("item", "industrialised_office_school_mail_payment_0019_reinforced_tray", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "723a45374310f30e186f0a81e9d99994b6c5e5416610a1606e6535bc3c6537d2"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("item", "industrialised_religious_institutional_0025_compact_screen", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_religious_institutional_0001_plain_waste"], ItemSeederOwnershipPolicy.RequiredRelationship, "81a4762b05a7a6c92a7f22a17737018218460659ffc8478ced4ef045d7560f95"),
 		new("item", "industrialised_religious_institutional_0028_compact_box", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "406fab7574d63926637e71be9fcf8ec3457d8b90314223fde72e30fc851f6af6"),
 		new("item", "industrialised_religious_institutional_0062_workshop_lectern", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a3f6517e98cc9c8719cd4ed61462f24699c4c380456d0167acc4bf271a383c4"),
-		new("item", "industrialised_religious_institutional_0067_workshop_plaque", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "e9ee0699b604fd2fb18303cb2e848a3e700af6fee64332ed2b2da72781eabb9b"),
 	];
 }

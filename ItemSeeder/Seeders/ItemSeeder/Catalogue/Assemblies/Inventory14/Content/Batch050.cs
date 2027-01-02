@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch050() =>
 	[
+		new("item", "medieval_eastern_christian_incense_casket", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "28b5dfef1af1875cd406c5f48ca59e660421705b079c5a40c8284aae78a52721"),
 		new("item", "medieval_fine_magyar_coat", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "5ccb8d82fb7d573d755563ed529f0e4c04ec08c8c37959f6a9827bb9730c6192"),
 		new("item", "medieval_fine_tiraz_robe", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "595f0d54193a19391188d84485b518207f7e9ed8509ca5d2e124add58800f3f5"),
 		new("item", "medieval_food_court_couscous_meat_pyramid", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "91ffd4735704c9f62945dd1baf7643db90ac6fcbcc811393f806da20c58f3855"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("item", "medieval_jewellery_badge_gold_household_badge", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "734458afa9341c9f9751e961f02f7c8b2c5f5dc179ab00729d8a270b38dadee2"),
 		new("item", "medieval_jewellery_badge_small_lead_token_badge", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "b08c84d7c1afbd0f38d7fd2b293bac86c811d1504786efd81032056aff1e4650"),
 		new("item", "medieval_jewellery_badge_stamped_brass_badge", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "3614a3c78743eecdb4f32e3ab29171f53e5ee7ae7455f77f95e3cf2e7308e93f"),
-		new("item", "medieval_jewellery_brooch_inlay_gold_brooch", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "70882788a51e6c01971131549e19290818e37e95944a5159526756ff51f655aa"),
 	];
 }

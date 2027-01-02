@@ -9,6 +9,7 @@ public static partial class Inventory02Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch028() =>
 	[
+		new("craft", "household/preindustrial_household_tinder_box", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_tinder_box"], ItemSeederOwnershipPolicy.StockAggregate, "61eb2f0b2f8f06ed24e65b6e2cb3b163abed76ce26b293da584be66847446cb4"),
 		new("craft", "household/preindustrial_household_ward_basin", "crafts", ["medieval", "renaissance"], ["item:preindustrial_household_ward_basin"], ItemSeederOwnershipPolicy.StockAggregate, "e582ca89cdb7aeb29fde5da9c08f522c542ac073a4a86dbdfd023b995f1ac611"),
 		new("craft", "staples/boiled_liver", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_boiled_liver"], ItemSeederOwnershipPolicy.StockAggregate, "73c046d77447dc6d660eaa5d6d9a24e2d1a6baf8a0ae074a69fb697c3cc29755"),
 		new("craft", "staples/onion_and_bread_soup", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:preindustrial_food_onion_and_bread_soup"], ItemSeederOwnershipPolicy.StockAggregate, "f74bb70118f3b0c365bb851ec31f0442ae4efcdd63d16a5d149f5803e65f403a"),
@@ -48,6 +49,5 @@ public static partial class Inventory02Stock
 		new("item", "antiquity_front_knotted_girdle", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "04bb2e7dcbeba9b2eaf78dcd56661e59f4d35fc4cf353d50b07dfe7e28afa7d9"),
 		new("item", "antiquity_fur_door_hanging", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "7b4e2ff3dc2be41dd5df18ccab6a2958da8ef60e44803dba20ba26ecb20617d3"),
 		new("item", "antiquity_germanic_padded_wool_undercoat", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "2ea289e2bb6e754b46a0e812b36d2a625971a1845c97ece15634cc8e06c6a902"),
-		new("item", "antiquity_honey_press", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "f4d7c61ccad86d52849143b8f3616aef91d06248fb425afac0d833f73026430f"),
 	];
 }

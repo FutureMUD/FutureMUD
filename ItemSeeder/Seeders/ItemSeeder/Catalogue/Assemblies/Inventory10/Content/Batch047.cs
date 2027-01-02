@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch047() =>
 	[
+		new("item", "industrialised_transport_support_spares_0173_wall_mounted_axle", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "65b1b74a43657741df26f33c5d5297476a23f3cd790a250a416f52f17a952f78"),
 		new("item", "industrialised_transport_support_spares_0177_wall_mounted_pump", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "6189a6767d6810684eb7f2f3f54998abf16abb020f5049b207816f0dbb289879"),
 		new("item", "industrialised_weapons_police_military_0004_plain_scabbard", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "837c92f988c1f9ba4d67d37211ac12b40e49fd7bc16a5be540d09c1bfdecd358"),
 		new("item", "industrialised_weapons_police_military_0007_plain_shield", "shared-industrialised", ["industrial", "information", "modern", "nuclear"], [], ItemSeederOwnershipPolicy.StockAggregate, "a811b80ef8347a8e9d88e218337f78b08d9373aef73f4751c357eee6fb83c5fd"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("item", "medieval_domestic_bread_cupboard", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "0940caa56fe7f105cbdeb1581c5dc424bd3f25263ef4b468b9d27799d702b612"),
 		new("item", "medieval_domestic_canvas_tool_roll", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "a50118c57b426d6cf928af45d6b4f60de24126ddc7a287513faa36aff4228418"),
 		new("item", "medieval_domestic_dried_herb_sachet", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "be1b1ab018a5198d8f248251993df4b0538b2e7a74b6a9bcbc1b49186ce0ff8d"),
-		new("item", "medieval_domestic_fur_storage_chest", "medieval", ["medieval"], [], ItemSeederOwnershipPolicy.StockAggregate, "054a6df8568d8ee975bf77c49020248f449259a790eebfc3bf86978c9c92ba60"),
 	];
 }

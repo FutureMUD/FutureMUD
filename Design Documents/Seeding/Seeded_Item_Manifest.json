@@ -1,7 +1,7 @@
 {
   "manifestVersion": "2",
-  "sourceFingerprint": "c32c5c70d3973b20ac543dc77c67ebea01f1a499628d070193817bc0338b5278",
-  "generatedAtUtc": "2026-12-31T22:47:23.5265585Z",
+  "sourceFingerprint": "c696ea20971905bbcaa089c1edea6b713b940e5c1aaf4f94f9992e9d47e6b888",
+  "generatedAtUtc": "2027-01-02T09:49:57.2839902Z",
   "entries": [
     {
       "entityType": "commodity-spoilage",
@@ -354,6 +354,28 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "a5fc45576502361e00cf7040b49cec1d20e6e58536f2a7301a73b714f054839f"
+    },
+    {
+      "entityType": "component",
+      "stableKey": "Support_Arm",
+      "module": "antiquity",
+      "eraAdmissions": [
+        "antiquity"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "dcb64e1ccc7fcb7e634f8572558ee375ecc1dec054e7b4939c4c24a5d097ac26"
+    },
+    {
+      "entityType": "component",
+      "stableKey": "Support_Limb",
+      "module": "antiquity",
+      "eraAdmissions": [
+        "antiquity"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "bbdc025154000d2ad8ea123d9338b8b03f8e60f85df9538440c4827444e881c5"
     },
     {
       "entityType": "item",
@@ -1497,7 +1519,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8a41b18770fbc66f031fefc4c288e20761f6eb36d33fe5c6d1a4370cc8dea4ee"
+      "fingerprint": "523405b143b5ea6644516b0a37272b844e2d60ce1c9979068a83181122dcbb19"
     },
     {
       "entityType": "item",
@@ -3466,7 +3488,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "003d4ea7c9888af6151e0854075cfff7c57e400b313a1557425d9d57438ba722"
+      "fingerprint": "88bd1b3d9bd937e1fddee4421540eddd23b6a59e5787ae0a4db5d9cab96d91bc"
     },
     {
       "entityType": "item",
@@ -6135,7 +6157,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0a2a00d93c4c5e8ae197340905287d84b4bd7c40bad4946313b237da534e5ddc"
+      "fingerprint": "8d41de20c2b01066df131bbd0614c74b9f1f9de6071cf10cdf07f3cf34e3beb5"
     },
     {
       "entityType": "item",
@@ -6289,7 +6311,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d6bdc25c4eb2140e92b4f01812bb5bb4cfe387adb4a0571fbc53eaff678d5161"
+      "fingerprint": "8f6cf404a0c16247dc26acf29854245d6190fb6d254f462cc9b00cd81c2affa8"
     },
     {
       "entityType": "item",
@@ -6784,7 +6806,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1eb9bd43af86645d52e940d4b2e3a7848fb7e2e3dc186d4ae319e3b2db2edbd8"
+      "fingerprint": "1f86047cef989d277a8c5d16edea80e051375ce9f37edbb184ebaf8ceb5ff7ce"
     },
     {
       "entityType": "item",
@@ -6806,7 +6828,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dad78d9abe95dd350e746627b793d0b64e14d9f1765f0ffbec9fff3ea73c686d"
+      "fingerprint": "f611684b79edd848f30499d6e3a6a0ad55952532ab4837f336defbc80e119476"
     },
     {
       "entityType": "item",
@@ -6839,7 +6861,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4c21289a7dae974f5d447f7bdcbf8090b93f0af659e8b9648be7ed2e1bd6b394"
+      "fingerprint": "0b99e3a7c6f875b758a9c994f7e53dc961faaf0228355ac0ac691453f22ff3d1"
     },
     {
       "entityType": "item",
@@ -7389,7 +7411,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dc0cc4a5dca52dacd4c83b71429fa94851ab057a3570ef7e794b2deb7ceb4b89"
+      "fingerprint": "cc4fe713edaac2f9dc9cf257fcf361e4e9e73e77ef1eb34463a59fddc0b9cc2d"
     },
     {
       "entityType": "item",
@@ -7521,7 +7543,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7bf6a673785e5a7f31d206404a1cde96050af1ef75291c724bf7b8930390d82b"
+      "fingerprint": "60e641a02270fc583842b591f45361e21586c84d84f2ed83f18b6fd91ac0eb7a"
     },
     {
       "entityType": "item",
@@ -8972,7 +8994,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f0b80ccfaa93379358ffe427374ab1e21fc1f09d6231e522080284387aa8760e"
+      "fingerprint": "8b051d925b9231491b99134a76fc373933bde55a2f4bc2a4e93482d0a2f7f798"
     },
     {
       "entityType": "item",
@@ -9093,7 +9115,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "82bfe47230c81717b0e7ea7aba7064871054974b58951343ed32bf73561f9ce8"
+      "fingerprint": "d9a090bf2bf49deff661b05da52933db45932227f19a163429a56529db2cabb2"
     },
     {
       "entityType": "item",
@@ -10061,7 +10083,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8c96746281fb37d71cf9b05aead19eca279278c6b52d39926b00605fcb94443d"
+      "fingerprint": "ab608161ffd69faa7ac1f8fd29e848adbacd76aeb2a6cd7f455d5467f435b4fd"
     },
     {
       "entityType": "item",
@@ -11832,7 +11854,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1db38f805440afa8e56e1c9fa238e7280e43d6395b9b4a121925e4affd1af3b2"
+      "fingerprint": "b7c3c1f5f994894d8112e382172b814b2b8e2c76a340494442f750dc71f753db"
     },
     {
       "entityType": "item",
@@ -11843,7 +11865,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f0385d2bf0d2b631118eab0e33845a14d6ccb39abee61c88948c15913d32d0a8"
+      "fingerprint": "0068fbe28188004078dd8a04b37221533368b33f3afb07bb89a10687a8a02260"
     },
     {
       "entityType": "item",
@@ -14065,7 +14087,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "72b8700e92f8b4fc1609b93d9b7dec562263242e3627cbe8afb9248a208f522f"
+      "fingerprint": "a4b35beae79419e30f798c2da98cfd84df085b4572e94bf547ea33d9c33061eb"
     },
     {
       "entityType": "item",
@@ -14252,7 +14274,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "aeb133087804c5160e97d008d446d7b79064dce0c067ebc608c32984c723c69b"
+      "fingerprint": "762a576b3e06bedb26aa788e43bd3a2ebc6e372ce34a2afbcb2de52f8978801f"
     },
     {
       "entityType": "item",
@@ -14538,7 +14560,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "04a4ae3cda11b9d7473bcff32806495ac5def5797120e64263bdfbc79b53923d"
+      "fingerprint": "fe81b0f3c9ef81c7c933a6ea443cba4f545023cc7d529b402a6b1358b2676737"
     },
     {
       "entityType": "item",
@@ -14637,7 +14659,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "eabd6f8ec85041fd602bff4c4d80ea5e629f9a8331e4dada9256583d3a2d7573"
+      "fingerprint": "0b5dffd346e35759ea24e4a17f59d2fbe5319a666fbfe6969e7db08ba7c5a942"
     },
     {
       "entityType": "item",
@@ -59464,10 +59486,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:renaissance_drug_antimony_wine_bottle"
+        "item:renaissance_medical_stoppered_cordial_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1b3b5528bd5a997e0cf41246346b02ba07ceb5086790839a06c58a38d57ba970"
+      "fingerprint": "e2fe6a6310e3bcbe1dbd07e26e9f0bb1048aaad89069b6e361b96f38a2d34cc3"
     },
     {
       "entityType": "craft",
@@ -128329,7 +128351,7 @@
         "item:medieval_medical_aloe_burn_dressing"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bbdf44f979156110745978e65a4fcb806ad35b8e45e3baf2d4bdf9c6a4995a2f"
+      "fingerprint": "11893d1911234edd8b045ea06f4ccea40c9b276c5e54f958b52c5f30a2b8cc21"
     },
     {
       "entityType": "craft",
@@ -128344,7 +128366,7 @@
         "item:medieval_medical_alum_styptic_pad"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "470ab8165aef2f6b18ce9667c4b5bc633c11a0c7085d509333991db0ca439441"
+      "fingerprint": "703edc4a7c72761cf97e613f1506d78a53827cb671ae7584f0b48d0a696df5f8"
     },
     {
       "entityType": "craft",
@@ -128359,7 +128381,7 @@
         "item:medieval_medical_apothecary_folded_dressing"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "30efb8368ede49d0b06d89de37cfd19305ab2a2b8ea2b21019cfbac8ec09bf9f"
+      "fingerprint": "602f2a7b4e07bcf45e0fd01b19a41a390df3663ae27eabbcb6d886c77463c7eb"
     },
     {
       "entityType": "craft",
@@ -128374,7 +128396,7 @@
         "item:medieval_medical_battlefield_medkit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a13a3dda964d2ec81a94ae406df7b2a48c713144990ab2679b6bafd61d587a7d"
+      "fingerprint": "fc9b943a8939cbf8ec48f1e1c2d03c4840071e3c6f2f5c6a02553774c03ef5bd"
     },
     {
       "entityType": "craft",
@@ -128389,7 +128411,7 @@
         "item:medieval_medical_horse_wound_bandage"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5b91bdc52baac4eef5acc2b3c81e71ef59ac564074a7b13d7029bf2ed9d6e4bc"
+      "fingerprint": "4e96a2b2f08f563d75a119e679ce41db33a4498a6fa0d6b36afca2b76eabc97b"
     },
     {
       "entityType": "craft",
@@ -128404,7 +128426,7 @@
         "item:medieval_medical_bronze_arterial_clamp"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8c9aa31be9c4a0a3dd8c70b3dc2afb6b9555199a5a1fc33eb16832cda8ecb5d0"
+      "fingerprint": "0f7d513802872897862309780d0b931007d2fab064212220642a8ec6b53c4c46"
     },
     {
       "entityType": "craft",
@@ -128419,7 +128441,7 @@
         "item:medieval_medical_bronze_cautery_iron"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3e6c2526ee8107da02049f15d95bc3d49004fee617e1b7ac16cf8e4664c3f3f5"
+      "fingerprint": "30e31f336e335c8f8cfd1a37fc764e97fec2bb3eebcb479d4b0dd45ce557f866"
     },
     {
       "entityType": "craft",
@@ -128434,7 +128456,7 @@
         "item:medieval_medical_bronze_forceps"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6f41e8f08d942e51c5479be1015c96d215e57b2778a190afa1e7a165713d450f"
+      "fingerprint": "330f81a57c30c00b0e18c7d185ac941ab487ff1c7c1156eb1671b708fa403f0e"
     },
     {
       "entityType": "craft",
@@ -128464,7 +128486,7 @@
         "item:medieval_medical_bronze_surgical_probe"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "601daf669ec0d5320d96f36bd0ce58b851e3eab25f98800868621454240b1052"
+      "fingerprint": "3b781d88e4fb48aab4f6d4c87aac150cc10fdf93ecba5da17de92f1ddb292659"
     },
     {
       "entityType": "craft",
@@ -128479,7 +128501,7 @@
         "item:medieval_medical_bronze_scalpel"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3857107980acd8436d363af1b8179fbd3840bb773ac2b949b5ea53d234306bfe"
+      "fingerprint": "15e734dd562a38f148ae20924aa9ca34daa477bf9005822696539b4101cd9f4f"
     },
     {
       "entityType": "craft",
@@ -128494,7 +128516,7 @@
         "item:medieval_medical_clean_linen_dressing_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "54bbb07fb299379e7e7582a317e9e5ed2db6d29402590eebafd6717b1bd05198"
+      "fingerprint": "24595b723d1b7a0563d0b13f2e1a24946b0bfb541383521ca460f4899327276a"
     },
     {
       "entityType": "craft",
@@ -128509,7 +128531,7 @@
         "item:medieval_medical_wool_wound_packing_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "16c80a13d592b519275d5e2128dd51630fcfdd463fdaeade3972f29d45c86ce9"
+      "fingerprint": "72f24ff35cb73cafbbb2e2d14066b7104fe05d21a642751a1ac52b6e136b6922"
     },
     {
       "entityType": "craft",
@@ -128539,7 +128561,7 @@
         "item:medieval_medical_vinegar_cleaning_cloth_bundle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "aae9262c60df03a3de7f83704e6284d7d3ce664820f086a880a260707d078156"
+      "fingerprint": "0daf2e8691b436c5f9d568c830c72b1b1809ccdf2ecae467e191850d47315f90"
     },
     {
       "entityType": "craft",
@@ -128569,7 +128591,7 @@
         "item:medieval_medical_burn_care_box"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dafc88727ef32335e0e28d1bc1339510a8e5d89b0c8e7816f3ff34bdda1ab749"
+      "fingerprint": "549204fd807c26d6e156670c3b6c3a56ff78a38c253c500e8a2675748e995d88"
     },
     {
       "entityType": "craft",
@@ -128599,7 +128621,7 @@
         "item:medieval_medical_caravan_medicine_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "93ba89991e2ac2ddd8f984e65e9e1f5dd4c38c602b8521a2ec4f0ccc2d96924b"
+      "fingerprint": "c4d73886cf07a141dabfd13c767f5edd2cdd8ff374f050cc565df2a56687bacb"
     },
     {
       "entityType": "craft",
@@ -128614,7 +128636,7 @@
         "item:medieval_medical_silk_suture_card"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0ee8c45148140f0a4fb222f508bd01b9686ea75d76d09e1a2472215ef1d5c6e5"
+      "fingerprint": "76e87821b863c17f2551950ef0fd3dfdacf2b5e56441aad39e22d8d86b02ddd8"
     },
     {
       "entityType": "craft",
@@ -128659,7 +128681,7 @@
         "item:medieval_medical_clean_linen_bandage"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "afca96422d1781f0b03eeb17e36b9817412e652371216147187ac093549bd6b9"
+      "fingerprint": "7be0bc1764c4c964126e28298debb02545a15d6cc198df56c3648373bac1e38c"
     },
     {
       "entityType": "craft",
@@ -128674,7 +128696,7 @@
         "item:medieval_medical_suturing_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "13211d57805343d2af6adf0e70f9ec877ae742c6b8630cc2fcccd8d4ee327302"
+      "fingerprint": "d900e1cf70fabb773cbc01c66990c94422f265b00a4f9d28a8c5918560984124"
     },
     {
       "entityType": "craft",
@@ -128689,7 +128711,7 @@
         "item:medieval_medical_bronze_suture_needle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5d181c94f2758aa32c77fc1b0cef4e590fa6fb1e12d41232cd47f413269983b4"
+      "fingerprint": "977946676957c077f81bac6d8eced04adecfe1cb8dfe64e18b2f34acad856910"
     },
     {
       "entityType": "craft",
@@ -128704,7 +128726,7 @@
         "item:medieval_medical_wool_pressure_compress"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "561ea216d848f154b12291b63cadd9322036bbdf20bed1cab72353ce099684b7"
+      "fingerprint": "d7eb4380e722b2e6abe6d69d4238c02026099cd830ed5795fd329dedf440eb4e"
     },
     {
       "entityType": "craft",
@@ -128719,7 +128741,7 @@
         "item:medieval_medical_field_bandage_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bc9731dc7328c77e4b214617f94095f5bd6ff4e89fc15eb527aadf5565ed693d"
+      "fingerprint": "c37d0b85724204394d05245fe1dff6268acfcbf146d40d9a156516831dad089b"
     },
     {
       "entityType": "craft",
@@ -128734,7 +128756,7 @@
         "item:medieval_medical_field_surgeon_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9f8e53936ec2edd96574f53a5cc11a18c3853a82ca16af0c84196307e14859c0"
+      "fingerprint": "f9fdcdc9b7f5bc203452b718171a54d34b29809d605fdb5ca8aaccdad710ef48"
     },
     {
       "entityType": "craft",
@@ -128749,7 +128771,7 @@
         "item:medieval_medical_silk_wound_dressing"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b8945132e2313f8eb992bad6f3e018db1b7c271384164c171239ad10f0d8d77e"
+      "fingerprint": "c9c5f9ddd97206c163499ba482bd23250cf90860ef5d1206d2e8ca15ad49d988"
     },
     {
       "entityType": "craft",
@@ -128764,7 +128786,7 @@
         "item:medieval_medical_fine_suturing_case"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dd2b36bef3551ee1df47c7d1dbf573346ff3e64c81c993fe28ac20fa332f5f42"
+      "fingerprint": "1892a8fdf458d2cc08efbae3e9b0c18cb2cb3dbf3271e7687490b80266fff7e1"
     },
     {
       "entityType": "craft",
@@ -128794,7 +128816,7 @@
         "item:medieval_medical_fracture_care_bundle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0fa0f351d5f1f7e27093268ee87721d2fc1ad20ba71a8b7eb36f43461cbc3988"
+      "fingerprint": "21feeb3119728b971ae7444a22a74eb14d2cc2781402307654231b8117782135"
     },
     {
       "entityType": "craft",
@@ -128809,7 +128831,7 @@
         "item:medieval_medical_garlic_salve_cloth"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "506a8a33223b456e108b2013315e6574935852babddc4691ed0691e595797a6a"
+      "fingerprint": "35ba8614826fe28453c0b4604038324850419ce81e1942a0c0855573e597c0f5"
     },
     {
       "entityType": "craft",
@@ -128824,7 +128846,7 @@
         "item:medieval_medical_ceramic_apothecary_mortar"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c86ab14cbfe8c64fd8ee96992619530834ab4a7467ea5c9b14334306e7c64e35"
+      "fingerprint": "88b091ac7acc2d0274958a07db1f462b64502e8944ce284f210e343b778299ba"
     },
     {
       "entityType": "craft",
@@ -128839,7 +128861,7 @@
         "item:medieval_medical_herbal_burn_dressing"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a14f19d2caad0f94f8ea18646f98999073dcb283bd143bd77576cb03030dab10"
+      "fingerprint": "d0b9d7d09aae9101963269af371052e1083e93aaec639f84cd8884030697d8c2"
     },
     {
       "entityType": "craft",
@@ -128854,7 +128876,7 @@
         "item:medieval_medical_gut_suture_hank"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5b4afda47e5a44779c92fe41483afae2cff0c56d04990d6286e3123874cce8b5"
+      "fingerprint": "49ed4bcbc29432ce6dc04d04436801b91b62a151a904ce0e3dd1ec6df2fa5c25"
     },
     {
       "entityType": "craft",
@@ -128869,7 +128891,7 @@
         "item:medieval_medical_honey_vinegar_antiseptic_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "fcbcb9eb45ada8f7d4f8a6d9b039fd1ffd8a4acc3514a403fbece47eac3f7aff"
+      "fingerprint": "06c00ddcfddfc6c5d18eb87b60d24faa0ac41ad5794189222b1aa18087704829"
     },
     {
       "entityType": "craft",
@@ -128884,7 +128906,7 @@
         "item:medieval_medical_honeyed_linen_dressing"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f5ebd052790b6faf7e746171b2cf8defc269bfdab1436fd6a4b7ac2c00f9d8ed"
+      "fingerprint": "8ee222d644fccba1ef63750ac917810ba8988ed87246dce5ca2f69e11fcb465b"
     },
     {
       "entityType": "craft",
@@ -128899,7 +128921,7 @@
         "item:medieval_medical_horse_physick_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e30fd799c3a574badd1b5640cb8b51b63531c40f8a17a2b5eed92d9e07b0c1f1"
+      "fingerprint": "8470b97003d77f17dd66d3cea41fc9e17cda4e47aa3344d2cfe1adebb6aab2eb"
     },
     {
       "entityType": "craft",
@@ -128959,7 +128981,7 @@
         "item:medieval_medical_wound_packing_wad"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "460d4ff0185c2fa77b188786c556c5dbd9ae1db107ff1d0915224dc9ab0a067a"
+      "fingerprint": "605c65f917fc481b7f3d2676fc735979962f6a9c1eb14fbfb709b5e67b7ee5f8"
     },
     {
       "entityType": "craft",
@@ -128989,7 +129011,7 @@
         "item:medieval_medical_monastic_dressing_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "129587367210242c52ba5e67f0cf0ca3559987c3734cce5c4617f165ce2f0d7a"
+      "fingerprint": "189fc9b477222f565b9525439d8c20c8434a7967657fe8c9faf3502691f82ba1"
     },
     {
       "entityType": "craft",
@@ -129004,7 +129026,7 @@
         "item:medieval_medical_monastic_infirmary_chest"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c9751af898ae8fbe81dd80741b4f178c8efd6a4500407b1025e8fe6ab7f063e6"
+      "fingerprint": "f98601ffcec3a405503a5f5ad4c3345d386d23a050b633ba6227dd8e264013a1"
     },
     {
       "entityType": "craft",
@@ -129019,7 +129041,7 @@
         "item:medieval_medical_narrow_linen_bandage_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e15a5684f0baa2477827e13d9dfd9c59504461f5a6bff4f6eda336d4b0d78914"
+      "fingerprint": "ae66f534828a549a7d6cd7ea7d2cb485aecaf36cf10e33f043cd0cec90b4a45f"
     },
     {
       "entityType": "craft",
@@ -129034,7 +129056,7 @@
         "item:medieval_medical_surgical_needle_case"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7ac3b4c7003407bf9925f03bcd5bd8e567de7aeed3035692f242b694ecab7d7d"
+      "fingerprint": "a48424d2a064f8f5117f81541c86044ee0810eb6726b751fa30f742b4b275d84"
     },
     {
       "entityType": "craft",
@@ -129064,7 +129086,7 @@
         "item:medieval_medical_linen_suture_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4133d6b723cb5aff7d2b28de837694c3a8c2d3e978d3c0de290f82c27155ce87"
+      "fingerprint": "8c8d0f65b0d678777555f8fa0adbd937af1c7eb3e9d50c520e6428e9f9e0f939"
     },
     {
       "entityType": "craft",
@@ -129154,7 +129176,7 @@
         "item:medieval_medical_plain_tending_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ca15719b52a656c0e4ee11d63cfc29682c1f9579fbd07209f0706e2483db10ee"
+      "fingerprint": "b6625a99c349c05d770c5cbc978ab9cdcd043ce24b6680a901af09ea1a2123f7"
     },
     {
       "entityType": "craft",
@@ -129169,7 +129191,7 @@
         "item:medieval_medical_plastered_poultice_pad"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dec52800dd84dcc6066a7db2e0d5b5447089e7f09d92ef1e5fbba3910487279b"
+      "fingerprint": "aed192006be0631aaf388c415efcf16cbe4d74b1de4faf332e15cdb2f8e7bb65"
     },
     {
       "entityType": "craft",
@@ -129244,7 +129266,7 @@
         "item:medieval_medical_rough_linen_bandage"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4cd7f99fa32ef77ce5a8a02097f2f9d490aec0a95829a14700cc99052d6f44aa"
+      "fingerprint": "a681ab5915e565a93f22496f9844a14d4e8bd8470f84cc2af64c85e8a594e2b6"
     },
     {
       "entityType": "craft",
@@ -129259,7 +129281,7 @@
         "item:medieval_medical_bamboo_travel_splints"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "366f97ca61b738fd8abc4384718d1e1d7e98559cad82df01383db80eb49aef06"
+      "fingerprint": "af292b2de08c673bd794c3762b5e915a621787fefe6f7d789918b5681daf77a1"
     },
     {
       "entityType": "craft",
@@ -129289,7 +129311,7 @@
         "item:medieval_medical_shipboard_wound_chest"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "147a2c47aa515d3ff51a5499c38caa12166dc1400415a58b2b919b1e5a685b8b"
+      "fingerprint": "1d1825d8a43258bcb179af13c77a5e75c41788eecc71ea37c1b91a32a257c9a3"
     },
     {
       "entityType": "craft",
@@ -129334,7 +129356,7 @@
         "item:medieval_medical_apothecary_balance_scale"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "997abc501798fdd2ae1b14c135f7e6b72847b113450e982a3e4d4d3d7309ef01"
+      "fingerprint": "7dcd331afac49cb43eca801f452fecd8796102e86fa9e84d8d709355a5a975d6"
     },
     {
       "entityType": "craft",
@@ -129364,7 +129386,7 @@
         "item:medieval_medical_cupping_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "349f6c98df2b68eb9e6e0bad34f1f233d4eac947d25f6d7068fe16a97054e46d"
+      "fingerprint": "1728ab0f9e449b90b18a7407d87d35e8cad4915da3dec97dd6f302f491c8c8b8"
     },
     {
       "entityType": "craft",
@@ -129394,7 +129416,7 @@
         "item:medieval_medical_gut_suture_spool"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6b265f3205adc519bca80c4d1a1ddf72f2cbe0ed73c0168d359d5506ff79f48c"
+      "fingerprint": "130c43151fca9e213dec3696250caba2ef141666f442864cde338fa67b47c492"
     },
     {
       "entityType": "craft",
@@ -129454,7 +129476,7 @@
         "item:medieval_medical_small_bonesaw"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bf7580d7268ddc6482829e58611102916785d46c83623f4cbb48e5fc10ecbc56"
+      "fingerprint": "a87c140d7198c3aec4baad140291c89ea2f3ebcffa7f575d69a14e6c9093ef1a"
     },
     {
       "entityType": "craft",
@@ -129469,7 +129491,7 @@
         "item:medieval_medical_cotton_wound_compress"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f49cfa3140105473231a4b47eca61d1003a8de3ebb0b148765b4293cb4027eaf"
+      "fingerprint": "b9ee4d574e4404be7d7d71e11de35abf6aaa986cdc1a86e2693a71e3cc8c5b03"
     },
     {
       "entityType": "craft",
@@ -129484,7 +129506,7 @@
         "item:medieval_medical_cotton_dressing_stack"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9e9c7918225fff2f1bff5cdf9a271fc6a7ff4e8965cda931d739e9383c4854b8"
+      "fingerprint": "f8b8b5873abb06f8c785857bd44437281b052cfa662c165c7b2b3ba31821f1f0"
     },
     {
       "entityType": "craft",
@@ -129514,7 +129536,7 @@
         "item:medieval_medical_honeyed_poultice_cloth_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9d51933b0a8784bf2a6d9e0541b6fafa235f3bccd0adb5f148a82fda738aac12"
+      "fingerprint": "c2651cb4b51352cf715cf31d4474f2f5540344e5a23629c65a59ba881d97b41b"
     },
     {
       "entityType": "craft",
@@ -129529,7 +129551,7 @@
         "item:medieval_medical_infirmary_chest"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6b96e8acea4937e3efa9ee628adde1a7c0b8c2e6a7f131975fc0b298652509d7"
+      "fingerprint": "b36f383992abe4682b3761bc5cb7dd55a6324131229b29f126173e5f18091019"
     },
     {
       "entityType": "craft",
@@ -129544,7 +129566,7 @@
         "item:medieval_medical_stone_mortar_and_pestle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ea84a017ef738218cd01e40b31b0068e6b4749c0a6a8a4ceaeee6f683e8d7ecd"
+      "fingerprint": "a53f1fe8006e79bd5461359af3b08a7edc736c6ed3552b365cbd62f971bd2182"
     },
     {
       "entityType": "craft",
@@ -129559,7 +129581,7 @@
         "item:medieval_medical_styptic_box"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d9de32c9b4227b3c263abdc096088479bda5ede14005eaf8f50ea04e6a57bfbe"
+      "fingerprint": "555500e679f0e861ad0b97602a879547261f6026abb672506dcf92b53e0ea5b6"
     },
     {
       "entityType": "craft",
@@ -129574,7 +129596,7 @@
         "item:medieval_medical_cautery_dressing_pad"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "744c50d3de2a6ceadc8711ddd15c4762e7f710489834cc7e7e6c7ef75c9f9e6e"
+      "fingerprint": "2d3cf61c4c8377e35b417cb709aa332dc2d1b0e99853e8198af4c97247bd28ac"
     },
     {
       "entityType": "craft",
@@ -129589,7 +129611,7 @@
         "item:medieval_medical_travel_tending_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d72c71290b179d536e0819a9bc875dfebc7465d655fb06ef4dbbeb912d46f91e"
+      "fingerprint": "15a58e70196ec387847a4502b5ffbafd7c2d7a62779a4c7b93ab7eb564de3e05"
     },
     {
       "entityType": "craft",
@@ -129604,7 +129626,7 @@
         "item:medieval_medical_vinegar_wash_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e042578a070ebaa3087f1654399cca023d675ee59d6ab4abdf267934475491d0"
+      "fingerprint": "2f92821689d68b3ebdebad384d3f8d74f2b4f55b4cc60f72bd1d26f77a63bcfd"
     },
     {
       "entityType": "craft",
@@ -129619,7 +129641,7 @@
         "item:medieval_medical_vinegar_wound_cloth"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d5f822d193cb2958ed2220c410f59fe7588b0b590b7d1e018c95534f2f852a2f"
+      "fingerprint": "e16d39a4c4ea88fda90170c2dc3b1916f9f0ec1bff29c87800cf17f84146e238"
     },
     {
       "entityType": "craft",
@@ -129634,7 +129656,7 @@
         "item:medieval_medical_wine_rinsed_wound_cloth"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "524dad810be0dd37c6843317869cfee0dfe85f2cfcbdce558dd328df1bf6b519"
+      "fingerprint": "0e1b7b5d1c605e256d24be9bd98ae38a5715bc5b063dc119c72817a385b50e2f"
     },
     {
       "entityType": "craft",
@@ -129664,7 +129686,7 @@
         "item:medieval_medical_wound_cleaning_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e24b44c2af04b1b050b48fe328e368943f1114a71c2d23a5db53e122526bbef2"
+      "fingerprint": "54bee6e3a9429d92f617dc6cf6eab8b95c561b1ff084e9689f100212d13ecf60"
     },
     {
       "entityType": "craft",
@@ -129694,7 +129716,7 @@
         "item:medieval_medical_cautery_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0a2ea0665214ed2b85cda3c4ddfb47420921ded0c8c12f08c409a976b74f00e8"
+      "fingerprint": "1ec11ee522b10a0f8eb1fa8f0029eb1244099628cbba0b83521d69365e2891c8"
     },
     {
       "entityType": "craft",
@@ -129709,7 +129731,7 @@
         "item:medieval_medical_wrought_iron_surgical_knife"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a05e403499fefaf3c9579b4f3cf86e98e7dcfc9e3070b16ddee4cea753bcabb0"
+      "fingerprint": "61132e5ffe2a5c69a99db27002eb38851d9f8642a033ae7f69b00c48ce838438"
     },
     {
       "entityType": "craft",
@@ -129724,7 +129746,7 @@
         "item:medieval_medical_yarrow_styptic_pad"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b343df11748a7552b348935c510e2a44c9c75adb37e2a908ad894146f1be21f9"
+      "fingerprint": "ef0bd706c10370791914af8bf0078a7ab93fc281aa34085c13fd9bd52c6ffd72"
     },
     {
       "entityType": "craft",
@@ -131534,7 +131556,7 @@
         "item:renaissance_medical_peruvian_balsam_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8dd4c3c429df464205c1facd0f32c6467dc691739c450c66019e8c3b204a1be8"
+      "fingerprint": "1b60969d2431b8af4fe23aeeb273e93d5b839fb3c19f5b5bb89b6c58ba475f42"
     },
     {
       "entityType": "craft",
@@ -131573,7 +131595,7 @@
         "item:renaissance_medical_alum_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "acb1de721b0298e908262c1e92689c3c4d4bfad3a1039fba5609e7fbf762a099"
+      "fingerprint": "2d4e95fc15e32b1873cba9bcb3075142f5800cdefa4f0ac65a2e1e9e8745c205"
     },
     {
       "entityType": "craft",
@@ -131599,7 +131621,7 @@
         "item:renaissance_medical_animal_bandage"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d2f32427db8634f401cf6d3ad0f2f2a52c77bbb3facd629b8979027b4ee8145d"
+      "fingerprint": "a0d6c83b41550fb0b7de8b195053679913d640db91ffab6dc9e85e23669c2e4d"
     },
     {
       "entityType": "craft",
@@ -131625,7 +131647,7 @@
         "item:renaissance_medical_animal_splint"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c78623d38b4c07ed942733c234d2b8356f5f16359dbfa1f01586206eb3afd525"
+      "fingerprint": "1ae6ee828629b06fa418bf459bc4dbdd4cd9d44768fc97bf2264ebd130f7373f"
     },
     {
       "entityType": "craft",
@@ -131651,7 +131673,7 @@
         "item:renaissance_drug_aqua_vitae_wash_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "770f76a8e441ceb7748d0819d3d60681f3631df9361873e1861e418576cd7527"
+      "fingerprint": "325e44a88ca0b0f8b546e1da89390788f80ff4cfb7534e65d8d0b61a5632d543"
     },
     {
       "entityType": "craft",
@@ -131677,7 +131699,7 @@
         "item:renaissance_medical_aromatic_vinegar_cloth"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e2fb2c85bee343f260c5df8451909a29dfb6ac12656077504146d67f5d618ee0"
+      "fingerprint": "f41d636af3f3265650ae5ebf89c9e19b562a79a1b2d8da9c01c044fdea78b548"
     },
     {
       "entityType": "craft",
@@ -131716,7 +131738,7 @@
         "item:renaissance_medical_barber_surgeon_case"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "92d92762bb1015083f0b9d0fd39494fd515c3badec6455f63815d1f9699884b1"
+      "fingerprint": "f1969fb85915f2d67724d6755694f65b7cf3223596bcf244d8180687ae2e8811"
     },
     {
       "entityType": "craft",
@@ -131729,7 +131751,7 @@
         "item:renaissance_drug_benzoin_fumigant_cone"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ddbdf81ec968b48982de037621db52e63745cbf38c6f7e7272052e05bda25adf"
+      "fingerprint": "63cbf15f65c82d374a4d9538a416e6ba8b787a769683d8e6e5ea7ca5bd12f2b8"
     },
     {
       "entityType": "craft",
@@ -131742,7 +131764,7 @@
         "item:renaissance_medical_benzoin_resin_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "450ff7f16d1ae2485651df152c3db614c50ebcd04f1a7de8a00fdc6d76ac466e"
+      "fingerprint": "567f83b9835e0eff0c4d25d0d5fcb52bb110abd9f37d88c22347bf857f06cec6"
     },
     {
       "entityType": "craft",
@@ -131807,7 +131829,7 @@
         "item:renaissance_medical_campaign_medicine_chest"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "caaebbf652b182900e6670a16a3c0da52cf44f67808fa62c4a328a363cf51f51"
+      "fingerprint": "b0b322becc7847bb8858c1958a0d63b3965eaf096c6f7af7fc5b5c24594c6eb1"
     },
     {
       "entityType": "craft",
@@ -131820,7 +131842,7 @@
         "item:renaissance_medical_camphor_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "89785995299e084b1fccdfc3fb42c1f79ea03f1090863d8695f165d63dddf7be"
+      "fingerprint": "712bf1af51f7b31357b35c6f342d5097f6a02253ab63fc2661d52ca1505d494f"
     },
     {
       "entityType": "craft",
@@ -131833,7 +131855,7 @@
         "item:renaissance_drug_camphorated_balm_pot"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "acfbf6f33d0f9d15b05a2deec3d4a5a7f76bca54656637d03b925cb4238b24c6"
+      "fingerprint": "4886e8db4c3c85cfc8be4335879669453919d5b7bd656664109a2e6144174ac6"
     },
     {
       "entityType": "craft",
@@ -131898,7 +131920,7 @@
         "item:renaissance_medical_chamomile_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "511b4a2413042d19a2217671bca0c568455ee8c6cd564f2503ee0b7f9e252a8d"
+      "fingerprint": "f9feefc3b7699793aed46f75139be8cbd460e275e9353397933886153cc67e03"
     },
     {
       "entityType": "craft",
@@ -131911,7 +131933,7 @@
         "item:renaissance_medical_cinnamon_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "65f2086e804d3e92241ab2f6e322b5e1d50a8500377aa0afa08e0d0236a6e89c"
+      "fingerprint": "8245473a5336bb951a8d9fbd93b93818a8024841594198532b79199c631e5661"
     },
     {
       "entityType": "craft",
@@ -131937,7 +131959,7 @@
         "item:renaissance_medical_cloves_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a721ba8a7cb3862a7aed61a14e2d8d1db4aba3104e5266be14e86d0fca727711"
+      "fingerprint": "38dd49e7320dc84f8d5abeb4315b2cd6ac3b9aaed1893827fadee5d2df3957b1"
     },
     {
       "entityType": "craft",
@@ -132067,7 +132089,7 @@
         "item:renaissance_medical_farrier_medicine_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b50b52818488f8755bd7eabf5c63b0bd24daf99463d30b414e04b7ca288e91ec"
+      "fingerprint": "b868e97868494d1ed5a7cc0862c2682b0d03bafffd15643aa23313a22bacdef1"
     },
     {
       "entityType": "craft",
@@ -132080,7 +132102,7 @@
         "item:renaissance_medical_fever_compress"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ac1dc03e97be5346ea88b60bb3d4a505583ba8cb479021690d2cb49a9ec5fe36"
+      "fingerprint": "bcc3058730812d6a5c86665e8a3de1c5b7ce9027fec557afca409ef81a5ca0bb"
     },
     {
       "entityType": "craft",
@@ -132236,7 +132258,7 @@
         "item:renaissance_medical_ginger_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e345e8d6fc61a94ebdca648efdeb3ad8dcba697f1c4bcff879fde7737cd442ac"
+      "fingerprint": "1b65ad13ec0d12dff4bb212069f36f8055cc141dcef63916c623aa4362c52597"
     },
     {
       "entityType": "craft",
@@ -132272,10 +132294,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:renaissance_drug_guaiacum_decoction_flask"
+        "item:renaissance_medical_stoppered_cordial_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b860524643508641cced2f75b127307d3d631f80a83fd9b3156c03ef8a6b42e2"
+      "fingerprint": "4a4a54fb02729fa06abda96a367b02615d4317592f769b4b6e1418554db7e32e"
     },
     {
       "entityType": "craft",
@@ -132288,7 +132310,7 @@
         "item:renaissance_medical_guaiacum_wood_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b7d6943918baa6a6fff2b909836381f40386718529018086c929d30befd5d514"
+      "fingerprint": "126ef901af7f414c42a0bcdb29c62ac4346e8d940e627091466c4281c64d46b1"
     },
     {
       "entityType": "craft",
@@ -132470,7 +132492,7 @@
         "item:renaissance_drug_mercurial_ointment_pot"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2900a27b22a72abdc40f2fc7fd5ca1ef4e8594636e1bee5b3d806e75e21ed38b"
+      "fingerprint": "b691a121a2ec37e946a56406a4fc452d8620086e63daf2958fccad985f4726c2"
     },
     {
       "entityType": "craft",
@@ -132509,7 +132531,7 @@
         "item:renaissance_medical_myrrh_resin_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "753a0f811b5f8b50d4bf6f094c8b83546da9f2af34c14241604ae89d6ff75a83"
+      "fingerprint": "0d9cf7161b1bc3ca56499b883d0d325d5d8e986703441d7f6b30788a0fb58282"
     },
     {
       "entityType": "craft",
@@ -132522,7 +132544,7 @@
         "item:renaissance_drug_myrrh_tincture_vial"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ee79d5fbb459fa9089666fb41b829a757f975472dae4594948c141d5f3f93c5d"
+      "fingerprint": "e099b5b8ed60e11c7f8604648b1240d99f44a67208ea5231af98bcdeff525982"
     },
     {
       "entityType": "craft",
@@ -132574,7 +132596,7 @@
         "item:renaissance_medical_opium_gum_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "aee207cfc5cf482fb22160abe7179acc67af4951dcfa4838a4195d8964766e5d"
+      "fingerprint": "fec96eb92ff6352d26527e38bfec96ba546c65f386c328c60ee486d7ea3dc6ac"
     },
     {
       "entityType": "craft",
@@ -132584,10 +132606,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:renaissance_drug_opium_tincture_bottle"
+        "item:renaissance_medical_stoppered_cordial_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a5e22e5ebcc8a9b932a03824cb76a2a151178a2f98885aeced992755757a2932"
+      "fingerprint": "8fa1cb5be01b66cfe37c33746c2a7f69822cd1156b091e0fc66dac80425c4622"
     },
     {
       "entityType": "craft",
@@ -132613,7 +132635,7 @@
         "item:renaissance_medical_padded_splint"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6efad708db4c23991787564ca18738ba8355bd65f87de07f9cc0791f0b7f9922"
+      "fingerprint": "b62e6e0829203415bdffa52a8657361113dc260be0c69f4713c58c8153bf896b"
     },
     {
       "entityType": "craft",
@@ -132704,7 +132726,7 @@
         "item:renaissance_medical_powdered_pearl_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a5783afdc0c09ce88d39015c75e112b5bfa71d411dbdefa02dc1740028f038d4"
+      "fingerprint": "adf95f3ad78c34a22a94b6e5615e6d88883310061b52437b89b79ee7033187fe"
     },
     {
       "entityType": "craft",
@@ -132756,7 +132778,7 @@
         "item:renaissance_medical_rhubarb_root_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bae305d446848e739476b277940c2f13c6d585df99bb0ac02cdbf3f21d302c4a"
+      "fingerprint": "e824d7b4a1205b543c53f6653a59ec647f4f6cfc9fd6b13811d2f3dbe0721865"
     },
     {
       "entityType": "craft",
@@ -132769,7 +132791,7 @@
         "item:renaissance_medical_rosemary_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "86e735ec5c8839cb3d3c9acce2070a5b0fa4e5d10c82bdb7db5f00e29e8f8eca"
+      "fingerprint": "f7d513aaa259e0ca51331c7bb5080256978df3eb53e7774ac510c340de4b9a39"
     },
     {
       "entityType": "craft",
@@ -132782,7 +132804,7 @@
         "item:renaissance_drug_rosewater_compress"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "acbf1eddbf94c8b52808cd2847cbe3f353a04689475e37029bd402f433d514c3"
+      "fingerprint": "00f345fa919bc7220d5684818cfb5608b2b093ec27cfd0d4d3db481b938b1cd5"
     },
     {
       "entityType": "craft",
@@ -132886,7 +132908,7 @@
         "item:renaissance_medical_sarsaparilla_root_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e540376da638ca3763a7fd78adfcf5bf1941de19c035e155cb7784137a7dcf56"
+      "fingerprint": "5d6a5dfe0056640f0de1ed873095ea94ed3abeee58733026dd0e53cac338285b"
     },
     {
       "entityType": "craft",
@@ -132896,10 +132918,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:renaissance_drug_sarsaparilla_syrup_bottle"
+        "item:renaissance_medical_stoppered_cordial_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a41eac983fd4c17dabca10130eb60d928e63532035afeb035b7e572f261aec6b"
+      "fingerprint": "9699ba48588d7dc1c003030f50fdb65f0de8a9accb2f50a586a03b9daa6c2f2b"
     },
     {
       "entityType": "craft",
@@ -132912,7 +132934,7 @@
         "item:renaissance_medical_sassafras_bark_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "680cedbb8c67c53c86803f5f2e776802f2a12de451788745f5744016a9756150"
+      "fingerprint": "88a992bb43402a3caed2b3fa2a437cfa5dfa5816bfc08bcedef754b517b234f0"
     },
     {
       "entityType": "craft",
@@ -132922,10 +132944,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:renaissance_drug_sassafras_tonic_bottle"
+        "item:renaissance_medical_stoppered_cordial_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "db3fd5003e92fc793addc718a57e82f76bc57b7cc5ce018b9be3506076bd62dd"
+      "fingerprint": "07d9babc26643aec6e3b98ee7b2c62241b33cc57bf25ab877fa48eaf4f632021"
     },
     {
       "entityType": "craft",
@@ -132951,7 +132973,7 @@
         "item:renaissance_medical_senna_leaf_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0e6629673ec1de7c210648ee7c05cf7058548cd703e5ddc53eea111bc895f467"
+      "fingerprint": "7de77aba8f986bf494252bc74a02d9646cd8e44217f8248c66e5c9e935fc69ea"
     },
     {
       "entityType": "craft",
@@ -133016,7 +133038,7 @@
         "item:renaissance_medical_surgeon_field_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3911d7db600dd35b1286fca0417b98a2f5fe1d316b674aa2c01b6761020d454c"
+      "fingerprint": "f64980f3c4bb9ba49e44787a10f6eb94e78bc2f8c485753b9d0707655a60903d"
     },
     {
       "entityType": "craft",
@@ -133094,7 +133116,7 @@
         "item:renaissance_drug_tobacco_smoke_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "46595a76011e48e3e6d62b14839a7a021f04769cb1f239be51abfe9b49d027d8"
+      "fingerprint": "5a0dd8b9b3a63751ec226ee3a35b83b61e2945caaf23a94b8c5744077633aa9b"
     },
     {
       "entityType": "craft",
@@ -133107,7 +133129,7 @@
         "item:renaissance_medical_travelling_medicine_chest"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a12834cf060ac4c213981bd0ad2290f8eca87be017369b4ba0f9f3ea205c94dc"
+      "fingerprint": "8e982369b200590b3997906f106dc9f1bbd37ddf1115434ff2291dc113477a86"
     },
     {
       "entityType": "craft",
@@ -133146,7 +133168,7 @@
         "item:renaissance_medical_turpentine_resin_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b6edaadd887e9e4315b11bed3d15cc0fd64f63b6ee92ce2bc923884f32c342b3"
+      "fingerprint": "907044b6588033716bda4a458f574b22ce0cd447145b27b07ae308f90975fae8"
     },
     {
       "entityType": "craft",
@@ -133276,7 +133298,7 @@
         "item:antiquity_surgical_tool_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5ef0b2d96e11e533cbc4788b36b834084715343d180ee8f8af225e2d18836f56"
+      "fingerprint": "89b5f7956e22b4f94d7ad9a69bc786644bf3bcf0eb4aa9d8d3da51c44d84373e"
     },
     {
       "entityType": "craft",
@@ -133326,7 +133348,7 @@
         "item:antiquity_suturing_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e50d2a40445c5b2da64f6166e9e71d00aa40661cb234fbc574dc5e85e2c23163"
+      "fingerprint": "4e1553eb11949d9ce54fdc6dce28d25a031ac7a7cb6eedb43b6137ed8bd11272"
     },
     {
       "entityType": "craft",
@@ -133339,7 +133361,7 @@
         "item:antiquity_honey_antiseptic_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e90f21407ab750bf188abef914da4f5985a9b39f6cc511ec61a522fcadc34e1e"
+      "fingerprint": "c6e4b6148c6bb0eba10cb1ed05b50a20feba34745c70fc13ff42f330eb2fdef2"
     },
     {
       "entityType": "craft",
@@ -133352,7 +133374,7 @@
         "item:antiquity_honeyed_linen_dressing"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b450c58a80f5267d81f30fa3461706da17283f9c298df2fd7fe690b7af0792d5"
+      "fingerprint": "fd0dfaa93037de28557a03f3f5580ca70e9775a3a5b6ff2fa4d8e1163d8e024c"
     },
     {
       "entityType": "craft",
@@ -133365,7 +133387,7 @@
         "item:antiquity_linen_arm_sling"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "66eaf281b39a0db517ebeb0c3d7b8345f9096cf4951534ff226f32f84d41c0c7"
+      "fingerprint": "b6263bf544441e7632608d47622edcc06bbea1b44cdec38d7a2a1cc3ba3938a9"
     },
     {
       "entityType": "craft",
@@ -133378,7 +133400,7 @@
         "item:antiquity_linen_tending_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4132b689523d41dc9a6a4ea2e7b8d83d479a8894835a09b1ddc6a6d2b9606fa6"
+      "fingerprint": "2f3da7e22fff91e70e106cda0ee6aaf4652f5f0aa92ea17521287e1bc771ce51"
     },
     {
       "entityType": "craft",
@@ -133404,7 +133426,7 @@
         "item:antiquity_wooden_splint_pair"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "83dd6b743eedfc119e61461c7b963a46714ff8ca7b96934e8330044cd329917e"
+      "fingerprint": "94921025c81e7120e675088e40b644ea0867286153ad29bd5592a0cf4563ad7e"
     },
     {
       "entityType": "craft",
@@ -133417,7 +133439,7 @@
         "item:antiquity_vinegar_wound_cloth"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "476844cb87bf4f2010fed560f4a074bf53f8642862ee4953e9c76017b485f180"
+      "fingerprint": "fceab5a98a2b41efc2d897c55a6755dd2bc5d0ab8ce05d060b8bc90eec0c3d81"
     },
     {
       "entityType": "craft",
@@ -133430,7 +133452,7 @@
         "item:antiquity_wound_cleaning_kit"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "00a7785ae9ff5b05d187b3099d7298f65c622939ade7f0d72dc8f58fcd7c8298"
+      "fingerprint": "dccedb4cfa008d7a212d0b5df096c89fad6c6446af61791f8756587dee8fb96a"
     },
     {
       "entityType": "craft",
@@ -133443,7 +133465,7 @@
         "item:antiquity_aloe_burn_salve_pot"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2cd7fb4a2f4f47e037db0e78449ad46ac1a6571e3d496de6f1a3e104c691edb8"
+      "fingerprint": "25b6f4310ce8984f1324faca2c3e6e703f78514f7476333c6c2e0e31e8177cad"
     },
     {
       "entityType": "craft",
@@ -133476,7 +133498,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "108598762f8e5e0d86d1ed932424a9610caa755946af6d9de9520584353985de"
+      "fingerprint": "dcf2e320efe6356d1f8f1dd0a9c644031459ac60d9a0b47da7b5685f571cc232"
     },
     {
       "entityType": "craft",
@@ -133487,7 +133509,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bb8e7c85865a14e5d612ef4888f8a4ed5385b1bad4608c3b9584ea5494bc6771"
+      "fingerprint": "e30b08df3c30a0c49227d6a59750915f9ef59502718e0857f43bd6a4b41f94cb"
     },
     {
       "entityType": "craft",
@@ -133500,7 +133522,7 @@
         "item:antiquity_foxglove_tincture_vial"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bc6c78aa93675392bb9a65b18f0f72158a21cde9a65dcb2a8c0e60d08885dc2e"
+      "fingerprint": "a8754e66823a77b4fef4d4f011c1e9218810f183f019daa15b15ad2c4f876143"
     },
     {
       "entityType": "craft",
@@ -133513,7 +133535,7 @@
         "item:antiquity_garlic_salve_pot"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "076f14a96f91d8782e982ee24119da1ce49b56967ba1d7a665a69717ac8035d1"
+      "fingerprint": "c71621b05216f81066d7da1d5c61cbb311d0b2759d239356088f22c066e52132"
     },
     {
       "entityType": "craft",
@@ -133559,7 +133581,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f588bd836d56bc4f55e2f7f67ae62b4eee5f0afd2785ff98a4f36cb7ff42744b"
+      "fingerprint": "37c8c177cf66c5aa9d4a42236680f9b0d37cf6207ca864c7b3ce901e40433cbf"
     },
     {
       "entityType": "craft",
@@ -133572,7 +133594,7 @@
         "item:antiquity_mandrake_draught_vial"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a429e60d632cffc692e76295c082ee301d9ce4f680d9c51a1c6add0c0e975b08"
+      "fingerprint": "3a6145a8e36199f0f285880d0a40c6deaa024143c73f5a7ec98018381221ab60"
     },
     {
       "entityType": "craft",
@@ -133607,7 +133629,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a1207bdd81e69ca9b51c72e3208e6817577d505f6f7a5c8d7e642f61f670d70e"
+      "fingerprint": "3eabfb17cfbb79b13e79116957b0e0453df37644f8dc02b96ae52f947a7578c1"
     },
     {
       "entityType": "craft",
@@ -133620,7 +133642,7 @@
         "item:antiquity_mint_infusion_bundle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dc52fa396c7a3d20989335c8b93b37800b443bb89f484450d4c409c4b4b997af"
+      "fingerprint": "b9c7ee182bb22fb32189fc942ddeab6134e889dacdaa2119adfa5081fd2ccbf7"
     },
     {
       "entityType": "craft",
@@ -133631,7 +133653,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "471554082b00f87a9c6bf04fe00f06c8ee87b31b031c46de7fe319b49a79ad21"
+      "fingerprint": "496accab774626dc50ac4fba7e809183c2f16b9a5c3352a03f27dfdfa948f41c"
     },
     {
       "entityType": "craft",
@@ -133644,7 +133666,7 @@
         "item:antiquity_honey_poultice_pot"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c0b63a349f1d515b69e37e21ce4e76215b621455ae81e9beea4776adc4de3d54"
+      "fingerprint": "378e4ca6d8a10d8ca6cad2b827526bfcefd02bf7958a3aa28beed635dd7e6ede"
     },
     {
       "entityType": "craft",
@@ -133657,7 +133679,7 @@
         "item:antiquity_ephedra_brew_packets"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "94ad6b8de49a98963a7d499ca950cab35c665d45e0542aab7945758bbc06ddd5"
+      "fingerprint": "bfe27cb051d7cdacd38d77926ea9e1ce1f7693daf65813de1f8aa865235b0a1b"
     },
     {
       "entityType": "craft",
@@ -133670,7 +133692,7 @@
         "item:antiquity_willow_bark_packets"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7c9c335bbc945dfdf8b89e84bb6827e5ab4ff745c4a7f588ea736165b638909c"
+      "fingerprint": "e108b229e7232dd09ddae9afd63d80c7f85a4ad18fa5c540602c34411dce355a"
     },
     {
       "entityType": "craft",
@@ -133683,7 +133705,7 @@
         "item:antiquity_poppy_latex_draught"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9b613d538b75da3d67c724e839da92264b8154d4b330dd20079d1daadf558ee7"
+      "fingerprint": "b85174c186c2c68e315f2c6ca268d168daeecdd5dec5f0c411a9865351447a58"
     },
     {
       "entityType": "craft",
@@ -133694,7 +133716,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1e788e2d8d011c6862e2c577c8afc458243bc8a38c45ec2c931488668cd6b697"
+      "fingerprint": "ec94545118877644271549249753cddd080298cea10ead915af8bf9888298369"
     },
     {
       "entityType": "craft",
@@ -133718,7 +133740,7 @@
         "item:antiquity_yarrow_styptic_pad"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1771b89d65b4950a34a9e2b9837f07fa46844e0dae4a7cb8c622198463aba0d4"
+      "fingerprint": "a4be9b52fb93ee9046f71a5a91d445d30f708c0810c2194dc9ed683906d2f296"
     },
     {
       "entityType": "craft",
@@ -160269,7 +160291,7 @@
         "item:medieval_drug_alum_wool_pressure_pad"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bd91e4039debfc5a71db303b0c8231f060864d080b390793ca5c8d7824a4b717"
+      "fingerprint": "f790fb806030f7f2e4c97a3033a39738e5c5966198b69fdec6715892baa9e2fb"
     },
     {
       "entityType": "craft",
@@ -160404,7 +160426,7 @@
         "item:medieval_drug_apothecary_remedy_case"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "70cbf4b39fd500ffea3a376010d62ddce9734b8fc3b727db316b4631d81bb09a"
+      "fingerprint": "f5d4c7c32b5a01d239d8a4c8b3fa316173be3563aa956d4a2e4347b53cf47101"
     },
     {
       "entityType": "craft",
@@ -162216,10 +162238,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:medieval_drug_mandrake_draught_bottle"
+        "item:medieval_drug_empty_ceramic_medicine_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "81662cc73d29a29030064f0c3c7c74d5203985982b94db810938c467ccd59c47"
+      "fingerprint": "df49d00cd66333ac66d154a7f84b3ff3d56d78f6661028f5a23ad6967dca1d21"
     },
     {
       "entityType": "craft",
@@ -162231,10 +162253,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:medieval_drug_poppy_latex_draught_bottle"
+        "item:medieval_drug_empty_ceramic_medicine_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f288f1a0e913c2681f18128ba47beab87c7d3b3bfdf3ca6dcb355f404c8c868f"
+      "fingerprint": "1fe92addf74022ccca8907e04a75baa88c685b387b38390254f3291304285cdd"
     },
     {
       "entityType": "craft",
@@ -162246,10 +162268,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:medieval_drug_theriac_syrup_bottle"
+        "item:medieval_drug_empty_ceramic_medicine_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "51b539695d9abb449ba0396094b0d5f4dab65401ed364a781246e30b3b9a2a30"
+      "fingerprint": "e14e743b3b68451d3cd4e0e353515cf0105bd21988c67b57e68207dc90fa6fec"
     },
     {
       "entityType": "craft",
@@ -164049,7 +164071,7 @@
         "item:medieval_drug_yarrow_styptic_bundle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e8e2b71cf99ec94895d981576b07b081a689f43e51219277be24d8cb24674419"
+      "fingerprint": "c1c8008ecc8d1d7f7b862db0807feda470df408703e6b31bc516d3e77d7df820"
     },
     {
       "entityType": "craft",
@@ -164124,7 +164146,7 @@
         "item:medieval_drug_willow_bark_bundle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "df6ab46cf7083706c6f8a4f3519ff7a07a06f32c65f4c6656f88cea7adb817fe"
+      "fingerprint": "8e6b4c9ce6ab046f78d4e6ac8bdbe68e6634cc357495e9988f8d6173ac165df7"
     },
     {
       "entityType": "craft",
@@ -166914,7 +166936,7 @@
         "item:medieval_drug_poppy_latex_bolus"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7bc0270235425d777ad3f5774a1cadf90df90439df48e853a84e2d0e8ab7d5b9"
+      "fingerprint": "03f0a76b158a54f9369ca46fc8a3bd1863c5cb892dc214f619b4c9cc01418bc1"
     },
     {
       "entityType": "craft",
@@ -166929,7 +166951,7 @@
         "item:medieval_drug_poppy_latex_resin_cake"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "001de362b7ff5db3167f0737bdb6c9c82d25d60d5688a2242303a4f62e973b71"
+      "fingerprint": "dd08bdf8fb18b0dc1f777e1c0070baa2d7cefc5ccfe3e220424568f21696c557"
     },
     {
       "entityType": "craft",
@@ -166944,7 +166966,7 @@
         "item:medieval_drug_theriac_electuary_ball"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "46c1dd03198d2cb8848249c7229bae99d3c3aae0802baf7b5e78c8c565c6a88e"
+      "fingerprint": "634507dcf1f3867ea070963cab4c14f8d856f6972cea4c0325448cdd3fd01ea1"
     },
     {
       "entityType": "craft",
@@ -167754,7 +167776,7 @@
         "item:medieval_drug_empty_ceramic_medicine_bottle"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "97dac597b6d2b3b8f6f2c32ba3ed2310042139bbbcb2ab6f016d947534c77de3"
+      "fingerprint": "ec0423b0e8a3642a1fbde75bc56f3de18b9a70d0784b25d74451e81be03e36cf"
     },
     {
       "entityType": "craft",
@@ -167769,7 +167791,7 @@
         "item:medieval_drug_empty_glass_medicine_vial"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "cb80c2f0536eb96c73fbcc40c04ae0778a3ed1ac76861cd693268631bf3c2d58"
+      "fingerprint": "6d0ffe4945e7b011b4558f39dc658302a1018f04d93445ba3ce447e3bb556495"
     },
     {
       "entityType": "craft",
@@ -167784,7 +167806,7 @@
         "item:medieval_drug_empty_leather_medicine_flask"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "500eab186567921ae5881bf372211bb8e06708ecbd43a9eca40b52b7bbf914f3"
+      "fingerprint": "bda82c1d172c0f5c072651638693a63c38c6b9b28fdb1daf18f7e098f347e764"
     },
     {
       "entityType": "craft",
@@ -169431,10 +169453,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:medieval_drug_ephedra_brew_flask"
+        "item:medieval_drug_empty_leather_medicine_flask"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "683f47f4ac2548d445e81cbae024d269d3c3e631360bf73feccb4f57e1dbdbe0"
+      "fingerprint": "7c5ea9d51cd5cf60541c9dd1ca97b6a134d5f434d661cadf2c1e7b62962c1ee2"
     },
     {
       "entityType": "craft",
@@ -169446,10 +169468,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:medieval_drug_mint_infusion_flask"
+        "item:medieval_drug_empty_leather_medicine_flask"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "87e5b28f9c9a745e14b048062023071e828faaec2de3f3dfda14332ad85b9418"
+      "fingerprint": "566334c7ea3fe73a3d046019d474a7b276b4779ecc1aa4af390d59e42f782280"
     },
     {
       "entityType": "craft",
@@ -169461,10 +169483,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:medieval_drug_mint_ginger_tonic_flask"
+        "item:medieval_drug_empty_leather_medicine_flask"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b9efc216b310b02db11c53b5eb0fdf6d17333d970c045d2c0659b51603855b6a"
+      "fingerprint": "b2e2bd037b831d2b0aecc998a843089300d60ded3f11ddc919c2688d36ab8d71"
     },
     {
       "entityType": "craft",
@@ -169476,10 +169498,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:medieval_drug_willow_bark_tea_flask"
+        "item:medieval_drug_empty_leather_medicine_flask"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ac4102fa99af8f53373c3e7df93b34009d789c5e3fcfa0aaa35a2954be641d97"
+      "fingerprint": "1f4e65b89c67e16ee02fc19a896e077ef54cdcef90ab8f8a7119c0e0c59ebcec"
     },
     {
       "entityType": "craft",
@@ -170079,7 +170101,7 @@
         "item:medieval_drug_garlic_honey_poultice_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5b62f1e76413ecc8dcdef366c2b3f1d0a19c09471f89f5f505a57708a5a1bb6f"
+      "fingerprint": "8430489e8ccdea9a79c6b2a22982da4b894f2464cca6c724e111abbc41fb07f3"
     },
     {
       "entityType": "craft",
@@ -171504,7 +171526,7 @@
         "item:medieval_drug_henbane_smoke_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f0611c0e8da50935b007a91db24d136e424af94e16bfff244df4e43b967aa973"
+      "fingerprint": "c89f85843be4be45b0093a4227f06378470b62b1d07ea232a02dc2e0d3ab2efb"
     },
     {
       "entityType": "craft",
@@ -171789,7 +171811,7 @@
         "item:medieval_drug_honey_aloe_burn_dressing"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "05caf421c9e26324a412ef7621681bfa0af03089c7801e6c526567f830fe562b"
+      "fingerprint": "ea01883e17a35781d206d4bb298113dd2b93a86f142e711042c0effc6cdbcc3a"
     },
     {
       "entityType": "craft",
@@ -173289,7 +173311,7 @@
         "item:medieval_drug_aloe_burn_salve_jar"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8b4aaa32ddc3669be62d734921365c72dd4ca5ab496605c2a3968861d4d08ded"
+      "fingerprint": "20758b5da73e11e5e6782f5f437ccafd6de57fb901851bb59bf8bd310db8667a"
     },
     {
       "entityType": "craft",
@@ -173304,7 +173326,7 @@
         "item:medieval_drug_theriac_spice_electuary_stock"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "eed94a1175606ba456f05aea234b486c896ed41e34547ed666a5069860c09d78"
+      "fingerprint": "946d6c3db0adb0a8cb88cbf4d987428c42dac0c8964fbb16a2e1e6b2bdf72317"
     },
     {
       "entityType": "craft",
@@ -175854,7 +175876,7 @@
         "item:medieval_drug_mandrake_smoke_cone"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "65c1d8f382b5e53a33c1dcc1a0b4b3b66c6b32a96ef82a728979dc416752d686"
+      "fingerprint": "4297879d1d52a4eba75de26a764ad39ca5a6f1788eeff40f467ad938929324c7"
     },
     {
       "entityType": "craft",
@@ -176559,7 +176581,7 @@
         "item:medieval_drug_mint_ginger_decoction_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "aed41615dbbd5c2f2e5ab542c33d16669ecc8e4d2a53ce360be4a33770553a2c"
+      "fingerprint": "7670b6fc7a5fe7f9f5659179fb6e98b94483d27836bc468bf49e1ad9d13b4d54"
     },
     {
       "entityType": "craft",
@@ -178104,7 +178126,7 @@
         "item:medieval_drug_bronchial_smoke_pellets"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "31606a96653aac54bc5417dc858f4dbef157ac7d1527ea2210c542a79042c518"
+      "fingerprint": "c964a2b20ca700063b935d733f101f2e171aacc647a224673ce92c45730d047f"
     },
     {
       "entityType": "craft",
@@ -178119,7 +178141,7 @@
         "item:medieval_drug_mandrake_root_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e036c0d030aeca008f79291c8d57f86674f7fb2baad649cf9091addd8e8c6d83"
+      "fingerprint": "3a9f6f198400d721fcc86a3f0291e7beba4b7affe94ea73dd676e9f90e2e2922"
     },
     {
       "entityType": "craft",
@@ -178134,7 +178156,7 @@
         "item:medieval_drug_ephedra_twig_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "68bfdc0b0f3fdfb3cab624621fcda05c4962d24932ddf9411691fdbadc302725"
+      "fingerprint": "c768ab444209f56426b1911f62b1e546a738b48158f30065dda84a5652c8ceeb"
     },
     {
       "entityType": "craft",
@@ -178149,7 +178171,7 @@
         "item:medieval_drug_henbane_leaf_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "31aafb1c9e8c5c5dd93b578bde03c2c273e370ad13c61266e65c060f6245adde"
+      "fingerprint": "6354b99239ac6cfa94c4532165b988206135d80faacbf280a42b96e98184d240"
     },
     {
       "entityType": "craft",
@@ -178164,7 +178186,7 @@
         "item:medieval_drug_ephedra_honey_cakes"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ccaf607264788c4574460c5541d00c8077fd0e18fa6ef0cc170ee7c7fff24571"
+      "fingerprint": "46837a6d1f71715611f86d333ac857c569277561cbeb6b36c29519cf2311ff2a"
     },
     {
       "entityType": "craft",
@@ -178179,7 +178201,7 @@
         "item:medieval_drug_plain_fumigation_pastilles"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "de547ea00d12e5e524275cc24b61bd43c04f0052a2c487c1873c38bbb32f938d"
+      "fingerprint": "03030b755836506d24ce9c41183fa283484932e05905b85bb8b31e54e4dfabf3"
     },
     {
       "entityType": "craft",
@@ -178224,7 +178246,7 @@
         "item:medieval_drug_mandrake_sleep_pellets"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "aea265254cea46debc25d3009c773b99230d65fbf1b40f7b2bdfd3642b5eeb3f"
+      "fingerprint": "bbb9e67e78daa000a622cf5e1fdc2ae348e485210a157d141f64462be6ae0f1b"
     },
     {
       "entityType": "craft",
@@ -178239,7 +178261,7 @@
         "item:medieval_drug_mint_lozenge_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "899a79df29358333b71afd6e940f8840270ea27307ec42dd1abb184e3d5e37d2"
+      "fingerprint": "9d2a228a598cbb03504d8f10a30e220672a9bd0b4055191edb3dda60da44f7c6"
     },
     {
       "entityType": "craft",
@@ -178254,7 +178276,7 @@
         "item:medieval_drug_mint_ginger_pastilles"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ff1b4a33a482b298abc3d9fac6955d26a4109d02d5cafdea25050e40f7720636"
+      "fingerprint": "e5a9d7b5af026cd4a82d18f98161451cc212d26396607e84aa5aeeccef631d28"
     },
     {
       "entityType": "craft",
@@ -178284,7 +178306,7 @@
         "item:medieval_drug_alum_styptic_powder_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "21bbc18d347a8a95d37014df14a75d142d190077e538d3425243fb2f7c8d7cf9"
+      "fingerprint": "f85d77e9a54d93e9e351bfb255c86b10b55c7d1d64351b966889c66b75cf2f2e"
     },
     {
       "entityType": "craft",
@@ -178344,7 +178366,7 @@
         "item:medieval_drug_willow_bark_lozenge_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "19a6e85eebe9be5914d55f7805a560d28be5b71826177712cf1cbbc3290f230a"
+      "fingerprint": "df0909158c1f759f71c067d48c3ff333084bacb27d36cd13b549be3f7886ce22"
     },
     {
       "entityType": "craft",
@@ -178764,7 +178786,7 @@
         "item:medieval_drug_alum_styptic_cone"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "573fb95947922887d608792d12158733a8a93e3ec86e252ad3fe556b74f00920"
+      "fingerprint": "0ce03a659077eb6d70f5ebcd9cccb98a55cd2b919f19388a193c7f62efbebb27"
     },
     {
       "entityType": "craft",
@@ -180564,7 +180586,7 @@
         "item:medieval_drug_poppy_honey_sleep_bolus"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7aa59067baca8787225b566c64e199579ca3f43710438e6a64ba0250473213d7"
+      "fingerprint": "84fdc5d88bca11adfe0fe1f2f1662b0663247833afebb24858b48f0acc25d622"
     },
     {
       "entityType": "craft",
@@ -180804,7 +180826,7 @@
         "item:medieval_drug_herbal_burn_salve_pot"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "92e4c60e61bb51687f3a8425ed5fe5fcbc3c54781aac1b8d073f189d8b533472"
+      "fingerprint": "dd91b1e98eabea7be3c13d8769b18e1131ac3739e5cdebf8d8a7541d44c8ad28"
     },
     {
       "entityType": "craft",
@@ -180819,7 +180841,7 @@
         "item:medieval_drug_honey_poultice_pot"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "76c3f3d5937fed84e5506e8be53e7985dd8f95826de7af7b3ce737afd31e0f09"
+      "fingerprint": "a897ec83e7726c262eb28ee22300fb7963b45c1bca07ddbef8237ce73ef414b9"
     },
     {
       "entityType": "craft",
@@ -180984,7 +181006,7 @@
         "item:medieval_drug_yarrow_styptic_cake"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ea8c57c9efe7a12929fb07d266f19bda1f0819a1f91ecafa3cdc92ddc19e5307"
+      "fingerprint": "647979f7540dab6a460366d7e1f11ac67ffba21b89756c94d6661f003ecdf601"
     },
     {
       "entityType": "craft",
@@ -181104,7 +181126,7 @@
         "item:medieval_drug_garlic_salve_pot"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8637735770c86bbb67a6bbc2bfdff7c11346f0b68e9ef17d41359fb18244a5e3"
+      "fingerprint": "a2a340d4512f1d9da27d650b512aaa4b95ed33af5f579d6612460483fbca0769"
     },
     {
       "entityType": "craft",
@@ -181119,7 +181141,7 @@
         "item:medieval_drug_garlic_salve_herb_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4acd52da1c9da779f00fc5c49dbb7693e5382967a216b42b0ca05399039a780a"
+      "fingerprint": "b01cba1b4f0e2a875caf3bb259675866f0080b096f057bceb658f2af52ba08ff"
     },
     {
       "entityType": "craft",
@@ -181341,10 +181363,10 @@
         "renaissance"
       ],
       "dependencies": [
-        "item:medieval_drug_foxglove_tincture_vial"
+        "item:medieval_drug_empty_glass_medicine_vial"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f1a69cbbb561fb7f906e24ebf40063a672cd287772978c2980ee1c11e69df84a"
+      "fingerprint": "848683036c400e98ce9732fbc15ba6b1e1078cd48743fa9deae60b8e4641d6b4"
     },
     {
       "entityType": "craft",
@@ -181359,7 +181381,7 @@
         "item:medieval_drug_foxglove_warning_beads"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dce2553be6fd3c62ef57c1d4860921f3ca2a150059373ccf06674f543cd3dca0"
+      "fingerprint": "1463cbb669098d86015a6800f113eede5e0935a0bd405dca5fd88385e23f9f58"
     },
     {
       "entityType": "craft",
@@ -181524,7 +181546,7 @@
         "item:medieval_drug_resin_herb_fumigation_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "075c2816d4be4987c7a36c835b947f153e53f083329bdba8f2cf31a70f5b825d"
+      "fingerprint": "2c28bd4e01ca9c83def7b96c3b46d408dd3353663eb79dae5f55723723426bbf"
     },
     {
       "entityType": "craft",
@@ -182829,7 +182851,7 @@
         "item:medieval_drug_theriac_travel_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2a563206859175f44a3a178923a899195f34356c5a071513895add14c4e17ed3"
+      "fingerprint": "be928c943b5398ce7607deab28de17eb8d8ce18b956b08153178e2fc87e051f3"
     },
     {
       "entityType": "craft",
@@ -182979,7 +183001,7 @@
         "item:medieval_drug_plain_medicine_bottle_set"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b30a7fcd48191531a56a94a38413f05f31193580e5ae41dcaf9902900bdf6383"
+      "fingerprint": "0c6bf470d30755fa88f35150c45b0569830b0bc3579c6c5d8c77ad85386842ff"
     },
     {
       "entityType": "craft",
@@ -185484,7 +185506,7 @@
         "item:medieval_drug_soporific_smoke_cone"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2140bab2f3040805195e8d0f095e5c5d85241fb2b6f54672d75ee4e9e095366b"
+      "fingerprint": "8fce872f3a5765c1bb852a88c6f1fd995abd113322d1b91307a2050f66c5d5da"
     },
     {
       "entityType": "craft",
@@ -188964,7 +188986,7 @@
         "item:medieval_drug_foxglove_leaf_packet"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4ddf41f6d1d6f5c471013123cafef5f9ed1c83aa31a77e28b74b31aa7360d3ee"
+      "fingerprint": "6467033ec22fe2d0a6dddb9bc39794d2689b23486e6245d27cb30e41a53c1482"
     },
     {
       "entityType": "craft",
@@ -190494,7 +190516,7 @@
         "item:medieval_drug_yarrow_linen_styptic_roll"
       ],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "dc0dd2202a7ed992b72a2ab3b51825b0f81e324c689ea3b33551e48cba20d6bf"
+      "fingerprint": "34a5059401c3c2212ebb74264b37588de3bc21db31a27c5248c4a025a321823b"
     },
     {
       "entityType": "craft",
@@ -301955,6 +301977,28 @@
     },
     {
       "entityType": "component",
+      "stableKey": "Dressing_Bandage_Clean",
+      "module": "medieval",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "24739b692267e229d0c518c5ab2964c7dcfcc3a0c95a6e46a63ec835433f3515"
+    },
+    {
+      "entityType": "component",
+      "stableKey": "Dressing_Bandage_Tend",
+      "module": "medieval",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "ceb35ebc48d0e153ef0be0688019f5f9acba9bbcc7d1cee78a07252493a4768f"
+    },
+    {
+      "entityType": "component",
       "stableKey": "PreparedFood_Catalogue_medieval_food_abbasid_bread_tharid",
       "module": "medieval",
       "eraAdmissions": [
@@ -304196,6 +304240,28 @@
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
       "fingerprint": "d3eb265362de9a20972917ac408b6ca148eb301a74c98fd8abcc50748f054d51"
+    },
+    {
+      "entityType": "component",
+      "stableKey": "Support_Finger",
+      "module": "medieval",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "1d25512f4dc1e5481ad4126492a698eac4532d4da842a195cdbc920313204133"
+    },
+    {
+      "entityType": "component",
+      "stableKey": "Support_Leg",
+      "module": "medieval",
+      "eraAdmissions": [
+        "medieval"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "f8b8506abd06fe0b3e04397b4f3d7fd4aef1793af970dc1351fdb5a82204692e"
     },
     {
       "entityType": "item",
@@ -311884,7 +311950,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4a8c0f9e40fdf3a77c10a53e227d96372b431df4ad21867e0a2608ca28aed1df"
+      "fingerprint": "1d88304b2fa07c89bf616b35a5d74fc869f90e5b9e241f6924b9902dc5c30a0a"
     },
     {
       "entityType": "item",
@@ -311895,7 +311961,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "33fa2c2c63b892ac9af51bcc8e807aef7a93fb437775314a922a7a0636ea59c8"
+      "fingerprint": "5467b7582e354219a7552407ea5ec535ecaef17b59e708d8f62e8a213ea10b76"
     },
     {
       "entityType": "item",
@@ -311928,7 +311994,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "239f003c4ad794fcce5a52520636f8f0642c35e829c9c6b2c4ceff0c7ba2bfc7"
+      "fingerprint": "84c6c571e6bb7f4c04939529780a06dbe355c709dd6b2efabec1f6f3fa8fccc4"
     },
     {
       "entityType": "item",
@@ -311939,7 +312005,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "66d58b0091cee7a502a9afd4980bad7205466c4c673879f3f3f897489226c7ef"
+      "fingerprint": "ce6bbc128ba2a9f668cdedf4ed793dcc672a659630ca6d6fa1118716d085fe54"
     },
     {
       "entityType": "item",
@@ -311950,7 +312016,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "cd70e7e99512f9b03032327e81e3c16570d57c2b9751dd81256337c1eb4d8268"
+      "fingerprint": "509c6f69883503e4c3096e7396ea550be9b6dae045a35f994d72760bc1e0eedf"
     },
     {
       "entityType": "item",
@@ -312049,7 +312115,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2c8d02047a1940e51fbea755da2769d4fa1fddfa9da39ba4f6f847a336bfd423"
+      "fingerprint": "fd77ab2515e067d5007a8ec15931d9296c60a88258a56040815ced679b54216f"
     },
     {
       "entityType": "item",
@@ -312104,7 +312170,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "806209c98482f096e75eed59ab7ac2a351d3a4db8974ea12a9fa9fee1f0132c5"
+      "fingerprint": "a4adc4e27be4cfcd0aaeb48b02173a53aa9b7d2006b47bbcb58004666e6dd771"
     },
     {
       "entityType": "item",
@@ -312258,7 +312324,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7cf7950c4e49d9f101f132a3688783f64adba2fa1f34848edc5afb865e3b6c25"
+      "fingerprint": "1d1c1a254470364b952c022b1d047d3bcca190cdbd531751d6194997d8aa780a"
     },
     {
       "entityType": "item",
@@ -312434,7 +312500,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "62af48361b22addc8b1a2661ef1d65c3f922c4c29fe486997f4295c8c080d666"
+      "fingerprint": "8cdd53fb995b221b94209350801bb4b8ca24bddf02fe5e43b148cf5d8ba3a5ac"
     },
     {
       "entityType": "item",
@@ -326221,7 +326287,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6930ca6297d28c2aac565281eaee9f871a7cde25f1af44d1774932915b5719fb"
+      "fingerprint": "9ad9db3704f9995d14ab7b1e143f565a8d950479a175d72218a06f4f40cc9bd9"
     },
     {
       "entityType": "item",
@@ -326232,7 +326298,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2437258d486c54a83ebfee6f5b9560c877b54538783da93bdcf9adb972799e0a"
+      "fingerprint": "ba242ddc8f86688bee6569f6f4581c9b174cd90bbce276b1e41f63886cb2b622"
     },
     {
       "entityType": "item",
@@ -326243,7 +326309,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8eac26c0ef282f74e5e20b257d5be593cb1e6bc376c5e689e4b191c89a9d5ea2"
+      "fingerprint": "13eadc291775690ad08463444858080e0fcc823df9e41d0007392089d6115219"
     },
     {
       "entityType": "item",
@@ -326254,7 +326320,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "416479fc8f386ad176e4e09574eb7159da19294a9a72585bdad1cfb71c10ecb8"
+      "fingerprint": "d0668a1ddfb595afebc3e5fd18e527ec234eeec6360428e3bccd19ae9c6fa58e"
     },
     {
       "entityType": "item",
@@ -326276,7 +326342,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d9f5505c8d709aa7ff636db028e50a73109297fcfd37e34638e69c90b75513c2"
+      "fingerprint": "00896b2103f4f6b92682997822fee3fa6ba0d11f4ca73ff73333673b52a58acc"
     },
     {
       "entityType": "item",
@@ -326287,7 +326353,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "9745980f3f272da5d68bb64309984657e6923de9e104434d1120dc9dd43e44ec"
+      "fingerprint": "58f89e931b11ae511102dd3762087bfb2fc4212b008170591aee3ae4cb5f18bd"
     },
     {
       "entityType": "item",
@@ -326309,7 +326375,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4ef1fa91aa6a6447d690729463563ff0be74ac137ed0322f894f1ab349691953"
+      "fingerprint": "ce9fd42a6e1835724b2a4ec8b9e6420bf54b9061b5ddbf082ce05ad74e7fe553"
     },
     {
       "entityType": "item",
@@ -326386,7 +326452,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5460d76370872a627b64cee2f43e8f71eae23bac8765808ddd42ec30cdeca3a5"
+      "fingerprint": "80292414de61fef378ad2e393c74de8398a6ffeb26e4e6c52ccfcc4de70de46b"
     },
     {
       "entityType": "item",
@@ -326397,7 +326463,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "64a3e05c2da5618b95c231f953ecec71362f95fa14f34418f97dd8f9c64f0e73"
+      "fingerprint": "57ddc2e07a1d69342f76834eca7dd96dfe1929a2815ee0cdfa552985df873744"
     },
     {
       "entityType": "item",
@@ -326419,7 +326485,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c70a7216336c280871cf7024a7eda27fb77d1d1fd483fcbfae62434c970dbb8d"
+      "fingerprint": "cb1ab58f4ab402ebf0d822b108fd3dfa8fe83bfba0f217e52519e3907bb8f4ff"
     },
     {
       "entityType": "item",
@@ -326430,7 +326496,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "7b9a9d7e501be722004899f847da87ea63179b88e9e45f6eb6c0b12c143f1a79"
+      "fingerprint": "b3bb439d98208c0a76f6bb5f2b625f53b9afc632b147b4960fd72d964ede31ee"
     },
     {
       "entityType": "item",
@@ -326441,7 +326507,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ea5b0a83d072102137c96447eaefac765e05ce3485cae1d7086667604192a9e0"
+      "fingerprint": "620cda6f812cec229e6eb744eba2647ca65b19d0ccb9094aff4ab13ce1c315d5"
     },
     {
       "entityType": "item",
@@ -326496,7 +326562,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "111bbd6606ff8c88b0b169b0d492c0c7dad00247ece1a94a2b08d11e21f0d2a2"
+      "fingerprint": "9c748dd393a03a3ec4dd62eb3a635da5f6b3ae36a8b853602a5c3c126803836b"
     },
     {
       "entityType": "item",
@@ -326507,7 +326573,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "152c25f69d9544b845ace44579013114175bcae3d2ce8d657e3dea958e2eeb20"
+      "fingerprint": "43a9904036eb937d13df935e5e4b6e5bf3e8276b16c31a42959acc1bebdb886b"
     },
     {
       "entityType": "item",
@@ -326518,7 +326584,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "99caaa4dbcb927cc94f042aeff19990a5496b86eea20cb8a14a49f61712c7dc9"
+      "fingerprint": "a8ef19a1ea4a18e1f531f9887c128bb26d629fcba1155607890fa9c81af8686c"
     },
     {
       "entityType": "item",
@@ -326540,7 +326606,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4ed2f2a512cff2c2b6e3fd1d313e048419ebec4941513fa184f2099bf96a0ab2"
+      "fingerprint": "c5e1e4622fd619f09064e6b5895f36faaa5e5bbdebf9ef837a6408900f0b6336"
     },
     {
       "entityType": "item",
@@ -326551,7 +326617,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d66dc8df3e1e08bbcca7245c562c942e0f7ec50ae4f4d0dd3ca816e7e6a28d6c"
+      "fingerprint": "3d8c55331e734eb65d4513c5dfbc62a8c30d883a508eda97ad096674837f6eb5"
     },
     {
       "entityType": "item",
@@ -326562,7 +326628,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "928871cfb5640c26a301b49389b9b95bf3223711686f0d81a6295e0e72805eda"
+      "fingerprint": "6ac4fc45330ef597a285ca02e6768f5f38f5d447c506d59407443f8271a65392"
     },
     {
       "entityType": "item",
@@ -326584,7 +326650,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "35192f4d0780c0a3bc87f6c8632953e9548c2f348692489ab32576d4c41730b0"
+      "fingerprint": "61e20f00883c7d4afebe8b2884fce8ace8be46470e3260177fac3de53fbc60cf"
     },
     {
       "entityType": "item",
@@ -326617,7 +326683,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "362a13fcad3a862480bc6c89ccba40f07e1ab00395d738dd86f26378ff474d71"
+      "fingerprint": "a6edc96441de3377a777419d7503b71f4d4191ab274da68623aa3a14511ad9fe"
     },
     {
       "entityType": "item",
@@ -326628,7 +326694,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "3125651040a8f32db35d13da8b32c3861190140f06090fc9b89513fc0df02095"
+      "fingerprint": "e7edb379c3b0150b0520dde6d8ec5bd80aaa5520b590a1c2e75eedc3eb83ab4b"
     },
     {
       "entityType": "item",
@@ -326639,7 +326705,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "31e7460851822fb788d7459bff2c687d05844bf3e090bc0831239450947431c1"
+      "fingerprint": "f07d41a51bdcf71fb514996ed5c08f7c18a247ef7c94c19f38f329747756d2b7"
     },
     {
       "entityType": "item",
@@ -326650,7 +326716,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "edee4121b9cd3a3d6a437583b53a6dd7a469555576cc697c70582f5d5bdda618"
+      "fingerprint": "ce3e1d18607abd7e7adbb182864763f3d43d32d3e7268aea9e23a5127b01e9c0"
     },
     {
       "entityType": "item",
@@ -326661,7 +326727,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f5ffa32f0279ce5f69dc81402f1315fafe6458306f9d8305838a04d840380440"
+      "fingerprint": "e475fc6521fa7a12178ed90ce5fd7adca664c890c41e6c710c0056f39538fd83"
     },
     {
       "entityType": "item",
@@ -326694,7 +326760,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b99b0a2787f41205954ad3ffe28b18944a2e42e303ca496d41d296d0fc48a7ae"
+      "fingerprint": "61366bfed092716e93f84d4f80007c39215fc9409ebc525a9fd762311182544f"
     },
     {
       "entityType": "item",
@@ -326705,7 +326771,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e2080ad3610575385fc770415f87eba1073ece7bd6ecba404c3bc1239cd045c4"
+      "fingerprint": "46204e30c1814d98a18ee3db3f40bd6534e4c1a51009bd0cc9b561dcd6aee661"
     },
     {
       "entityType": "item",
@@ -326716,7 +326782,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "71ca609a97c1b2a39b4b3817f550821b088a0850d0bab6d1332e46047ee0e5fa"
+      "fingerprint": "8cf60aa3ca98402ed5ce63564f55df92f5ec416d3231c8e5c7d1a091941e73c9"
     },
     {
       "entityType": "item",
@@ -326727,7 +326793,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8405f25de5dcc270c213d8a223da47d87a38ce954cb7f731d921ceeeacc68a48"
+      "fingerprint": "0ec5f585be367227e713b14a4e2032b9c7921ef92866682256719b87b7597afe"
     },
     {
       "entityType": "item",
@@ -326782,7 +326848,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c1204576fbb3996584dcc098dec9bbc30de824c0a533377eb0bedaf5212532d2"
+      "fingerprint": "5c42f5afa471d1189295df56b73a5f920a5792032567746eb7d24eeaa9dd7c51"
     },
     {
       "entityType": "item",
@@ -326804,7 +326870,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c4804a0f0719b1d07512035165d56afe2a4c339c0499306d250b93b14141090e"
+      "fingerprint": "02b2a8da13aa64f88e10b2036b59d2a8818e1e20e0f218b98128c835c98ccedb"
     },
     {
       "entityType": "item",
@@ -326815,7 +326881,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "c865f06d693a651c6d0afcec70335496bdede18209326c4191418652924af81d"
+      "fingerprint": "d69848c22ac80231e19e26fbe54ac7ede79bcf4ccda182e6bec74fc4873c845d"
     },
     {
       "entityType": "item",
@@ -326826,7 +326892,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "da38790538e0cc8afa6cb8d6261f366335d717afc8e7323940dec32f4d20b0b0"
+      "fingerprint": "aa7c31ee40401467fc4f9f92ab422b534a602d71facfaefb4e603e77b4e7e044"
     },
     {
       "entityType": "item",
@@ -326837,7 +326903,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8a748c713fea8061b55a186a89d34fa50061b6df4642bdfa7391e4ab20ffdfa5"
+      "fingerprint": "7f38edd32a57b5f70bee53deaa36f91a717a1348f167494fb57141d39e671317"
     },
     {
       "entityType": "item",
@@ -326848,7 +326914,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "88326c633a768fd34efa6a844a1ab6c570e161a770882bf2c3e57f020c2314d4"
+      "fingerprint": "3d3d2be085b04e906f2b233664f4fc52b50b55ab75028de37d08da4936451786"
     },
     {
       "entityType": "item",
@@ -326870,7 +326936,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "10387c7afc156880994fe4672844a0f3639ae6fc0479f314b56fc6040fab7c54"
+      "fingerprint": "acf33ee2e18a91573d24c2113600ce6b9c86fe26e5df9db4514112a1bbf9ae6c"
     },
     {
       "entityType": "item",
@@ -326881,7 +326947,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "40dd43c4fbd999636350c51f970b4096e27448d0a7ddb33ada0075dc6211f2c2"
+      "fingerprint": "dc53c0b96b6bb9d42901a5e004b9f29ee68e2841388fea4ec88adf603592bd0b"
     },
     {
       "entityType": "item",
@@ -326892,7 +326958,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "be7c2bcac01aeb642f5be52bb0aa3b0fc899acebe81eca098b83bdd8a83e242f"
+      "fingerprint": "7853e28fa4a53bab3b4817205af64bf3a68ee3738258ade21a47d7ce2dfe3b54"
     },
     {
       "entityType": "item",
@@ -326903,7 +326969,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "be9f2f2b1e44a926c9c9d99f1dec0a0b9439ecafda49414c8da729ab43c86a8d"
+      "fingerprint": "12a2a19d163f6b9c9dc0adfd23b0855a492bf4193dc970be6a681f0ac70f9f74"
     },
     {
       "entityType": "item",
@@ -326958,7 +327024,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a29cfd764ceec05201573f039d6c02e45b86a92dbb1e62e40f3469d59b1030a8"
+      "fingerprint": "967c54b324d82e1fecdd9506286b4073d8a9c3ec69b0e26a66ce88ae2604917d"
     },
     {
       "entityType": "item",
@@ -326969,7 +327035,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "325911a07ad41cd2a5c32a45c871a220f8562f8c38800b583e11d6c1c76a1f33"
+      "fingerprint": "611a210a6c614aecddf611e41dca4835e9175f8ea60bb117d965af0f0013943a"
     },
     {
       "entityType": "item",
@@ -327024,7 +327090,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a55f5c01cd1ce16eaede5826fc5faf066b580dcec3b7a2ffb5aa8bceebe6f2e3"
+      "fingerprint": "f383cd171855eba0b5c50dd52c409b9aec5c334ba15a789752a675f3fb4a2bbe"
     },
     {
       "entityType": "item",
@@ -327035,7 +327101,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f542143647ce963bba50893829f9659bedf4feffffc765974f1534049f1545f6"
+      "fingerprint": "6ed007bae367b860053886499aa749da0c9a5fdb6423a1bf51846fbed3d13cd3"
     },
     {
       "entityType": "item",
@@ -327046,7 +327112,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "51e61500e93d6b44d3db72e894caab49c32c2fc5937ba1ce9932cc09720e85ee"
+      "fingerprint": "4dc6cbbe4c74ca00c2d84cf318894aecbac5e5d10da541fc54cc02766e7edcb1"
     },
     {
       "entityType": "item",
@@ -327057,7 +327123,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d5e7d1e9dba1974c3d77955e3e7caad2a6dea9ce75232ee16287b5dceb44839f"
+      "fingerprint": "03a9db3ce88634753260c4ea37d6dcaa74ae56627ecaf666b47c8c6a8c5b4040"
     },
     {
       "entityType": "item",
@@ -327068,7 +327134,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f9b89c88549fd1047a9ebb3211d6c3c2bdf695b92a3050d1fe82141ccf08c7cb"
+      "fingerprint": "8f3fb8fabbfbc795b02aa7051aade93f21514de9f7f33a39397d40bb772f8848"
     },
     {
       "entityType": "item",
@@ -327079,7 +327145,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6331710149a2637c3ae75fad11239e9f9adaabe10d25a162fdd2279432e4b39f"
+      "fingerprint": "727d04be9a56318db0738077acc78cb42de79e9615a8f043b0afd44a850f769a"
     },
     {
       "entityType": "item",
@@ -327167,7 +327233,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "54825a910b9d27e9dd1e5769af531232fabbba55b9fb2f72ee9ac416d320ef69"
+      "fingerprint": "88a858fa9c5a6dc0f4a100416fe801c35e93fe6c61fd75bac8f9a7d204383e83"
     },
     {
       "entityType": "item",
@@ -327178,7 +327244,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a5733c8ea5593df3a4005e3957fbf548e2b0b1092a5761734e064846efd58d58"
+      "fingerprint": "c889a139a4cd126465fc9821f63a32f4807bc1341fbd6ceafecbbb2b6e5b4f4a"
     },
     {
       "entityType": "item",
@@ -327189,7 +327255,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1b2601347d77410a0bb259c614b8ac6aff009385d710254b39855b99993caa4b"
+      "fingerprint": "e41c321bdaa3a9eb95567239c2559e7d10fcd4d9596a5d00f8ae9679ac478ad1"
     },
     {
       "entityType": "item",
@@ -327244,7 +327310,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "f5dde4597ae0f5f1b2e129a852157adc4aebda4e200aac109f1e4da6959b3d16"
+      "fingerprint": "5d13ebc70182a40a54d513756fda53c31714c9eb60d6ec0c21c6b5c0989af027"
     },
     {
       "entityType": "item",
@@ -392859,6 +392925,17 @@
       "fingerprint": "54c7cb70fbdbcee8c68b32ffe32e04e9354a646a015348eeb8dd1a5624ca85f8"
     },
     {
+      "entityType": "component",
+      "stableKey": "Support_Neck",
+      "module": "renaissance",
+      "eraAdmissions": [
+        "renaissance"
+      ],
+      "dependencies": [],
+      "ownershipPolicy": "stockAggregate",
+      "fingerprint": "edaf8556a26eb1bb60e5006d1ec9c6a7fb240a27cdfcccf0cc904ad0c15dca08"
+    },
+    {
       "entityType": "item",
       "stableKey": "renaissance_art_carving_chisel",
       "module": "renaissance",
@@ -406342,7 +406419,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "14aa909c4e5fd211c6a477f378d084f5ee83e99bb20db7f032c9e4a2a72a3240"
+      "fingerprint": "66cbb3e5b193f7e7790e73d860eaf369a88595936d56a50d121fae3ec113a4aa"
     },
     {
       "entityType": "item",
@@ -406353,7 +406430,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d446f1ba82caa3547685c91adee7728d0923152f74280fd1e6a51db3cc1cb166"
+      "fingerprint": "dce680c6e00d4ddab2aa28ab2ca8ba4e7b9ff904692b9e879a57c86fab98b6f2"
     },
     {
       "entityType": "item",
@@ -406375,7 +406452,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "a47a10a3f57509ece4a5663973991806f5b4b2f09bc2a467ce43ba7bdb10edc0"
+      "fingerprint": "7ab94abdce390017315b61934bf2a8a95afffbf059df417e0d46cc607522fb97"
     },
     {
       "entityType": "item",
@@ -406386,7 +406463,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e38673cbf4a440dff2a9834b1b9f16cd4c007e123aedfdd3f6a6d1d99c70e4f8"
+      "fingerprint": "e0f7fdfb2af9d28d9028f35ed5669a57e34b0f21c63309b7cf591a770dc91a3e"
     },
     {
       "entityType": "item",
@@ -406441,7 +406518,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "6302f2bf7c470b62a7fad49a9b35d6c3c217cdee591423d7a50ab928ff2d0562"
+      "fingerprint": "10e15f163e0c1f7a62fe00a26cd89027e70e24f0a8c64737607c29d767cce491"
     },
     {
       "entityType": "item",
@@ -425009,7 +425086,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "ac28d3536f581ef94d841fd384e04893e73e797b65d6a03cdb3b803f18de9572"
+      "fingerprint": "8b92ee16a9e104a653f04a18c5e5e2e17b0e1181c88750a8dec58c33db867285"
     },
     {
       "entityType": "item",
@@ -425053,7 +425130,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5dbf94b8c568ecab26360d5ca610e93e62c5fefba0556fbfca512edcc68917b1"
+      "fingerprint": "8276904c3dd56a062c5e4e94d5cf85fca896f0dfe6e8b4dadc700466cce2e285"
     },
     {
       "entityType": "item",
@@ -425064,7 +425141,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "592b8543b689b650d708c35f9533dcdd7da926d0fc42419dbc10cd16af205037"
+      "fingerprint": "f56408caf128c20bc9a44b9e2f158b14193f2e90f98b508e60f8c2baa5596934"
     },
     {
       "entityType": "item",
@@ -425075,7 +425152,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "cbcff7b97308867e3d51a9b16a3b9a712afda326f518ffa8999d10d778922884"
+      "fingerprint": "26f3671c72dda25ecbe21d1df1d646936a66a1f43a3b81319480d4732de3d60a"
     },
     {
       "entityType": "item",
@@ -425086,7 +425163,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "e32cbd848f6be53cd992505128d9ecb790b698e6df6e5b89123fd6aafd7eba6a"
+      "fingerprint": "c63db8451dafcc8a4b369d2e5ca20f69c191d8e8ff1ea11b6a5b26a889c6bf00"
     },
     {
       "entityType": "item",
@@ -425119,7 +425196,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "b48e2f69cb7ca3ab64cbbd0603a2f89864243dc6d1b2f2f5582aa8cdb7b82aed"
+      "fingerprint": "0d94126cad0e04fbdd472126c3681941b0c9adeff8efd753ee5ba5482ef8e73c"
     },
     {
       "entityType": "item",
@@ -425163,7 +425240,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "846849436d618f80ee61e3ef194ac6437fba96d330ea45acda553555393464d2"
+      "fingerprint": "6c0551cafd41c8f47a4ad2ac242bdf712570231ac651669f2fd73bbeb046695d"
     },
     {
       "entityType": "item",
@@ -425185,7 +425262,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d933096633af9c2800d6204826b717158cbc23f973da04a9329020f18dba6404"
+      "fingerprint": "76591d00b0186012a0d390b2ec39e5906e827a131df31e69b541ba439d365ea4"
     },
     {
       "entityType": "item",
@@ -425196,7 +425273,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d35734baca418cf1b4e0a968a02ef93b421ac641b3de419ce96ca668e7c1c084"
+      "fingerprint": "7a9f448db868a3fb25394c79acacd7185506d6a952e762aa01cf589109fe967a"
     },
     {
       "entityType": "item",
@@ -425251,7 +425328,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "befd20e59e037d8bd6fb4be59cdda9b69b2f207be7eb4739506e020b416cc232"
+      "fingerprint": "e5e284a4b1263aeb6052f536cd4259a3c99a4076ed3b8455b34185b667f426eb"
     },
     {
       "entityType": "item",
@@ -425339,7 +425416,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "5c5d54dbad9927590df0b0da0cdd4739e72d801b89d7c56451d8bdbf599c2155"
+      "fingerprint": "d0624a94e06fb25a53573bd3b95d23bf3f0e02dcfc8b0248411b68fac0bbb7bb"
     },
     {
       "entityType": "item",
@@ -425383,7 +425460,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "91b6f0d3a6b0be8d3e60ba0c24ced26a509d203de084d9aed8f1f1af4ccb35d5"
+      "fingerprint": "3cf24e0bda2356610d822b9a9343734c749daa3420a0e3ae3a73a48e95db6f8a"
     },
     {
       "entityType": "item",
@@ -425493,7 +425570,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "bf994e57bbac4a122b1983cf45fa92443ba93ee7a7979045139868118109aca0"
+      "fingerprint": "fd9c269262a924c0b4642026e7619f44da120316970dd85a928c74424340f88a"
     },
     {
       "entityType": "item",
@@ -425537,7 +425614,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "2d0eef0299f5b0ff482b63c50a8f0398128dcf76847361c596a7473965edd2e7"
+      "fingerprint": "bff29f9e8e2439615c0580144927785b38a9c2327c888ab3a0be9cc0638ba13c"
     },
     {
       "entityType": "item",
@@ -425603,7 +425680,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "896ff98728ad14608b89719124c52bfd98f14a33b3dcf679299e2efed9c6c5cf"
+      "fingerprint": "07099cf452af8b441c1304846b532d3072dce331cb20e151692c60ba8cbfcb68"
     },
     {
       "entityType": "item",
@@ -425614,7 +425691,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "888b8a8314eea50f0db4850dc60c243bbd4ca938c2b987a0292dfba33fa8c254"
+      "fingerprint": "55ca822ebdb498b87f89519138335f12947492818ca9a620e513d8c8330fab08"
     },
     {
       "entityType": "item",
@@ -425658,7 +425735,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "0455222dc194abac854bc30fc7013080f2931f2162c394d75b1c20253c841bec"
+      "fingerprint": "62a6a8e3d56388357aff1509b200e524336c60a9bd302208565bc6c51e6b9ff6"
     },
     {
       "entityType": "item",
@@ -425680,7 +425757,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "649b9ddfc5b4be865224ba556b3a8bf3462c92e5175149064c5da165f94d7db4"
+      "fingerprint": "49c3d8ed2e7f12caf4034622596bcfdc1747decc51fcbaebabca1ad04c9f41a0"
     },
     {
       "entityType": "item",
@@ -425702,7 +425779,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8df5b0a296c95ab15530176b4fa99ba9d24a7d160914b0c9da93288ded2c3bb1"
+      "fingerprint": "e592e51c8a68330193b19136f52c94c6a8c955686392cf90a22aafe00fc96aab"
     },
     {
       "entityType": "item",
@@ -425823,7 +425900,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "8e5c2c5a956befbb1efe1f1974f22dda92892456a677c2ffa4cc688a45f655b5"
+      "fingerprint": "7361a8eb65e512e8a35a3ddf635762acb72bbb122343aa3d1752acfb54192f25"
     },
     {
       "entityType": "item",
@@ -425834,7 +425911,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "4bd89aeaef9de08e759ed790688d6e493de761c03a8aba87103df0ef72096a4a"
+      "fingerprint": "86b805d55fa40f7a326c0d99eca4280ed793e982958ba2970c90138f4ec8e081"
     },
     {
       "entityType": "item",
@@ -425933,7 +426010,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "eed17f2da87281f0cb5d63b106d56f7cd47706443859c347562fbdce966bacc9"
+      "fingerprint": "c459673c7592c16b7cdfae646985a2e488d31c723be3b812234f65f3db52d837"
     },
     {
       "entityType": "item",
@@ -425955,7 +426032,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "d60ca9b8aa8ea1429ddf86a607467b1214e05fc45828c187b34d94afb8565eb9"
+      "fingerprint": "3ab16aaf49f1a6912eba7ccb1c4c47d41f2b6d0391982e2d9fe5be675f661769"
     },
     {
       "entityType": "item",
@@ -426021,7 +426098,7 @@
       ],
       "dependencies": [],
       "ownershipPolicy": "stockAggregate",
-      "fingerprint": "1eb9a69f15f8b99aa286a78550d0082a5dc1200331bee270bfeeafbacd3da702"
+      "fingerprint": "f24178d18ab8319e143a9874ff19f53dc56fcbf3634808e22759bab6e984a258"
     },
     {
       "entityType": "item",

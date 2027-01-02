@@ -182,7 +182,9 @@ What is your choice? ",
 
     private void InitialiseDependencies()
     {
+		_activeCrafts = null;
 		_retainedManagedTagParents.Clear();
+		_activeCrafts = null;
 		_traitGateProgRows = null;
 		_pendingGeneratedManifestIdentities.Clear();
 		if (_context is null)
@@ -886,6 +888,8 @@ What is your choice? ",
 		var existing = _clothingPhysicalDefinitions.ContainsKey(stableReference)
 			? ResolveClothingPhysicalItem(definition, IndustrialisedCatalogue.Clothing.Bases.Single(x => x.ItemReference == stableReference).Source)
 			: FindItemByStableReference(stableReference);
+		if (managedRecord?.LogicalId is { } ownedId && existing is null && IsMedicalItem(stableReference))
+			throw new InvalidOperationException($"Missing or renamed medical item {stableReference} (owned ID {ownedId}). Resolve its identity before reinstallation.");
 		if (existing is null && allowLegacyShortDescriptionMatch)
 		{
 			existing = FindExactLegacyItemMatch(stableReference, sdesc, definition);
@@ -916,6 +920,12 @@ What is your choice? ",
 				return existing;
 			}
 			var liveDefinition = BuildLiveItemManifestDefinition(existing, stableReference);
+			void CheckMedicalTransition()
+			{
+				if (IsMedicalItem(stableReference) &&
+				    !liveDefinition.Components.SequenceEqual(definition.Components, StringComparer.OrdinalIgnoreCase))
+					ProtectMedicalStock(existing, stableReference);
+			}
 			var liveFingerprint = GetCompatibleItemFingerprint(liveDefinition,
 				managedRecord?.AppliedFingerprint ?? manifestEntry.Fingerprint, definition.Cost);
 			if (managedRecord is null && !liveFingerprint.Equals(manifestEntry.Fingerprint, StringComparison.OrdinalIgnoreCase))
@@ -930,6 +940,7 @@ What is your choice? ",
 			{
 				if (IsRepairableMissingItemStock(liveDefinition, definition))
 				{
+					CheckMedicalTransition();
 					ApplyItemManifestDefinition(existing, definition, tagList, componentList, builderNotes);
 					CacheReworkItem(stableReference, existing);
 					ApplyItemLifecycleSettings(existing, morphToUniqueReference, morphEmote, morphTimer, destroyedItemUniqueReference);
@@ -944,6 +955,7 @@ What is your choice? ",
 				return existing;
 			}
 
+			CheckMedicalTransition();
 			var changed = !liveFingerprint.Equals(manifestEntry.Fingerprint, StringComparison.OrdinalIgnoreCase);
 			ApplyItemManifestDefinition(existing, definition, tagList, componentList, builderNotes,
 				replaceStockLinks: managedRecord is not null);

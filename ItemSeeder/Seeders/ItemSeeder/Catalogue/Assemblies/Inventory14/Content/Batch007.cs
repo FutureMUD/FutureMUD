@@ -9,6 +9,7 @@ public static partial class Inventory14Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch007() =>
 	[
+		new("craft", "Carpentry and joinery/build low arcaded cedar apothecary drawers", "crafts", ["renaissance"], ["item:renaissance_furniture_wer_apothecary_drawers_03"], ItemSeederOwnershipPolicy.StockAggregate, "e4b600a6d6e775e04e0511d4db50b9f51a8745bdec4f54e1d632857b8182350b"),
 		new("craft", "Carpentry and joinery/build low bamboo textile display case", "crafts", ["renaissance"], ["item:renaissance_furniture_sas_textile_display_case_01"], ItemSeederOwnershipPolicy.StockAggregate, "371dd843dc4e0c33f6ad32c048f594528f8148c9dccf14f8eb4e233eb54baba7"),
 		new("craft", "Carpentry and joinery/build low bark-paper codex chest", "crafts", ["renaissance"], ["item:renaissance_furniture_mesoamerican_market_codex_shelf_chest"], ItemSeederOwnershipPolicy.StockAggregate, "50c94ab0b7e7b0ed9ecc7ad8cb7b3f58201b9fd495c993e9076f54be39c48377"),
 		new("craft", "Carpentry and joinery/build low brass-faced wood linen press", "crafts", ["renaissance"], ["item:renaissance_furniture_aca_linen_press_02"], ItemSeederOwnershipPolicy.StockAggregate, "389b2efa9f1f3f3dce01a616ad25bc5ada751afe14befa41501bc18ae9bc682c"),
@@ -48,6 +49,5 @@ public static partial class Inventory14Stock
 		new("craft", "Carpentry and joinery/build vine teak shuttered opening", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_shutter_19"], ItemSeederOwnershipPolicy.StockAggregate, "e55daa8dcb204b58dda4c067ed868799bd3990b4ac101892a62d4fe1879f3a31"),
 		new("craft", "Carpentry and joinery/build water-wave bronze metal grille", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_fr_grille_11"], ItemSeederOwnershipPolicy.StockAggregate, "9eb796a35b8d378eae86cf7ccab7a82676471b02d1d20b01b39c207ed9a43dcd"),
 		new("craft", "Carpentry and joinery/build water-wave cedar lockable door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_fr_lockable_door_03"], ItemSeederOwnershipPolicy.StockAggregate, "05a2af10f3bfd93c3333df8baab69fc7fd3156f55ca1aec582645a9c158c274c"),
-		new("craft", "Carpentry and joinery/build water-wave oak braced door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_rus_braced_door_154"], ItemSeederOwnershipPolicy.StockAggregate, "0f5f1f79772295e578ad643ffb801c8dba001d6a6642bc3af9adead9aa90581d"),
 	];
 }

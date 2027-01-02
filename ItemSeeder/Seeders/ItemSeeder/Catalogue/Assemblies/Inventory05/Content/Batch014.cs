@@ -9,6 +9,7 @@ public static partial class Inventory05Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch014() =>
 	[
+		new("craft", "Jewellery and devotional work/make flower-head turquoise necklace pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_sea_chain_necklace_405"], ItemSeederOwnershipPolicy.StockAggregate, "f19c2cdd613a620d4e6ea7b01255819daac1f40b19d643e31d3067cac15367c7"),
 		new("craft", "Jewellery and devotional work/make geometric agate devotional medal pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_rse_devotional_medal_532"], ItemSeederOwnershipPolicy.StockAggregate, "a6f74957bb86ca4a04e3e6b4d870b4d5a476b37dc06e4a18aa0dc1ea9d3d6fbc"),
 		new("craft", "Jewellery and devotional work/make geometric brass pin", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_mes_pin_581"], ItemSeederOwnershipPolicy.StockAggregate, "f116ec7609063849c0c6a9ff2e6160177d275a4bf108700d6c2ec9d813df8908"),
 		new("craft", "Jewellery and devotional work/make geometric bronze ring", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_nba_signet_ring_92"], ItemSeederOwnershipPolicy.StockAggregate, "4a9cde46b5b03e359cc9ccebe9300f989724c8bd96fc0e29c96bda6af237184c"),
@@ -48,6 +49,5 @@ public static partial class Inventory05Stock
 		new("craft", "Jewellery and devotional work/make rosette lapis lazuli wreath", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_car_wreath_650"], ItemSeederOwnershipPolicy.StockAggregate, "51c9ee1adbd9bc9e7d3319b582d1ece31d9c442b355fa2dcd17520fb56039d58"),
 		new("craft", "Jewellery and devotional work/make rosette pewter necklace pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_car_bead_necklace_634"], ItemSeederOwnershipPolicy.StockAggregate, "8e636827a1c6d640db358752562322229a83f94d59f994a1ec7461314e0bdce7"),
 		new("craft", "Jewellery and devotional work/make rosette quartz pendant", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_jewellery_qing_pendant_303"], ItemSeederOwnershipPolicy.StockAggregate, "ae9ba116c5706d09452f1900cfff2bc8fcf1634b52bbd853a46fe484bd15ebee"),
-		new("craft", "Jewellery and devotional work/make shell brass badge pattern 3", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_jewellery_ott_badge_197"], ItemSeederOwnershipPolicy.StockAggregate, "104e299e068cfd915f44c0895af42a47958a16b39aa849619d1e7d425454e876"),
 	];
 }

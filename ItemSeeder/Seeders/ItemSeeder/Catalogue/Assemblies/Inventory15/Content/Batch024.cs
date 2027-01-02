@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch024() =>
 	[
+		new("craft", "Residual Stock/prepare wooden potter's rib", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_potters_rib"], ItemSeederOwnershipPolicy.StockAggregate, "b5a6d104ce2a061d580e7dd4bf5a43fc4f6427c1a252d55f48be3987200ec758"),
 		new("craft", "Residual Stock/prepare wooden skein rack", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tool_skein_rack"], ItemSeederOwnershipPolicy.StockAggregate, "4040a0f61f6afcae69d89c83936cef343c77b075947e06f5f4e570ebfc90913e"),
 		new("craft", "Residual Stock/prepare wooden spool case", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_wooden_spool_case"], ItemSeederOwnershipPolicy.StockAggregate, "c846e218f730961ddebc1a0c0ed56bd3526a2a5cbf329db95d05bc4182474eef"),
 		new("craft", "Residual Stock/prepare wool dais carpet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_western_wool_dais_carpet"], ItemSeederOwnershipPolicy.StockAggregate, "6a8731d414b7338f3e40444089929c86ce7bcc6f6cb76b125be929cad292ccaa"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("craft", "Tailoring/make white wool infula headband", "crafts", ["antiquity"], ["item:antiquity_italic_white_wool_infula"], ItemSeederOwnershipPolicy.StockAggregate, "b935fd4623bc5897ccb984c94e81a21a0fbbe74d753ff0b84c9ca44d913ad6ad"),
 		new("craft", "Telecom, media and photography/make compact mild steel receiver for domestic communication [craft_industrialised_telecom_media_photography_0023_compact_receiver]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0023_compact_receiver"], ItemSeederOwnershipPolicy.StockAggregate, "a8082a0ca1a64863591adfea3243bf5536c10b91889a2f5300806708b444bd23"),
 		new("craft", "Telecom, media and photography/make compact mild steel recorder for workshop communication [craft_industrial_telecom_media_photography_0007_compact_recorder]", "crafts", ["industrial"], ["item:industrial_telecom_media_photography_0007_compact_recorder"], ItemSeederOwnershipPolicy.StockAggregate, "b58cca8eff8399a66928559cb5b88360470492045db59432d60f89810b0a356e"),
-		new("craft", "Telecom, media and photography/make plain natural rubber cable for domestic communication [craft_industrialised_telecom_media_photography_0010_plain_cable]", "crafts", ["industrial", "information", "modern", "nuclear"], ["item:industrialised_telecom_media_photography_0010_plain_cable"], ItemSeederOwnershipPolicy.StockAggregate, "a8b92a8e92a5d44b1e22b9444456d9a0022f943ed216b4f7f006b072d16cee2b"),
 	];
 }

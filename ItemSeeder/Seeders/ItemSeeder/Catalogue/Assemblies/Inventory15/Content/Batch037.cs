@@ -9,6 +9,7 @@ public static partial class Inventory15Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch037() =>
 	[
+		new("item", "earlymodern_writing_archive_shelving", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "19994bd373a6b8394e70ccd3b0d2e5fbeb91320b50e21f083201f07664fe0c4e"),
 		new("item", "earlymodern_writing_insurance_policy", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b9f80f172a501b02095d88d589d1e935a468b510675f0266cf62828553964897"),
 		new("item", "earlymodern_writing_sand_shaker", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "73063e7fadadce09f14f1dd9ff7bb415f7df53fc182cad9a618f27ecd586fb62"),
 		new("item", "historic_treadle_loom", "shared-preindustrial", ["antiquity", "earlymodern", "medieval", "renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "c8b59e7a7ff15c00a2926cc4a017d5a3901a3b73b5ac46c5115800f53863f66b"),
@@ -48,6 +49,5 @@ public static partial class Inventory15Stock
 		new("item", "industrial_tools_repair_machinery_0018_ventilated_grinder", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b8d665126fc61d3c1eadaef6420623d1f11fb06cf6f6845004d1b2b29083cd5d"),
 		new("item", "industrial_tools_repair_machinery_0021_stackable_wrench", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "263bf12516f45d64233c73cea567da4c28ec172b034e2ad84224c7324861b556"),
 		new("item", "industrial_tools_repair_machinery_0027_stackable_press", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "24142df863d062ca63e85fad13f28ee34fa935e76db2a65594ae5b27719b28a0"),
-		new("item", "industrial_tools_repair_machinery_0037_field_plane", "industrial", ["industrial"], [], ItemSeederOwnershipPolicy.StockAggregate, "b5b2a95b0fbdaaf711beb4c750ae28b82dd2b4d2f6144bde01c4538791d33975"),
 	];
 }

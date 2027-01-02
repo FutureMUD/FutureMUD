@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch006() =>
 	[
+		new("craft", "Carpentry and joinery/build cedar seal-matrix sample roll case", "crafts", ["renaissance"], ["item:renaissance_container_sai_personal_sample_roll_case_01"], ItemSeederOwnershipPolicy.StockAggregate, "c1f4fd9c0b1fc4cae20a49b1fab1920914558f94fd4e591e05bd281cfc656e20"),
 		new("craft", "Carpentry and joinery/build checker bronze garden gate pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_wa_garden_gate_447"], ItemSeederOwnershipPolicy.StockAggregate, "d9eeb6f35c963133666c393c2c54b7027852d0b0ae18e364e657dfde1de05128"),
 		new("craft", "Carpentry and joinery/build checker teak braced door", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_mug_braced_door_230"], ItemSeederOwnershipPolicy.StockAggregate, "c438b16f750ccb4c1537b9ce64fcc1ae7ad8fed9dbeee8ebf277b50d0ad86bac"),
 		new("craft", "Carpentry and joinery/build cloud cedar lockable door pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_sem_lockable_door_353"], ItemSeederOwnershipPolicy.StockAggregate, "846b3e32b5951641bb36d4265400e3f58a8647156d5b705365dfdce7c8e5b1f2"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Carpentry and joinery/build reed bronze lattice gate pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_rse_lattice_gate_483"], ItemSeederOwnershipPolicy.StockAggregate, "79324840ba85ca04c8c8c42203a27678cc54f941fcc15b66d0d1f610a2f59822"),
 		new("craft", "Carpentry and joinery/build reed oak garden gate", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_col_garden_gate_654"], ItemSeederOwnershipPolicy.StockAggregate, "00d3400da94b0cb1588bda3304aa3f74a522a668c80a8ba2f8330f6762efd8bf"),
 		new("craft", "Carpentry and joinery/build reed oak shuttered opening pattern 2", "crafts", ["earlymodern", "renaissance"], ["item:earlymodern_door_swa_shutter_518"], ItemSeederOwnershipPolicy.StockAggregate, "8866dee68f2c0cf4e84eb088261e1f128f79254e40cfbbbb0d515e86eacacb00"),
-		new("craft", "Carpentry and joinery/build reed teak door leaf", "crafts", ["earlymodern", "renaissance"], ["item:renaissance_door_common_panel_door_29"], ItemSeederOwnershipPolicy.StockAggregate, "c673855129e8abfc15f90150544f1b109d42a2386d93fe7fa703fb4ac47c49fb"),
 	];
 }

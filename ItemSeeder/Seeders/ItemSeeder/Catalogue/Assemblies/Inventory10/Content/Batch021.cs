@@ -9,6 +9,7 @@ public static partial class Inventory10Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch021() =>
 	[
+		new("craft", "Residual Stock/prepare bazaar cash lockbox", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_locking_trade_bazaar_cash_box"], ItemSeederOwnershipPolicy.StockAggregate, "f9d0a0ee66dfc0ce2e63c8900c87f5a7f7a35ae4a57a6e5a98a4c82980f2d667"),
 		new("craft", "Residual Stock/prepare bead sachet", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_bead_sachet"], ItemSeederOwnershipPolicy.StockAggregate, "6e3004d003230ae3b1979378dfbcf9515fa853d740fc3d983a88c72d315747d1"),
 		new("craft", "Residual Stock/prepare beadwork pouch", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_beadwork_pouch"], ItemSeederOwnershipPolicy.StockAggregate, "367766702811cb94334377081d374e4ae354ea98e7b9821c2861c37ecfc20fd6"),
 		new("craft", "Residual Stock/prepare bedside nightstand", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_domestic_bedside_nightstand"], ItemSeederOwnershipPolicy.StockAggregate, "b6424e155185af85f2b0d70814bd76aaa0f032ac367e9c2209f74498eac3455e"),
@@ -48,6 +49,5 @@ public static partial class Inventory10Stock
 		new("craft", "Residual Stock/prepare fulling stocks", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_workshop_fulling_stocks"], ItemSeederOwnershipPolicy.StockAggregate, "6a01a51880dd157940c16c4c971b44bff664271538d0cc35d5d2c81ad97b4367"),
 		new("craft", "Residual Stock/prepare fur-backed wall hanging", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_decor_northern_fur_wall_hanging"], ItemSeederOwnershipPolicy.StockAggregate, "320f8d2699f84e735c5172cb87281d24b24743a331f300bc08c0f9c29214d426"),
 		new("craft", "Residual Stock/prepare ghee flask", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_tableware_shared_south_asian_ghee_flask"], ItemSeederOwnershipPolicy.StockAggregate, "b00b38900e7e92cfd796444150f373fd84c97534090c071f12b43a01cf4344f4"),
-		new("craft", "Residual Stock/prepare hemp-stock crate", "crafts", ["earlymodern", "medieval", "renaissance"], ["item:medieval_trade_rope_maker_hemp_crate"], ItemSeederOwnershipPolicy.StockAggregate, "f94854dc36cfd25260f869a6ef182cc288207718955d6c216cf633f69e9a6623"),
 	];
 }

@@ -28,7 +28,7 @@ public static partial class Inventory13Stock
 		new("item", "antiquity_food_scythian_sarmatian_porridge", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "bf66bb3e13ef38ba66b91f053059671e2aac671fb4c94db2d53a9d5d6209dd47"),
 		new("item", "antiquity_food_threshing_flail", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "4697ec7b57d4b89ba318d6b37c6ceed23e8d883ebe1976b0569e6ffa725ad013"),
 		new("item", "antiquity_food_winnowing_basket", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "17bca7d440709418f57b0fb567c96ea2aba83747d7b9827339edfab1b0bbee2e"),
-		new("item", "antiquity_foxglove_tincture_vial", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "0a2a00d93c4c5e8ae197340905287d84b4bd7c40bad4946313b237da534e5ddc"),
+		new("item", "antiquity_foxglove_tincture_vial", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "8d41de20c2b01066df131bbd0614c74b9f1f9de6071cf10cdf07f3cf34e3beb5"),
 		new("item", "antiquity_frame_drum", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "3beda80a0c4863e8f67a4630ef0bc8a33145cb1d8fcb3ed78b39c9cf0c3e0be1"),
 		new("item", "antiquity_glass_front_display_case", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "20c3f9bc5e7b95920d1159fa7de223a7b9e480e5919e4904e341f92948a53c70"),
 		new("item", "antiquity_guard_key_cord", "antiquity", ["antiquity"], [], ItemSeederOwnershipPolicy.StockAggregate, "9307ffe5dc603ac1e3c6304a295012e36387db1c5fd1986acb80a2e6aad14b69"),

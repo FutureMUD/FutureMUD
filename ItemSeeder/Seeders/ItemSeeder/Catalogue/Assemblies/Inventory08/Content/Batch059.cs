@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch059() =>
 	[
+		new("item", "renaissance_door_cen_lockable_door_59", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "16a6ea78f0a7ea4d0b7a5106f1541654aa3dc516bdaa8f46bcf8e309aedbe3fd"),
+		new("item", "renaissance_door_cen_lockable_door_73", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "48ac28e10ebd956bbbda7f41088e04dfd9d1bbebb7ad90409a0912b013ebba8b"),
 		new("item", "renaissance_door_cen_screen_62", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7a87cf182ab5e00e6d93f2f3bc58d7a04821dc0c4c63ecc28cb394f9cbd6cbb0"),
 		new("item", "renaissance_door_cen_warehouse_gate_65", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "2fa2247ebce2a86e731a4c302611aad3effb45a17dc317f2a025b4f5830b26e9"),
 		new("item", "renaissance_door_common_door_bar_203", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "92466246cc8b5754faf7f5e4d1d535ccf17ce384331b3bbeae23223cc3fbe405"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "renaissance_door_rse_warehouse_gate_485", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "3b5262fc70afa98a776fa8cad7fa523f384e558eea4bb5999447ea4cbd6952ce"),
 		new("item", "renaissance_door_sas_door_bar_247", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "852cdf46ad374634dc4bae348a3d36847af80cd4a683cf23c673ad6ccca422fd"),
 		new("item", "renaissance_door_sas_grille_235", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "b26bcdf3932612f371b5f357a5fa65deb19395ae949a5212024406432b67dba1"),
-		new("item", "renaissance_door_sas_hook_latch_250", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "7087f9b1828c5a2d9d62daedf159d448eea0b262069537e637a511c4e3435106"),
-		new("item", "renaissance_door_sas_lockable_door_227", "renaissance", ["renaissance"], [], ItemSeederOwnershipPolicy.StockAggregate, "97010d1fcb4eb95d3a17905ed58571f10ed9b07af20c73aa9eb5ff840c5f377e"),
 	];
 }

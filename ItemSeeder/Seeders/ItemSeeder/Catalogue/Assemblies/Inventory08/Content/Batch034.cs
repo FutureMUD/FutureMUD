@@ -9,6 +9,8 @@ public static partial class Inventory08Stock
 {
 	public static IReadOnlyList<ItemSeederManifestEntry> Batch034() =>
 	[
+		new("item", "earlymodern_military_accessory_long_gun_stock_cover_ornate", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "28f40db26247a6ec738b1d688559e84a7e41521f559aabca8f8ac997f6b32dfa"),
+		new("item", "earlymodern_military_accessory_officers_field_writing_case_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "b0404628bab14bdf7030962b92ed6d8f9ac59a7b512b5884de524432933c461f"),
 		new("item", "earlymodern_military_accessory_paired_saddle_holsters_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "bea1284acd32120a0c359a0c8c3ee994478c71c77a815c945dff097f46689caf"),
 		new("item", "earlymodern_military_accessory_repeating_crossbow_bolt_box_reinforced", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "23654341ae4a39b599ca7319ebf55e44038a8d90df7b40ffaac52c60bcdbb9c8"),
 		new("item", "earlymodern_military_accessory_rifle_carrying_sling_issue", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "77e98662dcf7eba3a0a6c0e646693a5b38797b3d8abc480030b70fba4c696e0b"),
@@ -47,7 +49,5 @@ public static partial class Inventory08Stock
 		new("item", "earlymodern_military_armour_splinted_greaves_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "5f0dcd2786c9a3ea299407df4b30662372d956c850e3de7691ded905a6acb732"),
 		new("item", "earlymodern_military_armour_three_quarter_armour_harness_fine", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "37accfcb4db6f331ae99c77bf2c6e9ae41ffec122943d2fcd9e7ce2bafd6a1f4"),
 		new("item", "earlymodern_military_artillery_ammunition_eighteen_pound_round_shot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "81c1a4b832680c1336870d98219d532fc95092350717474b798a06dee440270d"),
-		new("item", "earlymodern_military_artillery_ammunition_thirty_two_pound_round_shot", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "e687df4a38092fdebfc548c9813a506467ab5d4c5705264b816c0feaa9297121"),
-		new("item", "earlymodern_military_artillery_six_pounder_field_gun_service", "earlymodern", ["earlymodern"], [], ItemSeederOwnershipPolicy.StockAggregate, "98e36ba973192affad7ab511aa05ec8bacd04d71e9cfe01f3d3197957d257fbd"),
 	];
 }

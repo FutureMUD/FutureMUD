@@ -23,6 +23,7 @@ public partial class ItemSeeder
 			.Where(recipe => _industrialisedCatalogueOverride is null ||
 				!(recipe.RequiredAnyEra.Contains("industrial") || recipe.IndustrialCaptureOnly))
 			.ToArray();
+		ValidateMedicalSupplies(recipes);
 		if (_collection is not null)
 		{
 			// Match the runtime's tag ancestry, including the actual IDs chosen by
@@ -165,7 +166,7 @@ public partial class ItemSeeder
 				xml = new("Definition", new XElement("ItemProg", RecipeProductProgId(value.Prog)), new XElement("Quantity", 1),
 					new XElement("Skin", 0), new XElement("RemoveDrugsAndFoodEffects", value.RemoveDrugsAndFoodEffects), Slots(value.Ingredients)); break;
 			case CatalogueLiquidRecipeProduct value:
-				type = "LiquidProduct";
+				type = value.FillExistingVessel ? "FillVessel" : "LiquidProduct";
 				var item = LookupReworkItem(value.ItemStableReference);
 				xml = new("Definition", new XElement("ProductProducedId", item.Id), new XElement("Quantity", value.Quantity),
 					new XElement("Liquid", LookupLiquid(value.Liquid).Id), new XElement("LiquidVolume", value.Litres),
@@ -222,6 +223,8 @@ public partial class ItemSeeder
 	private Craft InstallCatalogueRecipe(CatalogueRecipeDefinition recipe)
 	{
 		CatalogueValidator.Validate(recipe);
+		if (!_manifestCaptureOnly && PreviousCraftCandidates(recipe).Any())
+			throw new InvalidOperationException($"Unowned or conflicting earlier craft '{recipe.PreviousName}' for {recipe.Metadata.StableKey}. Resolve its ownership before installing.");
 		if (recipe.QualityPolicyVersion != 1) throw new InvalidOperationException($"Unknown craft quality policy {recipe.QualityPolicyVersion}.");
 		FutureProg? appear, canUse, whyCannotUse;
 		TraitDefinition trait;
@@ -241,6 +244,8 @@ public partial class ItemSeeder
 				trait = configuredTrait ?? LookupTraitDefinition(recipe.Trait!); break;
 		}
 		trait = configuredTrait ?? trait;
+		if (recipe.MedicalSupply && (appear is null || canUse is null || whyCannotUse is null))
+			throw new InvalidOperationException($"Incomplete access programs for {recipe.Metadata.StableKey}.");
 		CraftInputSpec Input(CatalogueRecipeInput input)
 		{
 			var type = input switch { CatalogueCommodityRecipeInput => "Commodity", CatalogueCommodityTagRecipeInput => "CommodityTag",
@@ -259,7 +264,9 @@ public partial class ItemSeeder
 		CraftProductSpec Product(CatalogueRecipeProduct product)
 		{
 			var type = product switch { CatalogueItemRecipeProduct => "SimpleProduct", CatalogueCookedRecipeProduct => "CookedFoodProduct",
-				CatalogueProgCookedRecipeProduct => "ProgCookedFoodProduct", CatalogueLiquidRecipeProduct => "LiquidProduct",
+				CatalogueProgCookedRecipeProduct => "ProgCookedFoodProduct",
+				CatalogueLiquidRecipeProduct { FillExistingVessel: true } => "FillVessel",
+				CatalogueLiquidRecipeProduct => "LiquidProduct",
 				CatalogueVariableRecipeProduct => "SimpleVariableProduct", CatalogueCommodityRecipeProduct => "CommodityProduct",
 				CatalogueProgRecipeProduct => "ProgProduct", CatalogueScrapRecipeProduct => "ScrapInput", CatalogueUnusedRecipeProduct => "UnusedInput",
 				_ => throw new InvalidOperationException() };

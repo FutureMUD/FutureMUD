@@ -1,5 +1,6 @@
 #nullable enable
 using MudSharp.Character.Name;
+using MudSharp.Construction;
 using MudSharp.Economy.Lending;
 
 namespace MudSharp.Economy.Civil;
@@ -153,8 +154,7 @@ internal static partial class MunicipalService
 		if (status == "Carried") clerk = AtPost(world, office, office.CashierKey);
 		if (status.Length == 0 || !Near(actor, clerk))
 		{
-			actor.OutputHandler.Send($"That paper is {file.Status.ToLowerInvariant()}. " +
-				$"Check at {clerk?.Location.Name ?? "the staffed counter"} for the next step.");
+			actor.OutputHandler.Send(DutyNextStep(actor, clerk, file.Status));
 			return;
 		}
 		if (status == "Advised")
@@ -170,8 +170,21 @@ internal static partial class MunicipalService
 		else AdvanceFile(world, office, file, status, id);
 		if (status != "Carried") Credit(actor, office, operation == "serve" ? "delivery" : operation);
 		actor.OutputHandler.Send(status == "Carried"
-			? $"Take the duplicate to {world.Rooms.Get(office.Stations[duty.Clerk])?.Name ?? "the receiving counter"} within ten running minutes. Use municipal duty serve {number} there."
+			? DutyDeliveryInstructions(actor, office, duty.Clerk, number)
 			: $"The clerk records your act on petition {number.ToString("N0", actor)}. {status}.");
+	}
+
+	internal static string DutyNextStep(ICharacter actor, ICharacter? clerk, string status)
+	{
+		var counter = RoomProgMarkup.ReportTitle(clerk?.Location, actor).IfNullOrWhiteSpace("the staffed counter");
+		return $"That paper is {status.ToLowerInvariant()}. Check at {counter} for the next step.";
+	}
+
+	internal static string DutyDeliveryInstructions(ICharacter actor, Municipality office, string clerkKey, long number)
+	{
+		var room = office.Stations.TryGetValue(clerkKey, out var id) ? actor.Gameworld.Rooms.Get(id) : null;
+		var counter = RoomProgMarkup.ReportTitle(room, actor).IfNullOrWhiteSpace("the receiving counter");
+		return $"Take the duplicate to {counter} within ten running minutes. Use municipal duty serve {number} there.";
 	}
 
 	private static void DutyPulse(IFuturemud world, Municipality office)

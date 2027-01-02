@@ -11,6 +11,8 @@ dependencies are documented in [Spell-owned lifecycle](../Magic/Spell_Owned_Life
 
 This document records the current runtime behavior of the legal authority, sentencing, and patrol systems. It is intended as a builder-facing and implementer-facing reference for the coded law system rather than a setting-specific legal guide.
 
+For a [conditional room title](../Markup/Room_Description_Markup.md#progconditionwhen-truewhen-false), personal crime reports use the reader's title. Shared court filings and trial announcements use the public title with a null reader. A judge omits the place in an emote if the generated title could introduce emote syntax or quotation marks. The charge still records the room ID.
+
 ## Physical access and lawful transfers
 
 Physical capability and reach checks do not record crimes. Item-specific `CanTake` restrictions and existing action-specific crime handling remain authoritative. Currency collection filters actual source piles consistently for feasibility and execution. Quantity and weight collection validate the original source, including pickup reservations, before transfer; actorful `Empty` preflights all contents before mutation. A split or batch cannot bypass a closed or lawfully restricted source.

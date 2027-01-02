@@ -13,6 +13,7 @@ internal class MinusEqualsVariable : Statement
 
     protected string NameToSet;
     protected ProgVariableTypes TypeToSet;
+	internal bool ChangesCollection => TypeToSet.HasFlag(ProgVariableTypes.Collection);
     protected IFunction ValueFunction;
 
     protected MinusEqualsVariable(string nameToSet, ProgVariableTypes typeToSet, IFunction valueFunction)

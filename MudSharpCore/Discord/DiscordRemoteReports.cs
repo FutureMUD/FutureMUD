@@ -353,14 +353,14 @@ internal sealed partial class DiscordRemoteService
 		var builder = new StringBuilder()
 			.AppendLine(ReportHeading($"#{room.Id} {room.PublicLandmarkDescription(nameOnly: true)}"))
 			.AppendLine()
-			.AppendLine(room.PublicLandmarkDescription(nameOnly: false))
+			.AppendLine(ReportText(room.PublicLandmarkDescription(nameOnly: false)))
 			.AppendLine()
 			.AppendLine(ReportField("Terrain", room.CurrentOverlay.Terrain.Name))
 			.AppendLine(ReportField("Meeting place", landmark.IsMeetingPlace ? "yes" : "no"))
 			.AppendLine(ReportField("Safe quit", room.SafeQuit ? "yes" : "no"));
 		foreach (var (progId, text) in landmark.LandmarkDescriptionTexts)
 		{
-			if (staff || LandmarkEffect.AllowsDiscordReader(_world.FutureProgs.Get(progId), [null]))
+			if (staff || landmark.AllowsExtraText(progId, null))
 			{
 				builder.AppendLine().AppendLine(text.SubstituteANSIColour().RawText());
 			}
@@ -380,7 +380,7 @@ internal sealed partial class DiscordRemoteService
 		var calendars = room.Calendars.ToList();
 		if (calendars.Count == 0)
 		{
-			return $"No calendar is configured for {room.Name}.";
+			return $"No calendar is configured for {ReportText(room.PublicLandmarkDescription(nameOnly: true))}.";
 		}
 
 		return string.Join(Environment.NewLine, calendars.Select(x =>
@@ -429,7 +429,7 @@ internal sealed partial class DiscordRemoteService
 			throw new ArgumentException("That public region has no current weather.");
 		}
 
-		return string.Join('\n', ReportHeading(room.Name), controller.DescribeCurrentWeather,
+		return string.Join('\n', ReportHeading(room.PublicLandmarkDescription(nameOnly: true)), controller.DescribeCurrentWeather,
 			ReportField("Current season", controller.CurrentSeason?.DisplayName ?? "unknown"));
 	}
 

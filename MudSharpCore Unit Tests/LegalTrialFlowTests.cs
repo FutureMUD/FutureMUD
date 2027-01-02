@@ -11,9 +11,11 @@ using MudSharp.Effects.Interfaces;
 using MudSharp.Framework;
 using MudSharp.Framework.Save;
 using MudSharp.FutureProg;
+using MudSharp.NPC.AI;
 using MudSharp.PerceptionEngine;
 using MudSharp.RPG.Checks;
 using MudSharp.RPG.Law;
+using MudSharp.Testing.EnvironmentalMagic;
 using MudSharp.TimeAndDate;
 using MudSharp.TimeAndDate.Date;
 using MudSharp.TimeAndDate.Time;
@@ -561,6 +563,33 @@ public class LegalTrialFlowTests
 
 		Assert.IsTrue(authority.Object.IsInRemandRoom(character.Object));
 		Assert.IsFalse(authority.Object.IsInRemandRoom(otherCharacter.Object));
+	}
+
+	[TestMethod]
+	public void CrimeLocation_UsesViewerTitleForReportsAndSafePublicProseForTheCourt()
+	{
+		using var world = new EnvironmentalMagicTestWorld();
+		var room = world.Rooms.First();
+		var overlay = (IEditableRoomOverlay)room.CurrentOverlay;
+		Mock.Get(world.Builder).SetupGet(x => x.GetObject).Returns(world.Builder);
+		Mock.Get(world.Builder).SetupGet(x => x.Type).Returns(ProgVariableTypes.Character);
+		RoomProgMarkupTests.Compile(world, "PublicReader", ProgVariableTypes.Boolean, "return isnull(@reader)", true);
+		overlay.RoomName = "prog{PublicReader}{The Old Crossing}{Private Ford}";
+		var law = Mock.Of<ILaw>(x => x.Id == 1 && x.Name == "Trespass" && x.CrimeType == CrimeTypes.Custom);
+		Mock.Get(law).SetupGet(x => x.Gameworld).Returns(world.World.Object);
+		var crime = new Crime(new DbCrime
+		{
+			Id = 20, LawId = 1, CriminalId = 30, LocationId = room.Id,
+			TimeOfCrime = MudDateTime.Never.GetDateTimeString(), RealTimeOfCrime = DateTime.UtcNow,
+			CriminalShortDescription = "a defendant", CriminalFullDescription = "A defendant.",
+			CriminalCharacteristics = "", WitnessIds = ""
+		}, law, world.World.Object);
+		StringAssert.EndsWith(crime.DescribeCrime(world.Builder).RawText(), " at Private Ford");
+		StringAssert.EndsWith(crime.DescribeCrimeAtTrial(world.Builder), " at The Old Crossing");
+		StringAssert.Contains(NpcEmbodiedTools.FiledCharge(crime, world.Builder), "Place: The Old Crossing.");
+		RoomProgMarkupTests.Compile(world, "Unsafe", ProgVariableTypes.Text, "return \"$0 {3} @\"", true);
+		overlay.RoomName = "prog{PublicReader}{@Unsafe}{Private Ford}";
+		Assert.AreEqual("committed the offence of Trespass", crime.DescribeCrimeAtTrial(world.Builder));
 	}
 
 	[TestMethod]

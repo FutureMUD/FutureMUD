@@ -135,6 +135,8 @@ public class AutobuilderRoadRandomDescriptionElement : AutobuilderRandomDescript
             return directions.Select(x => x.Describe()).ListToString();
         }
 
-        return (ReplacementRegex.Replace(RoomNameText, Evaluator), ReplacementRegex.Replace(Text, Evaluator));
+		string SubstituteDirections(string text) => ReplacementRegex.Replace(text, Evaluator);
+		return (RoomProgMarkup.TransformOrdinary(RoomNameText, SubstituteDirections),
+			RoomProgMarkup.TransformOrdinary(Text, SubstituteDirections));
     }
 }

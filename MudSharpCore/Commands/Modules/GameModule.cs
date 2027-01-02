@@ -627,16 +627,7 @@ The syntax is:
                 clan.Clan.FullName.Colour(Telnet.Green));
         }
 
-        List<LandmarkEffect> meetingPlaces = actor.Gameworld.Rooms
-                                 .SelectNotNull(x => x.EffectsOfType<LandmarkEffect>().FirstOrDefault())
-                                 .Where(x =>
-                                     x.IsMeetingPlace &&
-                                     x.ApplicabilityProg?.ExecuteBool(false, x.Owner, actor) != false &&
-                                     (string.IsNullOrEmpty(sphere) || x.Sphere.EqualTo(sphere))
-                                  )
-                                 .ToList()
-                                 ;
-        foreach (LandmarkEffect place in meetingPlaces)
+		foreach (var place in VisibleLandmarks(actor, sphere, meetingPlacesOnly: true))
         {
             IRoom cellPlace = (IRoom)place.Owner;
             int locationCount = whocharacters.Count(x => x.Location == cellPlace);
@@ -645,15 +636,10 @@ The syntax is:
                 continue;
             }
 
-            if (locationCount == 1)
-            {
-                extraText.AppendLine();
-                extraText.Append(string.Format(actor, actor.Gameworld.GetStaticString("WhoTextMeetingPlaceOnePerson"), 1, cellPlace.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee)));
-                continue;
-            }
-
-            extraText.AppendLine();
-            extraText.Append(string.Format(actor, actor.Gameworld.GetStaticString("WhoTextMeetingPlaceMultiplePersons"), locationCount, cellPlace.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee)));
+			var format = actor.Gameworld.GetStaticString(locationCount == 1
+				? "WhoTextMeetingPlaceOnePerson" : "WhoTextMeetingPlaceMultiplePersons").SubstituteANSIColour();
+			extraText.AppendLine();
+			extraText.AppendFormat(actor, format, locationCount, cellPlace.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee));
         }
 
         List<ICharacter> availableAdmins = actor.Gameworld.Characters.Where(x => x.AffectedBy<IAdminAvailableEffect>()).ToList();
@@ -668,7 +654,7 @@ The syntax is:
                 ? "WhoTextNoneOnline"
                 : count == 1
                     ? "WhoTextOneOnline"
-                    : "WhoText"),
+                    : "WhoText").SubstituteANSIColour(),
             count.ToStringN0Colour(actor),
             actor.Gameworld.GameStatistics.RecordOnlinePlayers.ToStringN0Colour(actor),
             actor.Gameworld.GameStatistics.RecordOnlinePlayersDateTime.GetLocalDateString(actor).ColourValue(),
@@ -678,7 +664,7 @@ The syntax is:
             guestCount > 0
                 ? $"\nThere are {guestCount.ToStringN0Colour(actor)} guest{(guestCount == 1 ? "" : "s")} in the guest lounge."
                 : ""
-        ).SubstituteANSIColour().Wrap(actor.InnerLineFormatLength));
+        ).Wrap(actor.InnerLineFormatLength));
     }
 
     [PlayerCommand("Petition", "petition")]
@@ -874,22 +860,27 @@ Only #3petition all#0 can notify staff on Discord. If no staff are online, it al
         actor.OutputHandler.Handle(new EmoteOutput(new Emote("@ grow|grows translucent and less anchored to the physical world.", actor)));
     }
 
+	private static IEnumerable<LandmarkEffect> VisibleLandmarks(ICharacter actor, string sphere, bool meetingPlacesOnly = false)
+	{
+		return actor.Gameworld.Rooms
+			.SelectNotNull(room => room.EffectsOfType<LandmarkEffect>().FirstOrDefault())
+			.Where(landmark => (!meetingPlacesOnly || landmark.IsMeetingPlace) &&
+			                   (string.IsNullOrEmpty(sphere) || landmark.Sphere.EqualTo(sphere)) &&
+			                   landmark.IsVisibleTo(actor));
+	}
+
     [PlayerCommand("Landmarks", "landmarks")]
     [RequiredCharacterState(CharacterState.Conscious)]
     [HelpInfo("landmarks", @"The #3landmarks#0 command is used to view landmarks, which are locations that are commonly known to people in the game world.
 
-You can use the #3landmarks#0 syntax to see all landmarks that you know, and #3landmarks <which>#0 to see detailed information about a landmark, including directions to get there from where you are.", AutoHelp.HelpArg)]
+You can use the #3landmarks#0 syntax to see all landmarks that you know, and #3landmarks <which>#0 to see detailed information about a landmark, including directions to get there from where you are. Search by all or part of the name as you see it. An exact name wins, followed by a name beginning with your search.", AutoHelp.HelpArg)]
     protected static void Landmarks(ICharacter actor, string input)
     {
         string sphere = actor.Gameworld.FutureProgs.Get(actor.Gameworld.GetStaticLong("CharacterSphereProgId"))?.ExecuteString(actor) ?? string.Empty;
-        List<LandmarkEffect> landmarks = actor.Gameworld.Rooms
-                                 .SelectNotNull(x => x.EffectsOfType<LandmarkEffect>().FirstOrDefault())
-                                 .Where(x =>
-                                     x.ApplicabilityProg?.ExecuteBool(false, x.Owner, actor) != false &&
-                                     (string.IsNullOrEmpty(sphere) || x.Sphere.EqualTo(sphere))
-                                 )
-                                 .ToList()
-            ;
+		var landmarks = (from effect in VisibleLandmarks(actor, sphere)
+		                 let room = (IRoom)effect.Owner
+		                 let title = room.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee)
+		                 select new { Effect = effect, Room = room, Title = title, Plain = title.RawText() }).ToList();
 
         StringBuilder sb = new();
 
@@ -900,14 +891,13 @@ You can use the #3landmarks#0 syntax to see all landmarks that you know, and #3l
             sb.AppendLine();
             sb.AppendLine(StringUtilities.GetTextTable(
                 from item in landmarks
-                let room = (IRoom)item.Owner
-                let distance = actor.Location == room ? -1 : actor.DistanceBetween(room, 50)
+				let overlay = item.Room.GetOverlayFor(actor)
                 select new List<string>
                 {
-                    room.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee),
-                    room.CurrentOverlay.Terrain.Name,
-                    item.IsMeetingPlace.ToColouredString(),
-                    room.SafeQuit.ToColouredString()
+					item.Title,
+					overlay.Terrain.Name,
+					item.Effect.IsMeetingPlace.ToColouredString(),
+					overlay.SafeQuit.ToColouredString()
                 },
                 new List<string>
                 {
@@ -924,29 +914,30 @@ You can use the #3landmarks#0 syntax to see all landmarks that you know, and #3l
             return;
         }
 
-        List<IRoom> rooms = landmarks.Select(x => (IRoom)x.Owner).ToList();
         string targetText = ss.SafeRemainingArgument;
-        IRoom target = rooms.FirstOrDefault(x => x.Name.EqualTo(targetText)) ??
-                     rooms.FirstOrDefault(x => x.Name.StartsWith(targetText, StringComparison.InvariantCultureIgnoreCase)) ??
-                     rooms.FirstOrDefault(x => x.Name.Contains(targetText, StringComparison.InvariantCultureIgnoreCase));
-        if (target is null)
+		var match = landmarks.FirstOrDefault(x => x.Plain.EqualTo(targetText)) ??
+		            landmarks.FirstOrDefault(x => x.Plain.StartsWith(targetText, StringComparison.InvariantCultureIgnoreCase)) ??
+		            landmarks.FirstOrDefault(x => x.Plain.Contains(targetText, StringComparison.InvariantCultureIgnoreCase));
+		if (match is null)
         {
-            actor.OutputHandler.Send($"You're not aware of any landmark with the keyword {ss.SafeRemainingArgument.ColourCommand()}.");
+            actor.OutputHandler.Send($"You're not aware of any landmark with the keyword {targetText.ColourCommand()}.");
             return;
         }
 
-        LandmarkEffect landmark = landmarks.First(x => x.Owner == target);
+		var target = match.Room;
+		var landmark = match.Effect;
+		var targetOverlay = target.GetOverlayFor(actor);
         sb.AppendLine("Known Landmark".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));
         sb.AppendLine();
-        sb.AppendLine($"Location: {target.HowSeen(actor, flags: PerceiveIgnoreFlags.IgnoreCanSee)}");
+		sb.AppendLine($"Location: {match.Title}");
         sb.AppendLine();
         sb.AppendLine($"Description:");
         sb.AppendLine();
-        sb.AppendLine(target.ProcessedFullDescription(actor, PerceiveIgnoreFlags.IgnoreCanSee, target.CurrentOverlay).Wrap(actor.InnerLineFormatLength, "\t"));
+		sb.AppendLine(target.ProcessedFullDescription(actor, PerceiveIgnoreFlags.IgnoreCanSee, targetOverlay).Wrap(actor.InnerLineFormatLength, "\t"));
         sb.AppendLine();
-        sb.AppendLine($"Terrain: {target.CurrentOverlay.Terrain.Name.ColourValue()}");
+		sb.AppendLine($"Terrain: {targetOverlay.Terrain.Name.ColourValue()}");
         sb.AppendLine($"Meeting Place: {landmark.IsMeetingPlace.ToColouredString()}");
-        sb.AppendLine($"Safe Quit: {target.SafeQuit.ToColouredString()}");
+		sb.AppendLine($"Safe Quit: {targetOverlay.SafeQuit.ToColouredString()}");
         sb.AppendLine();
 
         List<IRoomExit> path = actor.ExitsBetween(target, 100).ToList();
@@ -986,7 +977,7 @@ You can use the #3landmarks#0 syntax to see all landmarks that you know, and #3l
 
         sb.AppendLine($"Path: {pathDescription.ColourCommand()}".Wrap(actor.InnerLineFormatLength));
         int index = 1;
-        foreach (var text in landmark.LandmarkDescriptionTexts.Where(x => actor.Gameworld.FutureProgs.Get(x.ProgId)?.ExecuteBool(actor) == true))
+		foreach (var text in landmark.LandmarkDescriptionTexts.Where(x => landmark.AllowsExtraText(x.ProgId, actor)))
         {
             sb.AppendLine();
             sb.AppendLine($"About #{index++.ToStringN0(actor)}".GetLineWithTitleInner(actor, Telnet.Cyan, Telnet.BoldWhite));

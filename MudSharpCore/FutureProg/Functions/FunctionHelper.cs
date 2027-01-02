@@ -440,6 +440,7 @@ public static class FunctionHelper
             ICompileInfo assignmentFunction = null;
             if (match.Groups["assignment"].Length > 0)
             {
+				FutureProg.RecordIndexerWrite();
                 assignmentFunction =
                     CompileFunction(match.Groups["assignment"].Value, variableSpace, lineNumber, gameworld);
                 if (assignmentFunction.IsError)
@@ -904,16 +905,18 @@ public static class FunctionHelper
 							"User defined functions are not available in computer compilation contexts.", lineNumber);
 					}
 
-                    IFutureProg udfResult = FutureProgCompilationBatch.Find(gameworld,
-                        unaryOperators.FunctionName, parameterFunctions.Select(y => y.ReturnType).ToArray());
+					var argumentTypes = parameterFunctions.Select(y => y.ReturnType).ToArray();
+					IFutureProg udfResult = FutureProgCompilationBatch.Find(gameworld,
+						unaryOperators.FunctionName, argumentTypes);
                     if (udfResult == null)
                     {
                         return compileInfoFactory.CreateError(
                             $"No such User Defined Function as {unaryOperators.FunctionName}.", lineNumber);
                     }
 
-                    return compileInfoFactory.CreateNew(
-                        new FutureProgInvokerFunction(udfResult, parameterFunctions), lineNumber);
+					FutureProg.RecordDisplayCall(unaryOperators.FunctionName, udfResult, argumentTypes);
+					return compileInfoFactory.CreateNew(
+						new FutureProgInvokerFunction(udfResult, parameterFunctions), lineNumber);
 
                 default:
                     throw new NotSupportedException();

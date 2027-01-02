@@ -91,6 +91,8 @@ An authorised enforcer can use `accuse Dorian Theft`. This files a charge, recor
 
 Some details already affect the native prosecution check. For example, a recorded third party makes the check easier and an unrecorded location makes it harder. The resulting argument is what the judge hears. Adding another penalty for the same circumstance would count it twice.
 
+The public filing shows the public version of a [conditional room title](../Markup/Room_Description_Markup.md#progconditionwhen-truewhen-false). A judge's or advocate's private knowledge cannot change the shared place name.
+
 Use `ai set prompt show courtrecord` to read this guidance or `ai set prompt courtrecord` to edit it for local procedure. It applies during the judge's own hearing with either player or automatic counsel. To compare strong and weak cases, vary the actual advocacy or introduce a specific conflicting account. Leave the filing and other case conditions fixed when testing how the judge responds to that change.
 
 ## Disposable courtroom playtest

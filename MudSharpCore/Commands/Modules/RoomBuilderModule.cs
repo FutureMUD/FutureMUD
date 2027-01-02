@@ -82,6 +82,12 @@ internal partial class RoomBuilderModule : Module<ICharacter>
     }
 #nullable restore
 
+	private const string RoomProgHelp = @"In room names and descriptions use prog{Condition}{when true}{when false}. The false group is optional.
+Condition must return Boolean and take (Location) or (Location, Character). The location is the displayed room. The reader may be null.
+Either branch may begin with @TextProg to call a Text prog with the same parameters. Use @@ for a literal leading @. Elsewhere @ is prose, and @shop outside a block still shows the shop name.
+Use up to 32 flat blocks per field and trusted, read-only progs. An invalid condition selects false. A broken selected text prog shows **Invalid Text**.
+For example, The Old Crossingprog{RoomHasCustomName}{@RoomCustomName}";
+
     private const string RoomHelpText = @"
 #5Introduction#0
 
@@ -174,6 +180,8 @@ These commands all require you to have an open overlay package:
 	#3room set atmosphere none#0 - sets the location to have no atmosphere
 	#3room set route ...#0 - creates, edits, maps and validates linear RouteRoom geometry
 	#3room set safequit#0 - toggles whether the current room is a safe quit room
+
+" + RoomProgHelp + @"
 
 #6** Note: You can use the alternate syntax @n instead of the room ID for this.
 
@@ -1852,7 +1860,9 @@ The syntax is:
 	#3room set atmosphere none#0 - sets the location to have no atmosphere
 	#3room set safequit#0 - toggles whether the current room is a safe quit room
 	#3room set register <varname> <value>#0 - sets the specified prog variable for the current room
-	#3room set register delete <varname>#0 - resets the specified prog variable to its default value";
+	#3room set register delete <varname>#0 - resets the specified prog variable to its default value
+
+" + RoomProgHelp;
 
 	private static void RoomSetUniqueName(ICharacter actor, StringStack input)
 	{
@@ -2124,6 +2134,7 @@ environment{!rain,*rain=Though the rain has subsided, beads of water still drip 
                         return;
                     }
 
+					if (!RoomProgMarkup.Validate(actor, descriptions[value - 1], "description")) return;
                     overlay.RoomDescription = descriptions[value - 1];
                     overlay.Changed = true;
                     actor.OutputHandler.Send($"You set the description of the room {overlay.RoomName} to the {value.ToOrdinal()} suggestion.");
@@ -3371,14 +3382,24 @@ environment{!rain,*rain=Though the rain has subsided, beads of water still drip 
             return;
         }
 
-        IEditableRoomOverlay overlay = actor.Location.GetOrCreateOverlay(actor.CurrentOverlayPackage);
-        overlay.RoomName = input.SafeRemainingArgument.TitleCase();
+		var name = input.SafeRemainingArgument;
+		if (!RoomProgMarkup.Validate(actor, name, "name")) return;
+		IEditableRoomOverlay overlay = actor.Location.GetOrCreateOverlay(actor.CurrentOverlayPackage);
+		overlay.RoomName = RoomProgMarkup.TitleCase(name);
         actor.OutputHandler.Send($"You set the room name to {overlay.RoomName.ColourName()}");
     }
 
     private static void DoRoomDescPost(string description, IOutputHandler handler, object[] arguments)
     {
         ICharacter actor = (ICharacter)arguments[0];
+		if (!ReferenceEquals(actor.Location, arguments[1]) || !ReferenceEquals(actor.CurrentOverlayPackage, arguments[2]) ||
+		    actor.CurrentOverlayPackage?.Status != RevisionStatus.UnderDesign)
+		{
+			handler.Send("The room or editable package has changed. Your description was not saved.".ColourError());
+			return;
+		}
+
+		if (!RoomProgMarkup.Validate(actor, description, "description", handler)) return;
         IEditableRoomOverlay overlay = actor.Location.GetOrCreateOverlay(actor.CurrentOverlayPackage);
         overlay.RoomDescription = description;
         handler.Send("You set the Room Description to:\n\n" +
@@ -3400,6 +3421,8 @@ environment{!rain,*rain=Though the rain has subsided, beads of water still drip 
         sb.AppendLine();
         sb.AppendLine("You can use the following markup options in this description:");
         sb.AppendLine();
+		sb.AppendLine(RoomProgHelp);
+		sb.AppendLine();
         sb.AppendLine(
             $"{"Check Skills/Attributes".ColourName()}: {"check{trait,minvalue}{text if the trait is >= value}{text if not}".ColourCommand()}");
         sb.AppendLine(
@@ -3436,7 +3459,8 @@ environment{!rain,*rain=Though the rain has subsided, beads of water still drip 
         sb.AppendLine();
         sb.AppendLine($"Note: reverse any condition with a ! (e.g. !dawn, !snow, !*rain, !summer)".ColourError());
         actor.OutputHandler.Send(sb.ToString());
-        actor.EditorMode(DoRoomDescPost, DoRoomDescCancel, 1.0, null, EditorOptions.None, new object[] { actor });
+		actor.EditorMode(DoRoomDescPost, DoRoomDescCancel, 1.0, null, EditorOptions.None,
+			[actor, actor.Location, actor.CurrentOverlayPackage]);
     }
 
     #endregion

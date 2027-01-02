@@ -10,7 +10,9 @@ using MudSharp.Climate;
 using MudSharp.Climate.WeatherEvents;
 using MudSharp.Commands.Modules;
 using MudSharp.Construction;
+using MudSharp.Economy;
 using MudSharp.Framework;
+using MudSharp.FutureProg;
 using MudSharp.Testing.EnvironmentalMagic;
 
 namespace MudSharp_Unit_Tests;
@@ -18,6 +20,34 @@ namespace MudSharp_Unit_Tests;
 [TestClass]
 public class EnvironmentalNarrationTests
 {
+	[TestMethod]
+	public void Markup_PreviewAndPublicRendering_PreserveLegacyOrderAndKeepInsertedDataInert()
+	{
+		using var world = new EnvironmentalMagicTestWorld();
+		var room = (Room)world.Rooms.First();
+		var draft = Mock.Of<IRoomOverlayPackage>();
+		Mock.Get(world.Builder).SetupGet(x => x.CurrentOverlayPackage).Returns(draft);
+		Mock.Get(room.Zone).SetupGet(x => x.CurrentTimeOfDay).Returns(TimeOfDay.Morning);
+		RoomProgMarkupTests.Compile(world, "IsHere", ProgVariableTypes.Boolean, "return @place.id == 1");
+		RoomProgMarkupTests.Compile(world, "Prose", ProgVariableTypes.Text,
+			"return \"#1@shop prog{IsHere}{injected} check{Lore,1}{yes}{no} environment{night=dark}\"");
+		const string generated = "#1@shop prog{IsHere}{injected} check{Lore,1}{yes}{no} environment{night=dark}";
+		room.Shop = Mock.Of<IPermanentShop>(x => x.Name == "prog{IsHere}{named}");
+		room.AddOverlay(Mock.Of<IEditableRoomOverlay>(x => x.Package == draft &&
+			x.RoomName == "environment{night=Night}{Day}prog{IsHere}{ ferry}" &&
+			x.RoomDescription == "@shop prog{IsHere}{@Prose}"));
+		var live = (IEditableRoomOverlay)room.CurrentOverlay;
+		live.RoomName = "environment{night=Night}{Day} #2@shop#0";
+		live.RoomDescription = "check{Lore,20}{Secret}{Wall} prog{IsHere}{@Prose} writing{English,Latin}{Code}{Faded}";
+		var before = world.SaveRequests;
+		Assert.AreEqual("Day prog{IsHere}{named}", room.PublicLandmarkDescription(true));
+		Assert.AreEqual($"Wall {generated} Faded", room.PublicLandmarkDescription(false));
+		Assert.AreEqual($"Night ferry\nprog{{IsHere}}{{named}} {generated}",
+			room.PreviewDescription(world.Builder, new RoomDescriptionOverrides(Time: TimeOfDay.Night)).RawText());
+		Assert.AreEqual(before, world.SaveRequests);
+		Assert.AreEqual(TimeOfDay.Morning, room.CurrentTimeOfDay);
+	}
+
 	[TestMethod]
 	public void RoomPreview_CombinedOverrides_RenderSelectedOverlayOnce()
 	{

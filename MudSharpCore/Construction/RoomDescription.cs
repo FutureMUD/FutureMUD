@@ -227,12 +227,7 @@ public partial class Room
                 string output = flags.HasFlag(PerceiveIgnoreFlags.IgnoreCanSee) || (voyeur?.CanSee(this) ?? true)
                     ? overlay.RoomName
                     : "Somewhere";
-				if (!flags.HasFlag(PerceiveIgnoreFlags.IgnoreLayers))
-				{
-					output = overlay.Terrain.RoomNameForLayer(output, voyeur?.RoomLayer ?? RoomLayer.GroundLevel);
-				}
-                output = RoomNameForPlane(output, voyeur, flags);
-                output = SubstituteDescriptionVariables(output, voyeur, flags);
+				output = SubstituteDescriptionVariables(output, voyeur, flags, "name", nameOverlay: overlay);
                 return colour ? output.ColourRoom() : output;
             case DescriptionType.Long:
                 ICharacter? character = voyeur as ICharacter;
@@ -267,19 +262,54 @@ public partial class Room
 #nullable restore
 	public string PublicLandmarkDescription(bool nameOnly) =>
 		SubstituteDescriptionVariables(nameOnly ? CurrentOverlay.RoomName : CurrentOverlay.RoomDescription,
-			null, PerceiveIgnoreFlags.None, publicLandmark: true).RawText();
+			null, PerceiveIgnoreFlags.None, nameOnly ? "name" : "description", publicLandmark: true).RawText();
 
 	public string PreviewDescription(IPerceiver voyeur, RoomDescriptionOverrides conditions)
 	{
 		var overlay = GetOverlayFor(voyeur);
-		string Render(string text) => SubstituteDescriptionVariables(text, voyeur, PerceiveIgnoreFlags.None,
+		string Render(string text, string field) => SubstituteDescriptionVariables(text, voyeur, PerceiveIgnoreFlags.None, field,
 			conditions: conditions);
-		return $"{Render(overlay.RoomName).ColourRoom()}\n{Render(overlay.RoomDescription)}";
+		return $"{Render(overlay.RoomName, "name").ColourRoom()}\n{Render(overlay.RoomDescription, "description")}";
 	}
 
-    private string SubstituteDescriptionVariables(string description, IPerceiver voyeur, PerceiveIgnoreFlags flags,
-		bool publicLandmark = false, RoomDescriptionOverrides conditions = null)
-    {
+	private string SubstituteDescriptionVariables(string source, IPerceiver voyeur, PerceiveIgnoreFlags flags,
+		string field, bool publicLandmark = false, RoomDescriptionOverrides conditions = null, IRoomOverlay nameOverlay = null)
+	{
+		// Only the overlay can introduce calls. A player-named shop, a layer or plane
+		// wrapper, and a prog's return value must never become new source.
+		if (!RoomProgMarkup.Contains(source))
+			return SubstituteOrdinaryRoomText(DecorateName(source, nameOverlay, voyeur, flags), voyeur, publicLandmark, conditions);
+
+		return RenderRoomProgText(source, voyeur, flags, field, publicLandmark, conditions, nameOverlay);
+	}
+
+	private string RenderRoomProgText(string source, IPerceiver voyeur, PerceiveIgnoreFlags flags,
+		string field, bool publicLandmark, RoomDescriptionOverrides conditions, IRoomOverlay nameOverlay)
+	{
+		string RenderOrdinary(string text) => SubstituteOrdinaryRoomText(text, voyeur, publicLandmark, conditions);
+		var rendered = RoomProgMarkup.Parse(source).Render(this, field, voyeur as ICharacter, RenderOrdinary);
+		if (nameOverlay is null) return rendered;
+
+		// Keep colour codes in the layer/plane format working without reinterpreting
+		// the title. A same-width slot preserves alignment and the plane output limit,
+		// including formats which repeat the title. Display strings cannot supply NUL.
+		if (rendered.Length == 0) return RenderOrdinary(DecorateName("", nameOverlay, voyeur, flags));
+		var slot = new string('\0', rendered.Length);
+		var decorated = DecorateName(slot, nameOverlay, voyeur, flags);
+		return ReferenceEquals(slot, decorated) ? rendered : RenderOrdinary(decorated).Replace(slot, rendered);
+	}
+
+	private string DecorateName(string name, IRoomOverlay overlay, IPerceiver voyeur, PerceiveIgnoreFlags flags)
+	{
+		if (overlay is null) return name;
+		if (!flags.HasFlag(PerceiveIgnoreFlags.IgnoreLayers))
+			name = overlay.Terrain.RoomNameForLayer(name, voyeur?.RoomLayer ?? RoomLayer.GroundLevel);
+		return RoomNameForPlane(name, voyeur, flags);
+	}
+
+	private string SubstituteOrdinaryRoomText(string description, IPerceiver voyeur, bool publicLandmark,
+		RoomDescriptionOverrides conditions)
+	{
         description = SubstituteWeatherAndLightText(description, voyeur, conditions);
         description = description.SubstituteANSIColour();
         description = description.Replace("@shop", Shop?.Name ?? "An Empty Shop",
@@ -763,7 +793,7 @@ public partial class Room
 
     public string ProcessedFullDescription(IPerceiver voyeur, PerceiveIgnoreFlags flags, IRoomOverlay overlay)
     {
-        return SubstituteDescriptionVariables(overlay.RoomDescription, voyeur, flags);
+		return SubstituteDescriptionVariables(overlay.RoomDescription, voyeur, flags, "description");
     }
 
     private string AdminInfoStrings(IPerceiver perceiver)

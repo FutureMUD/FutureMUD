@@ -1084,6 +1084,8 @@ In-game and Discord administrators share two background search slots per game wo
 
 A configured [municipal charter](Municipal_Finance_Runtime.md) keeps three institutional accounts and separate court deposits. The payroll service reserves accepted terms and outstanding claims. It transfers collected taxes before assessing any configured background activity. A council appropriation changes the available budget for purchases. A reserve release or levy requires its own recorded approval. The appointed NPC custodian may settle current approvals at the treasury station. The monthly boundary uses the configured day and hour on the economic zone calendar.
 
+Municipal duty directions render the clerk's room or the receiving station for the person handling the paper. A missing or blank title falls back to “the staffed counter” or “the receiving counter”, respectively.
+
 ## Independent supply settlement
 
 An approved manager purchase can carry one `PublicSupplyOffer` in the task provenance. Its signed calendar seconds, source clock and calendar, specification, claimant, release and item receipt round-trip with the task. Only pending live options reserve cash and exclude staff dispatch. No separate expiry scheduler is required. Scope is permanent shop purchases with a configured margin. Approved worker plans remain the fallback.

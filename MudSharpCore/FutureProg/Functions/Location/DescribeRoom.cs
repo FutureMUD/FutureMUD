@@ -33,7 +33,7 @@ internal class DescribeRoom : BuiltInFunction
                     "The package that the description change belongs to",
                     "The description that you are setting for that room",
                 },
-                "Sets the description of a room as if you had done CELL SET DESCRIPTION.",
+				"Sets a room description. Returns false for inline prog blocks. Author those with ROOM SET DESC.",
                 "Rooms",
                 ProgVariableTypes.Boolean
             )
@@ -60,7 +60,7 @@ internal class DescribeRoom : BuiltInFunction
                     "The package that the description change belongs to",
                     "The description that you are setting for that room",
                 },
-                "Sets the description of a room as if you had done CELL SET DESCRIPTION. Alias for DescribeCell.",
+				"Sets a room description. Returns false for inline prog blocks. Author those with ROOM SET DESC. Alias for DescribeCell.",
                 "Rooms",
                 ProgVariableTypes.Boolean
             )
@@ -106,7 +106,8 @@ internal class DescribeRoom : BuiltInFunction
         }
 
         string text = ParameterFunctions[2].Result?.GetObject?.ToString();
-        if (string.IsNullOrWhiteSpace(text))
+		// Dynamic arguments can contain player input and have no author to authorise a new call.
+		if (string.IsNullOrWhiteSpace(text) || RoomProgMarkup.Contains(text))
         {
             Result = new BooleanVariable(false);
             return StatementResult.Normal;

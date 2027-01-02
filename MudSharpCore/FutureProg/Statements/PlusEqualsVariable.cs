@@ -14,6 +14,7 @@ internal class PlusEqualsVariable : Statement
 
     protected string NameToSet;
     protected ProgVariableTypes TypeToSet;
+	internal bool ChangesCollection => TypeToSet.HasFlag(ProgVariableTypes.Collection);
     protected IFunction ValueFunction;
 
     protected PlusEqualsVariable(string nameToSet, ProgVariableTypes typeToSet, IFunction valueFunction)

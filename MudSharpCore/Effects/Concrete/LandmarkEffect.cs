@@ -54,24 +54,41 @@ public class LandmarkEffect : Effect
 
     public bool IsMeetingPlace { get; set; }
 
-	internal bool IsPublicOnDiscord() => ApplicabilityProg is { } filter
-		? AllowsDiscordReader(filter, Owner, null)
-		: ApplicabilityProgId == 0;
+#nullable enable
+	internal bool IsPublicOnDiscord() => IsVisibleTo(null);
 
-	internal static bool AllowsDiscordReader(IFutureProg filter, params object[] arguments)
+	internal bool IsVisibleTo(ICharacter? reader)
 	{
+		// A saved filter can disappear or be repaired while this effect is still loaded.
+		var id = ApplicabilityProgId;
+		var filter = id == 0 ? ApplicabilityProg : Gameworld.FutureProgs.Get(id);
+		if (filter is null) return id == 0;
+		if (filter.MatchesParameters([ProgVariableTypes.Location, ProgVariableTypes.Character]))
+			return AllowsReader(filter, Owner, reader);
+		return filter.MatchesParameters([ProgVariableTypes.Location]) && AllowsReader(filter, Owner);
+	}
+
+	internal bool AllowsExtraText(long progId, ICharacter? reader)
+	{
+		var filter = Gameworld.FutureProgs.Get(progId);
+		return filter?.MatchesParameters([ProgVariableTypes.Character]) == true && AllowsReader(filter, reader);
+	}
+
+	private bool AllowsReader(IFutureProg filter, params object?[] arguments)
+	{
+		if (filter.ReturnType != ProgVariableTypes.Boolean || !string.IsNullOrEmpty(filter.CompileError) ||
+		    filter is FutureProg.FutureProg { HasCurrentCompilation: false }) return false;
 		try
 		{
-			return filter is not null && filter.ExecuteWithStatus(out var result, arguments) && result is true;
+			return WorldProgCallback.TryExecuteDisplay(Gameworld, filter, out var result, arguments) && result is true;
 		}
 		catch (Exception error)
 		{
-			// Debug progs can throw when they expect a character. Omit this entry and continue the directory.
-			filter.Gameworld.DiscordConnection?.NotifyProgError(filter.Id, filter.FunctionName,
-				$"Discord landmark filter failed for a null character ({error.GetType().Name}).");
+			RoomProgExecution.Report((IRoom)Owner, "landmark filter", filter.FunctionName, error.GetType().Name);
 			return false;
 		}
 	}
+#nullable restore
 
     public List<(long ProgId, string Text)> LandmarkDescriptionTexts { get; } = new();
 }

@@ -5,6 +5,8 @@
 This document describes the inline markup language used in room descriptions as implemented by:
 
 - `MudSharpCore/Construction/RoomDescription.cs`
+- `MudSharpCore/Construction/RoomProgMarkup.cs`
+- `MudSharpCore/Construction/RoomProgExecution.cs`
 - `FutureMUDLibrary/Framework/StringUtilities.cs`
 - `MudSharpCore/Commands/Modules/RoomBuilderModule.cs`
 
@@ -12,7 +14,7 @@ It covers the text builders can place directly into room names and descriptions.
 
 ## Where This Markup Runs
 
-`Room.SubstituteDescriptionVariables` currently applies the room markup pipeline in this order:
+`Room.SubstituteDescriptionVariables` recognises top-level `prog` blocks in authored overlay source. Both the room name and description use the same rules. Ordinary text around the blocks, or the entire field when there are no blocks, follows this order.
 
 1. `environment{...}` weather/light/time substitution
 2. ANSI colour substitution
@@ -20,13 +22,29 @@ It covers the text builders can place directly into room names and descriptions.
 4. `check{trait,minvalue}{pass}{fail}`
 5. `writing{language,script,...}{readable}{unreadable}`
 
-Important consequence:
-
-- the same substitution path is used for both the room name and the room description body
-
-So builders can use the same inline markup in either place.
+The renderer joins those spans with each selected result. Inserted text such as a shop name cannot introduce a new prog call. Public rendering uses the existing alternate text for trait and writing blocks.
 
 ## Supported Markup
+
+### `prog{Condition}{when true}{when false}`
+
+Put a block anywhere in the overlay name or description, even immediately after a word. The third group is optional. The following two source fields can produce **The Old Crossing (Heron's Ford)** and **A granite pier stands in the shallows. First charted by Mara.**
+
+```text
+The Old Crossingprog{RoomHasCustomName}{@RoomCustomName}
+A granite pier stands in the shallows.prog{RoomHasBeenDiscovered}{@RoomDiscoveryTagline}
+```
+
+- The condition returns scalar Boolean. Its parameters must be exactly `(Location)` or `(Location, Character)`, in that order. The location is the room being described, including a distant landmark. The character is the reader. Public output such as Discord passes a null character, so test `isnull(@reader)` before using the reader.
+- Each branch independently holds literal prose or a whole `@TextProg` reference. The text prog must return scalar Text and match the condition's parameters. The example progs supply their own leading spaces, parentheses and punctuation. An empty string is a valid result.
+- Only the first character of a branch has special meaning. `@@north` displays `@north`, `meet @ noon` is prose and `@shop` inside a branch means a prog called `shop`. Use `@@shop` for the literal word or place `@shop` outside the block for the existing shop substitution.
+- The `prog` keyword and prog names ignore case. Only identifiers are trimmed. Keep the groups flat, adjacent and balanced. Put multiple independent blocks side by side. Neither literal branches nor returned text are interpreted as another directive, colour code or command.
+- Each occurrence tests its condition once and runs only the chosen branch. Missing, ambiguous, incompatible, uncompiled, failing or null conditions select false. With an absent or empty false branch the occurrence contributes nothing. If the condition has no usable signature, a unique supported false text prog can still run.
+- A broken or null selected text reference displays exactly `**Invalid Text**`. An invalid unselected branch has no effect at render time. The editor checks both branches before saving. Fix a reference or recompile the prog to change the next rendering without resaving the overlay.
+
+Use trusted, read-only progs. Read registers or other facts set by gameplay elsewhere. The engine rejects unsupported operations, including register writes and commands, even in helpers. See the [display restrictions](../Core/FutureProg_Execution_Runtime.md#room-display-progs). Keep each field to 32 blocks or fewer and each text result to 8,192 characters or fewer. A recursive display fails the affected call. Repeated errors for the same room, field and reference are reported to staff at most once a minute.
+
+For an end-to-end example see [building a conditional room](../Builder%20Guides/Room_Building_Builder_Guide.md#conditional-room-text).
 
 ### `environment{conditions=text}...{fallback}`
 

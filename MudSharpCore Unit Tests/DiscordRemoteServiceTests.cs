@@ -21,6 +21,7 @@ using MudSharp.Framework;
 using MudSharp.FutureProg;
 using MudSharp.Models;
 using MudSharp.RPG.AIStorytellers;
+using MudSharp.Testing.EnvironmentalMagic;
 
 namespace MudSharp_Unit_Tests;
 
@@ -300,12 +301,43 @@ public partial class DiscordRemoteServiceTests
 	}
 
 	[TestMethod]
+	public void LandmarkReports_OnlyRenderVisibleEntriesWithNullReaderAndEscapeText()
+	{
+		using var world = new EnvironmentalMagicTestWorld(2);
+		var f = new Fixture();
+		f.World.SetupGet(x => x.Rooms).Returns(world.Rooms);
+		f.Authority.SetupGet(x => x.Level).Returns(PermissionLevel.Player);
+		var open = world.Rooms.At(0);
+		var hidden = world.Rooms.At(1);
+		var gate = RoomProgMarkupTests.Compile(world, "Known", ProgVariableTypes.Boolean, "return isnull(@reader)", true);
+		var text = RoomProgMarkupTests.Compile(world, "Display", ProgVariableTypes.Text, "return \"*Public*\"", true);
+		var overlay = (IEditableRoomOverlay)open.CurrentOverlay;
+		overlay.RoomName = "prog{Known}{@Display}{Private name}";
+		overlay.RoomDescription = "prog{Known}{@Display}{Private body} check{Lore,20}{Secret}{Wall}";
+		open.AddEffect(new LandmarkEffect(open, false, ""));
+		((IEditableRoomOverlay)hidden.CurrentOverlay).RoomName = "prog{Missing}{hidden}{restricted}";
+		hidden.AddEffect(new LandmarkEffect(hidden, false, "", RoomProgMarkupTests.Compile(world, "Deny",
+			ProgVariableTypes.Boolean, "return false")));
+		var list = f.Service.Process(f.Request("game.landmarks")).Text;
+		var detail = f.Service.Process(f.Request("game.landmark") with { Arguments = """{"id":1}""" }).Text;
+		StringAssert.Contains(list, @"\*Public\*");
+		StringAssert.Contains(detail, @"\*Public\* Wall");
+		Assert.IsFalse((list + detail).Contains("Private") || (list + detail).Contains("Secret") ||
+		               (list + detail).Contains("prog{") || list.Contains("restricted"));
+		Assert.AreEqual(0, world.Messages.Count, "The denied room must never be rendered.");
+	}
+
+	[TestMethod]
 	public void Landmarks_ListAndDetailUseTheSameCharacterFreeVisibility()
 	{
 		var f = new Fixture();
 		var rooms = new All<IRoom>();
 		f.World.SetupGet(x => x.Rooms).Returns(rooms);
 		var filter = new Mock<IFutureProg>();
+		filter.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		filter.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
+		f.Prog.SetupGet(x => x.ReturnType).Returns(ProgVariableTypes.Boolean);
+		f.Prog.Setup(x => x.MatchesParameters(It.IsAny<IEnumerable<ProgVariableTypes>>())).Returns(true);
 		var open = AddLandmark(1, "Harbour", null);
 		var conditional = AddLandmark(2, "Beacon", filter.Object);
 		AddLandmark(3, "Hidden court", new Mock<IFutureProg>().Object);
@@ -354,6 +386,7 @@ public partial class DiscordRemoteServiceTests
 		IRoom AddLandmark(long id, string name, IFutureProg? prog)
 		{
 			var room = new Mock<IRoom> { DefaultValue = DefaultValue.Mock };
+			room.SetupGet(x => x.Gameworld).Returns(f.World.Object);
 			room.SetupGet(x => x.Id).Returns(id);
 			room.Setup(x => x.PublicLandmarkDescription(true)).Returns(name);
 			room.Setup(x => x.PublicLandmarkDescription(false)).Returns("A room description.");

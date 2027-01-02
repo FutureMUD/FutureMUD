@@ -66,6 +66,7 @@ public sealed class EnvironmentalExposureService
 	private readonly ConditionalWeakTable<IPerceivable, object> _resumed = new();
 	private readonly ConditionalWeakTable<IBody, IGameItem> _remains = new();
 	private DateTime _last;
+	private DateTime? _refreshTime;
 	private bool _advancing;
 	private bool _deliveringLiquid;
 	private EnvironmentalExposureOptions _options;
@@ -165,22 +166,22 @@ public sealed class EnvironmentalExposureService
 			if (!_resumed.TryGetValue(remainsBody, out _))
 			{
 				_resumed.Add(remainsBody, new object());
-				DryAt(remainsBody.SurfaceLiquidState, remainsBody, Clock());
+				DryAt(remainsBody.SurfaceLiquidState, remainsBody, _refreshTime ?? Clock());
 			}
 			_remains.Remove(remainsBody);
 			_remains.Add(remainsBody, remains);
 			_active.Remove(remainsBody);
 		}
 		if (_advancing) { _pending.Add(Subject(target)); return; }
-		Advance(Clock());
+		if (_refreshTime is null) Advance(Clock());
 		target = Subject(target);
 		if (target is not (IBody or IGameItem)) return;
 		if (!_resumed.TryGetValue(target, out _))
 		{
 			_resumed.Add(target, new object());
-			if (target is ISurfaceContaminable surface) DryAt(surface.SurfaceLiquidState, target, Clock());
+			if (target is ISurfaceContaminable surface) DryAt(surface.SurfaceLiquidState, target, _refreshTime ?? Clock());
 		}
-		if (target is IBody body) _breaths.TryAdd(body, Clock());
+		if (target is IBody body) _breaths.TryAdd(body, _refreshTime ?? Clock());
 		if (target is IGameItem item)
 			foreach (var vessel in item.GetItemTypes<ILiquidContainer>().Where(x => x.OwnsLiquidMixture))
 				if (vessel.LiquidMixture is { } liquid)
@@ -203,15 +204,26 @@ public sealed class EnvironmentalExposureService
 	}
 	public void Refresh()
 	{
-		Advance(Clock());
-		_options = EnvironmentalExposureOptions.Read(_world);
-		Resolver.Invalidate();
-		_last = Clock();
-		_active.Clear();
-		foreach (var actor in _world.Actors) Track(actor);
-		foreach (var item in _world.Items) Track(item);
-		foreach (var room in _world.Rooms.OfType<Room>().Where(x => x.SurfaceLiquidStates.Any(s => s.State.IsWet))) _weatherRooms.Add(room);
-		foreach (var body in _breaths.Keys.ToArray()) _breaths[body] = _last;
+		if (_refreshTime is not null) return;
+		var now = Clock();
+		Advance(now);
+		// Restoring a film can synchronously settle and re-track its owner. Keep registration
+		// live, but never simulate a partially rebuilt world. The next tick includes rebuild time.
+		_refreshTime = now;
+		try
+		{
+			_options = EnvironmentalExposureOptions.Read(_world);
+			Resolver.Invalidate();
+			_active.Clear();
+			foreach (var actor in _world.Actors) Track(actor);
+			foreach (var item in _world.Items) Track(item);
+			foreach (var room in _world.Rooms.OfType<Room>().Where(x => x.SurfaceLiquidStates.Any(s => s.State.IsWet))) _weatherRooms.Add(room);
+			foreach (var body in _breaths.Keys.ToArray()) _breaths[body] = now;
+		}
+		finally
+		{
+			_refreshTime = null;
+		}
 	}
 	public void RefreshRoom(IRoom room)
 	{
@@ -266,6 +278,7 @@ public sealed class EnvironmentalExposureService
 	}
 	public void Advance(DateTime now)
 	{
+		if (_refreshTime is not null) return;
 		if (_world.SaveManager?.MudBootingMode == true) { _last = now; return; }
 		// Serialisation must never enqueue another interval's wounds while the save queue is draining.
 		if (_world.SaveManager?.Flushing == true) return;

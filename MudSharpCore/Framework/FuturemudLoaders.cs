@@ -585,7 +585,7 @@ public sealed partial class Futuremud : IFuturemudLoader, IFuturemud, ICombatSim
             }, ScheduleType.System, TimeSpan.FromMinutes(1),
             "Employment Scheduled Rule Evaluation"));
         Chargen.SetupChargen(this);
-		MudSharp.Form.Material.EnvironmentalExposureService.For(this).Refresh();
+		bootTimings.Measure("Refresh environmental exposure", () => MudSharp.Form.Material.EnvironmentalExposureService.For(this).Refresh());
 		HeartbeatManager.FuzzyMinuteHeartbeat -= ReconcileSpellOwnedNpcDeaths;
 		HeartbeatManager.FuzzyMinuteHeartbeat += ReconcileSpellOwnedNpcDeaths;
         CommodityGameItemComponentProto.CreateGlobalHeartbeatEvent();

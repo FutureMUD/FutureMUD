@@ -16,6 +16,8 @@ The schema adds nullable `Materials.ExposureInfo` and `Gases.SurfaceReactionInfo
 
 `TerrainSurfaceHazards` adds three nullable text columns. `Terrains.GroundHazard` and `Terrains.LayerNames` store JSON. `Liquids.EntryWarning` stores the builder's warning. A null value means no ground hazard, default layer names or automatic reaction-based warnings respectively. There is no data backfill. The engine supplies no setting-specific rooms.
 
+At startup and during a live world refresh, the service settles the previous active set once. It uses the same timestamp for resumed drying, corpse ownership and breath baselines across the population. Drying callbacks can update tracking and persistence without applying injury to a partially registered world. The next ordinary settlement includes elapsed time spent rebuilding, subject to the normal interval cap. Individual live changes still settle exposure before mutation.
+
 ## Ownership and geometry
 
 `BodySurfaceLiquidState` owns a `SurfaceLiquidState` for each stable external bodypart ID. Its aggregate is a read-only view of the original liquid instances, not cloned resources. Weight, saturation and reagent enumeration therefore see each retained quantity once. Part removal or anatomy changes redistribute orphaned wetness over remaining external parts while preserving quantity, species and reagent lot identity. The aggregate legacy API remains available for ordinary callers.

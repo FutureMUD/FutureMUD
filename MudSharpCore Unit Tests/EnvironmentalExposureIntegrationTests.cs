@@ -436,6 +436,122 @@ public class EnvironmentalExposureIntegrationTests
 	}
 
 	[TestMethod]
+	[DataRow(1, 0)]
+	[DataRow(1, 64)]
+	[DataRow(8, 64)]
+	public void Refresh_AdvancingClockOnlyProcessesThePreviousSetOnce(int wet, int dry)
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		f.Rule.Routes = ExposureRoute.LiquidContact;
+		var liquid = Mock.Of<ILiquid>(x => x.RelativeEnthalpy == 1 && x.EnvironmentalReactions == new[] { f.Rule });
+		var items = new All<IGameItem>();
+		f.World.SetupGet(x => x.Items).Returns(items);
+		for (var i = 0; i < wet + dry; i++)
+		{
+			var item = new Mock<IGameItem>();
+			var state = new SurfaceLiquidState(f.World.Object);
+			if (i < wet) state.AddLiquid(new LiquidMixture(liquid, 1, f.World.Object));
+			item.SetupGet(x => x.Id).Returns(i + 1L);
+			item.SetupGet(x => x.Gameworld).Returns(f.World.Object);
+			item.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
+			item.SetupGet(x => x.Material).Returns(f.Material.Object);
+			item.SetupGet(x => x.Size).Returns((SizeCategory)5);
+			item.SetupGet(x => x.SurfaceLiquidState).Returns(state);
+			item.Setup(x => x.PassiveSufferDamage(It.IsAny<IDamage>())).Callback<IDamage>(f.Damage.Add).Returns(Array.Empty<IWound>());
+			items.Add(item.Object);
+		}
+
+		var reads = 0;
+		f.Service.Clock = () =>
+		{
+			reads++;
+			return f.Now = f.Now.AddMilliseconds(100);
+		};
+		f.Service.Refresh();
+		Assert.AreEqual(wet, f.Service.ActiveCount);
+		Assert.AreEqual(0, f.Damage.Count, $"Cold registration sampled the clock {reads} times.");
+		Assert.AreEqual(1, reads);
+
+		// Including the next clock read, exactly one 250 ms simulation substep is due.
+		f.Now = f.Now.AddMilliseconds(150);
+		f.Service.Refresh();
+		Assert.AreEqual(2, reads);
+		Assert.AreEqual(wet, f.Damage.Count);
+		Assert.AreEqual(2.5 * wet, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+		f.Advance(0.75);
+		Assert.AreEqual(10 * wet, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
+	public void Refresh_RestoredFilmCallbacksCannotAdvancePartialWorldOrDiscardElapsedTime()
+	{
+		var f = new WorldFixture();
+		f.World.Setup(x => x.GetStaticDouble("LiquidContaminationEffectDuration")).Returns(1);
+		var contact = new LiquidSurfaceReaction(f.World.Object) { TargetMaterial = f.Material.Object };
+		contact.Convert(10, 0, 0, false);
+		var liquid = Mock.Of<ILiquid>(x => x.Id == 1 && x.RelativeEnthalpy == 1 && x.EnvironmentalReactions == new[] { contact });
+		var liquids = new All<ILiquid>();
+		liquids.Add(liquid);
+		f.World.SetupGet(x => x.Liquids).Returns(liquids);
+		var saved = new SurfaceLiquidState(f.World.Object);
+		saved.AddLiquid(new LiquidMixture(liquid, 1, f.World.Object));
+		saved.LastResolvedUtc = f.Now.AddSeconds(-2);
+		var item = new Mock<IGameItem>();
+		item.SetupGet(x => x.Id).Returns(2);
+		item.SetupGet(x => x.Gameworld).Returns(f.World.Object);
+		item.SetupGet(x => x.BasePlanarPresence).Returns(PlanarPresenceDefinition.DefaultMaterial(1));
+		item.SetupGet(x => x.Material).Returns(f.Material.Object);
+		item.SetupGet(x => x.Size).Returns((SizeCategory)5);
+		var retainedDamage = new List<IDamage>();
+		item.Setup(x => x.PassiveSufferDamage(It.IsAny<IDamage>())).Callback<IDamage>(retainedDamage.Add).Returns(Array.Empty<IWound>());
+		var restored = new SurfaceLiquidState(f.World.Object, saved.SaveToXml(), () =>
+		{
+			f.Now = f.Now.AddSeconds(0.5);
+			f.Service.Settle(item.Object);
+			f.Service.Track(item.Object);
+		});
+		item.SetupGet(x => x.SurfaceLiquidState).Returns(restored);
+		f.Item.SetupGet(x => x.Id).Returns(1);
+		f.World.SetupGet(x => x.Items).Returns(new All<IGameItem> { f.Item.Object, item.Object });
+
+		f.Service.Refresh();
+		Assert.AreEqual(0.81, restored.LiquidVolume, 1e-8);
+		Assert.AreEqual(2, f.Service.ActiveCount);
+		Assert.AreEqual(0, f.Damage.Count);
+		Assert.AreEqual(0, retainedDamage.Count);
+		f.Service.Track(f.Item.Object);
+		Assert.AreEqual(5, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+		Assert.AreEqual(5, retainedDamage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
+	public void Refresh_BreathIntervalStartsAtTheSameBoundaryAsRegistration()
+	{
+		var f = new WorldFixture();
+		f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
+		var part = Mock.Of<IExternalBodypart>(x => x.Id == 1 && x.RelativeHitChance == 1);
+		var body = f.Body("partless", part);
+		Mock.Get(body.Object.Actor).SetupGet(x => x.Id).Returns(1);
+		f.World.SetupGet(x => x.Actors).Returns(new All<ICharacter> { body.Object.Actor });
+		f.Service.Clock = () => f.Now = f.Now.AddSeconds(0.5);
+		f.Service.Refresh();
+		f.Service.Inhaled(body.Object, f.Gas.Object, supplied: true);
+		Assert.AreEqual(5, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
+	public void Refresh_FailedRegistrationReleasesTheClock()
+	{
+		var f = new WorldFixture();
+		f.World.SetupGet(x => x.Items).Throws(new InvalidOperationException());
+		Assert.ThrowsExactly<InvalidOperationException>(f.Service.Refresh);
+		f.Service.Track(f.Item.Object);
+		f.Advance(1);
+		Assert.AreEqual(10, f.Damage.Sum(x => x.DamageAmount), 1e-8);
+	}
+
+	[TestMethod]
 	public void N10_RealScheduler_SettlesSubTickEntryAndExit()
 	{
 		var f = new WorldFixture(); f.Advance(0.1); f.Service.Track(f.Item.Object);
@@ -1108,7 +1224,9 @@ public class EnvironmentalExposureIntegrationTests
 	}
 
 	[TestMethod]
-	public void RetainedCorpseContact_ContinuesOnOriginalPartWithoutDoubleTickingBody()
+	[DataRow(false)]
+	[DataRow(true)]
+	public void RetainedCorpseContact_ContinuesOnOriginalPartWithoutDoubleTickingBody(bool refresh)
 	{
 		var f = new WorldFixture(); f.Room.SetupGet(x => x.Atmosphere).Returns((IFluid)null!);
 		f.Rule.Routes = ExposureRoute.LiquidContact;
@@ -1118,7 +1236,21 @@ public class EnvironmentalExposureIntegrationTests
 		((ILocalisedSurfaceLiquidState)body.Object.SurfaceLiquidState).ForPart(part).AddLiquid(new LiquidMixture(liquid, 1, f.World.Object));
 		f.Service.Track(body.Object);
 		f.Item.Setup(x => x.GetItemType<ICorpse>()).Returns(Mock.Of<ICorpse>(x => x.OriginalBody == body.Object));
-		f.Service.Track(f.Item.Object); f.Advance(0.5);
+		if (refresh)
+		{
+			Mock.Get(body.Object.Actor).SetupGet(x => x.Id).Returns(1);
+			f.Item.SetupGet(x => x.Id).Returns(2);
+			f.World.SetupGet(x => x.Actors).Returns(new All<ICharacter> { body.Object.Actor });
+			f.World.SetupGet(x => x.Items).Returns(new All<IGameItem> { f.Item.Object });
+			f.Service.Refresh();
+			f.Service.Refresh();
+			Assert.AreEqual(1, f.Service.ActiveCount);
+		}
+		else
+		{
+			f.Service.Track(f.Item.Object);
+		}
+		f.Advance(0.5);
 		Assert.AreEqual(5, f.Damage.Sum(x => x.DamageAmount), 1e-8);
 		Assert.IsTrue(f.Damage.All(x => x.Bodypart == part));
 		f.Service.Forget(f.Item.Object); f.Item.SetupGet(x => x.Deleted).Returns(true);

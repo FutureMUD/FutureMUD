@@ -1031,20 +1031,22 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
                 AdjacentToExit.DefaultEffectTimeSpan);
         }
 
+		var arrival = exit is not null && ReferenceEquals(exit.Destination, this) &&
+			ReferenceEquals(movingCharacter.Movement?.Exit, exit) ? movingCharacter.Movement : null;
         movingCharacter.HandleEvent(EventType.CharacterEnterRoom, movingCharacter, this,
             movingCharacter.Movement?.Exit);
 		if (receipt is not null && !receipt.Continue()) return;
         foreach (IHandleEvents witness in SpatialEventHandlersFor(movingCharacter, exit).Except(movingCharacter).ToArray())
         {
             witness.HandleEvent(EventType.CharacterEnterRoomWitness, movingCharacter, this,
-                movingCharacter.Movement?.Exit, witness);
+                movingCharacter.Movement?.Exit, witness, arrival);
 			if (receipt is not null && !receipt.Continue()) return;
         }
 
         foreach (IGameItem witness in movingCharacter.Body.ExternalItems.ToArray())
         {
             witness.HandleEvent(EventType.CharacterEnterRoomWitness, movingCharacter, this,
-                movingCharacter.Movement?.Exit, witness);
+                movingCharacter.Movement?.Exit, witness, arrival);
 			if (receipt is not null && !receipt.Continue()) return;
         }
 
@@ -1293,12 +1295,12 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
                 member.HandleEvent(EventType.CharacterEnterRoom, member, this, move.Exit);
                 foreach (IHandleEvents witness in SpatialEventHandlersFor(member, move.Exit).Except(member).ToArray())
                 {
-                    witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
+                    witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness, move);
                 }
 
                 foreach (IGameItem witness in member.Body.ExternalItems.ToArray())
                 {
-                    witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness);
+                    witness.HandleEvent(EventType.CharacterEnterRoomWitness, member, this, move.Exit, witness, move);
                 }
             }
         }
@@ -2045,7 +2047,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
         foreach (ICharacter ch in characters[RoomLayer.HighInTrees])
         {
             if (MudSharp.Combat.Moves.CombatForcedMovementUtilities.IsSupportedByGrapple(ch)) continue;
-            if (check.Check(ch, difficulty).FailureDegrees() <= 1)
+            if (PartyTravel.CheckFooting(check, ch, difficulty).FailureDegrees() <= 1)
             {
                 continue;
             }
@@ -2056,7 +2058,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
         foreach (ICharacter ch in characters[RoomLayer.InTrees])
         {
             if (MudSharp.Combat.Moves.CombatForcedMovementUtilities.IsSupportedByGrapple(ch)) continue;
-            if (check.Check(ch, difficulty).FailureDegrees() <= 1)
+            if (PartyTravel.CheckFooting(check, ch, difficulty).FailureDegrees() <= 1)
             {
                 continue;
             }
@@ -2067,7 +2069,7 @@ public partial class Room : Location, IDisposable, IRoom, IRecoverableSaveFailur
         foreach (ICharacter ch in characters[RoomLayer.OnRooftops])
         {
             if (MudSharp.Combat.Moves.CombatForcedMovementUtilities.IsSupportedByGrapple(ch)) continue;
-            if (check.Check(ch, difficulty).FailureDegrees() <= 1)
+            if (PartyTravel.CheckFooting(check, ch, difficulty).FailureDegrees() <= 1)
             {
                 continue;
             }

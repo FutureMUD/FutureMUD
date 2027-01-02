@@ -525,7 +525,12 @@ public sealed class TrapEffect : Effect, ITrap, IHandleEventsEffect, IEvaluateDe
 				continue;
 			}
 
-			if (Trigger(triggerer, trigger, false, triggerSource))
+			var passage = trigger.TriggerType is TrapTriggerType.ExitTraversal or TrapTriggerType.RoomEntry &&
+				arguments.Length > 4 && arguments[4] is MudSharp.Movement.Movement step &&
+				ReferenceEquals(step.Exit, (object?)arguments[2]) &&
+				ReferenceEquals(trigger.TriggerType == TrapTriggerType.RoomEntry ? step.Exit.Destination : step.Exit.Origin,
+					(object?)arguments[1]) ? step : null;
+			if (Trigger(triggerer, trigger, false, triggerSource, passage))
 			{
 				return true;
 			}
@@ -558,7 +563,7 @@ public sealed class TrapEffect : Effect, ITrap, IHandleEventsEffect, IEvaluateDe
 	}
 
 	private bool Trigger(ICharacter? triggerer, ITrapTrigger? trigger, bool force = false,
-		IPerceivable? triggerSource = null)
+		IPerceivable? triggerSource = null, MudSharp.Movement.Movement? passage = null)
 	{
 		var template = Template;
 		if (template is null || (!force && trigger is null) || State != TrapState.Armed || ChargesRemaining <= 0)
@@ -590,6 +595,7 @@ public sealed class TrapEffect : Effect, ITrap, IHandleEventsEffect, IEvaluateDe
 
 			if (!force)
 			{
+				if (passage?.WarnOfTrap(triggerer, InstanceId) == true) return false;
 				TrySpot(triggerer, trigger!);
 			}
 		}

@@ -9,6 +9,7 @@ using MudSharp.Form.Material;
 using MudSharp.GameItems;
 using MudSharp.Health;
 using MudSharp.Planes;
+using MudSharp.Movement;
 using MudSharp.RPG.Checks;
 
 namespace MudSharp.Climate;
@@ -120,7 +121,7 @@ internal static class WeatherHazardService
 				MovementAbility.ZeroGravity or MovementAbility.Climbing || actor.GetPlanarPresence().SuspendsPhysicalContact) return;
 		actor.OutputHandler.Send(config.TremorEcho.SubstituteANSIColour());
 		if (!actor.PositionState.Upright || config.TremorDifficulty == Difficulty.Automatic) return;
-		var result = actor.Gameworld.GetCheck(CheckType.AvoidFallDueToWind).Check(actor, config.TremorDifficulty);
+		var result = PartyTravel.CheckFooting(actor.Gameworld.GetCheck(CheckType.AvoidFallDueToWind), actor, config.TremorDifficulty);
 		if (!result.IsFail()) return;
 		actor.OutputHandler.Send("You lose your footing!".ColourError());
 		actor.DoCombatKnockdown(result.FailureDegrees());

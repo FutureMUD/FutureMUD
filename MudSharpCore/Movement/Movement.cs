@@ -67,6 +67,17 @@ public class Movement : IMovement
     /// <inheritdoc />
     public double StaminaMultiplier { get; }
 
+	private PartyTravel.Walk? _walk;
+	internal Func<double>? WarningRoll { get; set; }
+
+	internal bool WarnOfTrap(ICharacter actor, Guid trap) =>
+		!Cancelled && !_completed && _walk?.Warn(actor, trap, WarningRoll) == true;
+
+	internal double WalkingMultiplier(ICharacter actor) => _walk?.Multiplier(actor) ?? 1.0;
+
+	private CanMoveResponse CanContinue(ICharacter actor, CanMoveFlags flags) =>
+		PartyTravel.CanMove(actor, Exit, flags, WalkingMultiplier(actor));
+
     /// <inheritdoc />
     public MovementType MovementTypeForMover(ICharacter mover)
     {
@@ -146,7 +157,7 @@ public class Movement : IMovement
         List<Dragging> dragEffects,
         bool ignoreSafeMovement,
         bool ignoreNotLeadDragger,
-        bool preflight = false
+        bool preflight = false, double walkingMultiplier = 1.0
         )
     {
         if (character is null)
@@ -166,7 +177,7 @@ public class Movement : IMovement
         }
 
         // Exclude if we've already considered
-        if (considered.Contains(character))
+        if (considered.ContainsPhysicalInstance(character))
         {
             return true;
         }
@@ -198,7 +209,7 @@ public class Movement : IMovement
 
 		var moveFlags = ignoreSafeMovement ? CanMoveFlags.IgnoreSafeMovement : CanMoveFlags.None;
 		if (character.RidingMount is null &&
-		    !character.CanMove(exit, moveFlags).Result)
+		    !PartyTravel.CanMove(character, exit, moveFlags, walkingMultiplier).Result)
         {
             return false;
         }
@@ -206,7 +217,7 @@ public class Movement : IMovement
         if (character.RidingMount is not null)
         {
             nonConsensualMovers.Add(character);
-            if (!considered.Contains(character.RidingMount) &&
+            if (!considered.ContainsPhysicalInstance(character.RidingMount) &&
                 (!(preflight
 				    ? character.RidingMount.IsPrimaryRider(character) && character.RidingMount.PermitControl(character)
 				    : MountGearService.CanControlMount(character.RidingMount, character)) ||
@@ -258,15 +269,20 @@ public class Movement : IMovement
 
     public static bool CanStartMovement(ICharacter originalMover, IRoomExit exit, bool ignoreSafeMovement = false,
         bool requireSafe = false) =>
-        TryPrepareMovement(originalMover, exit, null, ignoreSafeMovement, true, true, requireSafe, out _);
+        TryPrepareMovement(originalMover, exit, null, ignoreSafeMovement, true, true, requireSafe, out _, PartyTravel.Preview(originalMover, exit));
 
     public static IMovement CreateMovement(ICharacter originalMover, IRoomExit exit, IEmote? emote = null,
         bool ignoreSafeMovement = false, bool silent = false) =>
-        TryPrepareMovement(originalMover, exit, emote, ignoreSafeMovement, silent, false, false, out var create)
-            ? create!() : null;
+        CreateCharacterMovement(originalMover, exit, emote, ignoreSafeMovement, silent, PartyTravel.Preview(originalMover, exit));
+
+    internal static IMovement? CreateCharacterMovement(ICharacter actor, IRoomExit exit, IEmote? emote,
+		bool ignoreSafeMovement, bool silent, PartyTravel.Walk? preview) =>
+		TryPrepareMovement(actor, exit, emote, ignoreSafeMovement, silent, false, false, out var create,
+			preview) ? create!() : null;
 
     private static bool TryPrepareMovement(ICharacter originalMover, IRoomExit exit, IEmote? emote,
-        bool ignoreSafeMovement, bool silent, bool preflight, bool requireSafe, out Func<IMovement>? create)
+        bool ignoreSafeMovement, bool silent, bool preflight, bool requireSafe, out Func<IMovement>? create,
+		PartyTravel.Walk? walk)
     {
         create = null;
         // Preview may use matching exit authority, but must not bind or consume it.
@@ -277,7 +293,10 @@ public class Movement : IMovement
         if (originalMover.Party is not null &&
             CharacterInstanceIdentityComparer.SamePhysicalInstance(originalMover.Party.Leader, originalMover))
         {
-            primaryMovers.AddRange(originalMover.Party.CharacterMembers.Where(originalMover.ColocatedWith));
+            primaryMovers.AddRange(originalMover.Party.CharacterMembers.Where(x =>
+				originalMover.Location?.RouteDefinition is null
+					? originalMover.ColocatedWith(x)
+					: PartyTravel.Together(originalMover, x)));
         }
         else
         {
@@ -298,16 +317,26 @@ public class Movement : IMovement
         {
 			if (!EvaluateCharacterForAdditionToMovement(originalMover.Party, mover, exit, consideredMovers,
 			        nondraggers, mounts, draggers, helpers, nonConsensualMovers, targets, effects,
-			        ignoreSafeMovement, false, preflight))
+			        ignoreSafeMovement, false, preflight, walk?.Multiplier(mover) ?? 1.0))
             {
                 failedMovers.Add(mover);
             }
         }
 
+		// A prospective companion may have failed a non-stamina restriction. Never admit
+		// a solo leader on the strength of the original candidate list.
+		if (walk is not null && !walk.Retain(nondraggers))
+		{
+			walk = null;
+			if (!failedMovers.ContainsPhysicalInstance(originalMover) &&
+			    !originalMover.CanMove(exit, ignoreSafeMovement ? CanMoveFlags.IgnoreSafeMovement : CanMoveFlags.None).Result)
+				failedMovers.Add(originalMover);
+		}
+
         if (failedMovers.ContainsPhysicalInstance(originalMover))
         {
 			var moveFlags = ignoreSafeMovement ? CanMoveFlags.IgnoreSafeMovement : CanMoveFlags.None;
-			CanMoveResponse response = originalMover.CanMove(exit, moveFlags);
+			CanMoveResponse response = PartyTravel.CanMove(originalMover, exit, moveFlags, walk?.Multiplier(originalMover) ?? 1.0);
             string message = response.ErrorMessage;
             if (string.IsNullOrEmpty(message))
             {
@@ -380,7 +409,7 @@ public class Movement : IMovement
 		if (!preflight && guardChallenge is not null && !guardChallenge.Resolve()) return false;
 
         create = () => new Movement(originalMover, originalMover.Party, draggers, helpers, nondraggers, mounts, targets,
-            effects, exit, ignoreSafeMovement, guardChallenge);
+            effects, exit, ignoreSafeMovement, guardChallenge) { _walk = walk };
         return true;
     }
 
@@ -475,6 +504,7 @@ public class Movement : IMovement
     public bool Cancel()
     {
 		_guardChallenge?.Dispose();
+		_walk = null;
         Cancelled = true;
         foreach (ICharacter mover in CharacterMovers)
         {
@@ -482,7 +512,7 @@ public class Movement : IMovement
             mover.Movement = null;
         }
 
-        Party?.Movement = null;
+        if (ReferenceEquals(Party?.Movement, this)) Party.Movement = null;
 
         if (Phase == MovementPhase.OriginalRoom)
         {
@@ -503,14 +533,15 @@ public class Movement : IMovement
             return;
         }
 
-        Draggers.Remove(mover);
-        NonDraggers.Remove(mover);
-        Mounts.Remove(mover);
+        Draggers.RemovePhysicalInstance(mover);
+        NonDraggers.RemovePhysicalInstance(mover);
+        Mounts.RemovePhysicalInstance(mover);
         Targets.Remove(mover);
-        Helpers.Remove(mover);
-        NonConsensualMovers.Remove(mover);
-        _characterMovers.Remove(mover);
+        Helpers.RemovePhysicalInstance(mover);
+        NonConsensualMovers.RemovePhysicalInstance(mover);
+        _characterMovers.RemovePhysicalInstance(mover);
 
+		if (_walk?.Retain(NonDraggers) == false) _walk = null;
         mover.StopMovement(this);
         mover.Movement = null;
     }
@@ -518,7 +549,7 @@ public class Movement : IMovement
     /// <inheritdoc />
     public bool CancelForMoverOnly(IMove mover, bool echo = false)
     {
-        if (_completed || mover is not ICharacter ch)
+        if (Cancelled || _completed || mover is not ICharacter ch)
         {
             return false;
         }
@@ -858,7 +889,9 @@ public class Movement : IMovement
     /// <inheritdoc />
     public void InitialAction()
     {
+		if (_walk is not null) Party.Movement = this;
         Exit.Origin.RegisterMovement(this);
+		if (Cancelled) return;
         foreach (ICharacter ch in CharacterMovers)
         {
             ch.StartMove(this);
@@ -916,6 +949,9 @@ public class Movement : IMovement
 		using var guardAuthority = _guardChallenge is null ? HostileGuardChallenge.Suspend() : _guardChallenge.Enter();
 
 		var moveFlags = _ignoreSafeMovement ? CanMoveFlags.IgnoreSafeMovement : CanMoveFlags.None;
+		if (_walk is not null && (!CharacterInstanceIdentityComparer.SamePhysicalInstance(_originalMover, Party.Leader) ||
+			!_walk.Retain(Party.CharacterMembers))) _walk = null;
+		var hadWalk = _walk is not null;
         List<ICharacter> nonMovers = new();
 		nonMovers.AddRange(Mounts.Where(mount => !mount.CanMove(Exit, moveFlags).Result));
 		nonMovers.AddRange(Draggers.Where(dragger => dragger.RidingMount is null)
@@ -923,7 +959,7 @@ public class Movement : IMovement
 		nonMovers.AddRange(Helpers.Where(dragger => dragger.RidingMount is null)
 			.Where(dragger => !dragger.CanMove(Exit, moveFlags).Result));
 		nonMovers.AddRange(NonDraggers.Where(ch => ch.RidingMount is null)
-			.Where(ch => !ch.CanMove(Exit, moveFlags).Result));
+			.Where(ch => !CanContinue(ch, moveFlags).Result));
         if (nonMovers.Count > 0)
         {
             if (Party is not null && Party.LeaveNoneBehind)
@@ -1098,9 +1134,9 @@ public class Movement : IMovement
 		if (_guardChallenge is not null &&
 		    (!_guardChallenge.IsValid || !_guardChallenge.MatchesCohort(CharacterMovers) ||
 		     CharacterMovers.Any(x => !ExitBarrierTraversal.CanCrossForMovement(x, Exit, this).Success) ||
-		     Mounts.Any(x => !x.CanMove(Exit, moveFlags).Result) ||
+		     Mounts.Any(x => !CanContinue(x, moveFlags).Result) ||
 		     Draggers.Concat(Helpers).Concat(NonDraggers)
-		         .Any(x => x.RidingMount is null && !x.CanMove(Exit, moveFlags).Result)))
+		         .Any(x => x.RidingMount is null && !CanContinue(x, moveFlags).Result)))
 		{
 			Cancel();
 			return;
@@ -1134,6 +1170,14 @@ public class Movement : IMovement
 			return;
 		}
 		if (!CheckDraggedItemPermissions() || !StillConsenting()) { Cancel(); return; }
+		if (Cancelled) return;
+		// Recheck affordability if a companion left or was stopped before transfer.
+		if (hadWalk && _walk is null && NonDraggers.ContainsPhysicalInstance(_originalMover) &&
+		    !_originalMover.CanMove(Exit, moveFlags).Result)
+		{
+			Cancel();
+			return;
+		}
 		_guardChallenge?.Dispose();
 		if (DragEffects.Count > 0)
 			_confirmRescue = Exit.Origin.Gameworld?.Influences?.PrepareRescue(this);
@@ -1214,6 +1258,7 @@ public class Movement : IMovement
 		// Clearing Character.Movement calls back into CancelForMoverOnly. An arrival must
 		// keep the movers available to room finish events and let slower followers cross.
 		_completed = true;
+		_walk = null;
         foreach (ICharacter mover in CharacterMovers)
         {
             if (mover.Movement == this) mover.Movement = null;
@@ -1227,7 +1272,7 @@ public class Movement : IMovement
             }
         }
 
-        Party?.Movement = null;
+        if (ReferenceEquals(Party?.Movement, this)) Party.Movement = null;
 
         Exit.Destination.ResolveMovement(this);
 		_confirmRescue?.Invoke();

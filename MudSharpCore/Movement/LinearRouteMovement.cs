@@ -37,6 +37,8 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 	private readonly List<IDragging> _dragEffects;
 	private readonly List<ILocateable> _locateables;
 	private readonly List<ICharacter> _staminaMovers;
+	private PartyTravel.Walk? _intervalWalk;
+	private readonly List<ICharacter> _partyWalkers;
 	private readonly long _topologyVersion;
 	private readonly SpatialLocation _operationOrigin;
 	private readonly TimeSpan _operationDuration;
@@ -81,6 +83,7 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 		_dragEffects = cohort.DragEffects;
 		_locateables = cohort.Locateables;
 		_staminaMovers = cohort.StaminaMovers;
+		_partyWalkers = cohort.PartyWalkers;
 		_targetMinimumMetres = targetMinimumMetres;
 		_targetMaximumMetres = targetMaximumMetres;
 		_selectedExitId = selectedExitId;
@@ -173,20 +176,6 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 			return false;
 		}
 
-		var canMove = rootMover.CanMove(CanMoveFlags.None);
-		if (!canMove.Result)
-		{
-			movement = null;
-			error = canMove.ErrorMessage;
-			return false;
-		}
-
-		if (!TryBuildCohort(rootMover, origin, spatialService, out var cohort, out error))
-		{
-			movement = null;
-			return false;
-		}
-
 		var speed = speedMetresPerSecond ?? ResolveCharacterSpeed(rootMover, route);
         if (TerrainImmersionHelper.ProfileFor(rootMover.Location, rootMover.RoomLayer)?.RestrictRunning == true)
         {
@@ -213,6 +202,15 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 		{
 			movement = null;
 			error = "The RouteRoom checkpoint interval must be positive.";
+			return false;
+		}
+
+		var initialDistance = Math.Min(Math.Abs(targetPositionMetres - origin.RoutePositionMetres.Value),
+			speed * interval.TotalSeconds);
+		if (!TryBuildCohort(rootMover, origin, spatialService, initialDistance / route.MetresPerRoomEquivalent,
+			out var cohort, out error))
+		{
+			movement = null;
 			return false;
 		}
 
@@ -603,6 +601,8 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 		var remainingDistance = Math.Abs(Destination.RoutePositionMetres!.Value - _lastCheckpointPosition);
 		var intervalDistance = Math.Min(remainingDistance,
 			SpeedMetresPerSecond * _checkpointInterval.TotalSeconds);
+		// Freeze the discount at interval admission, including for a partial stop.
+		_intervalWalk = PartyTravel.Prepare(_rootMover, _partyWalkers, null);
 		return BuildCharges(intervalDistance).All(x => x.Character.CanSpendStamina(x.Amount));
 	}
 
@@ -616,22 +616,22 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 		var route = Origin.Room.RouteDefinition!;
 		var roomEquivalents = distanceMetres / route.MetresPerRoomEquivalent;
 		return _staminaMovers
-			.Select(character =>
-			{
-				var terrainCost = character.PositionState.IgnoreTerrainStaminaCostsForMovement
-					? 1.0
-					: character.Location.Terrain(character)?.StaminaCost ??
-					  character.Gameworld.GetStaticDouble("DefaultTerrainStaminaCost");
-				var encumbrance = 1.0 + character.EncumbrancePercentage *
-					character.Gameworld.GetStaticDouble("StaminaMultiplierPerEncumbrancePercentage");
-				var speedCost = EffectiveGroundSpeed(character)?.StaminaMultiplier ?? 1.0;
-				return new RouteMotionResourceCharge(
-					character,
-					Math.Max(0.0, roomEquivalents * terrainCost * encumbrance * speedCost *
-                        (TerrainImmersionHelper.IsWading(character) ? TerrainImmersionHelper.WadingStaminaMultiplier : 1.0)),
-					"stamina");
-			})
+			.Select(character => new RouteMotionResourceCharge(character,
+				IntervalCost(character, roomEquivalents, _intervalWalk?.Multiplier(character) ?? 1.0), "stamina"))
 			.ToArray();
+	}
+
+	private static double IntervalCost(ICharacter character, double roomEquivalents, double walkingMultiplier)
+	{
+		var terrainCost = character.PositionState.IgnoreTerrainStaminaCostsForMovement
+			? 1.0
+			: character.Location.Terrain(character)?.StaminaCost ??
+			  character.Gameworld.GetStaticDouble("DefaultTerrainStaminaCost");
+		var encumbrance = 1.0 + character.EncumbrancePercentage *
+			character.Gameworld.GetStaticDouble("StaminaMultiplierPerEncumbrancePercentage");
+		var speedCost = EffectiveGroundSpeed(character)?.StaminaMultiplier ?? 1.0;
+		var wading = TerrainImmersionHelper.IsWading(character) ? TerrainImmersionHelper.WadingStaminaMultiplier : 1.0;
+		return Math.Max(0.0, roomEquivalents * terrainCost * encumbrance * speedCost * wading * walkingMultiplier);
 	}
 
 	private void CreateTracksAtCheckpoint()
@@ -718,9 +718,32 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 		ICharacter root,
 		SpatialLocation origin,
 		RouteSpatialService spatialService,
+		double firstIntervalRooms,
 		out Cohort cohort,
 		out string error)
 	{
+		var candidates = root.Party is { } party &&
+			CharacterInstanceIdentityComparer.SamePhysicalInstance(root, party.Leader)
+			? party.CharacterMembers.Where(x => PartyTravel.Together(root, x)).ToList()
+			: [root];
+		var walk = PartyTravel.Prepare(root, candidates, null);
+
+		CanMoveResponse CanTravel(ICharacter member)
+		{
+			// A short interval may be affordable even when a whole room is not.
+			if (member is MudSharp.Character.Character actor && walk?.Multiplier(member) is < 1.0 and var discount)
+				return actor.CanMoveForRoute(IntervalCost(member, firstIntervalRooms, discount));
+			return member.CanMove(CanMoveFlags.None);
+		}
+
+		var rootResponse = CanTravel(root);
+		if (!rootResponse.Result)
+		{
+			cohort = default!;
+			error = rootResponse.ErrorMessage;
+			return false;
+		}
+
 		var characters = new HashSet<ICharacter>(CharacterPhysicalInstanceEqualityComparer.Instance);
 		var targets = new HashSet<IPerceivable>(ReferenceEqualityComparer.Instance);
 		var dragEffects = new HashSet<IDragging>(ReferenceEqualityComparer.Instance);
@@ -746,11 +769,23 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 		if (root.Party is not null &&
 			CharacterInstanceIdentityComparer.SamePhysicalInstance(root.Party.Leader, root))
 		{
-			foreach (var member in root.Party.ActiveCharacterMembers)
+			foreach (var member in candidates)
 			{
-				AddCharacter(member);
+				if (CharacterInstanceIdentityComparer.SamePhysicalInstance(root, member)) continue;
+				var response = CanTravel(member);
+				if (response.Result) AddCharacter(member);
+				else if (root.Party.LeaveNoneBehind)
+				{
+					cohort = default!;
+					error = "A party member cannot travel with you.";
+					return false;
+				}
 			}
 		}
+
+		// Followers and hitched targets subsequently added by the traversal are not volunteers.
+		var partyWalkers = characters.ToList();
+		if (walk?.Retain(partyWalkers) == false) walk = null;
 
 		while (queue.Count > 0)
 		{
@@ -839,7 +874,7 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 				continue;
 			}
 
-			var canMove = character.CanMove(CanMoveFlags.None);
+			var canMove = CanTravel(character);
 			if (!canMove.Result)
 			{
 				cohort = default!;
@@ -864,7 +899,8 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 			targets.ToList(),
 			dragEffects.ToList(),
 			locateables,
-			staminaMovers);
+			staminaMovers,
+			partyWalkers.Where(x => !targets.Contains(x) && staminaMovers.ContainsPhysicalInstance(x)).ToList());
 		error = string.Empty;
 		return true;
 	}
@@ -879,5 +915,6 @@ public sealed class LinearRouteMovement : ILinearRouteMovement
 		List<IPerceivable> Targets,
 		List<IDragging> DragEffects,
 		List<ILocateable> Locateables,
-		List<ICharacter> StaminaMovers);
+		List<ICharacter> StaminaMovers,
+		List<ICharacter> PartyWalkers);
 }

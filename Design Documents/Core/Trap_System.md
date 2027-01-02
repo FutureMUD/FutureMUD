@@ -105,6 +105,10 @@ Explosive Damage has safe defaults suitable for a magical blast: `damagetype` is
 
 A successful spot or search adds TrapKnowledgeEffect keyed by trap instance GUID. trap pointout grants the same knowledge to another character. Once known, an item-anchored trap is called out in both `look` and `evaluate`; administrators always receive that presentation. Known traps use an automatic avoidance check; this reduces activation probability but does not grant creator or ally immunity. Administrators do not trigger traps. Trigger matching respects anchor cell, layer, specific exit side, movement type, and configured size range.
 
+A [Party Travel](../Characters/Party_Travel_Leadership_Proposal.md) warning can prevent an accidental `ExitTraversal` or `RoomEntry` activation during an eligible joint walk. After trigger matching, filters, chance, administrator bypass and any successful known-trap avoidance, the first remaining eligible witness gets one warning roll for the trap instance GUID on that movement. Later eligible witnesses reuse either outcome, including repeated arrival notifications. Success sends each participating walker one warning and leaves the trap armed, with no spotting, knowledge, charge use, cooldown, trigger echo or payload. Failure continues normal spotting and activation for each otherwise valid trigger.
+
+The decision ends with the movement. Other parties, unrelated entrants, arrivals without the matching movement and exit, forced triggers, proximity, signals and item interactions receive no protection from it. A warning never disarms the trap.
+
 New check types are SetTrapCheck, SpotTrapCheck, SearchForTrapCheck, AvoidTrapCheck, DisarmTrapCheck, DispelTrapCheck, and EscapeTrapCheck.
 
 The default seeder setup uses a dedicated Traps skill, while individual templates may use difficulty and FutureProg filters to model specialist domains. Existing Spot, Search, Survival, and magic traits remain valid template/campaign overrides.

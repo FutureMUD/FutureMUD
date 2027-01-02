@@ -38,6 +38,7 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 ## Outstanding designs and roadmaps
 
+- [Commercial acceptance of consumables](Commercial_Acceptance_of_Consumables_Proposal.md)
 - [Employment Roadmap](Employment_Roadmap.md)
 
 [Documentation home](../README.md) · [Document roles and naming](../Documentation_Guide.md)

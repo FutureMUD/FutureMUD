@@ -18,6 +18,11 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [FutureMUD Health System: Medical Interactions](Health_Medical_Interactions.md)
 - [FutureMUD Health System: Seeder State and Gaps](Health_Seeder_State_and_Gaps.md)
 
+## Outstanding designs and roadmaps
+
+- [Medical supplies and medicated treatments](Medical_Supplies_and_Medicated_Treatments_Proposal.md)
+- [Clinical practice and institutional care](Clinical_Practice_and_Institutional_Care_Proposal.md)
+
 ## Content and source references
 
 - [Disfigurement Seeder Builder Reference](Disfigurement_Seeder_Builder_Reference.md)

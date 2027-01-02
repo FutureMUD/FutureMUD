@@ -18,6 +18,11 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Grave work and burial registers](Grave_Work_and_Burial_Registers.md)
 - [FutureMUD Projects System Builder Workflows](../Builder%20Guides/Projects_System_Builder_Workflows.md)
 
+## Outstanding designs and roadmaps
+
+- [Pharmaceutical production and distillation](Pharmaceutical_Production_and_Distillation_Proposal.md)
+- [Experimental research and discovery](Experimental_Research_and_Discovery_Proposal.md)
+
 ## Content and source references
 
 - [FutureMUD Antiquity Clothing Seeder Design Reference](Antiquity_Clothing_Design_Reference.md)

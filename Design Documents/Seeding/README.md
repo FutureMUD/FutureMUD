@@ -147,6 +147,10 @@ Start with the master guides below. Outstanding designs are requirements or prop
 - [Stock Terrain Catalogue](Stock_Terrain_Catalogue.md)
 - [FutureMUD Vehicle Item Seeder Design Reference](Vehicle_Item_Seeder_Design_Reference.md)
 
+## Outstanding designs and roadmaps
+
+- [Medical catalogue corrections for ItemSeeder](Medical_Catalogue_Corrections_Proposal.md)
+
 ## Dated reviews and verification records
 
 - [Antiquity Crafting Catalogue Audit](Antiquity_Crafting_Audit.md)

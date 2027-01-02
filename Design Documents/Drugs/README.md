@@ -10,12 +10,12 @@ Start with the master guides below. Outstanding designs are requirements or prop
 
 ## Proposed work on preparations and their use
 
-The first three proposals can be investigated independently. Agree on how to report remaining uses and compare liquid contents before sharing those checks across systems.
+The first three proposals can be investigated independently. Agree on how to report remaining uses and volume first. Commercial checks for liquid identity and authenticity can wait until stage 3.
 
 | Start with | First question to resolve |
 | --- | --- |
 | [Medical supplies and medicated treatments](../Health/Medical_Supplies_and_Medicated_Treatments_Proposal.md) | When does an action spend a use and deliver medicine? |
-| [Commercial acceptance of consumables](../Economy/Commercial_Acceptance_of_Consumables_Proposal.md) | Does the actual item meet the buyer's terms at handover? |
+| [Commercial Goods Acceptance Requirements](../Economy/Commercial_Goods_Acceptance_Requirements_Proposal.md) | Does the actual item meet the buyer's terms at handover? |
 | [Medical catalogue corrections for ItemSeeder](../Seeding/Medical_Catalogue_Corrections_Proposal.md) | Can a worker make and use what the product describes? |
 
 | Further proposals | First playable example |
